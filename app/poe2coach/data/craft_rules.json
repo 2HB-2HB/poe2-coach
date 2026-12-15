@@ -378,6 +378,27 @@
    "en": "Omen of Abyssal Echoes",
    "with": "reveal",
    "verified": true
+  },
+  "liege": {
+   "ko": "군왕의 징조",
+   "en": "Omen of the Liege",
+   "with": "bone",
+   "lord": "Amanamu",
+   "verified": true
+  },
+  "blackblooded": {
+   "ko": "검은 피의 징조",
+   "en": "Omen of the Blackblooded",
+   "with": "bone",
+   "lord": "Kurgal",
+   "verified": true
+  },
+  "sovereign": {
+   "ko": "군주의 징조",
+   "en": "Omen of the Sovereign",
+   "with": "bone",
+   "lord": "Ulaman",
+   "verified": true
   }
  },
  "source": "research/poe2-crafting-1.0.md (poe2db kr names, ConquestCapped, Outputlag, patch notes)",
@@ -399,7 +420,7 @@
   "재조합기는 0.5부터 없어요. 재조합기·대관식 징조·상위 소멸 징조를 쓰는 옛 가이드는 걸러 보세요."
  ],
  "bones": {
-  "_note": "훼손(Desecration). 갉힌 = 아이템 레벨 64 이하만, 보존된 = 아무 레벨, 고대 = 최소 속성 레벨 40. 방패·집중구는 갈비뼈로 추정(미확인).",
+  "_note": "훼손(Desecration). 갉힌 = 아이템 레벨 64 이하만, 보존된 = 아무 레벨, 고대 = 최소 속성 레벨 40. 방패·집중구는 갈비뼈로 추정(미확인). 군주 전용 속성 목록은 RePoE 1.0.0.4 (data/desecrated_pools.json), 일반 속성이 같이 나오는 비율은 미확인.",
   "kinds": {
    "weapon": "턱뼈",
    "armour": "갈비뼈",

@@ -42,7 +42,7 @@ class Target:
     def met_by(self, base_name, m: moddb.ModDef | None) -> bool:
         if m is None or m.group != self.group or m.side != self.side:
             return False
-        if self.min_tier is None:
+        if self.min_tier is None or self.group.startswith('훼손:'):
             return True
         t = moddb.tier_of(base_name, m)
         return t is not None and t <= self.min_tier
@@ -210,6 +210,16 @@ def possible_targets(base_name: str, ilvl: int | None = None):
         rows.append({'group': group, 'side': side, 'tiers': len(lst), 'best': best, 'top': lst[0],
                      'best_tier': (lst.index(best) + 1) if best else None,
                      'text': moddb.ko_mod_text(best or lst[0])})
+    lords = {}
+    for m in moddb.desecrated_pool(base_name):
+        key = (m.group, m.side)
+        usable = ilvl is None or m.level <= ilvl
+        if key not in lords or (usable and m.level > lords[key][0].level):
+            lords[key] = (m, usable)
+    for (group, side), (m, usable) in sorted(lords.items(), key=lambda kv: (kv[0][1], kv[0][0])):
+        rows.append({'group': group, 'side': side, 'tiers': 1, 'best': m if usable else None, 'top': m,
+                     'best_tier': 1 if usable else None,
+                     'text': f'[훼손 전용·{moddb.LORD_KO.get(m.affix, m.affix)}] ' + moddb.ko_mod_text(m)})
     return rows
 
 
@@ -284,12 +294,14 @@ def _remove(slots, rng, side=None, lowest=False):
     return True
 
 
-def _desecrate(state, slots, rng, side=None, min_level=0, choices=None):
+def _desecrate(state, slots, rng, side=None, min_level=0, choices=None, lord=None):
     """Abyssal bone + reveal at the Well of Souls (pick the best of `choices` candidates).
 
     Free room: no removal (random side if both have room, else the side with room). Full item: a random
     non-fractured mod is removed first and the new one goes to the same side. Necromancy omen = forced side.
-    The desecrated-only mod pool is not in the data, so the normal pool stands in (shown as 미확인)."""
+    Candidates: the base's normal mods + the lord mods only desecration gives (RePoE 1.0 data). How often
+    each kind shows up is not public, so every candidate counts the same (shown as 미확인). An omen of the
+    Liege/Blackblooded/Sovereign (`lord`) limits the candidates to that lord's mods."""
     choices = choices or rules()['bones'].get('reveal_choices', 3)
     lim = {'prefix': state.limits[0], 'suffix': state.limits[1]}
     free = {sd: lim[sd] - sum(1 for x in slots if x.side == sd) for sd in lim}
@@ -307,7 +319,12 @@ def _desecrate(state, slots, rng, side=None, min_level=0, choices=None):
             gone = rng.choice(cands)
             slots.remove(gone)
             side = gone.side or 'prefix'
-    pool = _pool(state, slots, side, min_level)
+    normal = [] if lord else _pool(state, slots, side, min_level)
+    taken = {x.mod.group for x in slots if x.mod}
+    avg = (sum(w for _, w in normal) / len(normal)) if normal else 1
+    extra = [(m, avg) for m in moddb.desecrated_pool(state.base.name)
+             if m.side == side and m.level <= state.ilvl and m.group not in taken and (lord is None or m.affix == lord)]
+    pool = normal + extra
     total = sum(w for _, w in pool)
     if total <= 0:
         return False
@@ -425,6 +442,14 @@ def _plan(state: State) -> Plan:
     # impossible targets
     impossible = []
     for t in state.targets:
+        if t.group.startswith('훼손:'):
+            lord = [m for m in moddb.desecrated_pool(base_name) if m.group == t.group and m.side == t.side]
+            if not lord:
+                impossible.append(f'"{t.label or t.group}" 속성은 이 베이스에 붙지 않아요.')
+            elif min(m.level for m in lord) > state.ilvl:
+                impossible.append(f'"{t.label or t.group}"는 아이템 레벨 {min(m.level for m in lord)} 이상이 필요해요 '
+                                  f'(지금 {state.ilvl}).')
+            continue
         lst = moddb.tiers(base_name).get((t.group, t.side), [])
         need = lst[(t.min_tier or len(lst)) - 1] if lst and (t.min_tier or len(lst)) <= len(lst) else None
         if not lst:
@@ -722,7 +747,7 @@ def _desecration_options(state: State, add_option, need_side, options):
                        [name, '영혼의 우물'], bones.get('pool_verified', False),
                        '원하는 속성이 후보에 있으면 그걸 고르세요.',
                        '후보 3개가 다 별로면 심연의 메아리의 징조로 한 번 다시. 그래도 별로면 빛의 징조 + 소멸로 지우고 다시 훼손.',
-                       note='후보 3개 중 고른다고 보고 계산, 훼손 전용 속성 풀은 미확인', min_level=ml, keys=('bone_' + gk,))
+                       note='후보 3개 중 고른다고 보고 계산 (일반 속성 + 군주 전용 속성, 후보끼리 확률은 같다고 가정)', min_level=ml, keys=('bone_' + gk,))
         last_note = '빈 칸이 2개 이상이면 다른 칸을 먼저 채우고 마지막 칸에 쓰는 게 정석이에요'
         for x in (o,):
             if x and free_total > 1:
@@ -740,10 +765,26 @@ def _desecration_options(state: State, add_option, need_side, options):
                             [om['ko'], name, '영혼의 우물'], bones.get('pool_verified', False) and om['verified'],
                             '원하는 속성이 후보에 있으면 그걸 고르세요.',
                             '다 별로면 심연의 메아리의 징조로 한 번 다시, 아니면 빛의 징조 + 소멸.',
-                            note='후보 3개 중 고른다고 보고 계산, 훼손 전용 속성 풀은 미확인', min_level=ml,
+                            note='후보 3개 중 고른다고 보고 계산 (일반 속성 + 군주 전용 속성, 후보끼리 확률은 같다고 가정)', min_level=ml,
                             keys=('bone_' + gk, okey))
             if o2 and free_total > 1:
                 o2.penalty = 0.5
+    lord_targets = {t for t in state.missing() if t.group.startswith('훼손:')}
+    lords = {m.affix for m in moddb.desecrated_pool(state.base.name) if any(m.group == t.group for t in lord_targets)}
+    for okey in ('liege', 'blackblooded', 'sovereign'):
+        om = _omen(okey)
+        if om['lord'] not in lords:
+            continue
+        gk = 'preserved' if state.ilvl > bones['grades']['gnawed'].get('max_ilvl', 0) else 'gnawed'   # lord mods are level 65: ancient adds nothing
+        g = bones['grades'][gk]
+        name = f'{g["ko"]} {bone}'
+        add_option(f'bone_{gk}+{okey}', f'{om["ko"]} 켜고 {name}로 훼손',
+                   f'이 징조를 켜면 공개 후보가 {moddb.LORD_KO[om["lord"]]} 전용 속성만 나와요. 원하는 {moddb.LORD_KO[om["lord"]]} '
+                   '속성이 있을 때 써요. 빈 칸이 없으면 무작위 속성 1개가 먼저 지워져요.',
+                   lambda s, rng, lord=om['lord']: _desecrate(state, s, rng, None, 0, lord=lord),
+                   [om['ko'], name, '영혼의 우물'], True, '원하는 속성이 후보에 있으면 그걸 고르세요.',
+                   '다 별로면 심연의 메아리의 징조로 한 번 다시.',
+                   note='군주 전용 속성 목록은 1.0 데이터, 후보끼리 확률은 같다고 보고 계산', keys=('bone_' + gk, okey))
 
 
 def _forgemark_options(state: State, add_option, options):

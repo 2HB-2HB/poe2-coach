@@ -153,3 +153,21 @@ class Recipes(unittest.TestCase):
         st = coach.analyze(ring([LIFE, COLD, LIGHT, ACC, DEX]), [])
         view = R.steps_view(r, 'cheap', st)
         self.assertTrue(view[3].now)                  # one free slot: the bone step
+
+
+class LordMods(unittest.TestCase):
+    def test_bow_lord_targets_and_omen(self):
+        from poe2coach.craft import moddb
+        rows = coach.possible_targets('Fanatic Bow', 82)
+        lord = [r for r in rows if r['group'].startswith('훼손:Kurgal:ColdResistancePenetration')]
+        self.assertTrue(lord)
+        self.assertIn('쿠르갈', lord[0]['text'])
+        self.assertEqual(len(moddb.desecrated_pool('Fanatic Bow')), 17)
+        bow = reader.read('Item Class: Bows\nRarity: Rare\nTest Bow\nFanatic Bow\n--------\nItem Level: 82\n--------\n'
+                          '{ Prefix Modifier "Tempered" (Tier: 1) }\n+(150-160)% increased Physical Damage\n'.replace(
+                              '+(150-160)', '+155(150-160)'))
+        t = coach.Target(lord[0]['group'], lord[0]['side'], None, lord[0]['text'])
+        plan = coach.plan(coach.analyze(bow, [t]))
+        keys = [o.key for o in plan.options]
+        self.assertTrue(any(k.endswith('+blackblooded') for k in keys), keys)
+        self.assertNotEqual(plan.verdict, '베이스 교체')

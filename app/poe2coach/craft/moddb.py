@@ -182,7 +182,7 @@ def match_line(base_name: str, line: str, side: str | None = None, affix_name: s
     t = template(line).casefold()
     vals = [float(x) for x in NUMBER_RE.findall(line)]
     candidates = []
-    for m in pool(b):
+    for m in list(pool(b)) + list(desecrated_pool(base_name)):
         if side and m.side != side:
             continue
         for ml in m.lines:
@@ -214,3 +214,55 @@ def essences_for(b: BaseDef):
                 if m:
                     out.append((e, m))
     return out
+
+
+# ---------------------------------------------------------------- desecrated (훼손) mods
+
+LORD_KO = {'Amanamu': '아마나무', 'Kurgal': '쿠르갈', 'Ulaman': '울라만', 'Lightless': '빛 없는 자', 'the Abyss': '심연'}
+
+
+def _desecrated_class(b: BaseDef) -> str:
+    if b.type == 'Shield':
+        return b.essence_key                 # TowerShield / Buckler / Targe / CrestShield
+    if b.type == 'Staff' and b.sub_type == 'Warstaff':
+        return 'Warstaff'
+    if b.type == 'Trap':
+        return 'TrapTool'
+    return b.type
+
+
+def is_desecrated_only(m: ModDef) -> bool:
+    return m.id.startswith('desecrated:')
+
+
+@lru_cache(maxsize=256)
+def desecrated_pool(base_name: str) -> tuple:
+    """Lord mods (Amanamu / Kurgal / Ulaman ...) that only come from desecration on this base.
+
+    From RePoE 1.0.0.4 (research/crafting-data/desecrated_pools_1.0.json). Weights there are 1/0 only,
+    so these are candidates, not odds. The base's own normal mods can also be offered at the Well of Souls."""
+    b = base(base_name)
+    if not b:
+        return ()
+    try:
+        d = datastore.load('desecrated_pools.json')
+    except OSError:
+        return ()
+    best, best_len = None, -1
+    for entry in d['classes'].get(_desecrated_class(b), []):
+        for ts in entry['tags']:
+            tags = set(ts.split(','))
+            if tags <= b.tags and len(tags) > best_len:
+                best, best_len = entry, len(tags)
+    if not best:
+        return ()
+    out = []
+    for i in best['m']:
+        group, side, lord, lvl, text = d['mods'][i][:5]
+        out.append(ModDef(f'desecrated:{i}', 'Prefix' if side == 'p' else 'Suffix', lord, tuple(text.split(' / ')),
+                          int(lvl), f'훼손:{lord}:{group}', (), ('desecrated',), ()))
+    return tuple(out)
+
+
+def lord_of(m: ModDef) -> str:
+    return m.affix if is_desecrated_only(m) else ''
