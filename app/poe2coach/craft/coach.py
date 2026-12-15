@@ -855,5 +855,43 @@ def _fracture_option(state: State, options):
     options.append(o)
 
 
+def short(plan: Plan) -> dict:
+    """The short, direct answer for the top of the panel and the in-game card.
+
+    keys: now (what to use), why, odds, ok (if it works), fail (if not), left (wanted mods still missing),
+    verdict, done (bool)."""
+    st = plan.state
+    left = [t.label for t in st.missing()] if st.targets else []
+    out = {'verdict': plan.verdict, 'left': left, 'done': plan.verdict == '완성', 'now': '', 'why': '', 'odds': '',
+           'ok': '', 'fail': '', 'uses': []}
+    if not st.targets and not plan.options:
+        out['now'] = '원하는 속성을 먼저 골라 주세요'
+        out['why'] = '제작 코치 탭 왼쪽 목록에서 원하는 속성을 두 번 클릭하면, 그걸 기준으로 뭘 쓸지 알려줘요.'
+        return out
+    if out['done']:
+        out['now'] = '완성! 더 굴리지 마세요'
+        out['why'] = '원하는 속성이 다 붙었어요. 마무리: 품질 → 소켓 → 신성한 오브 (바알은 선택).'
+        return out
+    best = plan.best
+    if not best:
+        out['now'] = {'베이스 교체': '이 아이템으로는 안 돼요', '중단': '더 진행할 방법이 없어요'}.get(plan.verdict, plan.verdict)
+        out['why'] = plan.headline
+        return out
+    out['now'] = best.title
+    out['uses'] = list(best.uses)
+    out['why'] = best.how
+    if best.key != 'reveal':
+        what = '쓸모없는 속성이 지워질' if '지울 확률' in best.note else '원하는 속성이 붙을'
+        out['odds'] = f'{what} 확률 약 {best.p_progress * 100:.0f}%' + (
+            f' (붙을 수 있는 {best.counts[1]}개 중 원하는 {best.counts[0]}개)' if best.counts and best.counts[1] else '')
+        if best.p_loss:
+            out['odds'] += f' · 이미 있는 원하는 속성을 잃을 위험 {best.p_loss * 100:.0f}%'
+    out['ok'] = best.on_success
+    out['fail'] = best.on_fail
+    if best.missing_items:
+        out['why'] += ' (없는 것: ' + ', '.join(best.missing_items) + ')'
+    return out
+
+
 def expected_tries(p: float):
     return None if p <= 0 else 1 / p

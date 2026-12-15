@@ -118,6 +118,8 @@ class ItemPage(ttk.Frame):
                lambda m: self._compare_fail(m), state=self.state, busy='PoB2로 비교 중...')
 
     def _compare_fail(self, msg):
+        if self.state.app and hasattr(self.state.app, 'card_compare'):
+            self.state.app.card_compare(None)
         self.out.line()
         self.out.line('PoB2 비교 실패: ' + msg, 'bad')
 
@@ -150,6 +152,8 @@ class ItemPage(ttk.Frame):
                 o.line('  → 지금 장비가 더 좋아요.', 'bad')
             else:
                 o.line('  → 장단점이 있어요. 저항/생존력을 같이 보고 고르세요.', 'warn')
+        if self.state.app and hasattr(self.state.app, 'card_compare'):
+            self.state.app.card_compare(res)
 
     def to_craft(self):
         if self.inp.get():

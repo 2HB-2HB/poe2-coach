@@ -32,6 +32,13 @@ def en_to_ko_stats():
     out = {}
     for ko, en in ko_stats().items():
         out.setdefault(en.replace('+#', '#'), ko)
+    try:
+        extra = load('ko_extra_stats.json')     # hand-made Korean for 1.0 lines the translation data lacks
+    except OSError:
+        extra = {}
+    for en, ko in extra.items():
+        if not en.startswith('_'):
+            out.setdefault(en, ko)
     return out
 
 

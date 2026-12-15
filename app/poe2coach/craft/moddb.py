@@ -143,7 +143,10 @@ def ko_line(line: str) -> str:
     ko = datastore.en_to_ko_stats().get(key) or datastore.en_to_ko_stats_folded().get(key.casefold())
     if not ko:
         return line
-    vals = iter(re.findall(r'[+-]?\(-?[\d.]+-[\d.]+\)|[+-]?[\d.]+', line))
+    found = re.findall(r'[+-]?\(-?[\d.]+-[\d.]+\)|[+-]?[\d.]+', line)
+    if re.search(r'#\d', ko):                      # positional ('#2' = second number of the English line)
+        return re.sub(r'#(\d)', lambda m: found[int(m.group(1)) - 1] if int(m.group(1)) <= len(found) else '#', ko)
+    vals = iter(found)
     return re.sub('#', lambda _: next(vals, '#'), ko)
 
 

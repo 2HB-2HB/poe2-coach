@@ -245,6 +245,16 @@ class AdviceCard:
         self.hwnd = None
 
 
+def keep_on_top(tk_window):
+    """Re-assert topmost without activating (the game must keep keyboard focus)."""
+    if not IS_WIN:
+        return
+    hwnd = user.GetAncestor(tk_window.winfo_id(), 2)
+    if hwnd:
+        # HWND_TOPMOST, SWP_NOSIZE | SWP_NOMOVE | SWP_NOACTIVATE
+        user.SetWindowPos(hwnd, w.HWND(-1), 0, 0, 0, 0, 0x0001 | 0x0002 | 0x0010)
+
+
 def make_click_through(tk_window) -> bool:
     """Let mouse clicks pass through a Tk toplevel to the game. Returns False if Windows refused."""
     if not IS_WIN:

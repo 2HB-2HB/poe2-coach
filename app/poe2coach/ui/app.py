@@ -37,7 +37,19 @@ def _theme(root):
     st.configure('Treeview', background=COLORS['input'], fieldbackground=COLORS['input'], foreground=fg, rowheight=22)
     st.configure('Treeview.Heading', background=panel, foreground=fg)
     st.map('Treeview', background=[('selected', '#4a3f2a')])
-    st.configure('TCombobox', fieldbackground=COLORS['input'], foreground=fg)
+    st.configure('TCombobox', fieldbackground=COLORS['input'], foreground=fg, background='#34343f',
+                 arrowcolor=fg, selectbackground=COLORS['input'], selectforeground=fg)
+    # readonly comboboxes (단계, 제작법, 예산...) were grey on light grey: keep them dark with light text
+    st.map('TCombobox',
+           fieldbackground=[('readonly', COLORS['input']), ('disabled', COLORS['panel'])],
+           foreground=[('readonly', fg), ('disabled', COLORS['dim'])],
+           background=[('readonly', '#34343f'), ('active', '#46465a')],
+           selectbackground=[('readonly', COLORS['input'])],
+           selectforeground=[('readonly', fg)],
+           arrowcolor=[('disabled', COLORS['dim'])])
+    st.configure('TSpinbox', fieldbackground=COLORS['input'], foreground=fg, arrowcolor=fg, background='#34343f')
+    st.configure('TCheckbutton', background=bg, foreground=fg)
+    st.map('TCheckbutton', background=[('active', bg)])
     st.configure('TEntry', fieldbackground=COLORS['input'], foreground=fg, insertcolor=fg)
     root.option_add('*TCombobox*Listbox.background', COLORS['input'])
     root.option_add('*TCombobox*Listbox.foreground', fg)
@@ -80,7 +92,8 @@ class App:
         ttk.Label(bar, textvariable=self.state.status_var, foreground=COLORS['dim']).pack(side='left')
         self.hk_label = ttk.Label(bar, text='', foreground=COLORS['dim'])
         self.hk_label.pack(side='right')
-        self.card = winapi.AdviceCard()
+        from ..win.card import Card
+        self.card = Card(root)
         self.hotkeys = None
         self.apply_hotkeys()
         root.after(80, self._poll)
@@ -142,24 +155,30 @@ class App:
             text = winapi.read_clipboard(self.root)          # read once, right now, because the user asked
             if not text.strip():
                 self.state.status('클립보드가 비어 있어요. 게임에서 먼저 Ctrl+C(또는 Ctrl+Alt+C)로 복사하세요.')
+                if ctx and self.state.settings.advice_card:
+                    self.card.show(ctx, [('복사된 아이템이 없어요', 'warn'),
+                                         ('아이템에 마우스를 올리고 Ctrl+Alt+C 먼저 누르세요.', 'body')], 5)
                 return
             if name == 'item':
                 page = self.show('아이템 평가', text)
                 ev = page.ev
                 if ev and ctx and self.state.settings.advice_card:
-                    lines = [ev.verdict] + [f'[{a}] {k}' for a, k, _e, _n in ev.lines[:6]]
-                    self.card.show(ctx, '\n'.join(lines))
-                    self.root.after(8000, self.card.hide)
+                    self.card.show(ctx, item_card_rows(ev, bool(self.state.build_xml and ev.slots)))
+                    if self.state.build_xml and ev.slots:
+                        page.compare()                     # result comes back through card_compare()
             else:
                 page = self.show('제작 코치', text)
-                plan = getattr(page, 'last_plan', None)
-                if plan and ctx and self.state.settings.advice_card:
-                    best = plan.best
-                    msg = f'【{plan.verdict}】 {plan.headline}'
-                    if best:
-                        msg += '\n준비물: ' + ', '.join(best.uses)
-                    self.card.show(ctx, msg)
-                    self.root.after(10000, self.card.hide)
+                if ctx and self.state.settings.advice_card:
+                    plan = getattr(page, 'last_plan', None)
+                    a = getattr(page, 'last_short', None)
+                    if not page.chosen:
+                        rows = [('원하는 속성을 아직 안 골랐어요', 'title'), ('sep', 'sep'),
+                                ('제작 코치 탭 왼쪽 목록에서 원하는 속성을 두 번 클릭해 고른 다음, 다시 Ctrl+Alt+K를 누르세요.', 'body')]
+                    elif plan and a:
+                        rows = craft_card_rows(plan, a)
+                    else:
+                        rows = [('아이템을 읽지 못했어요', 'warn')]
+                    self.card.show(ctx, rows, 15)
         elif name == 'ocr':
             ctx = winapi.game_window()
             if not ctx:
@@ -177,6 +196,13 @@ class App:
             if self.active_overlay:
                 self.active_overlay.calibrate()
 
+    def card_compare(self, res):
+        """PoB2 comparison finished (item page; res None = failed): put the verdict on the card if still up."""
+        if self.card.visible:
+            rows = compare_rows(res) if res else [('PoB2 비교를 못 했어요 (아이템 평가 탭 참고)', 'dim')]
+            self.card.rows = [r for r in self.card.rows if r[0] != 'PoB2로 비교 중...']
+            self.card.update(rows or [('PoB2 비교 결과에 DPS가 없어요', 'dim')])
+
     def close(self):
         try:
             if self.hotkeys:
@@ -184,6 +210,62 @@ class App:
             self.card.close()
         finally:
             self.root.destroy()
+
+
+SIDE_STYLE = {'접두': 'prefix', '접미': 'suffix', '훼손': 'warn', '분열': 'gold', '제작': 'gold'}
+
+
+def item_card_rows(ev, comparing):
+    it = ev.item
+    rows = [(ev.verdict or '아이템', 'title')]
+    if comparing:
+        rows.append(('PoB2로 비교 중...', 'dim'))
+    rows.append(('sep', 'sep'))
+    for label, ko, _en, note in ev.lines[:8]:
+        if label in ('고정', '룬', '인챈트'):
+            continue
+        rows.append((f'{ko}' + (f'  · {note}' if note else ''), SIDE_STYLE.get(label, 'body')))
+    if ev.unknown:
+        rows.append((f'읽지 못한 줄 {len(ev.unknown)}개', 'warn'))
+    if ev.craft_note:
+        rows.append(('sep', 'sep'))
+        rows.append(('제작: ' + ev.craft_note, 'dim'))
+    return rows
+
+
+def compare_rows(res):
+    dps = next((r for r in res.get('rows', []) if r['key'] == 'CombinedDPS'), None)
+    ehp = next((r for r in res.get('rows', []) if r['key'] == 'TotalEHP'), None)
+    if not dps:
+        return []
+    a = dps['pct'] or 0
+    b = (ehp['pct'] or 0) if ehp else 0
+    if a > 1 and b > -3:
+        head, style = '교체 추천', 'good'
+    elif a < -1 and b < 1:
+        head, style = '지금 장비가 더 좋아요', 'bad'
+    else:
+        head, style = '장단점 있음', 'warn'
+    return [(f'{head}  ·  DPS {a:+.1f}%  ·  생존 {b:+.1f}%', style)]
+
+
+def craft_card_rows(plan, a):
+    rows = [(('지금: ' if a['uses'] else '') + a['now'], 'title')]
+    if a['uses']:
+        rows.append(('준비물: ' + ', '.join(a['uses']), 'blue'))
+    if a['odds']:
+        rows.append((a['odds'], 'body'))
+    rows.append(('sep', 'sep'))
+    if a['ok']:
+        rows.append(('되면 → ' + a['ok'], 'good'))
+    if a['fail']:
+        rows.append(('안 되면 → ' + a['fail'], 'bad'))
+    if not a['uses'] and a['why']:
+        rows.append((a['why'], 'body'))
+    if a['left']:
+        rows.append(('남은 목표: ' + ', '.join(a['left'][:4]), 'dim'))
+    rows.append(('오브를 쓴 뒤 다시 Ctrl+Alt+C → Ctrl+Alt+K', 'dim'))
+    return rows
 
 
 def main():

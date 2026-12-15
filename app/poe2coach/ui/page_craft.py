@@ -108,7 +108,12 @@ class CraftPage(ttk.Frame):
         self._fill_recipes(None)
         button(left, '③ 지금 할 일 보기', self.advise).pack(fill='x', pady=4)
 
-        ttk.Label(right, text='코치', font=FONT_B).pack(anchor='w')
+        hdr = ttk.Frame(right)
+        hdr.pack(fill='x')
+        ttk.Label(hdr, text='코치', font=FONT_B).pack(side='left')
+        self.details = tk.BooleanVar(value=False)
+        ttk.Checkbutton(hdr, text='자세히 보기 (다른 방법·제작법·전체 흐름)', variable=self.details,
+                        command=lambda: self.item and self.advise()).pack(side='right')
         self.out = TextBox(right, height=30)
         self.out.pack(fill='both', expand=True)
 
@@ -300,7 +305,8 @@ class CraftPage(ttk.Frame):
         if self.item and self.item.base:
             st = coach.analyze(self.item, [])
             have = {(s.mod.group, s.side) for s in st.slots if s.mod}
-        rows = sorted(self.rows, key=lambda r: ((r['group'], r['side']) not in self.chosen, r['side'], r['text']))
+        rows = sorted(self.rows, key=lambda r: ((r['group'], r['side']) not in self.chosen, r['best_tier'] is None,
+                                                r['text'].startswith('[훼손'), r['side'], r['text']))
         for r in rows:
             key = (r['group'], r['side'])
             if f and f not in r['text'].casefold() and f not in r['group'].casefold():
@@ -371,15 +377,16 @@ class CraftPage(ttk.Frame):
         return [coach.Target(g, s, t, label.get((g, s), g)) for (g, s), t in self.chosen.items()]
 
     # ------------------------------------------------------------ advice
-    def show_item(self, state=None):
+    def show_item(self, state=None, clear=True):
         o = self.out
-        o.clear()
+        if clear:
+            o.clear()
         it = self.item
         if not it:
             return
         state = state or coach.analyze(it, self.targets())
         rar = {'Normal': '일반', 'Magic': '마법', 'Rare': '희귀'}.get(it.rarity, it.rarity)
-        o.line(f'[{rar}] {moddb.datastore.ko_name(it.base)} · 아이템 레벨 {it.item_level or "?"}', 'big', 'gold')
+        o.line(f'[{rar}] {moddb.datastore.ko_name(it.base)} · 아이템 레벨 {it.item_level or "?"}', 'bold', 'gold')
         if state.base and it.rarity in ('Magic', 'Rare'):
             lp, ls = state.limits
             o.line(f'접두 {state.used("prefix")}/{lp} · 접미 {state.used("suffix")}/{ls}', 'dim')
@@ -408,55 +415,64 @@ class CraftPage(ttk.Frame):
             if not self.item:
                 return
         state = coach.analyze(self.item, self.targets(), self.state.settings.craft_owned)
-        self.show_item(state)
         plan = coach.plan(state)
+        self.last_plan = plan
+        self.last_short = coach.short(plan)
         o = self.out
+        o.clear()
+        self._answer(plan, self.last_short)
         o.line()
-        o.line(f'【{plan.verdict}】', 'big', VERDICT_TAG.get(plan.verdict, 'gold'))
-        o.line(plan.headline, 'bold')
-        if state.problems:
-            for p in state.problems[:3]:
-                o.line('  ! ' + p, 'warn')
-        miss = state.missing()
-        if state.targets:
+        self.show_item(state, clear=False)
+        if self.details.get():
+            self._details(plan, state)
+        else:
             o.line()
-            o.line(f'목표 {len(state.targets)}개 중 {len(state.targets) - len(miss)}개 완료', 'dim')
-            for t in miss:
-                o.line(f'  남음: [{"접두" if t.side == "prefix" else "접미"}] {t.label}'
-                       + (f' ({t.min_tier}등급 이상)' if t.min_tier else ''), 'dim')
-        if plan.options:
-            best = plan.best
+            o.line('(다른 방법, 제작법 단계, 전체 흐름, 복구표는 위 "자세히 보기"를 켜면 나와요)', 'dim')
+        self.state.status(f'제작 코치: {plan.verdict}')
+
+    def _answer(self, plan, a):
+        """Short, direct answer centred on the chosen mods."""
+        o = self.out
+        tag = VERDICT_TAG.get(plan.verdict, 'gold')
+        o.line(('지금: ' if a['uses'] else '') + a['now'], 'big', 'good' if a['done'] else tag)
+        if a['uses']:
+            o.line('준비물: ' + ', '.join(a['uses']), 'blue')
+        if a['why']:
+            o.line(a['why'])
+        if a['odds']:
+            o.line(a['odds'], 'bold')
+        if a['ok']:
+            o.line('되면 → ' + a['ok'], 'good')
+        if a['fail']:
+            o.line('안 되면 → ' + a['fail'], 'bad')
+        st = plan.state
+        if st.targets:
+            got = len(st.targets) - len(a['left'])
+            o.line(f'원하는 속성 {len(st.targets)}개 중 {got}개 붙음' + (': 남은 것 ' + ', '.join(a['left']) if a['left'] else ''),
+                   'dim')
+        for p in st.problems[:2]:
+            o.line('! ' + p, 'warn')
+
+    def _details(self, plan, state):
+        o = self.out
+        if len(plan.options) > 1:
             o.line()
-            o.line('▶ 지금 할 일', 'big', 'gold')
-            o.line('  ' + best.title, 'bold')
-            o.line('  준비물: ' + ', '.join(best.uses), 'blue')
-            o.line('  ' + best.how)
-            if best.key != 'reveal':
-                o.line('  확률: ' + best.odds_text + (f' · 목표 옵션을 잃을 위험 {best.p_loss * 100:.0f}%' if best.p_loss else ''))
-            if best.p_complete:
-                o.line(f'  이번 한 번으로 완성될 확률 약 {best.p_complete * 100:.0f}%')
-            if best.p_progress > 0:
-                tries = 1 / best.p_progress
-                o.line(f'  평균 약 {tries:.0f}번 시도' if tries >= 1.5 else '  거의 한 번에 돼요', 'dim')
-            o.line('  성공하면: ' + best.on_success, 'good')
-            o.line('  실패하면: ' + best.on_fail, 'bad')
-            if best.note:
-                o.line('  참고: ' + best.note, 'dim')
-            if not best.verified:
-                o.line('  ※ 이 규칙은 아직 미확인이에요. 게임 안 설명을 먼저 확인하세요.', 'warn')
-            if len(plan.options) > 1:
+            o.line('다른 방법', 'bold')
+            for opt in plan.options[1:7]:
+                o.write(f'  · {opt.title}', ())
+                o.write(f'  — {opt.odds_text}', 'dim')
+                if opt.p_loss:
+                    o.write(f', 잃을 위험 {opt.p_loss * 100:.0f}%', 'dim')
                 o.line()
-                o.line('다른 방법', 'bold')
-                for opt in plan.options[1:7]:
-                    o.write(f'  · {opt.title}', ())
-                    o.write(f'  — {opt.odds_text}', 'dim')
-                    if opt.p_loss:
-                        o.write(f', 잃을 위험 {opt.p_loss * 100:.0f}%', 'dim')
-                    o.line()
+        best = plan.best
+        if best and best.note:
+            o.line('참고: ' + best.note, 'dim')
+        if best and not best.verified:
+            o.line('※ 이 방법은 아직 게임에서 확인 안 된 규칙이 섞여 있어요.', 'warn')
         self._show_recipe(state)
         if plan.finish:
             o.line()
-            o.line('▶ 마무리 순서', 'big', 'gold')
+            o.line('마무리 순서', 'bold')
             for i, t in enumerate(plan.finish, 1):
                 o.line(f'  {i}. {t}')
         if plan.recovery:
@@ -476,8 +492,8 @@ class CraftPage(ttk.Frame):
                     o.line('  · ' + text)
         o.line()
         o.line('멈춰야 할 때', 'bold')
-        for s in plan.stop_rules:
-            o.line('  · ' + s, 'dim')
+        for x in plan.stop_rules:
+            o.line('  · ' + x, 'dim')
         if plan.tips:
             o.line()
             o.line('제작 팁', 'bold')
@@ -485,7 +501,4 @@ class CraftPage(ttk.Frame):
                 o.line('  · ' + t, 'dim')
         o.line()
         o.line('확률은 PoB2 옵션표 기준 "붙을 수 있는 옵션 수"로 낸 대략값이에요. 게임의 실제 가중치는 공개돼 있지 않아요. '
-               '훼손은 후보 3개 중 고른다고 보고, 일반 속성 + 군주 전용 속성(1.0 데이터)이 같은 확률로 나온다고 가정해서 계산해요.',
-               'dim')
-        self.state.status(f'제작 코치: {plan.verdict}')
-        self.last_plan = plan
+               '훼손은 후보 3개 중 고른다고 보고, 일반 속성 + 군주 전용 속성(1.0 데이터)이 같은 확률로 나온다고 가정해요.', 'dim')
