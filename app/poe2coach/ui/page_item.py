@@ -46,6 +46,9 @@ class ItemPage(ttk.Frame):
                         command=self._reg_toggled).pack(side='left')
         button(gr, '내 장비를 빌드에 적용', self.apply_gear).pack(side='left', padx=6)
         button(gr, '내 장비 비우기', self.clear_gear).pack(side='left')
+        self.use_gear = tk.BooleanVar(value=state.settings.use_my_gear)
+        ttk.Checkbutton(gr, text='내 장비 쓰기', variable=self.use_gear, command=self._use_gear_toggled).pack(side='left',
+                                                                                                         padx=6)
         self.gear_var = tk.StringVar(value='')
         ttk.Label(gr, textvariable=self.gear_var, foreground='#9a978f', wraplength=700).pack(side='left', padx=8)
         self.round = set()
@@ -100,23 +103,36 @@ class ItemPage(ttk.Frame):
         if not self.state.build_xml:
             messagebox.showinfo('내 장비', '빌드 탭에서 빌드를 먼저 불러와 주세요.', parent=self)
             return
-        from ..items import reader
-        put, bad = {}, []
-        for slot, v in g.items():
-            try:
-                put[slot] = reader.english_for_pob(reader.read(v['text']))
-            except Exception:
-                bad.append(pob_code.SLOT_KO.get(slot, slot))
-        xml = pob_code.with_items(self.state.build_xml, put)
-        self.state.set_build(xml, pob_code.summary(xml))
+        self.state.settings.use_my_gear = True
+        self.state.settings.save()
+        # re-apply the current stage so my gear goes in (set_build adds it from now on, every launch and stage)
+        self.use_gear.set(True)
         page = self.state.app.pages.get('빌드') if self.state.app else None
+        _x, put, bad = gear_store.apply(self.state.build_xml)
+        if page is not None and (page.game_builds or page.stage_rows):
+            page.pick_stage()
+        else:
+            self.state.set_build(self.state.build_xml, pob_code.summary(self.state.build_xml))
+        bad = [pob_code.SLOT_KO.get(b, b) for b in bad]
         if page is not None:
             page.show_summary()
             page.calc(quiet=True)
-        msg = f'내 장비 {len(put)}칸을 빌드에 넣었어요. PoB2 계산도 다시 하고 있어요.'
+        msg = (f'내 장비 {len(put)}칸을 빌드에 넣었어요. PoB2 계산도 다시 하고 있어요.\n'
+               '앞으로 앱을 켤 때나 단계를 바꿀 때도 내 장비로 자동 계산해요 ("내 장비 쓰기" 끄면 가이드 장비로).')
         if bad:
             msg += '\n읽지 못한 칸: ' + ', '.join(bad)
         messagebox.showinfo('내 장비', msg, parent=self)
+
+    def _use_gear_toggled(self):
+        self.state.settings.use_my_gear = bool(self.use_gear.get())
+        self.state.settings.save()
+        page = self.state.app.pages.get('빌드') if self.state.app else None
+        if page is not None:
+            if page.game_builds or page.stage_rows:
+                page.pick_stage()
+            elif page.base_xml:
+                page.load(quiet=True, save=False)
+            page.calc(quiet=True)
 
     def clear_gear(self):
         if messagebox.askyesno('내 장비', '등록한 장비를 모두 지울까요?', parent=self):

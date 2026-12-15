@@ -48,6 +48,7 @@ class Settings:
     craft_owned: list | None = None     # keys of omens/currencies the player has; None = not told
     skip_version: str = ''
     char_level: int = 0                 # character level read from the game (0 = not known)
+    use_my_gear: bool = False           # put my registered gear into every build/stage automatically
 
     @classmethod
     def load(cls):
@@ -113,7 +114,16 @@ class AppState:
         return self.tree
 
     # ---- build
-    def set_build(self, xml, summary):
+    def set_build(self, xml, summary, gear=True):
+        if gear and self.settings.use_my_gear and xml:
+            try:
+                from .. import gear_store
+                from ..build import pob_code
+                xml, put, _bad = gear_store.apply(xml)
+                if put:
+                    summary = pob_code.summary(xml)
+            except Exception:
+                traceback.print_exc()
         self.build_xml, self.build, self.build_stats = xml, summary, None
         for fn in list(self.listeners):
             try:

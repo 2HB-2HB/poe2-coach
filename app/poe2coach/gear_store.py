@@ -54,3 +54,18 @@ def remove(slot):
 
 def clear():
     _save({})
+
+
+def apply(xml: bytes):
+    """The build with my registered gear in its slots. Returns (xml, slots put, slots that could not be read)."""
+    from .build import pob_code
+    from .items import reader
+    put, bad = {}, []
+    for slot, v in load().items():
+        try:
+            put[slot] = reader.english_for_pob(reader.read(v['text']))
+        except Exception:
+            bad.append(slot)
+    if not put:
+        return xml, [], bad
+    return pob_code.with_items(xml, put), list(put), bad

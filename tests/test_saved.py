@@ -65,6 +65,13 @@ class Gear(unittest.TestCase):
             gear_store.clear()
             self.assertEqual(gear_store.load(), {})
 
+    def test_my_gear_is_put_into_every_build(self):
+        with tempfile.TemporaryDirectory() as tmp, mock.patch.dict(os.environ, {'LOCALAPPDATA': tmp}):
+            gear_store.put('Helmet', 'Item Class: Helmets\nRarity: Rare\nDoom Crown\nIron Cap\n--------\n+20 to maximum Life', '투구')
+            xml, put, bad = gear_store.apply(XML)
+            self.assertEqual(put, ['Helmet'])
+            self.assertIn(b'Doom Crown', xml)
+
     def test_items_and_nodes_into_build(self):
         xml = pob_code.with_items(XML, {'Helmet': 'Rarity: RARE\nNew Helm\nIron Cap', 'Ring 1': 'Rarity: MAGIC\nRing'})
         self.assertIn(b'New Helm', xml)
