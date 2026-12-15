@@ -189,10 +189,14 @@ def read_clipboard(tk_root) -> str:
 
 # ------------------------------------------------------------------ OCR (fallback, once per press)
 
-def ocr(ctx, language='ko-KR') -> str:
+def ocr(ctx, language='ko-KR', whole=False) -> str:
+    """Read text once: around the mouse, or (whole=True) the whole game window."""
     x, y, l, t, r, b, hwnd = ctx
-    left, top = max(l, x - 500), max(t, y - 400)
-    right, bottom = min(r, x + 500), min(b, y + 370)
+    if whole:
+        left, top, right, bottom = l, t, r, b
+    else:
+        left, top = max(l, x - 500), max(t, y - 400)
+        right, bottom = min(r, x + 500), min(b, y + 370)
     script = Path(__file__).with_name('ocr.ps1')
     cmd = ['powershell.exe', '-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-File', str(script),
            '-X', str(left), '-Y', str(top), '-W', str(right - left), '-H', str(bottom - top),

@@ -118,6 +118,47 @@ class Align(unittest.TestCase):
         empty = snap.PathMask(W, H, bytes(b'\x0e\x10\x17' * (W * H)), box, bgra=False)
         self.assertIsNone(snap.snap(start, samples, empty))
 
+    def _draw(self, taken, true, W=1600, H=1100):
+        t = self.tree
+        img = bytearray(b'\x0e\x10\x17' * (W * H))
+        for a in taken:
+            for b in t.adj.get(a, ()):
+                if b in taken and a < b:
+                    pts = [(t.nodes[a].x, t.nodes[a].y)] + t.edge_points(a, b, 40) + [(t.nodes[b].x, t.nodes[b].y)]
+                    for p in pts:
+                        x, y = true.to_screen(p)
+                        for dx in (-1, 0, 1):
+                            for dy in (-1, 0, 1):          # 3 px wide like the game's lines
+                                if 0 <= int(x) + dx < W and 0 <= int(y) + dy < H:
+                                    o = ((int(y) + dy) * W + int(x) + dx) * 3
+                                    img[o:o + 3] = bytes((150, 124, 90))
+        return (W, H, bytes(img))
+
+    def test_read_tree_and_auto_fit_from_screen_only(self):
+        if not self.tree:
+            self.skipTest('tree data missing')
+        t = self.tree
+        taken = t.reachable_allocated('Ranger', self.sample_build())
+        true = Fit(0.145, 600, 900, 0)
+        shot = self._draw(taken, true)
+        got, _f = snap.read_tree(t, 'Ranger', true, shot, bgra=False)
+        want = {k for k in taken if k != t.start_of('Ranger')}
+        visible = {k for k in want if 6 <= true.to_screen((t.nodes[k].x, t.nodes[k].y))[0] < 1594
+                   and 6 <= true.to_screen((t.nodes[k].x, t.nodes[k].y))[1] < 1094}
+        self.assertGreaterEqual(len(got & visible), len(visible) - 2)
+        self.assertLessEqual(len(got - want), 2)
+        # no build needed: start ~15 px / 3 % off (two rough clicks) and find it from the gold lines alone
+        f = snap.auto_fit(t, Fit(0.145 * 1.03, 615, 888, 0), shot, bgra=False)
+        self.assertIsNotNone(f)
+        p = (t.nodes[next(iter(visible))].x, t.nodes[next(iter(visible))].y)
+        a, b = f.to_screen(p), true.to_screen(p)
+        self.assertLess(math.hypot(a[0] - b[0], a[1] - b[1]), 5)
+        # following a pan of 300 px
+        samples = snap.straight_edge_samples(t, taken)
+        moved, share = snap.track(Fit(0.145, 300, 900, 0), samples, shot, bgra=False)
+        self.assertIsNotNone(moved)
+        self.assertLess(abs(moved.dx - 600), 4)
+
     def test_path_colour(self):
         self.assertTrue(snap.is_path_colour(105, 88, 62))
         self.assertTrue(snap.is_path_colour(190, 160, 113))

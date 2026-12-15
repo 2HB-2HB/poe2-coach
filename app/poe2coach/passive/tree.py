@@ -66,6 +66,7 @@ class Tree:
         if data.get('tree') != 'Default' or not isinstance(data.get('nodes'), dict):
             raise ValueError('공식 기본 패시브 트리 데이터가 아니에요.')
         self.classes = [c.get('name', '') for c in data['classes']]
+        self.groups = data.get('groups') if isinstance(data.get('groups'), dict) else {}
         self.raw_classes = data['classes']
         ko = datastore.passive_ko()
         self.raw = {k: v for k, v in data['nodes'].items() if k.isdecimal()}
@@ -212,7 +213,8 @@ class Tree:
         # In game the class portrait circle is drawn over the middle of the tree: its centre is world (0, 0),
         # and the class start node (marked with a cross) sits on the circle's rim (checked on a 1.0 screenshot).
         refs = [{'key': '', 'xy': (0.0, 0.0), 'kind': 'centre', 'label': f'{cls} 초상화 원의 한가운데',
-                 'hint': f'트리에서 {cls} 그림이 들어 있는 큰 원의 정가운데예요. 대충 가운데를 눌러도 돼요.'},
+                 'hint': f'트리에서 {cls} 그림이 들어 있는 큰 원의 정가운데예요. 대충 눌러도 돼요. '
+                         '게임 설명창이 가리면 신경 쓰지 말고 그 위를 눌러요.'},
                 {'key': start, 'xy': (s.x, s.y), 'kind': 'start', 'label': '초상화 테두리의 시작 노드',
                  'hint': '초상화 원 테두리에 붙어 있는 ✕ 모양 노드예요. 내가 찍은 길이 여기서 시작돼요.'}]
         counts = {}
@@ -275,3 +277,19 @@ class Tree:
                 if b in keys and a < b and a in self.nodes and b in self.nodes:
                     out.append(((self.nodes[a].x, self.nodes[a].y), (self.nodes[b].x, self.nodes[b].y)))
         return out
+
+    def edge_points(self, a, b, count=5):
+        """World points along the line the game draws between nodes a and b: an arc when both sit on the same
+        orbit ring of one group, else a straight line. Ends excluded (the node icons cover them)."""
+        ra, rb = self.raw.get(a, {}), self.raw.get(b, {})
+        na, nb = self.nodes[a], self.nodes[b]
+        fr = [(i + 1) / (count + 1) for i in range(count)]
+        g = self.groups.get(str(ra.get('group')))
+        if ra.get('group') == rb.get('group') and ra.get('orbit') and ra.get('orbit') == rb.get('orbit') and g:
+            cx, cy = float(g['x']), float(g['y'])
+            r = math.hypot(na.x - cx, na.y - cy)
+            t0 = math.atan2(na.y - cy, na.x - cx)
+            t1 = math.atan2(nb.y - cy, nb.x - cx)
+            d = (t1 - t0 + math.pi) % (2 * math.pi) - math.pi       # the short way round
+            return [(cx + r * math.cos(t0 + d * f), cy + r * math.sin(t0 + d * f)) for f in fr]
+        return [(na.x + (nb.x - na.x) * f, na.y + (nb.y - na.y) * f) for f in fr]

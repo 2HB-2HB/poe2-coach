@@ -1,13 +1,15 @@
 """빌드 탭: PoB2 빌드 코드 불러오기, 요약, 계산 엔진 상태와 업데이트."""
 from __future__ import annotations
 
+import re
 import tkinter as tk
+from pathlib import Path
 from tkinter import ttk, messagebox
 
 from ..build import pob_code
 from ..engine import pob
 from ..passive.tree import CLASS_KO
-from .. import datastore
+from .. import datastore, builds_store
 from .common import TextBox, button, run_bg, fmt, FONT_BIG
 
 SHOW_STATS = [('CombinedDPS', '주력 스킬 DPS'), ('TotalEHP', '실질 생존력(EHP)'), ('Life', '생명력'),
@@ -41,6 +43,23 @@ class BuildPage(ttk.Frame):
         self.stage.bind('<<ComboboxSelected>>', lambda _e: self.pick_stage())
         self.stage_note = tk.StringVar(value='')
         ttk.Label(srow, textvariable=self.stage_note, foreground='#9a978f').pack(side='left', padx=6)
+        brow = ttk.Frame(self)
+        brow.pack(fill='x', pady=(4, 0))
+        ttk.Label(brow, text='저장된 빌드:').pack(side='left')
+        self.saved = ttk.Combobox(brow, width=44, state='readonly')
+        self.saved.pack(side='left', padx=4)
+        self.saved.bind('<<ComboboxSelected>>', lambda _e: self.open_saved())
+        button(brow, '이름 바꾸기', self.rename_saved).pack(side='left')
+        button(brow, '목록에서 지우기', self.delete_saved).pack(side='left', padx=4)
+        ttk.Label(brow, text='   내 캐릭터 레벨').pack(side='left')
+        self.char_level = tk.IntVar(value=state.settings.char_level or 0)
+        sp = ttk.Spinbox(brow, from_=0, to=100, width=5, textvariable=self.char_level,
+                         command=lambda: self.set_char_level(self.char_level.get(), source='직접'))
+        sp.pack(side='left', padx=4)
+        sp.bind('<Return>', lambda _e: self.set_char_level(self.char_level.get(), source='직접'))
+        ttk.Label(brow, text='(0 = 모름 · 게임에서 Ctrl+Alt+J로 읽기)', foreground='#9a978f').pack(side='left')
+        self.saved_ids = []
+        self.current_id = None
         self.base_xml = None
         self.stage_rows = []
         self.game_builds = []          # when .build files are loaded: one GameBuild per stage
@@ -52,10 +71,109 @@ class BuildPage(ttk.Frame):
         ttk.Label(eng, textvariable=self.engine_var).pack(side='left')
         button(eng, '엔진 확인', self.check_engine).pack(side='right')
         button(eng, '공식 최신 버전 받기', self.update_engine).pack(side='right', padx=6)
-        if state.settings.last_build_code:
-            self.code.set(state.settings.last_build_code)
-            self.after(200, lambda: self.load(quiet=True))
+        self.after(200, self.restore)
         self.after(400, self.check_engine)
+
+    # ------------------------------------------------------------ saved builds
+    def fill_saved(self):
+        its = builds_store.items()
+        self.saved_ids = [i['id'] for i in its]
+        kind = {'code': 'PoB 코드', 'files': '빌드 파일'}
+        self.saved['values'] = [f'{i["name"]}  ({kind.get(i["kind"], "")})' for i in its]
+        if self.current_id in self.saved_ids:
+            self.saved.current(self.saved_ids.index(self.current_id))
+        else:
+            self.saved.set('')
+
+    def restore(self):
+        """On launch: open the last build (and its stage) and calculate it right away."""
+        cur = builds_store.current()
+        if cur is None and self.state.settings.last_build_code:      # builds saved before 1.0.10
+            self.code.set(self.state.settings.last_build_code)
+            self.load(quiet=True, auto_calc=True)
+            return
+        self.fill_saved()
+        if cur:
+            self.open_saved(cur['id'], auto_calc=True)
+
+    def open_saved(self, bid=None, auto_calc=False):
+        if bid is None:
+            i = self.saved.current()
+            if i < 0 or i >= len(self.saved_ids):
+                return
+            bid = self.saved_ids[i]
+        data = builds_store.load(bid)
+        if not data:
+            messagebox.showwarning('빌드', '저장된 빌드 파일을 읽지 못했어요.', parent=self)
+            return
+        meta = next((i for i in builds_store.items() if i['id'] == bid), {})
+        self.current_id = bid
+        builds_store.set_current(bid)
+        if data.get('kind') == 'files':
+            files = [(f.get('name', ''), str(f.get('text', '')).encode('utf-8')) for f in data.get('files') or []]
+            self.apply_game_builds(files, stage=meta.get('stage', 0), save=False)
+        else:
+            self.code.set(data.get('code', ''))
+            self.load(quiet=True, stage=meta.get('stage'), save=False)
+        self.fill_saved()
+        self.state.status(f'저장된 빌드 "{meta.get("name", "")}"를 불러왔어요.')
+        if auto_calc and self.state.build_xml:
+            self.calc(quiet=True)
+
+    def rename_saved(self):
+        from tkinter import simpledialog
+        if not self.current_id:
+            return
+        meta = next((i for i in builds_store.items() if i['id'] == self.current_id), {})
+        name = simpledialog.askstring('빌드 이름', '이 빌드 이름:', initialvalue=meta.get('name', ''), parent=self)
+        if name:
+            builds_store.rename(self.current_id, name)
+            self.fill_saved()
+
+    def delete_saved(self):
+        if not self.current_id:
+            return
+        if messagebox.askyesno('빌드', '이 빌드를 저장 목록에서 지울까요? (게임 파일은 그대로예요)', parent=self):
+            builds_store.delete(self.current_id)
+            self.current_id = None
+            self.fill_saved()
+
+    def _remember_stage(self):
+        if self.current_id:
+            builds_store.set_current(self.current_id, self.stage.current())
+
+    # ------------------------------------------------------------ character level -> stage
+    def stage_ranges(self):
+        if self.game_builds:
+            return [g.level_range if g.level_range != (1, 100) else None for g in self.game_builds]
+        return [builds_store.range_from_title(t) for _i, t in self.stage_rows]
+
+    def set_char_level(self, level, source=''):
+        """Remember the level and switch to the stage for it. Returns the stage title picked (or '')."""
+        try:
+            level = int(level)
+        except (TypeError, ValueError, tk.TclError):
+            return ''
+        level = max(0, min(100, level))
+        self.char_level.set(level)
+        self.state.settings.char_level = level
+        self.state.settings.save()
+        title = ''
+        i = builds_store.stage_for_level(self.stage_ranges(), level) if level else None
+        if i is not None and len(self.stage_rows) > 1 and i != self.stage.current():
+            self.stage.current(i)
+            self.pick_stage()
+            title = self.stage_rows[i][1]
+        elif i is not None and i < len(self.stage_rows):
+            title = self.stage_rows[i][1]
+        guide = self.state.app.pages.get('레벨 가이드') if self.state.app else None
+        if guide is not None and level and hasattr(guide, 'level'):
+            guide.level.set(level)
+            guide.show()
+        if level:
+            self.state.status(f'캐릭터 레벨 {level}' + (f' ({source})' if source else '')
+                              + (f' → 단계 "{title}"' if title else ''))
+        return title
 
     def paste(self):
         try:
@@ -63,7 +181,7 @@ class BuildPage(ttk.Frame):
         except tk.TclError:
             pass
 
-    def load(self, quiet=False):
+    def load(self, quiet=False, stage=None, save=True, auto_calc=False):
         try:
             xml = pob_code.decode(self.code.get())
             s = pob_code.summary(xml)
@@ -83,7 +201,19 @@ class BuildPage(ttk.Frame):
         self.state.set_build(xml, s)
         self.state.settings.last_build_code = self.code.get()
         self.state.settings.save()
+        if save:
+            cls = CLASS_KO.get(s.class_name, s.class_name)
+            self.current_id = builds_store.save_code(self.code.get(), f'{cls} {s.ascendancy or ""} 레벨 {s.level}'.replace('  ', ' '))
+            self.fill_saved()
         self.show_summary()
+        want = builds_store.stage_for_level(self.stage_ranges(), self.state.settings.char_level)
+        if want is None and stage is not None and 0 <= stage < len(self.stage_rows):
+            want = stage
+        if want is not None and len(self.stage_rows) > 1 and want != self.stage.current():
+            self.stage.current(want)
+            self.pick_stage()
+        if auto_calc:
+            self.calc(quiet=True)
 
     def open_game_builds(self):
         """Load one or more game Build Planner files (e.g. Mobalytics 'Build Planner Export'); each file = one stage."""
@@ -95,13 +225,25 @@ class BuildPage(ttk.Frame):
             self.load_game_builds(paths)
 
     def load_game_builds(self, paths):
-        from ..build import game_build
-        gbs, bad = [], []
+        files, bad = [], []
         for p in paths:
             try:
-                gbs.append(game_build.load(p))
-            except (OSError, ValueError) as exc:
+                files.append((p, Path(p).read_bytes()))
+            except OSError as exc:
                 bad.append(f'{p}: {exc}')
+        if bad:
+            messagebox.showwarning('빌드 파일', '읽지 못한 파일:\n' + '\n'.join(bad[:5]), parent=self)
+        self.apply_game_builds(files)
+
+    def apply_game_builds(self, files, stage=0, save=True):
+        from ..build import game_build
+        gbs, bad, kept = [], [], []
+        for name, raw in files:
+            try:
+                gbs.append(game_build.parse(raw, str(name)))
+                kept.append((name, raw.decode('utf-8-sig', 'replace')))
+            except ValueError as exc:
+                bad.append(f'{name}: {exc}')
         if bad:
             messagebox.showwarning('빌드 파일', '읽지 못한 파일:\n' + '\n'.join(bad[:5]), parent=self)
         if not gbs:
@@ -119,10 +261,19 @@ class BuildPage(ttk.Frame):
         self.stage.current(0)
         self.code.set(f'(게임 빌드 파일 {len(gbs)}개를 불러왔어요: {gbs[0].author or ""})')
         self.state.extra_guides = [game_build.guide_from(gbs)]
+        if save:
+            name = re.sub(r'\s+', ' ', gbs[-1].name)[:40] + (f' 외 {len(gbs) - 1}개' if len(gbs) > 1 else '')
+            self.current_id = builds_store.save_files(kept, name)
+            self.fill_saved()
+        want = builds_store.stage_for_level(self.stage_ranges(), self.state.settings.char_level)
+        if want is None:
+            want = stage if 0 <= (stage or 0) < len(gbs) else 0
+        self.stage.current(want)
         self.pick_stage()
 
     def pick_stage(self):
         """Guide builds: switch passive tree + matching item set + skill set together, like PoB's dropdowns."""
+        self._remember_stage()
         if self.game_builds:
             from ..build import game_build
             gb = self.game_builds[self.stage.current()]
@@ -204,15 +355,21 @@ class BuildPage(ttk.Frame):
         s = pob_code.summary(xml)
         return self.stage_rows[i + 1][1], s.nodes + s.weapon_nodes
 
-    def calc(self):
+    def calc(self, quiet=False):
         if not self.state.build_xml:
-            messagebox.showinfo('빌드', '먼저 빌드를 불러오세요.', parent=self)
+            if not quiet:
+                messagebox.showinfo('빌드', '먼저 빌드를 불러오세요.', parent=self)
             return
         eng = self.state.engine()
-        run_bg(self, lambda: eng.evaluate([self.state.build_xml])[0], self._calc_done, state=self.state,
+        self._quiet_calc = quiet
+        fail = (lambda exc: self.state.status(f'자동 계산 실패: {exc}')) if quiet else None
+        run_bg(self, lambda: eng.evaluate([self.state.build_xml])[0], self._calc_done, fail=fail, state=self.state,
                busy='PoB2로 계산 중... (처음에는 10~20초)')
 
     def _calc_done(self, res):
+        if res.get('error') and getattr(self, '_quiet_calc', False):
+            self.state.status('자동 계산 실패: ' + str(res.get('message') or res['error'])[:120])
+            return
         if res.get('error'):
             messagebox.showwarning('PoB2', res.get('message') or res['error'], parent=self)
             return

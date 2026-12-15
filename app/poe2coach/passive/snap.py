@@ -12,7 +12,7 @@ from .overlay_math import Fit
 
 def is_path_colour(r, g, b):
     """Light gold-brown of the game's allocated tree lines (also when our dim window is over it)."""
-    return r > 75 and 0.72 * r < g < 0.95 * r and 0.4 * r < b < 0.8 * r
+    return r > 75 and 0.72 * r < g < 0.95 * r and 0.4 * r < b < 0.86 * r
 
 
 def straight_edge_samples(tree, taken_keys, per_edge=3):
@@ -123,3 +123,255 @@ def snap(fit_: Fit, samples, mask: PathMask, shift=80, zoom=0.07):
     if hits < max(6, 0.45 * len(samples)):
         return None
     return best[1]
+
+
+NEAR = [(dx, dy) for dx in range(-4, 5) for dy in range(-4, 5) if dx * dx + dy * dy <= 17]
+
+
+def read_allocated(tree, class_name, fit_, pixel, width, height, margin=6, known=()):
+    """Allocated nodes seen on one screenshot: an edge counts as taken when most points along the line the game
+    draws for it have the gold-brown 'taken' colour; then keep what connects to the class start.
+
+    pixel(x, y) -> (r, g, b). Returns (taken keys, keys checked on screen)."""
+    start = tree.start_of(class_name)
+    lit_edges = []
+    seen = set()
+
+    def on_screen(p):
+        return margin <= p[0] < width - margin and margin <= p[1] < height - margin
+
+    for a in tree.adj:
+        if a not in tree.nodes:
+            continue
+        for b in tree.adj[a]:
+            if b <= a or b not in tree.nodes:
+                continue
+            pa = fit_.to_screen((tree.nodes[a].x, tree.nodes[a].y))
+            pb = fit_.to_screen((tree.nodes[b].x, tree.nodes[b].y))
+            if not (on_screen(pa) and on_screen(pb)):
+                continue
+            if abs(pa[0] - pb[0]) + abs(pa[1] - pb[1]) < 10:
+                continue
+            seen.add(a)
+            seen.add(b)
+            pts = [fit_.to_screen(p) for p in tree.edge_points(a, b)]
+            hits = 0
+            for x, y in pts:
+                if any(is_path_colour(*pixel(int(x) + dx, int(y) + dy))
+                       for dx, dy in NEAR
+                       if 0 <= int(x) + dx < width and 0 <= int(y) + dy < height):
+                    hits += 1
+            if hits >= len(pts) - 1:
+                lit_edges.append((a, b))
+    adj = {}
+    for a, b in lit_edges:
+        adj.setdefault(a, set()).add(b)
+        adj.setdefault(b, set()).add(a)
+    # keep the parts that touch the start, or (start off screen) the biggest connected piece
+    comps, done = [], set()
+    for n in adj:
+        if n in done:
+            continue
+        comp, stack = set(), [n]
+        while stack:
+            m = stack.pop()
+            if m in comp:
+                continue
+            comp.add(m)
+            stack.extend(adj.get(m, ()))
+        done |= comp
+        comps.append(comp)
+    known = {str(k) for k in known} | {start}
+    keep = set()
+    for comp in comps:
+        if comp & known:
+            keep |= comp
+    if not keep and comps:
+        keep = max(comps, key=len) if len(max(comps, key=len)) >= 3 else set()
+    keep.discard(start)
+    return keep, seen
+
+
+def rgb_reader(width, height, data, bgra=True):
+    bpp = 4 if bgra else 3
+
+    def pixel(x, y):
+        o = (y * width + x) * bpp
+        if bgra:
+            return data[o + 2], data[o + 1], data[o]
+        return data[o], data[o + 1], data[o + 2]
+    return pixel
+
+
+def read_tree(tree, class_name, fit_, shot, known=(), rounds=2, bgra=True):
+    """Read the taken nodes from a screenshot (width, height, BGRA bytes), refining the alignment on the way.
+    Returns (taken keys, refined Fit)."""
+    w, h, data = shot
+    pixel = rgb_reader(w, h, data, bgra)
+    keep, _seen = read_allocated(tree, class_name, fit_, pixel, w, h, known=known)
+    for _ in range(rounds):
+        samples = straight_edge_samples(tree, keep | {tree.start_of(class_name)})
+        if len(samples) < 6:
+            break
+        pts = [fit_.to_screen(p) for p in samples]
+        xs, ys = [p[0] for p in pts], [p[1] for p in pts]
+        mask = PathMask(w, h, data, (min(xs) - 60, min(ys) - 60, max(xs) + 60, max(ys) + 60), bgra=bgra)
+        better = snap(fit_, samples, mask, shift=12, zoom=0.02)
+        if better is None:
+            break
+        fit_ = better
+        keep, _seen = read_allocated(tree, class_name, fit_, pixel, w, h, known=set(known) | keep)
+    return keep, fit_
+
+
+def _gold_points(w, h, data, step=3, bgra=True):
+    """Path-coloured pixels on the tree area (game HUD at the top/bottom left out)."""
+    bpp = 4 if bgra else 3
+    pts = []
+    for y in range(int(h * 0.06), int(h * 0.86), step):
+        row = y * w
+        for x in range(0, w, step):
+            o = (row + x) * bpp
+            if bgra:
+                b, g, r = data[o], data[o + 1], data[o + 2]
+            else:
+                r, g, b = data[o], data[o + 1], data[o + 2]
+            if r > 75 and 0.72 * r < g < 0.95 * r and 0.4 * r < b < 0.86 * r:
+                pts.append((x, y))
+    return pts
+
+
+def auto_fit(tree, fit_, shot, bgra=True, zoom_range=0.16, radius=90):
+    """Line up from the screen alone (no build needed): every tree line that is drawn gold on screen votes for
+    the shift that would put the tree there; the shift most lines agree on wins (per zoom step), then a fine pass.
+    Returns a Fit or None."""
+    w, h, data = shot
+    gold = _gold_points(w, h, data, bgra=bgra)
+    if len(gold) < 40:
+        return None
+    cell = 32
+    grid = {}
+    for x, y in gold:
+        grid.setdefault((x // cell, y // cell), []).append((x, y))
+    # sample points on every line of the tree that could be on screen
+    samples = []
+    for a in tree.adj:
+        if a not in tree.nodes:
+            continue
+        na = tree.nodes[a]
+        for b in tree.adj[a]:
+            if b <= a or b not in tree.nodes:
+                continue
+            nb = tree.nodes[b]
+            pa, pb = fit_.to_screen((na.x, na.y)), fit_.to_screen((nb.x, nb.y))
+            if not (-200 < pa[0] < w + 200 and -200 < pa[1] < h + 200):
+                continue
+            if abs(pa[0] - pb[0]) + abs(pa[1] - pb[1]) < 14:
+                continue
+            samples.extend(tree.edge_points(a, b, 3))
+    if len(samples) < 30:
+        return None
+    cx, cy = w / 2, h / 2
+    best = None
+    q = 3                                       # vote bin size in px
+    r_cells = radius // cell + 1
+    steps = int(round(zoom_range / 0.02))
+    for k in range(-steps, steps + 1):
+        f = Fit(fit_.scale * (1 + 0.02 * k), 0, 0, 0)
+        f = Fit(f.scale, cx - f.scale / fit_.scale * (cx - fit_.dx), cy - f.scale / fit_.scale * (cy - fit_.dy), 0)
+        votes = {}
+        n_on = 0
+        for p in samples:
+            sx, sy = f.scale * p[0] + f.dx, f.scale * p[1] + f.dy
+            if not (0 <= sx < w and h * 0.04 <= sy < h * 0.88):
+                continue
+            n_on += 1
+            gx, gy = int(sx) // cell, int(sy) // cell
+            mine = set()
+            for i in range(gx - r_cells, gx + r_cells + 1):
+                for j in range(gy - r_cells, gy + r_cells + 1):
+                    for x, y in grid.get((i, j), ()):
+                        key = (round((x - sx) / q), round((y - sy) / q))
+                        if key not in mine:
+                            mine.add(key)
+            for key in mine:
+                votes[key] = votes.get(key, 0) + 1
+        if not votes:
+            continue
+        # a line sample counts for the bins around too (pixels are 3 apart)
+        key, v = max(votes.items(), key=lambda kv: kv[1] + 0.5 * sum(votes.get((kv[0][0] + i, kv[0][1] + j), 0)
+                                                                     for i in (-1, 0, 1) for j in (-1, 0, 1)
+                                                                     if i or j))
+        score = v + 0.5 * sum(votes.get((key[0] + i, key[1] + j), 0) for i in (-1, 0, 1) for j in (-1, 0, 1) if i or j)
+        score /= max(1.0, n_on) ** 0.5          # zoomed out = more lines on screen = more chance hits
+        score *= 1 - 1.5 * abs(0.02 * k)         # the player's two clicks are usually close: prefer nearby zooms
+        if best is None or score > best[0]:
+            best = (score, Fit(f.scale, f.dx + key[0] * q, f.dy + key[1] * q, 0))
+    if best is None:
+        return None
+    rough = best[1]
+    # fine pass on the lines that are gold at the rough fit
+    mask = PathMask(w, h, data, (0, int(h * 0.04), w, int(h * 0.88)), bgra=bgra)
+    hits = []
+    for p in samples:
+        if mask.on(*rough.to_screen(p)):
+            hits.append(p)
+    if len(hits) < 12:
+        return None
+    return snap(rough, hits, mask, shift=10, zoom=0.03)
+
+
+def track(fit_, samples, shot, bgra=True, radius=420, zooms=(-0.04, -0.02, 0.0, 0.02, 0.04)):
+    """Follow the tree after the player panned/zoomed it: the taken path's line samples vote for the shift
+    (up to `radius` px) that puts them on gold pixels. Returns (Fit, share of samples on gold) or (None, 0)."""
+    w, h, data = shot
+    if len(samples) < 6:
+        return None, 0.0
+    if len(samples) > 160:
+        samples = samples[::len(samples) // 160 + 1]
+    gold = _gold_points(w, h, data, step=4, bgra=bgra)
+    if len(gold) < 20:
+        return None, 0.0
+    cell = 64
+    grid = {}
+    for x, y in gold:
+        grid.setdefault((x // cell, y // cell), []).append((x, y))
+    rc = radius // cell + 1
+    cx, cy = w / 2, h / 2
+    best = None
+    q = 4
+    for z in zooms:
+        k = 1 + z
+        f = Fit(fit_.scale * k, cx - k * (cx - fit_.dx), cy - k * (cy - fit_.dy), 0)
+        votes = {}
+        for p in samples:
+            sx, sy = f.scale * p[0] + f.dx, f.scale * p[1] + f.dy
+            gx, gy = int(sx) // cell, int(sy) // cell
+            mine = set()
+            for i in range(gx - rc, gx + rc + 1):
+                for j in range(gy - rc, gy + rc + 1):
+                    for x, y in grid.get((i, j), ()):
+                        dx, dy = x - sx, y - sy
+                        if dx * dx + dy * dy <= radius * radius:
+                            mine.add((round(dx / q), round(dy / q)))
+            for key in mine:
+                votes[key] = votes.get(key, 0) + 1
+        if not votes:
+            continue
+
+        def area(key):
+            return sum(votes.get((key[0] + i, key[1] + j), 0) for i in (-1, 0, 1) for j in (-1, 0, 1))
+        key = max(votes, key=area)
+        sc = area(key)
+        if best is None or sc > best[0]:
+            best = (sc, Fit(f.scale, f.dx + key[0] * q, f.dy + key[1] * q, 0))
+    if best is None:
+        return None, 0.0
+    rough = best[1]
+    pts = [rough.to_screen(p) for p in samples]
+    xs, ys = [p[0] for p in pts], [p[1] for p in pts]
+    mask = PathMask(w, h, data, (min(xs) - 30, min(ys) - 30, max(xs) + 30, max(ys) + 30), bgra=bgra)
+    fine = snap(rough, samples, mask, shift=6, zoom=0.01) or rough
+    on = sum(1 for p in samples if mask.on(*fine.to_screen(p)))
+    share = on / len(samples)
+    return (fine, share) if share >= 0.45 else (None, share)

@@ -174,6 +174,13 @@ class App:
             if name == 'item':
                 page = self.show('아이템 평가', text)
                 ev = page.ev
+                if page.registering.get() and ev and ev.slots and ctx and self.state.settings.advice_card:
+                    slot, count = getattr(page, 'last_registered', (None, 0))
+                    from ..build import pob_code
+                    self.card.show(ctx, [(f'내 장비 저장: {pob_code.SLOT_KO.get(slot, slot)}', 'title'),
+                                         (ev.item.name or ev.item.base or '', 'gold'),
+                                         (f'지금까지 {count}칸 · 다 했으면 앱에서 "내 장비를 빌드에 적용"', 'dim')], 4)
+                    return
                 if ev and ctx and self.state.settings.advice_card:
                     self.card.show(ctx, item_card_rows(ev, bool(self.state.build_xml and ev.slots)))
                     if self.state.build_xml and ev.slots:
@@ -201,12 +208,50 @@ class App:
             def work():
                 return winapi.ocr(ctx, self.state.settings.ocr_language)
             run_bg(self.root, work, lambda t: self.show('아이템 평가', t), state=self.state)
+        elif name == 'level':
+            self.read_level()
+        elif name == 'tree_read':
+            self.pages['패시브 길'].read_tree_from_screen()
         elif name == 'overlay':
             if self.active_overlay and not self.active_overlay.show():
                 self.active_overlay.calibrate()
         elif name == 'realign':
             if self.active_overlay:
                 self.active_overlay.calibrate(reuse=True)      # start fine tuning from the last alignment
+
+    def read_level(self):
+        """Character level from the screen (character panel / character select), read once on the hotkey."""
+        ctx = winapi.game_window()
+        if not ctx:
+            self.state.status('게임 창이 앞에 있고 마우스가 게임 위에 있을 때만 화면을 읽어요.')
+            return
+        from .. import builds_store
+        from ..passive.tree import CLASS_KO
+        words = list(CLASS_KO.values()) + list(CLASS_KO.keys())
+        lang = self.state.settings.ocr_language
+        self.state.status('화면에서 캐릭터 레벨 읽는 중...')
+
+        def work():
+            near = winapi.ocr(ctx, lang)
+            lv = builds_store.level_from_text(near, words)
+            if lv is None:
+                lv = builds_store.level_from_text(winapi.ocr(ctx, lang, whole=True), words)
+            return lv
+
+        def done(lv):
+            if not lv:
+                msg = '레벨을 못 읽었어요. 캐릭터 창(C)이나 캐릭터 선택 화면에서 "레벨 숫자" 위에 마우스를 올리고 다시 눌러 주세요.'
+                self.state.status(msg)
+                if self.state.settings.advice_card:
+                    self.card.show(ctx, [('레벨을 못 읽었어요', 'warn'), (msg, 'body')], 6)
+                return
+            title = self.pages['빌드'].set_char_level(lv, source='화면에서 읽음')
+            if self.state.settings.advice_card:
+                rows = [(f'캐릭터 레벨 {lv}', 'title')]
+                rows.append((f'빌드 단계: {title}', 'gold') if title else ('빌드 단계는 그대로예요', 'dim'))
+                rows.append(('레벨 가이드도 이 레벨로 바꿨어요', 'body'))
+                self.card.show(ctx, rows, 6)
+        run_bg(self.root, work, done, state=self.state, busy='화면에서 캐릭터 레벨 읽는 중...')
 
     def card_compare(self, res):
         """PoB2 comparison finished (item page; res None = failed): put the verdict on the card if still up."""

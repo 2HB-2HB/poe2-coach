@@ -5,7 +5,7 @@ import tkinter as tk
 import webbrowser
 from tkinter import ttk, messagebox
 
-from .. import evaluate
+from .. import evaluate, gear_store
 from ..build import pob_code
 from .common import TextBox, button, run_bg, fmt, signed_pct, FONT_BIG
 
@@ -38,8 +38,20 @@ class ItemPage(ttk.Frame):
         button(row2, '거래소에서 비슷한 매물 보기', self.trade).pack(side='left')
         button(row2, '시세 탭에서 가격 정리', lambda: state.app.show('시세', self.ev and self.ev.item)).pack(side='left',
                                                                                                     padx=6)
-        self.out = TextBox(self, height=20)
+        gr = ttk.LabelFrame(self, text='내 장비 등록 (게임 장비창에서 부위마다 마우스 올리고 Ctrl+Alt+C → Ctrl+Alt+I)',
+                            padding=6)
+        gr.pack(fill='x', pady=(4, 0))
+        self.registering = tk.BooleanVar(value=False)
+        ttk.Checkbutton(gr, text='등록 모드 켜기 (복사하는 아이템을 내 장비로 저장)', variable=self.registering,
+                        command=self._reg_toggled).pack(side='left')
+        button(gr, '내 장비를 빌드에 적용', self.apply_gear).pack(side='left', padx=6)
+        button(gr, '내 장비 비우기', self.clear_gear).pack(side='left')
+        self.gear_var = tk.StringVar(value='')
+        ttk.Label(gr, textvariable=self.gear_var, foreground='#9a978f', wraplength=700).pack(side='left', padx=8)
+        self.round = set()
+        self.out = TextBox(self, height=18)
         self.out.pack(fill='both', expand=True, pady=6)
+        self.after(300, self._gear_summary)
 
     def paste(self):
         try:
@@ -50,6 +62,67 @@ class ItemPage(ttk.Frame):
     def receive(self, text):
         self.inp.set(text)
         self.run()
+        if self.registering.get() and self.ev and self.ev.slots:
+            self.register(text)
+
+    # ------------------------------------------------------------ my equipped gear
+    def _reg_toggled(self):
+        self.round = set()
+        self._gear_summary()
+
+    def _gear_summary(self):
+        g = gear_store.load()
+        if not g:
+            self.gear_var.set('등록된 장비 없음')
+            return
+        names = [f'{pob_code.SLOT_KO.get(s, s)}' for s in g]
+        self.gear_var.set(f'등록된 장비 {len(g)}칸: ' + ', '.join(names))
+
+    def register(self, text):
+        """Save the copied item as the one I wear in its slot. Returns (slot, count) or None."""
+        slot = gear_store.pick_slot(self.ev.slots, self.round)
+        if not slot:
+            return None
+        self.round.add(slot)
+        it = self.ev.item
+        g = gear_store.put(slot, text, it.name or it.base or '')
+        self._gear_summary()
+        self.out.line()
+        self.out.line(f'내 장비로 저장: {pob_code.SLOT_KO.get(slot, slot)} ← {it.name or it.base}', 'good')
+        self.last_registered = (slot, len(g))
+        return self.last_registered
+
+    def apply_gear(self):
+        g = gear_store.load()
+        if not g:
+            messagebox.showinfo('내 장비', '등록된 장비가 없어요. "등록 모드"를 켜고 게임에서 부위마다 복사해 주세요.', parent=self)
+            return
+        if not self.state.build_xml:
+            messagebox.showinfo('내 장비', '빌드 탭에서 빌드를 먼저 불러와 주세요.', parent=self)
+            return
+        from ..items import reader
+        put, bad = {}, []
+        for slot, v in g.items():
+            try:
+                put[slot] = reader.english_for_pob(reader.read(v['text']))
+            except Exception:
+                bad.append(pob_code.SLOT_KO.get(slot, slot))
+        xml = pob_code.with_items(self.state.build_xml, put)
+        self.state.set_build(xml, pob_code.summary(xml))
+        page = self.state.app.pages.get('빌드') if self.state.app else None
+        if page is not None:
+            page.show_summary()
+            page.calc(quiet=True)
+        msg = f'내 장비 {len(put)}칸을 빌드에 넣었어요. PoB2 계산도 다시 하고 있어요.'
+        if bad:
+            msg += '\n읽지 못한 칸: ' + ', '.join(bad)
+        messagebox.showinfo('내 장비', msg, parent=self)
+
+    def clear_gear(self):
+        if messagebox.askyesno('내 장비', '등록한 장비를 모두 지울까요?', parent=self):
+            gear_store.clear()
+            self.round = set()
+            self._gear_summary()
 
     def run(self):
         text = self.inp.get()

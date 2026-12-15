@@ -60,7 +60,9 @@ class GuidePage(ttk.Frame):
         if [g.id for g in self.all[:len(self.state.extra_guides)]] != [g.id for g in self.state.extra_guides]:
             self.reload(select=self.state.extra_guides[0].id if self.state.extra_guides else (cur.id if cur else None))
         b = self.state.build
-        if b:
+        if self.state.settings.char_level:
+            self.level.set(self.state.settings.char_level)      # the real character level beats the stage level
+        elif b:
             self.level.set(b.level)
         text = guides.pob_notes(self.state.build_xml) if self.state.build_xml else ''
         self.notes.set(text or '(빌드를 불러오면, PoB 코드 안에 작성자가 써 둔 메모가 여기 나와요)')

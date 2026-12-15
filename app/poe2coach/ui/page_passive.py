@@ -58,6 +58,13 @@ class PassivePage(ttk.Frame):
         button(lf, '목표 노드 효과 비교(PoB2)', self.value).pack(fill='x', pady=2)
         button(lf, '게임 위에 화살표 표시', self.show_overlay).pack(fill='x', pady=2)
         button(lf, '게임 빌드 플래너로 내보내기', self.export).pack(fill='x', pady=2)
+        ttk.Label(lf, text='내 트리 화면에서 읽기 (Ctrl+Alt+T)', font=FONT_B).pack(anchor='w', pady=(10, 0))
+        button(lf, '게임 트리 읽기 시작', self.read_tree_from_screen).pack(fill='x', pady=2)
+        button(lf, '읽은 트리를 내 빌드에 적용', self.apply_read_tree).pack(fill='x', pady=2)
+        button(lf, '읽은 것 지우기', self.clear_read_tree).pack(fill='x', pady=2)
+        self.read_nodes = set()
+        self.read_fit = None
+        self.reader = None
         self.out = TextBox(body, height=26)
         self.out.pack(side='left', fill='both', expand=True, padx=(8, 0))
         self.found_nodes = []
@@ -222,10 +229,8 @@ class PassivePage(ttk.Frame):
         t = self._need()
         if not t:
             return
-        if not self.steps:
+        if not self.steps and self.goals:
             self.route()
-        if not self.steps:
-            return
         b = self.state.build
         try:
             scene = ov.passive_scene(t, b.class_name, b.nodes + b.weapon_nodes, self.steps, self.goals)
@@ -235,12 +240,159 @@ class PassivePage(ttk.Frame):
         if self.overlay:
             self.overlay.close()
         self.overlay = ov.RouteOverlay(self.winfo_toplevel(), scene, self.state.settings.overlay_seconds,
-                                       on_error=lambda m: messagebox.showwarning('게임 위 표시', m, parent=self))
+                                       on_error=lambda m: messagebox.showwarning('게임 위 표시', m, parent=self),
+                                       rebuild=self.scene_for_taken, tree=t, class_name=b.class_name, follow=True)
         self.state.app.active_overlay = self.overlay
         try:
             self.overlay.calibrate()
         except RuntimeError as exc:
             messagebox.showinfo('게임 위 표시', str(exc), parent=self)
+
+    def scene_for_taken(self, taken):
+        """The arrows again, from what is REALLY taken in game (read off the screen): nodes the guide/build does not
+        have are marked red, and the next steps lead to the missing guide nodes (or to the goals)."""
+        t = self.tree()
+        b = self.state.build
+        if not t or not b:
+            return None
+        taken = set(taken)
+        self.read_nodes = set(taken)
+        guide = set(b.nodes + b.weapon_nodes) & set(t.nodes)
+        start = t.start_of(b.class_name)
+        extras = sorted(k for k in taken - guide if k != start and k in t.nodes)
+        n = int(self.n.get())
+        if self.goals:
+            steps, have = [], list(taken)
+            for g in self.goals:
+                p = t.path_to(b.class_name, have, g) or []
+                for k in p:
+                    if k not in steps:
+                        steps.append(k)
+                have += p
+            steps = steps[:n]
+        else:
+            steps = t.plan_towards(b.class_name, list(taken), [k for k in guide if k in t.normal], points=n)['steps']
+        self.steps = steps
+        missing = [k for k in guide if k not in taken and k in t.normal and k != start]
+        o = self.out
+        o.clear()
+        o.line(f'게임 화면에서 읽은 내 트리: 노드 {len(taken)}개', 'big', 'gold')
+        if extras:
+            o.line(f'가이드(지금 빌드 단계)에 없는 노드 {len(extras)}개 → 게임 위에 빨간 X. 환불 고려:', 'warn')
+            for k in extras:
+                nd = t.nodes[k]
+                o.line(f'  ✕ {nd.label}' + (' [특출]' if nd.notable else ''), 'warn')
+            o.line('  (환불은 골드가 들어요. 비용은 레벨에 따라 달라서 게임 안에서 확인해 주세요)', 'dim')
+        else:
+            o.line('가이드에 없는 노드는 없어요 👍', 'good')
+        o.line(f'가이드에서 아직 안 찍은 노드 {len(missing)}개 · 다음 {len(steps)}개를 화살표로 보여줘요:', 'bold')
+        for i, k in enumerate(steps, 1):
+            nd = t.nodes[k]
+            o.line(f'  {i}. {nd.label}' + (' [특출]' if nd.notable else ''), 'gold' if nd.notable else ())
+        return ov.passive_scene(t, b.class_name, list(taken), steps, self.goals, extras=extras)
+
+    # ------------------------------------------------------------ read my tree from the game screen
+    def _read_class(self):
+        if self.state.build and self.state.build.class_name:
+            return self.state.build.class_name
+        messagebox.showinfo('내 트리 읽기', '먼저 빌드 탭에서 내 직업의 빌드를 불러와 주세요 (직업 시작점을 알아야 해요).',
+                            parent=self)
+        return None
+
+    def read_tree_from_screen(self):
+        """Hotkey / button: line up with the open game tree (2 clicks or last alignment), then read the gold path."""
+        t = self.tree()
+        cls = self._read_class() if t else None
+        if not cls:
+            return
+        known = set(self.read_nodes) or set(self.state.build.nodes) & set(t.nodes)
+        try:
+            scene = ov.read_scene(t, cls, known)
+        except ValueError as exc:
+            messagebox.showwarning('내 트리 읽기', str(exc), parent=self)
+            return
+        prev = self.reader.fit if self.reader else self.read_fit
+        if self.reader:
+            self.reader.close()
+        self.reader = ov.RouteOverlay(self.winfo_toplevel(), scene, 8,
+                                      on_confirm=lambda f, shot: self._read_done(cls, f, shot),
+                                      on_error=lambda m: messagebox.showwarning('내 트리 읽기', m, parent=self),
+                                      tree=t, class_name=cls, follow=False)
+        self.reader.fit = prev
+        try:
+            self.reader.calibrate(reuse=prev is not None)
+        except RuntimeError as exc:
+            messagebox.showinfo('내 트리 읽기', str(exc), parent=self)
+
+    def _read_done(self, cls, fit_, shot):
+        from ..passive import snap
+        t = self.tree()
+        if not shot:
+            messagebox.showwarning('내 트리 읽기', '화면을 읽지 못했어요.', parent=self)
+            return
+        before = len(self.read_nodes)
+        try:
+            found, better = snap.read_tree(t, cls, fit_, shot, known=self.read_nodes)
+        except Exception as exc:
+            messagebox.showwarning('내 트리 읽기', f'트리를 읽지 못했어요: {exc}', parent=self)
+            return
+        self.read_fit = better
+        if self.reader:
+            self.reader.fit = better
+        self.read_nodes |= found
+        new = len(self.read_nodes) - before
+        self.show_read(new)
+        card = self.state.app.card if self.state.app else None
+        if card is not None:
+            sw, sh = self.winfo_screenwidth(), self.winfo_screenheight()
+            card.show((sw * 3 // 4, sh // 3, 0, 0, sw, sh, 0),
+                      [(f'찍힌 노드 {len(self.read_nodes)}개 읽음 (새로 {new}개)', 'title'),
+                       ('화면 밖에도 찍은 게 있으면 트리를 옮기고 Ctrl+Alt+T를 한 번 더 눌러요.', 'body'),
+                       ('다 읽었으면 앱의 패시브 길 탭에서 "읽은 트리를 내 빌드에 적용"', 'gold')], 10)
+
+    def show_read(self, new=0):
+        t = self.tree()
+        o = self.out
+        o.clear()
+        if not self.read_nodes:
+            o.line('아직 읽은 트리가 없어요.', 'dim')
+            return
+        nodes = [t.nodes[k] for k in self.read_nodes if k in t.nodes]
+        o.line(f'화면에서 읽은 내 트리: 노드 {len(nodes)}개 (이번에 새로 {new}개)', 'big', 'gold')
+        build = set(self.state.build.nodes) if self.state.build else set()
+        if build:
+            extra = [n for n in nodes if n.key not in build]
+            missing = len([k for k in build if k in t.nodes and k not in self.read_nodes])
+            o.line(f'지금 불러온 빌드와 비교: 빌드에 없는 노드 {len(extra)}개, 빌드에만 있는 노드 {missing}개', 'dim')
+        o.line('특출·핵심 노드:', 'bold')
+        for n in sorted((n for n in nodes if n.notable or n.keystone), key=lambda n: n.label):
+            o.line(f'  · {n.label}', 'gold')
+        o.line()
+        o.line('맞으면 "읽은 트리를 내 빌드에 적용"을 누르세요. 그러면 길 안내와 PoB2 계산이 이 트리로 돼요.', 'dim')
+        o.line('트리가 한 화면에 다 안 보이면, 게임에서 트리를 옮기고 Ctrl+Alt+T를 다시 누르면 이어서 읽어요.', 'dim')
+
+    def apply_read_tree(self):
+        if not self.read_nodes:
+            messagebox.showinfo('내 트리 읽기', '먼저 게임 트리를 읽어 주세요 (Ctrl+Alt+T).', parent=self)
+            return
+        if not self.state.build_xml:
+            messagebox.showinfo('내 트리 읽기', '빌드 탭에서 빌드를 먼저 불러와 주세요.', parent=self)
+            return
+        from ..build import pob_code
+        xml = pob_code.with_node_set(self.state.build_xml, sorted(self.read_nodes, key=int))
+        self.state.set_build(xml, pob_code.summary(xml))
+        self.state.status(f'게임에서 읽은 트리(노드 {len(self.read_nodes)}개)로 바꿨어요.')
+        page = self.state.app.pages.get('빌드') if self.state.app else None
+        if page is not None:
+            page.show_summary()
+            page.calc(quiet=True)
+        messagebox.showinfo('내 트리 읽기', f'내 빌드의 패시브를 게임에서 읽은 노드 {len(self.read_nodes)}개로 바꿨어요.\n'
+                                       'PoB2 계산도 다시 하고 있어요.', parent=self)
+
+    def clear_read_tree(self):
+        self.read_nodes = set()
+        self.read_fit = None
+        self.show_read()
 
     def export(self):
         t = self._need()

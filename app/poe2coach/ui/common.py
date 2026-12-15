@@ -26,6 +26,8 @@ DEFAULT_HOTKEYS = {
     'overlay': 'Ctrl+Alt+O',     # show the route overlay again (same alignment)
     'realign': 'Ctrl+Alt+L',     # line the overlay up again (after moving/zooming the tree)
     'card_close': 'Ctrl+Alt+X',  # close the in-game card / arrows right away
+    'level': 'Ctrl+Alt+J',       # read the character level from the screen (character panel / select screen)
+    'tree_read': 'Ctrl+Alt+T',   # read the allocated passive nodes from the open tree (screen picture)
 }
 
 
@@ -45,6 +47,7 @@ class Settings:
     auto_update: bool = True
     craft_owned: list | None = None     # keys of omens/currencies the player has; None = not told
     skip_version: str = ''
+    char_level: int = 0                 # character level read from the game (0 = not known)
 
     @classmethod
     def load(cls):

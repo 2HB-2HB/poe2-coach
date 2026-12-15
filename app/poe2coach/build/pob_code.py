@@ -317,3 +317,39 @@ def with_nodes(xml: bytes, extra_nodes) -> bytes:
             nodes.append(str(n))
     spec.set('nodes', ','.join(nodes))
     return ET.tostring(root, encoding='utf-8')
+
+
+def with_node_set(xml: bytes, nodes) -> bytes:
+    """Replace the active spec's allocated nodes (e.g. with the tree read from the game screen)."""
+    root = ET.fromstring(xml)
+    spec = _active_spec(root.find('Tree'))
+    if spec is None:
+        raise ValueError('빌드에 패시브 트리가 없어요.')
+    spec.set('nodes', ','.join(str(n) for n in nodes))
+    return ET.tostring(root, encoding='utf-8')
+
+
+def with_items(xml: bytes, slot_items: dict) -> bytes:
+    """Put items (PoB item text, e.g. from the player's own copied gear) into the active item set's slots."""
+    root = ET.fromstring(xml)
+    items = root.find('Items')
+    if items is None:
+        items = ET.SubElement(root, 'Items', {'activeItemSet': '1', 'useSecondWeaponSet': 'false'})
+    sets = items.findall('ItemSet')
+    active = items.get('activeItemSet', '1')
+    iset = next((s for s in sets if s.get('id') == active), sets[0] if sets else None)
+    if iset is None:
+        iset = ET.SubElement(items, 'ItemSet', {'id': '1', 'useSecondWeaponSet': 'false'})
+        items.set('activeItemSet', '1')
+    ids = [_int(it.get('id')) for it in items.findall('Item')]
+    nxt = max(ids or [0]) + 1
+    for slot, text in slot_items.items():
+        el = ET.Element('Item', {'id': str(nxt)})
+        el.text = '\n' + text.strip() + '\n'
+        items.insert(len(items.findall('Item')), el)
+        found = next((s for s in iset.findall('Slot') if s.get('name') == slot), None)
+        if found is None:
+            found = ET.SubElement(iset, 'Slot', {'name': slot})
+        found.set('itemId', str(nxt))
+        nxt += 1
+    return ET.tostring(root, encoding='utf-8')

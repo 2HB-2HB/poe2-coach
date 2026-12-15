@@ -1,0 +1,179 @@
+"""Saved builds in the user data folder (kept across updates): PoB codes and game .build file sets.
+
+builds/index.json = {"current": id, "items": [{"id", "name", "kind", "stage", "saved"}]}
+builds/<id>.json  = {"kind": "code", "code": "..."} or {"kind": "files", "files": [{"name", "text"}]}
+"""
+from __future__ import annotations
+
+import hashlib
+import json
+import re
+import time
+from pathlib import Path
+
+from . import paths
+
+MAX_ITEMS = 30
+
+
+def folder() -> Path:
+    p = paths.user_dir() / 'builds'
+    p.mkdir(parents=True, exist_ok=True)
+    return p
+
+
+def _write(path: Path, data):
+    tmp = path.with_suffix('.tmp')
+    tmp.write_text(json.dumps(data, ensure_ascii=False, indent=1), encoding='utf-8')
+    tmp.replace(path)
+
+
+def index() -> dict:
+    try:
+        d = json.loads((folder() / 'index.json').read_text(encoding='utf-8'))
+        if isinstance(d, dict) and isinstance(d.get('items'), list):
+            d['items'] = [i for i in d['items'] if isinstance(i, dict) and isinstance(i.get('id'), str)
+                          and re.fullmatch(r'[0-9a-f]{12}', i['id'])]
+            return d
+    except (OSError, ValueError):
+        pass
+    return {'current': None, 'items': []}
+
+
+def _save_index(d):
+    _write(folder() / 'index.json', d)
+
+
+def items():
+    return index()['items']
+
+
+def current():
+    d = index()
+    return next((i for i in d['items'] if i['id'] == d.get('current')), None)
+
+
+def _add(kind, payload, name, stage=0):
+    raw = json.dumps(payload, ensure_ascii=False, sort_keys=True).encode('utf-8')
+    bid = hashlib.sha1(raw).hexdigest()[:12]
+    _write(folder() / f'{bid}.json', dict(payload, kind=kind))
+    d = index()
+    old = next((i for i in d['items'] if i['id'] == bid), None)
+    if old:
+        d['items'].remove(old)
+        stage = old.get('stage', stage)
+        name = old.get('name') or name
+    d['items'].insert(0, {'id': bid, 'name': name, 'kind': kind, 'stage': stage, 'saved': int(time.time())})
+    for gone in d['items'][MAX_ITEMS:]:
+        try:
+            (folder() / f'{gone["id"]}.json').unlink()
+        except OSError:
+            pass
+    d['items'] = d['items'][:MAX_ITEMS]
+    d['current'] = bid
+    _save_index(d)
+    return bid
+
+
+def save_code(code: str, name: str) -> str:
+    return _add('code', {'code': code.strip()}, name)
+
+
+def save_files(files, name: str) -> str:
+    """files = [(file name, text)]"""
+    return _add('files', {'files': [{'name': Path(n).name, 'text': t} for n, t in files]}, name)
+
+
+def load(bid: str):
+    if not re.fullmatch(r'[0-9a-f]{12}', bid or ''):
+        return None
+    try:
+        return json.loads((folder() / f'{bid}.json').read_text(encoding='utf-8'))
+    except (OSError, ValueError):
+        return None
+
+
+def set_current(bid, stage=None):
+    d = index()
+    for i in d['items']:
+        if i['id'] == bid:
+            d['current'] = bid
+            if stage is not None:
+                i['stage'] = int(stage)
+    _save_index(d)
+
+
+def rename(bid, name):
+    d = index()
+    for i in d['items']:
+        if i['id'] == bid and name.strip():
+            i['name'] = name.strip()[:60]
+    _save_index(d)
+
+
+def delete(bid):
+    d = index()
+    d['items'] = [i for i in d['items'] if i['id'] != bid]
+    if d.get('current') == bid:
+        d['current'] = d['items'][0]['id'] if d['items'] else None
+    _save_index(d)
+    try:
+        (folder() / f'{bid}.json').unlink()
+    except OSError:
+        pass
+
+
+# ------------------------------------------------------------------ stage for a character level
+
+def range_from_title(title: str):
+    """'Levels 15 to 27' / '레벨 15-27' / '1-14 · ...' -> (15, 27); '레벨 60+' -> (60, 100); else None."""
+    nums = [int(n) for n in re.findall(r'\d+', title or '') if 1 <= int(n) <= 100]
+    if re.search(r'\d+\s*\+', title or '') and nums:
+        return nums[0], 100
+    if len(nums) >= 2:
+        return min(nums[:2]), max(nums[:2])
+    return None
+
+
+def stage_for_level(ranges, level):
+    """Index of the stage whose (lo, hi) holds the level (narrowest wins); else the last one already started."""
+    if not ranges or not level:
+        return None
+    best = None
+    for i, r in enumerate(ranges):
+        if r and r[0] <= level <= r[1]:
+            width = r[1] - r[0]
+            if best is None or width < best[0]:
+                best = (width, i)
+    if best:
+        return best[1]
+    started = [i for i, r in enumerate(ranges) if r and r[0] <= level]
+    return started[-1] if started else None
+
+
+# ------------------------------------------------------------------ character level from OCR text
+
+_SKIP_BEFORE = ('요구', '필요', '아이템', '젬', '스킬', '지역', '몬스터', '최소', 'requires', 'item', 'gem', 'area',
+                'monster', 'skill', 'req')
+
+
+def level_from_text(text: str, class_words=()):
+    """Character level from OCR text of the character panel / select screen. None if not sure."""
+    if not text:
+        return None
+    found = []
+    for m in re.finditer(r'(?:레벨|Level|Lv\.?|LV)\s*[:：]?\s*(\d{1,3})', text, re.I):
+        lv = int(m.group(1))
+        if not 1 <= lv <= 100:
+            continue
+        before = text[max(0, m.start() - 8):m.start()].casefold().replace(' ', '')
+        if any(w in before for w in _SKIP_BEFORE):
+            continue
+        after = text[m.end():m.end() + 14]
+        score = 2 if any(c and c in after for c in class_words) else 1
+        found.append((score, lv))
+    if not found:
+        return None
+    top = max(s for s, _ in found)
+    levels = [lv for s, lv in found if s == top]
+    return max(set(levels), key=levels.count)
