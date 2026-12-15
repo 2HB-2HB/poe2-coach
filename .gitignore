@@ -1,11 +1,11 @@
 # build output and big binaries (shipped through GitHub Releases, not git)
-dist/
-build/
+/dist/
+/build/
 *.zip
 *.exe
 *.o
-runtime/
-pob2/
+/runtime/
+/pob2/
 app/poe2coach/data/tree-*.json
 
 # Python
