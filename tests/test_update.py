@@ -1,0 +1,117 @@
+"""Updater tests (no network: GitHub answers are faked)."""
+import hashlib
+import io
+import json
+import os
+import sys
+import tempfile
+import unittest
+import zipfile
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / 'app'))
+os.environ.setdefault('LOCALAPPDATA', tempfile.mkdtemp(prefix='poe2coach-test-'))
+
+from poe2coach import update, VERSION      # noqa: E402
+
+GH = 'https://github.com/2HB-2HB/poe2-coach/releases/download/v9.9.9/'
+
+
+def fake_release(version='9.9.9', base='b1', app_sha='a' * 64, inst_sha='b' * 64):
+    rel = {'tag_name': 'v' + version, 'html_url': 'https://github.com/x', 'body': 'notes',
+           'assets': [{'name': 'update.json', 'browser_download_url': GH + 'update.json'},
+                      {'name': 'app.zip', 'browser_download_url': GH + 'app.zip'},
+                      {'name': 'setup.exe', 'browser_download_url': GH + 'setup.exe'}]}
+    man = {'version': version, 'base': base, 'notes': '바뀐 점',
+           'app_zip': {'name': 'app.zip', 'size': 10, 'sha256': app_sha},
+           'installer': {'name': 'setup.exe', 'size': 20, 'sha256': inst_sha}}
+
+    def fetch(url, timeout=0):
+        return json.dumps(rel if url == update.API_LATEST else man).encode()
+    return fetch
+
+
+class FakeResp(io.BytesIO):
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *a):
+        self.close()
+
+
+class Versions(unittest.TestCase):
+    def test_compare(self):
+        self.assertEqual(update.parse_version('v1.0.10'), (1, 0, 10))
+        self.assertTrue(update.is_newer('1.0.10', '1.0.9'))
+        self.assertFalse(update.is_newer('1.0.4', '1.0.4'))
+        self.assertFalse(update.is_newer('garbage', '1.0.4'))
+        self.assertFalse(update.is_newer('1.0.3', '1.0.4'))
+
+
+class Check(unittest.TestCase):
+    def test_newer_offer_and_method(self):
+        o = update.check(fake_release())
+        self.assertEqual(o.version, '9.9.9')
+        self.assertEqual(o.method('b1'), 'app')          # same runtime/engine: small zip
+        self.assertEqual(o.method('old'), 'installer')   # different base: full installer
+        self.assertEqual(o.method(''), 'installer')
+        self.assertEqual(o.download_size('b1'), 10)
+
+    def test_same_version_no_offer(self):
+        self.assertIsNone(update.check(fake_release(VERSION)))
+
+    def test_bad_hash_entry_dropped(self):
+        o = update.check(fake_release(app_sha='short'))
+        self.assertIsNone(o.app_zip)
+        self.assertEqual(o.method('b1'), 'installer')
+
+
+class Download(unittest.TestCase):
+    def test_hash_checked(self):
+        data = b'0123456789'
+        good = update.Asset('app.zip', GH + 'app.zip', len(data), hashlib.sha256(data).hexdigest())
+        with tempfile.TemporaryDirectory() as tmp:
+            dest = Path(tmp) / 'app.zip'
+            update.download(good, dest, opener=lambda req, timeout=0: FakeResp(data))
+            self.assertEqual(dest.read_bytes(), data)
+            bad = update.Asset('app.zip', GH + 'app.zip', len(data), '0' * 64)
+            dest.unlink()
+            with self.assertRaises(ValueError):
+                update.download(bad, dest, opener=lambda req, timeout=0: FakeResp(data))
+            self.assertFalse(dest.exists())
+            self.assertFalse(dest.with_name('app.zip.part').exists())
+
+    def test_non_github_url_refused(self):
+        a = update.Asset('x', 'https://evil.example/x', 1, '0' * 64)
+        with self.assertRaises(ValueError):
+            update.download(a, Path(tempfile.gettempdir()) / 'x')
+
+
+class Stage(unittest.TestCase):
+    def _zip(self, path, names):
+        with zipfile.ZipFile(path, 'w') as z:
+            for n in names:
+                z.writestr(n, 'x')
+
+    def test_stage_and_reject(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            good = root / 'good.zip'
+            self._zip(good, ['app/run_coach.pyw', 'app/poe2coach/__init__.py', 'app/poe2coach/data/a.json'])
+            new = update.stage_app_zip(good, root)
+            self.assertTrue((new / '.ready').is_file())
+            self.assertTrue((new / 'poe2coach' / 'data' / 'a.json').is_file())
+            evil = root / 'evil.zip'
+            self._zip(evil, ['app/run_coach.pyw', 'app/poe2coach/__init__.py', 'app/../../escape.txt'])
+            with self.assertRaises(ValueError):
+                update.stage_app_zip(evil, root)
+            empty = root / 'empty.zip'
+            self._zip(empty, ['app/readme.txt'])
+            with self.assertRaises(ValueError):
+                update.stage_app_zip(empty, root)
+            self.assertFalse((root / 'app.new').exists())
+
+
+if __name__ == '__main__':
+    unittest.main()

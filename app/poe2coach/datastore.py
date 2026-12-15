@@ -1,0 +1,54 @@
+"""Lazy loaders for the bundled JSON data (built by tools/build_data.py)."""
+import json
+from functools import lru_cache
+
+from .paths import DATA
+
+
+@lru_cache(maxsize=None)
+def load(name: str):
+    return json.loads((DATA / name).read_text(encoding='utf-8'))
+
+
+def ko_stats():
+    return load('ko_stats.json')
+
+
+def ko_names():
+    return load('ko_names.json')
+
+
+def pob_items():
+    return load('pob_items.json')
+
+
+def passive_ko():
+    return load('passive_ko.json')
+
+
+@lru_cache(maxsize=1)
+def en_to_ko_stats():
+    """English template -> Korean template (first one wins), for showing mods in Korean."""
+    out = {}
+    for ko, en in ko_stats().items():
+        out.setdefault(en.replace('+#', '#'), ko)
+    return out
+
+
+@lru_cache(maxsize=1)
+def en_to_ko_names():
+    names = ko_names()
+    out = {}
+    for group in ('bases', 'classes', 'uniques', 'gems'):
+        for ko, en in names[group].items():
+            out.setdefault(en, ko)
+    return out
+
+
+@lru_cache(maxsize=1)
+def en_to_ko_stats_folded():
+    return {k.casefold(): v for k, v in reversed(list(en_to_ko_stats().items()))}
+
+
+def ko_name(en: str) -> str:
+    return en_to_ko_names().get(en, en)

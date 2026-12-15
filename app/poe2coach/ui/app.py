@@ -1,0 +1,197 @@
+"""Main window: one tab per feature, plus the global hotkeys."""
+from __future__ import annotations
+
+import sys
+import tkinter as tk
+from tkinter import ttk, messagebox
+
+from .. import APP_NAME, VERSION, paths
+from ..win import winapi
+from .common import AppState, COLORS, FONT, pump_results, run_bg
+from .page_build import BuildPage
+from .page_guide import GuidePage
+from .page_item import ItemPage
+from .page_craft import CraftPage
+from .page_gem import GemPage
+from .page_passive import PassivePage
+from .page_atlas import AtlasPage
+from .page_market import MarketPage
+from .page_settings import SettingsPage
+
+PAGES = [BuildPage, GuidePage, ItemPage, CraftPage, GemPage, PassivePage, AtlasPage, MarketPage, SettingsPage]
+
+
+def _theme(root):
+    st = ttk.Style(root)
+    st.theme_use('clam')
+    bg, fg, panel = COLORS['bg'], COLORS['fg'], COLORS['panel']
+    root.configure(bg=bg)
+    st.configure('.', background=bg, foreground=fg, fieldbackground=COLORS['input'], font=FONT)
+    st.configure('TNotebook', background=bg, borderwidth=0)
+    st.configure('TNotebook.Tab', background=panel, foreground=fg, padding=(12, 6))
+    st.map('TNotebook.Tab', background=[('selected', '#3a3226')], foreground=[('selected', COLORS['gold'])])
+    st.configure('TButton', background='#34343f', foreground=fg, padding=(8, 4))
+    st.map('TButton', background=[('active', '#46465a')])
+    st.configure('TLabelframe', background=bg)
+    st.configure('TLabelframe.Label', background=bg, foreground=COLORS['gold'])
+    st.configure('Treeview', background=COLORS['input'], fieldbackground=COLORS['input'], foreground=fg, rowheight=22)
+    st.configure('Treeview.Heading', background=panel, foreground=fg)
+    st.map('Treeview', background=[('selected', '#4a3f2a')])
+    st.configure('TCombobox', fieldbackground=COLORS['input'], foreground=fg)
+    st.configure('TEntry', fieldbackground=COLORS['input'], foreground=fg, insertcolor=fg)
+    root.option_add('*TCombobox*Listbox.background', COLORS['input'])
+    root.option_add('*TCombobox*Listbox.foreground', fg)
+    root.option_add('*Listbox.background', COLORS['input'])
+    root.option_add('*Listbox.foreground', fg)
+    root.option_add('*Listbox.selectBackground', '#4a3f2a')
+    root.option_add('*Font', FONT)
+
+
+class App:
+    def __init__(self, root: tk.Tk):
+        self.root = root
+        self.state = AppState(root)
+        self.state.app = self
+        self.active_overlay = None
+        root.title(f'{APP_NAME} {VERSION}')
+        root.geometry('1180x820')
+        root.minsize(980, 640)
+        _theme(root)
+        self._icons = {}
+        try:
+            ico = paths.PACKAGE / 'assets' / 'poe2-coach.ico'
+            if sys.platform == 'win32' and ico.is_file():
+                root.iconbitmap(default=str(ico))
+            png = paths.PACKAGE / 'assets' / 'poe2-coach-32.png'
+            if png.is_file():
+                root.iconphoto(True, tk.PhotoImage(file=str(png)))
+        except tk.TclError:
+            pass
+        self.nb = ttk.Notebook(root)
+        self.nb.pack(fill='both', expand=True)
+        self.pages = {}
+        for cls in PAGES:
+            page = cls(self.nb, self.state)
+            img = self._icon(cls.icon)
+            self.nb.add(page, text=' ' + cls.title, image=img or '', compound='left')
+            self.pages[cls.title] = page
+        bar = ttk.Frame(root, padding=(8, 2))
+        bar.pack(fill='x')
+        ttk.Label(bar, textvariable=self.state.status_var, foreground=COLORS['dim']).pack(side='left')
+        self.hk_label = ttk.Label(bar, text='', foreground=COLORS['dim'])
+        self.hk_label.pack(side='right')
+        self.card = winapi.AdviceCard()
+        self.hotkeys = None
+        self.apply_hotkeys()
+        root.after(80, self._poll)
+        from .updater import check_on_start
+        try:
+            check_on_start(self)
+        except Exception as exc:           # an update problem must never stop the app
+            print('update check skipped:', exc)
+        root.protocol('WM_DELETE_WINDOW', self.close)
+
+    def apply_hotkeys(self):
+        """(Re)register the hotkeys from settings right away. Returns the combos Windows refused."""
+        if self.hotkeys:
+            self.hotkeys.stop()
+        self.hotkeys = winapi.Hotkeys(dict(self.state.settings.hotkeys))
+        if not self.hotkeys.start():
+            self.hk_label.configure(text='단축키는 Windows에서만 동작해요')
+            return []
+        txt = '단축키: ' + ' · '.join(self.state.settings.hotkeys.values())
+        if self.hotkeys.failed:
+            txt = '등록 실패한 단축키: ' + ', '.join(self.hotkeys.failed) + ' (다른 프로그램이 사용 중, 설정에서 바꾸세요)'
+        self.hk_label.configure(text=txt)
+        return list(self.hotkeys.failed)
+
+    def _icon(self, name):
+        p = paths.PACKAGE / 'assets' / f'{name}-18.png'
+        try:
+            if p.is_file():
+                self._icons[name] = tk.PhotoImage(file=str(p))
+                return self._icons[name]
+        except tk.TclError:
+            pass
+        return None
+
+    def show(self, title, payload=None):
+        page = self.pages[title]
+        self.nb.select(page)
+        if payload is not None and hasattr(page, 'receive'):
+            page.receive(payload)
+        return page
+
+    # ------------------------------------------------------------ hotkeys
+    def _poll(self):
+        pump_results()
+        try:
+            while True:
+                name = self.hotkeys.events.get_nowait()
+                try:
+                    self.on_hotkey(name)
+                except Exception as exc:           # never let a hotkey crash the app
+                    self.state.status(f'단축키 처리 실패: {exc}')
+        except Exception:
+            pass
+        self.root.after(80, self._poll)
+
+    def on_hotkey(self, name):
+        if name in ('item', 'craft'):
+            ctx = winapi.game_window()
+            text = winapi.read_clipboard(self.root)          # read once, right now, because the user asked
+            if not text.strip():
+                self.state.status('클립보드가 비어 있어요. 게임에서 먼저 Ctrl+C(또는 Ctrl+Alt+C)로 복사하세요.')
+                return
+            if name == 'item':
+                page = self.show('아이템 평가', text)
+                ev = page.ev
+                if ev and ctx and self.state.settings.advice_card:
+                    lines = [ev.verdict] + [f'[{a}] {k}' for a, k, _e, _n in ev.lines[:6]]
+                    self.card.show(ctx, '\n'.join(lines))
+                    self.root.after(8000, self.card.hide)
+            else:
+                page = self.show('제작 코치', text)
+                plan = getattr(page, 'last_plan', None)
+                if plan and ctx and self.state.settings.advice_card:
+                    best = plan.best
+                    msg = f'【{plan.verdict}】 {plan.headline}'
+                    if best:
+                        msg += '\n준비물: ' + ', '.join(best.uses)
+                    self.card.show(ctx, msg)
+                    self.root.after(10000, self.card.hide)
+        elif name == 'ocr':
+            ctx = winapi.game_window()
+            if not ctx:
+                self.state.status('게임 창이 앞에 있고 마우스가 게임 위에 있을 때만 화면을 읽어요.')
+                return
+            self.state.status('화면 글자 읽는 중...')
+
+            def work():
+                return winapi.ocr(ctx, self.state.settings.ocr_language)
+            run_bg(self.root, work, lambda t: self.show('아이템 평가', t), state=self.state)
+        elif name == 'overlay':
+            if self.active_overlay and not self.active_overlay.show():
+                self.active_overlay.calibrate()
+        elif name == 'realign':
+            if self.active_overlay:
+                self.active_overlay.calibrate()
+
+    def close(self):
+        try:
+            if self.hotkeys:
+                self.hotkeys.stop()
+            self.card.close()
+        finally:
+            self.root.destroy()
+
+
+def main():
+    winapi.set_dpi_aware()
+    root = tk.Tk()
+    try:
+        App(root)
+    except Exception as exc:
+        messagebox.showerror(APP_NAME, f'시작하지 못했어요: {exc}')
+        raise
+    root.mainloop()

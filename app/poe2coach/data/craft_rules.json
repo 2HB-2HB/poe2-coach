@@ -1,0 +1,371 @@
+{
+ "_note": "POE2 1.0 crafting rules (research 2026-12-15, /research/poe2-crafting-1.0.md). Mod weights are not in game data (PoB/RePoE only say can/cannot roll), so odds are shown as 'M of N possible mods' assuming equal chance. 'verified': false = needs in-game check.",
+ "affix_limits": {
+  "Normal": [
+   0,
+   0
+  ],
+  "Magic": [
+   1,
+   1
+  ],
+  "Rare": [
+   3,
+   3
+  ]
+ },
+ "currencies": {
+  "transmute": {
+   "ko": "진화의 오브",
+   "en": "Orb of Transmutation",
+   "from": [
+    "Normal"
+   ],
+   "to": "Magic",
+   "add": 1,
+   "verified": true
+  },
+  "augment": {
+   "ko": "확장의 오브",
+   "en": "Orb of Augmentation",
+   "from": [
+    "Magic"
+   ],
+   "add": 1,
+   "verified": true
+  },
+  "regal": {
+   "ko": "제왕의 오브",
+   "en": "Regal Orb",
+   "from": [
+    "Magic"
+   ],
+   "to": "Rare",
+   "add": 1,
+   "verified": true
+  },
+  "alchemy": {
+   "ko": "연금술의 오브",
+   "en": "Orb of Alchemy",
+   "from": [
+    "Normal",
+    "Magic"
+   ],
+   "to": "Rare",
+   "add": 4,
+   "verified": true
+  },
+  "exalt": {
+   "ko": "엑잘티드 오브",
+   "en": "Exalted Orb",
+   "from": [
+    "Rare"
+   ],
+   "add": 1,
+   "verified": true
+  },
+  "chaos": {
+   "ko": "카오스 오브",
+   "en": "Chaos Orb",
+   "from": [
+    "Rare"
+   ],
+   "remove": 1,
+   "add": 1,
+   "verified": true
+  },
+  "annul": {
+   "ko": "소멸의 오브",
+   "en": "Orb of Annulment",
+   "from": [
+    "Magic",
+    "Rare"
+   ],
+   "remove": 1,
+   "verified": true
+  },
+  "divine": {
+   "ko": "신성한 오브",
+   "en": "Divine Orb",
+   "from": [
+    "Magic",
+    "Rare",
+    "Unique"
+   ],
+   "reroll_values": true,
+   "verified": true
+  },
+  "vaal": {
+   "ko": "바알 오브",
+   "en": "Vaal Orb",
+   "from": [
+    "Magic",
+    "Rare",
+    "Unique"
+   ],
+   "corrupt": true,
+   "verified": true
+  },
+  "fracture": {
+   "ko": "분열의 오브",
+   "en": "Fracturing Orb",
+   "from": [
+    "Rare"
+   ],
+   "min_mods": 4,
+   "verified": true,
+   "note": "1.0: 분열 가능한 옵션 4개 이상 필요, 모독 옵션은 분열 불가"
+  },
+  "greater_transmute": {
+   "ko": "상급 진화의 오브",
+   "en": "Greater Orb of Transmutation",
+   "from": [
+    "Normal"
+   ],
+   "to": "Magic",
+   "add": 1,
+   "min_mod_level": 44,
+   "verified": true
+  },
+  "perfect_transmute": {
+   "ko": "완벽한 진화의 오브",
+   "en": "Perfect Orb of Transmutation",
+   "from": [
+    "Normal"
+   ],
+   "to": "Magic",
+   "add": 1,
+   "min_mod_level": 70,
+   "verified": true
+  },
+  "greater_augment": {
+   "ko": "상급 확장의 오브",
+   "en": "Greater Orb of Augmentation",
+   "from": [
+    "Magic"
+   ],
+   "add": 1,
+   "min_mod_level": 44,
+   "verified": true
+  },
+  "perfect_augment": {
+   "ko": "완벽한 확장의 오브",
+   "en": "Perfect Orb of Augmentation",
+   "from": [
+    "Magic"
+   ],
+   "add": 1,
+   "min_mod_level": 70,
+   "verified": true
+  },
+  "greater_regal": {
+   "ko": "상급 제왕의 오브",
+   "en": "Greater Regal Orb",
+   "from": [
+    "Magic"
+   ],
+   "to": "Rare",
+   "add": 1,
+   "min_mod_level": 35,
+   "verified": true
+  },
+  "perfect_regal": {
+   "ko": "완벽한 제왕의 오브",
+   "en": "Perfect Regal Orb",
+   "from": [
+    "Magic"
+   ],
+   "to": "Rare",
+   "add": 1,
+   "min_mod_level": 50,
+   "verified": true
+  },
+  "greater_exalt": {
+   "ko": "상급 엑잘티드 오브",
+   "en": "Greater Exalted Orb",
+   "from": [
+    "Rare"
+   ],
+   "add": 1,
+   "min_mod_level": 35,
+   "verified": true
+  },
+  "perfect_exalt": {
+   "ko": "완벽한 엑잘티드 오브",
+   "en": "Perfect Exalted Orb",
+   "from": [
+    "Rare"
+   ],
+   "add": 1,
+   "min_mod_level": 50,
+   "verified": true
+  },
+  "greater_chaos": {
+   "ko": "상급 카오스 오브",
+   "en": "Greater Chaos Orb",
+   "from": [
+    "Rare"
+   ],
+   "remove": 1,
+   "add": 1,
+   "min_mod_level": 35,
+   "verified": true
+  },
+  "perfect_chaos": {
+   "ko": "완벽한 카오스 오브",
+   "en": "Perfect Chaos Orb",
+   "from": [
+    "Rare"
+   ],
+   "remove": 1,
+   "add": 1,
+   "min_mod_level": 50,
+   "verified": true
+  }
+ },
+ "essence_rules": {
+  "normal": {
+   "ko": "하위/일반/상위 에센스",
+   "from": [
+    "Magic"
+   ],
+   "to": "Rare",
+   "add_essence_mod": true,
+   "verified": true,
+   "text": "마법 아이템을 희귀로 바꾸면서 에센스 옵션 1개를 확정으로 붙여요."
+  },
+  "perfect": {
+   "ko": "완벽한 에센스",
+   "from": [
+    "Rare"
+   ],
+   "remove": 1,
+   "add_essence_mod": true,
+   "verified": true,
+   "text": "희귀 아이템의 무작위 옵션 1개를 지우고 에센스 옵션을 확정으로 붙여요. (결정화 징조로 지울 쪽 지정 가능)"
+  }
+ },
+ "omens": {
+  "sinistral_exaltation": {
+   "ko": "좌측 찬미의 징조",
+   "en": "Omen of Sinistral Exaltation",
+   "with": "exalt",
+   "side": "prefix",
+   "verified": true
+  },
+  "dextral_exaltation": {
+   "ko": "우측 찬미의 징조",
+   "en": "Omen of Dextral Exaltation",
+   "with": "exalt",
+   "side": "suffix",
+   "verified": true
+  },
+  "greater_exaltation": {
+   "ko": "상위 찬미의 징조",
+   "en": "Omen of Greater Exaltation",
+   "with": "exalt",
+   "add": 2,
+   "verified": true
+  },
+  "homogenising_exaltation": {
+   "ko": "동질화하는 찬미의 징조",
+   "en": "Omen of Homogenising Exaltation",
+   "with": "exalt",
+   "same_tag": true,
+   "verified": true
+  },
+  "sinistral_coronation": {
+   "ko": "좌측 대관식의 징조",
+   "en": "Omen of Sinistral Coronation",
+   "with": "regal",
+   "side": "prefix",
+   "verified": true
+  },
+  "dextral_coronation": {
+   "ko": "우측 대관식의 징조",
+   "en": "Omen of Dextral Coronation",
+   "with": "regal",
+   "side": "suffix",
+   "verified": true
+  },
+  "sinistral_annulment": {
+   "ko": "좌측 소멸의 징조",
+   "en": "Omen of Sinistral Annulment",
+   "with": "annul",
+   "side": "prefix",
+   "verified": true
+  },
+  "dextral_annulment": {
+   "ko": "우측 소멸의 징조",
+   "en": "Omen of Dextral Annulment",
+   "with": "annul",
+   "side": "suffix",
+   "verified": true
+  },
+  "greater_annulment": {
+   "ko": "상위 소멸의 징조",
+   "en": "Omen of Greater Annulment",
+   "with": "annul",
+   "remove": 2,
+   "verified": true
+  },
+  "sinistral_erasure": {
+   "ko": "좌측 말소의 징조",
+   "en": "Omen of Sinistral Erasure",
+   "with": "chaos",
+   "remove_side": "prefix",
+   "verified": true
+  },
+  "dextral_erasure": {
+   "ko": "우측 말소의 징조",
+   "en": "Omen of Dextral Erasure",
+   "with": "chaos",
+   "remove_side": "suffix",
+   "verified": true
+  },
+  "whittling": {
+   "ko": "절사의 징조",
+   "en": "Omen of Whittling",
+   "with": "chaos",
+   "remove_lowest_level": true,
+   "verified": true
+  },
+  "sinistral_crystallisation": {
+   "ko": "좌측 결정화의 징조",
+   "en": "Omen of Sinistral Crystallisation",
+   "with": "perfect_essence",
+   "remove_side": "prefix",
+   "verified": true
+  },
+  "dextral_crystallisation": {
+   "ko": "우측 결정화의 징조",
+   "en": "Omen of Dextral Crystallisation",
+   "with": "perfect_essence",
+   "remove_side": "suffix",
+   "verified": true
+  },
+  "light": {
+   "ko": "빛의 징조",
+   "en": "Omen of Light",
+   "with": "annul",
+   "desecrated_only": true,
+   "verified": true
+  }
+ },
+ "source": "research/poe2-crafting-1.0.md (poe2db kr names, ConquestCapped, Outputlag, patch notes)",
+ "limits_extra": {
+  "crafted": 1,
+  "desecrated": 1,
+  "jewel_affixes": [
+   2,
+   2
+  ]
+ },
+ "tips": [
+  "마지막 칸을 채우기 전에 모독(심연 뼈)이나 완벽한 에센스를 쓸 자리를 남겨 두세요. 제작 옵션은 1개, 모독 옵션도 1개까지예요.",
+  "모독: 무기·화살통=턱뼈, 방어구=갈비뼈, 장신구=쇄골. 고대 뼈는 옵션 레벨 40 이상. 꽉 찬 희귀에 쓰면 무작위 옵션 1개가 먼저 지워져요.",
+  "1.0 포지마크 재련(바릭 작업대): 쓰레기 옵션에 포지마크 → 재련하면 랜덤 분열 옵션으로 바뀌어요. 아이템당 1회, 세부는 게임에서 확인 필요.",
+  "분열의 오브(1.0): 분열 가능한 옵션 4개 이상 필요, 모독 옵션은 분열 안 돼요.",
+  "완성 후에는 신성한 오브(수치 재굴림), 품질, 룬 소켓 순으로 마무리. 바알 오브(타락)는 되돌릴 수 없어요."
+ ]
+}

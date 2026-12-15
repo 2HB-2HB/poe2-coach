@@ -1,0 +1,314 @@
+"""제작 코치 탭 (가장 중요한 화면).
+
+흐름: 아이템 붙여넣기 -> 원하는 옵션(목표) 고르기 -> "지금 할 일" 확인 -> 게임에서 그대로 하기 ->
+결과 아이템을 다시 복사해 붙여넣기 -> 다음 할 일. 목표는 베이스별로 기억해요.
+"""
+from __future__ import annotations
+
+import json
+import tkinter as tk
+from tkinter import ttk, messagebox
+
+from .. import paths
+from ..craft import coach, moddb
+from ..items import reader
+from .common import TextBox, button, FONT_BIG, FONT_B, COLORS
+
+PRESETS = [('생명력+저항', ('life', 'res')), ('이동 속도', ('move',)), ('물리 무기', ('phys', 'aspd')),
+           ('투사체', ('proj',)), ('치명타', ('crit',)), ('에너지 보호막', ('es',)), ('주문', ('spell',))]
+VERDICT_TAG = {'완성': 'good', '진행': 'gold', '중단': 'bad', '베이스 교체': 'bad', '확인 필요': 'warn', '구매 검토': 'warn'}
+
+
+def _targets_file():
+    return paths.user_dir() / 'craft_targets.json'
+
+
+def _load_saved():
+    try:
+        return json.loads(_targets_file().read_text(encoding='utf-8'))
+    except (OSError, ValueError):
+        return {}
+
+
+class CraftPage(ttk.Frame):
+    title = '제작 코치'
+    icon = 'craft'
+
+    def __init__(self, parent, state):
+        super().__init__(parent, padding=10)
+        self.state = state
+        self.item = None
+        self.rows = []            # possible_targets rows shown in the tree
+        self.chosen = {}          # (group, side) -> min_tier or None
+        self.history = []
+
+        top = ttk.Frame(self)
+        top.pack(fill='x')
+        ttk.Label(top, text='① 만들 아이템을 게임에서 Ctrl+Alt+C로 복사해 붙여 넣으세요 (단축키 Ctrl+Alt+K면 자동).',
+                  font=FONT_B).pack(anchor='w')
+        self.inp = TextBox(top, height=5, readonly=False)
+        self.inp.pack(fill='x', pady=3)
+        r = ttk.Frame(top)
+        r.pack(fill='x')
+        button(r, '클립보드에서 붙여넣기', self.paste).pack(side='left')
+        button(r, '아이템 읽기', self.read_item).pack(side='left', padx=6)
+        button(r, '오브 쓴 결과 붙여넣기 → 다음 할 일', self.next_step).pack(side='left')
+
+        mid = ttk.Panedwindow(self, orient='horizontal')
+        mid.pack(fill='both', expand=True, pady=6)
+        left = ttk.Frame(mid)
+        right = ttk.Frame(mid)
+        mid.add(left, weight=2)
+        mid.add(right, weight=3)
+
+        ttk.Label(left, text='② 원하는 옵션 고르기 (두 번 클릭 = 선택/해제)', font=FONT_B).pack(anchor='w')
+        pr = ttk.Frame(left)
+        pr.pack(fill='x', pady=2)
+        ttk.Label(pr, text='빠른 선택:').pack(side='left')
+        for label, kinds in PRESETS:
+            button(pr, label, lambda k=kinds: self.preset(k)).pack(side='left', padx=1)
+        fr = ttk.Frame(left)
+        fr.pack(fill='x')
+        ttk.Label(fr, text='검색:').pack(side='left')
+        self.filter = tk.StringVar()
+        self.filter.trace_add('write', lambda *_: self.fill_targets())
+        ttk.Entry(fr, textvariable=self.filter, width=18).pack(side='left', padx=4)
+        ttk.Label(fr, text='고른 옵션 최소 등급:').pack(side='left', padx=(10, 2))
+        self.tier = tk.StringVar(value='아무거나')
+        tb = ttk.Combobox(fr, textvariable=self.tier, width=8, state='readonly',
+                          values=['아무거나'] + [f'{i}등급' for i in range(1, 9)])
+        tb.pack(side='left')
+        tb.bind('<<ComboboxSelected>>', lambda _e: self.set_tier())
+        button(fr, '모두 해제', self.clear_targets).pack(side='right')
+        cols = ('pick', 'side', 'text', 'tier')
+        self.tv = ttk.Treeview(left, columns=cols, show='headings', height=16, selectmode='browse')
+        for c, t, w in (('pick', '선택', 46), ('side', '자리', 48), ('text', '옵션 (이 아이템 레벨에서 최고 등급)', 330),
+                        ('tier', '등급', 110)):
+            self.tv.heading(c, text=t)
+            self.tv.column(c, width=w, stretch=(c == 'text'))
+        self.tv.tag_configure('on', foreground=COLORS['gold'])
+        self.tv.tag_configure('have', foreground=COLORS['good'])
+        self.tv.pack(fill='both', expand=True)
+        self.tv.bind('<Double-1>', self.toggle)
+        button(left, '③ 지금 할 일 보기', self.advise).pack(fill='x', pady=4)
+
+        ttk.Label(right, text='코치', font=FONT_B).pack(anchor='w')
+        self.out = TextBox(right, height=30)
+        self.out.pack(fill='both', expand=True)
+
+    # ------------------------------------------------------------ input
+    def paste(self):
+        try:
+            self.inp.set(self.clipboard_get())
+        except tk.TclError:
+            pass
+
+    def receive(self, text):
+        self.inp.set(text)
+        self.read_item(auto_advise=True)
+
+    def next_step(self):
+        self.paste()
+        self.read_item(auto_advise=True)
+
+    def read_item(self, auto_advise=False):
+        text = self.inp.get()
+        if not text:
+            return
+        try:
+            item = reader.read(text)
+        except Exception as exc:
+            messagebox.showwarning('제작 코치', f'아이템을 읽지 못했어요: {exc}', parent=self)
+            return
+        same_base = self.item is not None and self.item.base == item.base
+        self.item = item
+        b = moddb.base(item.base) if item.base else None
+        if not b:
+            self.rows = []
+            self.fill_targets()
+            self.out.clear()
+            self.out.line(f'베이스 "{item.base or "?"}"를 제작 데이터에서 찾지 못했어요.', 'bad')
+            return
+        self.rows = coach.possible_targets(b.name, item.item_level)
+        if not same_base:
+            saved = _load_saved().get(b.name, {})
+            self.chosen = {(g, s): t for g, s, t in saved.get('targets', [])}
+        self.fill_targets()
+        if auto_advise and self.chosen:
+            self.advise()
+        else:
+            self.show_item()
+            if not self.chosen:
+                self.out.line()
+                self.out.line('왼쪽에서 원하는 옵션을 골라 주세요. 빠른 선택 버튼을 눌러도 돼요.', 'warn')
+
+    # ------------------------------------------------------------ targets
+    def fill_targets(self):
+        self.tv.delete(*self.tv.get_children())
+        f = self.filter.get().strip().casefold()
+        have = set()
+        if self.item and self.item.base:
+            st = coach.analyze(self.item, [])
+            have = {(s.mod.group, s.side) for s in st.slots if s.mod}
+        rows = sorted(self.rows, key=lambda r: ((r['group'], r['side']) not in self.chosen, r['side'], r['text']))
+        for r in rows:
+            key = (r['group'], r['side'])
+            if f and f not in r['text'].casefold() and f not in r['group'].casefold():
+                continue
+            on = key in self.chosen
+            tier = f'최고 {r["best_tier"]}등급' if r['best_tier'] else f'불가 (레벨 부족)'
+            if on and self.chosen[key]:
+                tier = f'{self.chosen[key]}등급 이상'
+            side = '접두' if r['side'] == 'prefix' else '접미'
+            tags = ('on',) if on else (('have',) if key in have else ())
+            self.tv.insert('', 'end', iid=f'{r["group"]}|{r["side"]}',
+                           values=('✔' if on else ('있음' if key in have else ''), side, r['text'], tier), tags=tags)
+
+    def toggle(self, _e=None):
+        sel = self.tv.focus()
+        if not sel:
+            return
+        g, s = sel.split('|')
+        if (g, s) in self.chosen:
+            del self.chosen[(g, s)]
+        else:
+            t = self.tier.get()
+            self.chosen[(g, s)] = int(t[0]) if t[0].isdigit() else None
+        self.save_targets()
+        self.fill_targets()
+        self.tv.focus(sel) if self.tv.exists(sel) else None
+
+    def set_tier(self):
+        sel = self.tv.focus()
+        if sel:
+            g, s = sel.split('|')
+            if (g, s) in self.chosen:
+                t = self.tier.get()
+                self.chosen[(g, s)] = int(t[0]) if t[0].isdigit() else None
+                self.save_targets()
+                self.fill_targets()
+
+    def preset(self, kinds):
+        if not self.item or not self.item.base:
+            messagebox.showinfo('제작 코치', '먼저 아이템을 읽어 주세요.', parent=self)
+            return
+        found = coach.preset_targets(self.item.base, kinds)
+        if not found:
+            messagebox.showinfo('제작 코치', '이 베이스에는 그 종류의 옵션이 붙지 않아요.', parent=self)
+            return
+        for t in found:
+            self.chosen.setdefault((t.group, t.side), None)
+        self.save_targets()
+        self.fill_targets()
+
+    def clear_targets(self):
+        self.chosen = {}
+        self.save_targets()
+        self.fill_targets()
+
+    def save_targets(self):
+        if not self.item or not self.item.base:
+            return
+        data = _load_saved()
+        data[self.item.base] = {'targets': [[g, s, t] for (g, s), t in self.chosen.items()]}
+        try:
+            _targets_file().write_text(json.dumps(data, ensure_ascii=False), encoding='utf-8')
+        except OSError:
+            pass
+
+    def targets(self):
+        label = {(r['group'], r['side']): r['text'] for r in self.rows}
+        return [coach.Target(g, s, t, label.get((g, s), g)) for (g, s), t in self.chosen.items()]
+
+    # ------------------------------------------------------------ advice
+    def show_item(self, state=None):
+        o = self.out
+        o.clear()
+        it = self.item
+        if not it:
+            return
+        state = state or coach.analyze(it, self.targets())
+        rar = {'Normal': '일반', 'Magic': '마법', 'Rare': '희귀'}.get(it.rarity, it.rarity)
+        o.line(f'[{rar}] {moddb.datastore.ko_name(it.base)} · 아이템 레벨 {it.item_level or "?"}', 'big', 'gold')
+        if state.base and it.rarity in ('Magic', 'Rare'):
+            lp, ls = state.limits
+            o.line(f'접두 {state.used("prefix")}/{lp} · 접미 {state.used("suffix")}/{ls}', 'dim')
+        if state.inferred_sides and state.slots:
+            o.line('※ 일반 복사라 접두/접미를 추정했어요. Ctrl+Alt+C로 복사하면 정확해요.', 'warn')
+        for s in state.slots:
+            want = any(t.met_by(state.base.name, s.mod) for t in state.targets) if state.base else False
+            side = {'prefix': '접두', 'suffix': '접미'}.get(s.side, '?')
+            tier = moddb.tier_of(state.base.name, s.mod) if (state.base and s.mod) else None
+            o.write('  ✔ ' if want else '  · ', 'good' if want else 'dim')
+            o.write(f'[{side}] {moddb.ko_line(s.text)}')
+            if tier:
+                o.write(f'  ({tier}등급)', 'blue')
+            if s.fractured:
+                o.write('  분열(고정)', 'warn')
+            o.line()
+        return state
+
+    def advise(self):
+        if not self.item:
+            self.read_item()
+            if not self.item:
+                return
+        state = coach.analyze(self.item, self.targets())
+        self.show_item(state)
+        plan = coach.plan(state)
+        o = self.out
+        o.line()
+        o.line(f'【{plan.verdict}】', 'big', VERDICT_TAG.get(plan.verdict, 'gold'))
+        o.line(plan.headline, 'bold')
+        if state.problems:
+            for p in state.problems[:3]:
+                o.line('  ! ' + p, 'warn')
+        miss = state.missing()
+        if state.targets:
+            o.line()
+            o.line(f'목표 {len(state.targets)}개 중 {len(state.targets) - len(miss)}개 완료', 'dim')
+            for t in miss:
+                o.line(f'  남음: [{"접두" if t.side == "prefix" else "접미"}] {t.label}'
+                       + (f' ({t.min_tier}등급 이상)' if t.min_tier else ''), 'dim')
+        if plan.options:
+            best = plan.best
+            o.line()
+            o.line('▶ 지금 할 일', 'big', 'gold')
+            o.line('  ' + best.title, 'bold')
+            o.line('  준비물: ' + ', '.join(best.uses), 'blue')
+            o.line('  ' + best.how)
+            o.line('  확률: ' + best.odds_text + (f' · 목표 옵션을 잃을 위험 {best.p_loss * 100:.0f}%' if best.p_loss else ''))
+            if best.p_complete:
+                o.line(f'  이번 한 번으로 완성될 확률 약 {best.p_complete * 100:.0f}%')
+            if best.p_progress > 0:
+                tries = 1 / best.p_progress
+                o.line(f'  평균 약 {tries:.0f}번 시도' if tries >= 1.5 else '  거의 한 번에 돼요', 'dim')
+            o.line('  성공하면: ' + best.on_success, 'good')
+            o.line('  실패하면: ' + best.on_fail, 'bad')
+            if best.note:
+                o.line('  참고: ' + best.note, 'dim')
+            if not best.verified:
+                o.line('  ※ 이 규칙은 아직 미확인이에요. 게임 안 설명을 먼저 확인하세요.', 'warn')
+            if len(plan.options) > 1:
+                o.line()
+                o.line('다른 방법', 'bold')
+                for opt in plan.options[1:7]:
+                    o.write(f'  · {opt.title}', ())
+                    o.write(f'  — {opt.odds_text}', 'dim')
+                    if opt.p_loss:
+                        o.write(f', 잃을 위험 {opt.p_loss * 100:.0f}%', 'dim')
+                    o.line()
+        o.line()
+        o.line('멈춰야 할 때', 'bold')
+        for s in plan.stop_rules:
+            o.line('  · ' + s, 'dim')
+        if plan.tips:
+            o.line()
+            o.line('제작 팁', 'bold')
+            for t in plan.tips:
+                o.line('  · ' + t, 'dim')
+        o.line()
+        o.line('확률은 PoB2 옵션표 기준 "붙을 수 있는 옵션 수"로 낸 대략값이에요. 게임의 실제 가중치는 공개돼 있지 않아요.',
+               'dim')
+        self.state.status(f'제작 코치: {plan.verdict}')
+        self.last_plan = plan

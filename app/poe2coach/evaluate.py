@@ -1,0 +1,142 @@
+"""Drop evaluator: one copied item -> what it is, where it fits, PoB2 compare, craft value, price links.
+
+Everything that cannot be confirmed is marked '미확인' instead of guessed.
+"""
+from __future__ import annotations
+
+from dataclasses import dataclass, field
+
+from . import datastore
+from .build import pob_code
+from .craft import coach, moddb
+from .items import reader
+from .items.model import Item
+from .market import prices
+
+SLOTS_BY_TYPE = {
+    'Helmet': ['Helmet'], 'Body Armour': ['Body Armour'], 'Gloves': ['Gloves'], 'Boots': ['Boots'],
+    'Amulet': ['Amulet'], 'Ring': ['Ring 1', 'Ring 2'], 'Belt': ['Belt'],
+    'Quiver': ['Weapon 2'], 'Shield': ['Weapon 2'], 'Focus': ['Weapon 2'],
+    'Flask': ['Flask 1', 'Flask 2'], 'Charm': ['Charm 1', 'Charm 2', 'Charm 3'],
+}
+TWO_HAND = {'Bow', 'Crossbow', 'Staff', 'Two Hand Mace', 'Two Hand Sword', 'Two Hand Axe', 'Spear', 'Talisman'}
+STAT_KO = {
+    'CombinedDPS': '주력 스킬 DPS', 'TotalEHP': '실질 생존력(EHP)', 'Life': '생명력', 'EnergyShield': '에너지 보호막',
+    'Mana': '마나', 'Spirit': '정신력', 'FireResist': '화염 저항', 'ColdResist': '냉기 저항',
+    'LightningResist': '번개 저항', 'ChaosResist': '카오스 저항', 'Armour': '방어도', 'Evasion': '회피',
+    'Str': '힘', 'Dex': '민첩', 'Int': '지능', 'MovementSpeedMod': '이동 속도',
+}
+
+
+@dataclass
+class Evaluation:
+    item: Item
+    lines: list = field(default_factory=list)        # (label, korean text, english, note)
+    unknown: list = field(default_factory=list)
+    slots: list = field(default_factory=list)
+    base_note: str = ''
+    craft_note: str = ''
+    compare: dict | None = None
+    compare_error: str = ''
+    verdict: str = ''
+
+
+def slots_for(item: Item) -> list:
+    b = moddb.base(item.base) if item.base else None
+    if not b:
+        return []
+    if b.type in SLOTS_BY_TYPE:
+        return SLOTS_BY_TYPE[b.type]
+    if b.type == 'Jewel':
+        return []
+    return ['Weapon 1'] if b.type in TWO_HAND else ['Weapon 1', 'Weapon 2']
+
+
+def read(text: str) -> Evaluation:
+    item = reader.read(text)
+    ev = Evaluation(item)
+    tr = getattr(item, 'translation', None)
+    for m in item.mods:
+        ev.lines.append((m.label, moddb.ko_line(m.text), m.text,
+                         f'{m.tier}등급' if m.tier else ''))
+    ev.unknown = list(getattr(item, 'unknown_lines', []) or (tr.unknown_lines if tr else []))
+    ev.slots = slots_for(item)
+    b = moddb.base(item.base) if item.base else None
+    if not b:
+        ev.base_note = '베이스를 알아보지 못했어요 (미확인). 게임에서 Ctrl+Alt+C로 다시 복사해 보세요.'
+    else:
+        ev.base_note = f'{datastore.ko_name(b.name)} ({b.name}) · 종류 {b.type}' + (
+            f' · 아이템 레벨 {item.item_level}' if item.item_level else ' · 아이템 레벨 미확인')
+        ev.craft_note = craft_value(item)
+    ev.verdict = quick_verdict(ev)
+    return ev
+
+
+def craft_value(item: Item) -> str:
+    """Short note: is this a good crafting base (open slots, ilvl for top tiers)."""
+    if item.rarity not in ('Normal', 'Magic', 'Rare'):
+        return ''
+    if 'Corrupted' in item.flags:
+        return '타락한 아이템이라 더 제작할 수 없어요.'
+    state = coach.analyze(item, [])
+    free = state.free('prefix') + state.free('suffix') if item.rarity == 'Rare' else None
+    top = []
+    for t in coach.possible_targets(item.base, item.item_level)[:40]:
+        if t.get('best_tier') == 1:
+            top.append(t['text'])
+    parts = []
+    if item.rarity == 'Normal':
+        parts.append('흰 베이스예요. 제작 코치에서 목표를 고르면 시작 방법을 알려 줘요.')
+    elif free is not None:
+        parts.append(f'빈 칸: 접두 {state.free("prefix")}개, 접미 {state.free("suffix")}개.')
+    if item.item_level:
+        if top:
+            parts.append(f'아이템 레벨 {item.item_level}: 최고 등급까지 붙을 수 있는 옵션 {len(top)}종.')
+        else:
+            parts.append(f'아이템 레벨 {item.item_level}: 최고 등급 옵션은 더 높은 레벨 베이스가 필요해요.')
+    return ' '.join(parts)
+
+
+def quick_verdict(ev: Evaluation) -> str:
+    it = ev.item
+    if not it.base:
+        return '아이템을 읽지 못했어요.'
+    if it.rarity == 'Unique':
+        return '고유 아이템: 시세 버튼으로 가격을 먼저 보세요.'
+    if it.rarity == 'Rare':
+        tiers = [m.tier for m in it.mods if m.tier]
+        good = sum(1 for t in tiers if t <= 2)
+        if tiers:
+            return f'희귀: 1~2등급 옵션 {good}개 / 등급이 보이는 옵션 {len(tiers)}개. 빌드에 끼워 비교해 보세요.'
+        return '희귀: Ctrl+Alt+C로 복사하면 옵션 등급까지 보여요.'
+    if it.rarity in ('Normal', 'Magic'):
+        return '제작 재료 후보예요. 제작 코치로 보내 보세요.'
+    return ''
+
+
+def trade_link(item: Item, league: str, korean=False) -> str:
+    return prices.trade_url(item, league, korean=korean)
+
+
+def compare(engine, xml: bytes, item: Item, slot: str) -> dict:
+    """Run PoB2: current build vs. build with this item in `slot`. Returns rows for display."""
+    result = engine.compare_item(xml, reader.english_for_pob(item), slot)
+    rows = []
+    before, after, delta = result.get('before') or {}, result.get('after') or {}, result.get('delta') or {}
+    for key, ko in STAT_KO.items():
+        if key in before and key in after:
+            d = delta.get(key) or {}
+            rows.append({'key': key, 'name': ko, 'before': before[key], 'after': after[key],
+                         'diff': d.get('diff'), 'pct': d.get('pct')})
+    result['rows'] = rows
+    result['current_name'] = _first_line(result.get('current_item') or '')
+    result['slot_ko'] = pob_code.SLOT_KO.get(slot, slot)
+    return result
+
+
+def _first_line(text):
+    for line in text.splitlines():
+        line = line.strip()
+        if line and not line.startswith(('Rarity', 'Item Class')):
+            return datastore.ko_name(line)
+    return '빈 칸'

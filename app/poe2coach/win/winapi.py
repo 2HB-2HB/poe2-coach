@@ -1,0 +1,257 @@
+"""Small Windows helpers. Nothing here sends input to the game or reads its memory.
+
+* Hotkeys: RegisterHotKey on a background thread (the OS tells us when the user pressed the combo;
+  we never watch other keys and never press keys ourselves).
+* game_window(): is the foreground window Path of Exile 2? Only the exe *name* is read.
+* read_clipboard(): the text the user copied with Ctrl+C in the game, read once per hotkey press.
+* ocr(): one screen picture around the mouse, read by Windows' own OCR, once per hotkey press.
+* AdviceCard: a small window that never takes focus, shown next to the mouse.
+"""
+from __future__ import annotations
+
+import ctypes
+import os
+import queue
+import subprocess
+import threading
+from pathlib import Path
+
+IS_WIN = os.name == 'nt'
+GAME_EXES = {'pathofexile.exe', 'pathofexilesteam.exe', 'pathofexileeg.exe', 'pathofexile_x64.exe',
+             'pathofexile_x64steam.exe', 'pathofexile_x64eg.exe', 'pathofexile2.exe', 'pathofexile2steam.exe',
+             'pathofexilex64.exe', 'pathofexile_kg.exe', 'pathofexile_x64_kg.exe', 'pathofexile_x64kg.exe'}
+
+MOD_ALT, MOD_CONTROL, MOD_SHIFT, MOD_NOREPEAT = 0x1, 0x2, 0x4, 0x4000
+WM_HOTKEY, WM_QUIT = 0x0312, 0x0012
+
+if IS_WIN:
+    from ctypes import wintypes as w
+    user = ctypes.WinDLL('user32', use_last_error=True)
+    kernel = ctypes.WinDLL('kernel32', use_last_error=True)
+    gdi = ctypes.WinDLL('gdi32', use_last_error=True)
+    user.GetForegroundWindow.restype = w.HWND
+    user.GetWindowThreadProcessId.argtypes = [w.HWND, ctypes.POINTER(w.DWORD)]
+    user.GetWindowRect.argtypes = [w.HWND, ctypes.POINTER(w.RECT)]
+    user.GetCursorPos.argtypes = [ctypes.POINTER(w.POINT)]
+    user.RegisterHotKey.argtypes = [w.HWND, ctypes.c_int, w.UINT, w.UINT]
+    user.UnregisterHotKey.argtypes = [w.HWND, ctypes.c_int]
+    user.GetMessageW.argtypes = [ctypes.POINTER(w.MSG), w.HWND, w.UINT, w.UINT]
+    user.PostThreadMessageW.argtypes = [w.DWORD, w.UINT, w.WPARAM, w.LPARAM]
+    user.CreateWindowExW.argtypes = [w.DWORD, w.LPCWSTR, w.LPCWSTR, w.DWORD, ctypes.c_int, ctypes.c_int, ctypes.c_int,
+                                     ctypes.c_int, w.HWND, w.HMENU, w.HINSTANCE, w.LPVOID]
+    user.CreateWindowExW.restype = w.HWND
+    user.DestroyWindow.argtypes = [w.HWND]
+    user.SetWindowTextW.argtypes = [w.HWND, w.LPCWSTR]
+    user.SetLayeredWindowAttributes.argtypes = [w.HWND, w.DWORD, w.BYTE, w.DWORD]
+    user.SetWindowPos.argtypes = [w.HWND, w.HWND, ctypes.c_int, ctypes.c_int, ctypes.c_int, ctypes.c_int, w.UINT]
+    user.ShowWindow.argtypes = [w.HWND, ctypes.c_int]
+    user.SendMessageW.argtypes = [w.HWND, w.UINT, w.WPARAM, w.LPARAM]
+    user.GetAncestor.argtypes = [w.HWND, w.UINT]
+    user.GetAncestor.restype = w.HWND
+    user.GetWindowLongW.argtypes = [w.HWND, ctypes.c_int]
+    user.GetWindowLongW.restype = ctypes.c_long
+    user.SetWindowLongW.argtypes = [w.HWND, ctypes.c_int, ctypes.c_long]
+    user.SetWindowLongW.restype = ctypes.c_long
+    gdi.GetStockObject.argtypes = [ctypes.c_int]
+    gdi.GetStockObject.restype = w.HANDLE
+    kernel.OpenProcess.restype = w.HANDLE
+    kernel.OpenProcess.argtypes = [w.DWORD, w.BOOL, w.DWORD]
+    kernel.CloseHandle.argtypes = [w.HANDLE]
+    kernel.QueryFullProcessImageNameW.argtypes = [w.HANDLE, w.DWORD, w.LPWSTR, ctypes.POINTER(w.DWORD)]
+    kernel.GetCurrentThreadId.restype = w.DWORD
+
+
+def set_dpi_aware():
+    if not IS_WIN:
+        return
+    try:
+        if not user.SetProcessDpiAwarenessContext(ctypes.c_void_p(-4)):
+            user.SetProcessDPIAware()
+    except AttributeError:
+        user.SetProcessDPIAware()
+
+
+# ------------------------------------------------------------------ hotkeys
+
+def parse_combo(text: str):
+    """'Ctrl+Alt+I' -> (modifiers, virtual key)."""
+    mods, vk = MOD_NOREPEAT, None
+    for part in text.replace(' ', '').split('+'):
+        p = part.casefold()
+        if p in ('ctrl', 'control'):
+            mods |= MOD_CONTROL
+        elif p == 'alt':
+            mods |= MOD_ALT
+        elif p == 'shift':
+            mods |= MOD_SHIFT
+        elif len(part) == 1 and part.isalnum():
+            vk = ord(part.upper())
+        elif p.startswith('f') and p[1:].isdigit() and 1 <= int(p[1:]) <= 12:
+            vk = 0x6F + int(p[1:])
+        else:
+            raise ValueError(f'단축키를 읽지 못했어요: {text}')
+    if vk is None or mods == MOD_NOREPEAT:
+        raise ValueError(f'단축키에는 Ctrl/Alt/Shift 중 하나와 글자 키가 필요해요: {text}')
+    return mods, vk
+
+
+class Hotkeys:
+    """Registers combos with Windows. Pressed names arrive in `self.events` (a queue the UI polls)."""
+
+    def __init__(self, combos: dict):
+        self.combos = combos              # name -> 'Ctrl+Alt+I'
+        self.events = queue.Queue()
+        self.failed = []
+        self._thread = None
+        self._tid = None
+        self._ready = threading.Event()
+
+    def start(self):
+        if not IS_WIN:
+            return False
+        self._thread = threading.Thread(target=self._loop, name='hotkeys', daemon=True)
+        self._thread.start()
+        self._ready.wait(3)
+        return True
+
+    def _loop(self):
+        self._tid = kernel.GetCurrentThreadId()
+        ids = {}
+        for i, (name, combo) in enumerate(self.combos.items(), 1):
+            try:
+                mods, vk = parse_combo(combo)
+            except ValueError:
+                self.failed.append(combo)
+                continue
+            if user.RegisterHotKey(None, i, mods, vk):
+                ids[i] = name
+            else:
+                self.failed.append(combo)
+        self._ready.set()
+        msg = w.MSG()
+        try:
+            while user.GetMessageW(ctypes.byref(msg), None, 0, 0) > 0:
+                if msg.message == WM_HOTKEY and msg.wParam in ids:
+                    self.events.put(ids[msg.wParam])
+        finally:
+            for i in ids:
+                user.UnregisterHotKey(None, i)
+
+    def stop(self):
+        if IS_WIN and self._tid:
+            user.PostThreadMessageW(self._tid, WM_QUIT, 0, 0)
+            if self._thread:
+                self._thread.join(2)          # wait until the old keys are released before new ones register
+        self._tid = None
+
+
+# ------------------------------------------------------------------ game window
+
+def game_window():
+    """(mouse_x, mouse_y, left, top, right, bottom, hwnd) when POE2 is in front and the mouse is on it."""
+    if not IS_WIN:
+        return None
+    hwnd = user.GetForegroundWindow()
+    pid = w.DWORD()
+    user.GetWindowThreadProcessId(hwnd, ctypes.byref(pid))
+    proc = kernel.OpenProcess(0x1000, False, pid)        # PROCESS_QUERY_LIMITED_INFORMATION: exe name only
+    if not proc:
+        return None
+    try:
+        size = w.DWORD(1024)
+        buf = ctypes.create_unicode_buffer(size.value)
+        if not kernel.QueryFullProcessImageNameW(proc, 0, buf, ctypes.byref(size)):
+            return None
+        if Path(buf.value).name.casefold() not in GAME_EXES:
+            return None
+    finally:
+        kernel.CloseHandle(proc)
+    pt, rect = w.POINT(), w.RECT()
+    if not user.GetCursorPos(ctypes.byref(pt)) or not user.GetWindowRect(hwnd, ctypes.byref(rect)):
+        return None
+    return pt.x, pt.y, rect.left, rect.top, rect.right, rect.bottom, hwnd
+
+
+def cursor_pos():
+    if not IS_WIN:
+        return None
+    pt = w.POINT()
+    return (pt.x, pt.y) if user.GetCursorPos(ctypes.byref(pt)) else None
+
+
+def read_clipboard(tk_root) -> str:
+    try:
+        return tk_root.clipboard_get()
+    except Exception:
+        return ''
+
+
+# ------------------------------------------------------------------ OCR (fallback, once per press)
+
+def ocr(ctx, language='ko-KR') -> str:
+    x, y, l, t, r, b, hwnd = ctx
+    left, top = max(l, x - 500), max(t, y - 400)
+    right, bottom = min(r, x + 500), min(b, y + 370)
+    script = Path(__file__).with_name('ocr.ps1')
+    cmd = ['powershell.exe', '-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-File', str(script),
+           '-X', str(left), '-Y', str(top), '-W', str(right - left), '-H', str(bottom - top),
+           '-Language', language, '-GameHandle', str(int(hwnd or 0))]
+    res = subprocess.run(cmd, capture_output=True, timeout=20, creationflags=getattr(subprocess, 'CREATE_NO_WINDOW', 0))
+    if res.returncode:
+        raise RuntimeError('Windows 글자 인식(OCR)에 실패했어요. 설정 > 시간 및 언어 > 언어에서 한국어 "광학 문자 인식"이 '
+                           '설치돼 있는지 확인하세요.\n' + res.stderr.decode('utf-8', 'replace')[:200])
+    return res.stdout.decode('utf-8-sig', 'replace').strip()
+
+
+# ------------------------------------------------------------------ advice card
+
+class AdviceCard:
+    """A no-activate, click-through text box next to the mouse (never takes focus from the game)."""
+
+    def __init__(self):
+        self.hwnd = None
+
+    def show(self, ctx, text, width=440, max_lines=9):
+        if not IS_WIN or not ctx:
+            return False
+        x, y, left, top, right, bottom = ctx[:6]
+        if right - left < width + 40 or bottom - top < 200:
+            return False
+        if self.hwnd is None:
+            # WS_EX: NOACTIVATE | LAYERED | TRANSPARENT | TOOLWINDOW | TOPMOST
+            self.hwnd = user.CreateWindowExW(0x08080028 | 0x80, 'STATIC', '', 0x80800080, 0, 0, 0, 0,
+                                             None, None, None, None)
+            if not self.hwnd:
+                return False
+            user.SendMessageW(self.hwnd, 0x30, gdi.GetStockObject(17) or 0, 0)
+            user.SetLayeredWindowAttributes(self.hwnd, 0, 240, 2)
+        from textwrap import wrap
+        lines = [piece for line in text.splitlines() for piece in (wrap(line, 38) or [''])][:max_lines]
+        height = 22 + 18 * len(lines)
+        ax = x + 36 if x + 36 + width <= right else x - width - 36
+        ay = min(max(y + 32, top), bottom - height)
+        ax = min(max(ax, left), right - width)
+        user.SetWindowTextW(self.hwnd, '\n'.join(lines))
+        # HWND_TOPMOST, SWP_NOACTIVATE | SWP_SHOWWINDOW | SWP_NOOWNERZORDER
+        return bool(user.SetWindowPos(self.hwnd, w.HWND(-1), ax, ay, width, height, 0x0010 | 0x0040 | 0x0200))
+
+    def hide(self):
+        if self.hwnd:
+            user.ShowWindow(self.hwnd, 0)
+
+    def close(self):
+        if self.hwnd:
+            user.DestroyWindow(self.hwnd)
+        self.hwnd = None
+
+
+def make_click_through(tk_window) -> bool:
+    """Let mouse clicks pass through a Tk toplevel to the game. Returns False if Windows refused."""
+    if not IS_WIN:
+        return False
+    hwnd = user.GetAncestor(tk_window.winfo_id(), 2)
+    if not hwnd:
+        return False
+    flags = 0x80000 | 0x20 | 0x08000000          # LAYERED | TRANSPARENT | NOACTIVATE
+    user.SetWindowLongW(hwnd, -20, user.GetWindowLongW(hwnd, -20) | flags)
+    return user.GetWindowLongW(hwnd, -20) & flags == flags

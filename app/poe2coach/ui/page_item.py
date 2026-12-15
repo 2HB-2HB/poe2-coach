@@ -1,0 +1,163 @@
+"""아이템 평가 탭: 복사한 아이템(한글/영어) -> 옵션 한글 표시, 장착 칸, PoB2 비교, 시세 링크."""
+from __future__ import annotations
+
+import tkinter as tk
+import webbrowser
+from tkinter import ttk, messagebox
+
+from .. import evaluate
+from ..build import pob_code
+from .common import TextBox, button, run_bg, fmt, signed_pct, FONT_BIG
+
+
+class ItemPage(ttk.Frame):
+    title = '아이템 평가'
+    icon = 'compare'
+
+    def __init__(self, parent, state):
+        super().__init__(parent, padding=10)
+        self.state = state
+        self.ev = None
+        ttk.Label(self, text='게임에서 아이템에 마우스를 올리고 Ctrl+Alt+C(옵션 등급까지) 또는 Ctrl+C로 복사한 뒤 '
+                             '붙여 넣으세요. 단축키(기본 Ctrl+Alt+I)를 쓰면 자동으로 여기로 와요.',
+                  wraplength=900).pack(anchor='w')
+        self.inp = TextBox(self, height=8, readonly=False)
+        self.inp.pack(fill='x', pady=4)
+        row = ttk.Frame(self)
+        row.pack(fill='x')
+        button(row, '클립보드에서 붙여넣기', self.paste).pack(side='left')
+        button(row, '평가하기', self.run).pack(side='left', padx=6)
+        ttk.Label(row, text='비교할 칸:').pack(side='left', padx=(16, 2))
+        self.slot = tk.StringVar()
+        self.slot_box = ttk.Combobox(row, textvariable=self.slot, width=24, state='readonly')
+        self.slot_box.pack(side='left')
+        button(row, '내 빌드에 끼워 비교(PoB2)', self.compare).pack(side='left', padx=6)
+        button(row, '제작 코치로 보내기', self.to_craft).pack(side='left')
+        row2 = ttk.Frame(self)
+        row2.pack(fill='x', pady=4)
+        button(row2, '거래소에서 비슷한 매물 보기', self.trade).pack(side='left')
+        button(row2, '시세 탭에서 가격 정리', lambda: state.app.show('시세', self.ev and self.ev.item)).pack(side='left',
+                                                                                                    padx=6)
+        self.out = TextBox(self, height=20)
+        self.out.pack(fill='both', expand=True, pady=6)
+
+    def paste(self):
+        try:
+            self.inp.set(self.clipboard_get())
+        except tk.TclError:
+            pass
+
+    def receive(self, text):
+        self.inp.set(text)
+        self.run()
+
+    def run(self):
+        text = self.inp.get()
+        if not text:
+            return
+        try:
+            self.ev = evaluate.read(text)
+        except Exception as exc:
+            messagebox.showwarning('아이템', f'아이템을 읽지 못했어요: {exc}', parent=self)
+            return
+        ev = self.ev
+        slots = ev.slots
+        self.slot_box['values'] = [f'{pob_code.SLOT_KO.get(s, s)} [{s}]' for s in slots]
+        if slots:
+            self.slot_box.current(0)
+        else:
+            self.slot.set('')
+        o = self.out
+        o.clear()
+        it = ev.item
+        rar = {'Normal': '일반', 'Magic': '마법', 'Rare': '희귀', 'Unique': '고유'}.get(it.rarity, it.rarity or '?')
+        o.line(f'[{rar}] {it.name or ""} {evaluate.datastore.ko_name(it.base) if it.base else ""}', 'big', 'gold')
+        o.line(ev.base_note, 'dim')
+        if it.flags:
+            o.line('상태: ' + ', '.join(sorted(it.flags)), 'warn')
+        o.line()
+        for label, ko, en, note in ev.lines:
+            o.write(f'  [{label}] ', 'dim')
+            o.write(ko)
+            if note:
+                o.write(f'  ({note})', 'blue')
+            if ko == en and any('가' <= ch <= '힣' for ch in text[:200]):
+                o.write('  · 한글 표시 미확인', 'dim')
+            o.line()
+        if ev.unknown:
+            o.line()
+            o.line(f'읽지 못한 줄 {len(ev.unknown)}개 (미확인, 계산에서 빠짐):', 'warn')
+            for u in ev.unknown[:12]:
+                o.line('  ' + u, 'dim')
+        o.line()
+        o.line('한줄 평가: ' + ev.verdict, 'bold')
+        if ev.craft_note:
+            o.line('제작 관점: ' + ev.craft_note)
+        if not self.state.build_xml:
+            o.line('빌드 탭에서 빌드를 불러오면 지금 장비와 DPS/생존력을 비교할 수 있어요.', 'dim')
+
+    def _slot_key(self):
+        v = self.slot.get()
+        return v[v.rfind('[') + 1:-1] if '[' in v else ''
+
+    def compare(self):
+        if not self.ev:
+            self.run()
+        if not self.ev:
+            return
+        if not self.state.build_xml:
+            messagebox.showinfo('비교', '먼저 빌드 탭에서 빌드를 불러오세요.', parent=self)
+            return
+        slot = self._slot_key()
+        if not slot:
+            messagebox.showinfo('비교', '이 아이템을 낄 칸을 알 수 없어요.', parent=self)
+            return
+        eng = self.state.engine()
+        item, xml = self.ev.item, self.state.build_xml
+        run_bg(self, lambda: evaluate.compare(eng, xml, item, slot), self._compared,
+               lambda m: self._compare_fail(m), state=self.state, busy='PoB2로 비교 중...')
+
+    def _compare_fail(self, msg):
+        self.out.line()
+        self.out.line('PoB2 비교 실패: ' + msg, 'bad')
+
+    def _compared(self, res):
+        o = self.out
+        o.line()
+        o.line(f'PoB2 비교 · {res["slot_ko"]} (지금: {res["current_name"]})', 'big', 'gold')
+        for r in res['rows']:
+            d = r['diff'] or 0
+            tag = 'good' if d > 0 else ('bad' if d < 0 else 'dim')
+            if r['key'].endswith('Resist') and d == 0:
+                continue
+            o.line(f'  {r["name"]}: {fmt(r["before"])} → {fmt(r["after"])}  {signed_pct(r["pct"])}', tag)
+        req = res.get('requirement') or {}
+        if req.get('requirement'):
+            names = {'Level': '레벨', 'Str': '힘', 'Dex': '민첩', 'Int': '지능'}
+            o.line(f'  ※ 착용 조건 부족: {names.get(req["requirement"], req["requirement"])} {fmt(req.get("required"))} 필요 '
+                   f'(지금 {fmt(req.get("available"))}). 계산은 조건을 채웠다고 보고 했어요.', 'warn')
+        if res.get('old_tree'):
+            o.line(f'  ※ 빌드가 예전 트리({res["old_tree"].replace("_", ".")})라 1.0 게임과 숫자가 조금 다를 수 있어요.', 'dim')
+        for w in res.get('baseline_warnings') or []:
+            o.line('  ※ ' + str(w), 'warn')
+        dps = next((r for r in res['rows'] if r['key'] == 'CombinedDPS'), None)
+        ehp = next((r for r in res['rows'] if r['key'] == 'TotalEHP'), None)
+        if dps and ehp:
+            a, b = dps['pct'] or 0, ehp['pct'] or 0
+            if a > 1 and b > -3:
+                o.line('  → 교체 추천: 화력이 오르고 생존력은 거의 그대로예요.', 'good')
+            elif a < -1 and b < 1:
+                o.line('  → 지금 장비가 더 좋아요.', 'bad')
+            else:
+                o.line('  → 장단점이 있어요. 저항/생존력을 같이 보고 고르세요.', 'warn')
+
+    def to_craft(self):
+        if self.inp.get():
+            self.state.app.show('제작 코치', self.inp.get())
+
+    def trade(self):
+        if not self.ev:
+            self.run()
+        if self.ev and self.ev.item.base:
+            s = self.state.settings
+            webbrowser.open(evaluate.trade_link(self.ev.item, s.league, korean=s.korean_trade))

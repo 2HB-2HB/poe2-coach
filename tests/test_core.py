@@ -1,0 +1,269 @@
+"""Core tests (no network, no game). Run: python -m unittest discover -s tests (from the project folder)."""
+import json
+import os
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / 'app'))
+os.environ.setdefault('LOCALAPPDATA', tempfile.mkdtemp(prefix='poe2coach-test-'))
+FIX = ROOT / 'tests' / 'fixtures'
+
+from poe2coach import evaluate, textutil                               # noqa: E402
+from poe2coach.build import pob_code, planner                          # noqa: E402
+from poe2coach.craft import coach, moddb                               # noqa: E402
+from poe2coach.items import reader, korean                             # noqa: E402
+from poe2coach.market import prices                                    # noqa: E402
+from poe2coach.passive import overlay_math, atlas, tree as T           # noqa: E402
+from poe2coach.win import winapi                                       # noqa: E402
+
+QUIVER = (FIX / 'poe2-quiver-ko-1-0-detailed.txt').read_text(encoding='utf-8')
+ENGLISH_RING = """Item Class: Rings
+Rarity: Rare
+Doom Loop
+Ruby Ring
+--------
+Item Level: 75
+--------
++25% to Fire Resistance (implicit)
+--------
++62 to maximum Life
++31% to Cold Resistance
++18% to Lightning Resistance
+"""
+
+
+class Items(unittest.TestCase):
+    def test_korean_quiver(self):
+        it = reader.read(QUIVER)
+        self.assertEqual(it.base, 'Broadhead Quiver')
+        self.assertEqual(it.rarity, 'Rare')
+        self.assertEqual(it.item_level, 29)
+        self.assertEqual(it.unknown_lines, [])
+        sides = [m.affix for m in it.mods if m.kind == 'explicit']
+        self.assertEqual(sides.count('prefix'), 3)
+        self.assertEqual(sides.count('suffix'), 3)
+
+    def test_english_ring(self):
+        it = reader.read(ENGLISH_RING)
+        self.assertEqual((it.base, it.rarity, it.item_level), ('Ruby Ring', 'Rare', 75))
+        self.assertEqual(len([m for m in it.mods if m.kind == 'implicit']), 1)
+
+    def test_unknown_line_is_marked(self):
+        tr = korean.translate(QUIVER.replace('민첩 +6', '이런 옵션은 없음 +6'))
+        self.assertTrue(tr.unknown_lines)
+
+    def test_ko_line(self):
+        self.assertEqual(moddb.ko_line('Gain 18 Life per Enemy Killed'), '처치한 적 하나당 생명력 18 획득')
+        self.assertEqual(textutil.template('+(5-8) to Strength'), '# to Strength')
+
+    def test_evaluate(self):
+        ev = evaluate.read(QUIVER)
+        self.assertEqual(ev.slots, ['Weapon 2'])
+        self.assertIn('희귀', ev.verdict)
+        self.assertEqual(evaluate.read(ENGLISH_RING).slots, ['Ring 1', 'Ring 2'])
+
+
+class Build(unittest.TestCase):
+    def setUp(self):
+        self.xml = (FIX / 'ranger62.xml').read_bytes()
+
+    def test_roundtrip(self):
+        code = pob_code.encode(self.xml)
+        self.assertEqual(pob_code.decode(code), self.xml)
+        with self.assertRaises(ValueError):
+            pob_code.decode('https://pobb.in/abc')
+
+    def test_stages(self):
+        root = pob_code.ET.fromstring(self.xml)
+        st = pob_code.stages(self.xml)
+        self.assertTrue(st['specs'])
+        x2 = pob_code.with_stage(self.xml, 1, None, None)
+        self.assertEqual(pob_code.ET.fromstring(x2).find('Tree').get('activeSpec'), '1')
+
+    def test_summary_and_edits(self):
+        s = pob_code.summary(self.xml)
+        self.assertEqual((s.class_name, s.level), ('Ranger', 62))
+        self.assertIn('Weapon 2', s.items)
+        self.assertEqual(pob_code.summary(pob_code.with_level(self.xml, 70)).level, 70)
+        gem = next(g for g in moddb.datastore.pob_items()['gems'] if g['name'] == 'Pierce I')
+        x2 = pob_code.with_gem(self.xml, s.main_group, None, gem, 1)
+        g2 = pob_code.summary(x2).groups[s.main_group - 1]
+        self.assertEqual(g2.gems[-1].name, 'Pierce I')
+
+
+class Craft(unittest.TestCase):
+    def setUp(self):
+        self.item = reader.read(QUIVER)
+        self.rows = {r['group']: r for r in coach.possible_targets(self.item.base, self.item.item_level)}
+
+    def target(self, group):
+        r = self.rows[group]
+        return coach.Target(group, r['side'], None, r['text'])
+
+    def test_complete(self):
+        plan = coach.plan(coach.analyze(self.item, [self.target('GlobalIncreaseProjectileSkillGemLevel')]))
+        self.assertEqual(plan.verdict, '완성')
+
+    def test_full_item_suggests_reroll_or_clear(self):
+        plan = coach.plan(coach.analyze(self.item, [self.target('IncreasedAttackSpeed')]))
+        self.assertEqual(plan.verdict, '진행')
+        self.assertTrue(plan.options)
+        self.assertTrue(any(k in plan.best.key for k in ('chaos', 'annul', 'essence')))
+        self.assertIn('지금 할 일', plan.headline)
+
+    def test_no_target(self):
+        self.assertEqual(coach.plan(coach.analyze(self.item, [])).verdict, '확인 필요')
+
+    def test_magic_to_rare_mentions_essence_or_regal(self):
+        magic = reader.read("""Item Class: Rings
+Rarity: Magic
+Ruby Ring of the Whale
+--------
+Item Level: 80
+--------
++25% to Fire Resistance (implicit)
+--------
++70 to maximum Life
+""".replace('Ruby Ring of the Whale', 'Ruby Ring'))
+        rows = {r['group']: r for r in coach.possible_targets('Ruby Ring', 80)}
+        life = next(g for g in rows if 'Life' in g and rows[g]['side'] == 'prefix' and 'Increased' in g or g == 'IncreasedLife')
+        cold = next(g for g in rows if g == 'ColdResistance')
+        st = coach.analyze(magic, [coach.Target(life, 'prefix'), coach.Target(cold, 'suffix')])
+        plan = coach.plan(st)
+        keys = ' '.join(o.key for o in plan.options)
+        self.assertIn('regal', keys)
+        self.assertTrue(any(o.uses for o in plan.options))
+
+    def test_odds_text(self):
+        plan = coach.plan(coach.analyze(self.item, [self.target('IncreasedAttackSpeed')]))
+        self.assertTrue(all('%' in o.odds_text for o in plan.options))
+
+
+class Passive(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        p = ROOT / 'app' / 'poe2coach' / 'data' / 'tree-1.0.0.json'
+        cls.tree = T.load(p) if p.is_file() else None
+
+    def test_path_and_planner(self):
+        if not self.tree:
+            self.skipTest('tree data missing')
+        t = self.tree
+        goal = t.find('Heavy Buffer')[0]
+        path = t.path_to('Ranger', [], goal.key)
+        self.assertTrue(path and path[-1] == goal.key)
+        b = planner.make('테스트', t, [], path[:5])
+        self.assertEqual(len(b['passives']), 5)
+        anchors = t.anchors_near(path)
+        self.assertEqual(len(anchors), 3)
+
+    def test_fit(self):
+        world = [(0, 0), (1000, 0), (0, 1000)]
+        screen = [(100 + 0.3 * x, 50 + 0.3 * y) for x, y in world]
+        f = overlay_math.fit(world, screen)
+        self.assertAlmostEqual(f.scale, 0.3, places=6)
+        with self.assertRaises(ValueError):
+            overlay_math.fit(world, [(100, 50), (400, 50), (900, 900)])
+
+    def test_atlas_record_roundtrip(self):
+        plan = atlas.record('테스트', ['A', 'B'], (100, 100), (600, 100), [(200, 200), (300, 100)])
+        self.assertEqual(plan.points[0], [200.0, 200.0])
+        atlas.save(plan)
+        self.assertTrue(any(p.name == '테스트' for p in atlas.load_all()))
+        from poe2coach.win import overlay as ov
+        sc = ov.atlas_scene(plan)
+        f = overlay_math.fit([p for _, p in sc.anchors], [(50, 50), (300, 50)])
+        self.assertAlmostEqual(f.to_screen(plan.points[0])[0], 100.0)
+
+
+class Guides(unittest.TestCase):
+    def test_guide_file_by_level(self):
+        import os, tempfile
+        from unittest import mock
+        from poe2coach import guides
+        with tempfile.TemporaryDirectory() as tmp, mock.patch.dict(os.environ, {'LOCALAPPDATA': tmp}):
+            src = os.path.join(tmp, 'sample guide.json')
+            with open(src, 'w', encoding='utf-8') as f:
+                json.dump({'id': 'sample', 'title': '샘플', 'url': 'https://example.com/guide',
+                           'tips': [{'min': 28, 'max': 33, 'when': '31레벨', 'text': '젬 바꾸기'},
+                                    {'min': 1, 'max': 100, 'text': '민첩 우선'}]}, f, ensure_ascii=False)
+            dest = guides.import_file(src)
+            self.assertTrue(dest.is_file())
+            g = next(x for x in guides.load_all() if x.id == 'sample')
+            now, soon, always = g.for_level(31)
+            self.assertTrue(any('31' in (t.when or '') for t in now))
+            self.assertTrue(always)
+            self.assertTrue(g.url.startswith('https://'))
+            bad = os.path.join(tmp, 'bad.json')
+            with open(bad, 'w', encoding='utf-8') as f:
+                f.write('{"tips": []}')
+            with self.assertRaises(ValueError):
+                guides.import_file(bad)
+
+    def test_parse_text(self):
+        from poe2coach import guides
+        tips = guides.parse_text('1-12: 번개 화살\n- 피뢰침도\n31+: 얼음 화살\n항상: 민첩 우선')
+        self.assertEqual([(t.min, t.max) for t in tips], [(1, 12), (1, 12), (31, 100), (1, 100)])
+
+    def test_pob_notes(self):
+        from poe2coach import guides
+        xml = b'<PathOfBuilding2><Notes>^xE8C547Title\n^7line</Notes></PathOfBuilding2>'
+        self.assertEqual(guides.pob_notes(xml), 'Title\nline')
+
+
+class GameBuildFiles(unittest.TestCase):
+    def test_build_file_to_pob(self):
+        from poe2coach.build import game_build
+        p = ROOT / 'app' / 'poe2coach' / 'data' / 'tree-1.0.0.json'
+        if not p.is_file():
+            self.skipTest('tree data missing')
+        gb = game_build.load(FIX / 'plan-22-30.build')
+        self.assertEqual(gb.level_range, (22, 30))
+        xml, notes = game_build.to_pob_xml(gb, T.load(p))
+        s = pob_code.summary(xml)
+        self.assertEqual((s.class_name, s.ascendancy, s.level), ('Ranger', 'Deadeye', 30))
+        self.assertGreater(len(s.nodes), 30)
+        self.assertEqual(s.groups[0].title, 'Ice Shot')
+        self.assertIn('Weapon 1', s.items)
+        g = game_build.guide_from([gb])
+        self.assertTrue(g.for_level(25)[0])
+
+    def test_level_range_from_name(self):
+        from poe2coach.build.game_build import level_range_from_name as f
+        self.assertEqual(f('1-14/act 1 - x'), (1, 14))
+        self.assertEqual(f('lvl 60+ - x'), (60, 100))
+        self.assertIsNone(f('Early - [1.0] x'))
+
+
+class Market(unittest.TestCase):
+    def test_trade_url(self):
+        it = reader.read(QUIVER)
+        url = prices.trade_url(it, 'Standard')
+        self.assertTrue(url.startswith(prices.TRADE))
+        self.assertIn('stat_', url)
+
+    def test_quotes(self):
+        q = prices.parse_quotes('10 ex\n20 엑잘\n1 div\nabc', div_in_ex=100)
+        self.assertEqual((q.count, q.median_ex, q.skipped), (3, 20, 1))
+
+
+class Windows(unittest.TestCase):
+    def test_hotkey_parse(self):
+        mods, vk = winapi.parse_combo('Ctrl+Alt+I')
+        self.assertEqual(vk, ord('I'))
+        self.assertTrue(mods & winapi.MOD_CONTROL and mods & winapi.MOD_ALT)
+        with self.assertRaises(ValueError):
+            winapi.parse_combo('I')
+
+    def test_settings_combo_normalize(self):
+        from poe2coach.ui.page_settings import normalize_combo
+        self.assertEqual(normalize_combo(' ctrl + alt + k '), 'Ctrl+Alt+K')
+        self.assertEqual(normalize_combo('shift+f5'), 'Shift+F5')
+        self.assertEqual(normalize_combo('K'), '')
+
+
+if __name__ == '__main__':
+    unittest.main()
