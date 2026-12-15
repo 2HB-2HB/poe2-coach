@@ -53,6 +53,10 @@ class CraftPage(ttk.Frame):
         button(r, '클립보드에서 붙여넣기', self.paste).pack(side='left')
         button(r, '아이템 읽기', self.read_item).pack(side='left', padx=6)
         button(r, '오브 쓴 결과 붙여넣기 → 다음 할 일', self.next_step).pack(side='left')
+        button(r, '가진 징조·재료 체크', self.edit_owned).pack(side='right')
+        self.owned_label = ttk.Label(r, text='', foreground=COLORS['dim'])
+        self.owned_label.pack(side='right', padx=6)
+        self._owned_text()
 
         mid = ttk.Panedwindow(self, orient='horizontal')
         mid.pack(fill='both', expand=True, pady=6)
@@ -141,6 +145,69 @@ class CraftPage(ttk.Frame):
             if not self.chosen:
                 self.out.line()
                 self.out.line('왼쪽에서 원하는 옵션을 골라 주세요. 빠른 선택 버튼을 눌러도 돼요.', 'warn')
+
+    # ------------------------------------------------------------ what the player owns
+    def _owned_text(self):
+        owned = self.state.settings.craft_owned
+        self.owned_label.configure(text='가진 것: 안 알려줌 (다 살 수 있다고 보고 추천)' if owned is None
+                                   else f'가진 것 {len(owned)}개 체크됨')
+
+    def edit_owned(self):
+        r = coach.rules()
+        groups = [
+            ('구하기 어려운 징조 (가지고 있을 때만 추천해요)',
+             [(k, v['ko'] + (f'  ({v["note"]})' if v.get('note') else '')) for k, v in r['omens'].items()
+              if v.get('obtainable') is False]),
+            ('징조', [(k, v['ko']) for k, v in r['omens'].items() if v.get('obtainable') is not False]),
+            ('오브', [(k, v['ko']) for k, v in r['currencies'].items()]),
+            ('훼손 뼈', [('bone_' + k, f'{g["ko"]} 뼈') for k, g in r['bones']['grades'].items()]),
+            ('제련의 징표', [(f'forgemark_{i}', f'{g["ko"]} 제련의 징표') for i, g in enumerate(r['forgemark']['grades'])]),
+        ]
+        win = tk.Toplevel(self)
+        win.title('가진 징조·재료')
+        win.transient(self.winfo_toplevel())
+        ttk.Label(win, padding=8, wraplength=640,
+                  text='가지고 있는 걸 체크하면, 코치가 가진 걸로 되는 방법을 먼저 추천하고 없는 건 "사야 해요"로 표시해요. '
+                       '구하기 어려운 징조(지금 패치에서 새로 안 나오는 것)는 체크했을 때만 추천해요.').pack(anchor='w')
+        cur = set(self.state.settings.craft_owned or [])
+        canvas = tk.Canvas(win, height=420, width=660, bg=COLORS['bg'], highlightthickness=0)
+        sb = ttk.Scrollbar(win, orient='vertical', command=canvas.yview)
+        inner = ttk.Frame(canvas)
+        inner.bind('<Configure>', lambda _e: canvas.configure(scrollregion=canvas.bbox('all')))
+        canvas.create_window((0, 0), window=inner, anchor='nw')
+        canvas.configure(yscrollcommand=sb.set)
+        canvas.pack(side='left', fill='both', expand=True, padx=(8, 0))
+        sb.pack(side='left', fill='y')
+        vars_ = {}
+        for title, items in groups:
+            ttk.Label(inner, text=title, font=FONT_B).pack(anchor='w', pady=(8, 2))
+            box = ttk.Frame(inner)
+            box.pack(fill='x')
+            for i, (k, label) in enumerate(items):
+                v = tk.BooleanVar(value=k in cur)
+                ttk.Checkbutton(box, text=label, variable=v).grid(row=i // 2, column=i % 2, sticky='w', padx=4)
+                vars_[k] = v
+        side = ttk.Frame(win, padding=8)
+        side.pack(side='left', fill='y')
+
+        def save():
+            self.state.settings.craft_owned = sorted(k for k, v in vars_.items() if v.get())
+            self.state.settings.save()
+            self._owned_text()
+            win.destroy()
+            if self.item:
+                self.advise()
+
+        def reset():
+            self.state.settings.craft_owned = None
+            self.state.settings.save()
+            self._owned_text()
+            win.destroy()
+            if self.item:
+                self.advise()
+        button(side, '저장', save).pack(fill='x')
+        button(side, '안 알려주기\n(다 살 수 있다고 보기)', reset).pack(fill='x', pady=6)
+        button(side, '닫기', win.destroy).pack(fill='x')
 
     # ------------------------------------------------------------ targets
     def fill_targets(self):
@@ -245,6 +312,10 @@ class CraftPage(ttk.Frame):
                 o.write(f'  ({tier}등급)', 'blue')
             if s.fractured:
                 o.write('  분열(고정)', 'warn')
+            if s.unrevealed:
+                o.write('  훼손(공개 전)', 'warn')
+            elif s.desecrated:
+                o.write('  훼손', 'warn')
             o.line()
         return state
 
@@ -253,7 +324,7 @@ class CraftPage(ttk.Frame):
             self.read_item()
             if not self.item:
                 return
-        state = coach.analyze(self.item, self.targets())
+        state = coach.analyze(self.item, self.targets(), self.state.settings.craft_owned)
         self.show_item(state)
         plan = coach.plan(state)
         o = self.out
@@ -277,7 +348,8 @@ class CraftPage(ttk.Frame):
             o.line('  ' + best.title, 'bold')
             o.line('  준비물: ' + ', '.join(best.uses), 'blue')
             o.line('  ' + best.how)
-            o.line('  확률: ' + best.odds_text + (f' · 목표 옵션을 잃을 위험 {best.p_loss * 100:.0f}%' if best.p_loss else ''))
+            if best.key != 'reveal':
+                o.line('  확률: ' + best.odds_text + (f' · 목표 옵션을 잃을 위험 {best.p_loss * 100:.0f}%' if best.p_loss else ''))
             if best.p_complete:
                 o.line(f'  이번 한 번으로 완성될 확률 약 {best.p_complete * 100:.0f}%')
             if best.p_progress > 0:
@@ -298,6 +370,26 @@ class CraftPage(ttk.Frame):
                     if opt.p_loss:
                         o.write(f', 잃을 위험 {opt.p_loss * 100:.0f}%', 'dim')
                     o.line()
+        if plan.finish:
+            o.line()
+            o.line('▶ 마무리 순서', 'big', 'gold')
+            for i, t in enumerate(plan.finish, 1):
+                o.line(f'  {i}. {t}')
+        if plan.recovery:
+            o.line()
+            o.line('망했을 때 (지금 아이템에 맞는 것)', 'bold')
+            for t in plan.recovery:
+                o.line('  · ' + t, 'dim')
+        if plan.route:
+            o.line()
+            o.line(f'전체 흐름 ({plan.stage} 기준, 아이템 레벨로 판단)', 'bold')
+            for text, mark in plan.route:
+                if mark == 'now':
+                    o.line('  ▶ ' + text + '  ← 지금 여기', 'gold')
+                elif mark == 'done':
+                    o.line('  ✔ ' + text, 'dim')
+                else:
+                    o.line('  · ' + text)
         o.line()
         o.line('멈춰야 할 때', 'bold')
         for s in plan.stop_rules:
@@ -308,7 +400,8 @@ class CraftPage(ttk.Frame):
             for t in plan.tips:
                 o.line('  · ' + t, 'dim')
         o.line()
-        o.line('확률은 PoB2 옵션표 기준 "붙을 수 있는 옵션 수"로 낸 대략값이에요. 게임의 실제 가중치는 공개돼 있지 않아요.',
+        o.line('확률은 PoB2 옵션표 기준 "붙을 수 있는 옵션 수"로 낸 대략값이에요. 게임의 실제 가중치는 공개돼 있지 않아요. '
+               '훼손은 후보 3개 중 고른다고 보고, 훼손 전용 속성 풀은 아직 데이터가 없어서 일반 속성 풀로 대신 계산해요.',
                'dim')
         self.state.status(f'제작 코치: {plan.verdict}')
         self.last_plan = plan

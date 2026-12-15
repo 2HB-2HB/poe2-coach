@@ -1,0 +1,130 @@
+"""Crafting A-to-Z (1.0): desecration (훼손), owned/unobtainable omens, forgemark, finishing route."""
+import os
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / 'app'))
+os.environ.setdefault('LOCALAPPDATA', tempfile.mkdtemp(prefix='poe2coach-test-'))
+
+from poe2coach.craft import coach, stages        # noqa: E402
+from poe2coach.items import reader               # noqa: E402
+
+HEAD = """Item Class: Rings
+Rarity: {rarity}
+Test Loop
+Ruby Ring
+--------
+Item Level: {ilvl}
+--------
++25% to Fire Resistance (implicit)
+--------
+"""
+
+
+def ring(lines, rarity='Rare', ilvl=80):
+    return reader.read(HEAD.format(rarity=rarity, ilvl=ilvl) + '\n'.join(lines) + '\n')
+
+
+ROWS = {r['group']: r for r in coach.possible_targets('Ruby Ring', 80)}
+
+
+def tgt(group):
+    return coach.Target(group, ROWS[group]['side'], None, ROWS[group]['text'])
+
+
+LIFE = '{ Prefix Modifier "Hale" (Tier: 6) }\n+62(60-69) to maximum Life'
+COLD = '{ Suffix Modifier "of the Seal" (Tier: 3) }\n+31(31-35)% to Cold Resistance'
+LIGHT = '{ Suffix Modifier "of the Squall" (Tier: 6) }\n+18(16-20)% to Lightning Resistance'
+DEX = '{ Suffix Modifier "of the Lynx" (Tier: 7) }\n+10(9-12) to Dexterity'
+ACC = '{ Prefix Modifier "of Precision" (Tier: 8) }\n+57(51-80) to Accuracy Rating'
+
+
+class Desecration(unittest.TestCase):
+    def test_english_desecrated_header(self):
+        it = ring([LIFE, '{ Desecrated Suffix Modifier "of the Seal" (Tier: 3) }\n+31(31-35)% to Cold Resistance'])
+        st = coach.analyze(it, [])
+        self.assertTrue(any(s.desecrated and s.side == 'suffix' for s in st.slots))
+
+    def test_korean_term_both_words(self):
+        from poe2coach.items import korean
+        for word in ('훼손된', '모독된'):
+            m = korean.AFFIX.fullmatch('{ ' + word + ' 접미어 속성 부여 "봉인의" (등급: 3) }')
+            self.assertIsNotNone(m, word)
+            self.assertTrue(m.group('des'))
+        self.assertEqual(korean.MARKS['훼손'], 'desecrated')
+
+    def test_bone_offered_last_slot_first_fill_others(self):
+        it = ring([LIFE, COLD])
+        st = coach.analyze(it, [tgt('IncreasedLife'), tgt('ColdResistance'), tgt('LightningResistance')])
+        plan = coach.plan(st)
+        bones = [o for o in plan.options if o.key.startswith('bone_')]
+        self.assertTrue(bones)
+        self.assertTrue(all('빗장뼈' in o.title for o in bones))
+        self.assertFalse(plan.best.key.startswith('bone_'))     # 4 free slots: exalt first, bone for the last slot
+
+    def test_bad_desecrated_mod_light_annul(self):
+        it = ring([LIFE, COLD, '{ Desecrated Suffix Modifier "of the Lynx" (Tier: 7) }\n+10(9-12) to Dexterity'])
+        plan = coach.plan(coach.analyze(it, [tgt('IncreasedLife'), tgt('ColdResistance'), tgt('LightningResistance')]))
+        keys = [o.key for o in plan.options]
+        self.assertIn('annul+light', keys)
+        self.assertFalse(any(k.startswith('bone_') for k in keys))  # only one desecrated mod per item
+
+    def test_unrevealed_goes_to_well_of_souls(self):
+        it = ring([LIFE, COLD, '{ Desecrated Suffix Modifier }\nUnrevealed Desecrated Modifier'])
+        plan = coach.plan(coach.analyze(it, [tgt('IncreasedLife'), tgt('LightningResistance')]))
+        self.assertEqual(plan.best.key, 'reveal')
+        self.assertIn('영혼의 우물', plan.headline)
+
+
+class Owned(unittest.TestCase):
+    def magic(self):
+        return ring(['{ Prefix Modifier "Hale" (Tier: 6) }\n+62(60-69) to maximum Life'], rarity='Magic')
+
+    def test_unobtainable_coronation_only_if_owned(self):
+        targets = [tgt('IncreasedLife'), tgt('ColdResistance')]
+        plan = coach.plan(coach.analyze(self.magic(), targets))
+        self.assertFalse(any('coronation' in o.key for o in plan.options))
+        owned = {'regal', 'dextral_coronation'}
+        plan = coach.plan(coach.analyze(self.magic(), targets, owned=owned))
+        self.assertTrue(any('coronation' in o.key for o in plan.options))
+        regal = next(o for o in plan.options if o.key == 'regal')
+        self.assertFalse(regal.missing_items)
+        other = [o for o in plan.options if o.key.startswith('greater_regal')]
+        self.assertTrue(all(o.missing_items for o in other))
+
+
+class Forgemark(unittest.TestCase):
+    def test_forgemark_for_two_bad_lines(self):
+        it = ring([LIFE, ACC, COLD, LIGHT, DEX])
+        st = coach.analyze(it, [tgt('IncreasedLife'), tgt('ColdResistance'), tgt('LightningResistance'),
+                                tgt('ChaosResistance')])
+        plan = coach.plan(st)
+        fm = [o for o in plan.options if o.key.startswith('forgemark_')]
+        self.assertTrue(fm)
+        self.assertTrue(all('주홍빛 골드' not in o.title for o in fm))   # basic marks only up to ilvl 64
+        self.assertTrue(any('금빛 골드' in o.title for o in fm))
+
+
+class Route(unittest.TestCase):
+    def test_complete_has_finish_and_route(self):
+        it = ring([LIFE, COLD])
+        plan = coach.plan(coach.analyze(it, [tgt('IncreasedLife')]))
+        self.assertEqual(plan.verdict, '완성')
+        self.assertTrue(plan.finish)
+        self.assertEqual(plan.stage, stages.STAGES['maps'])
+        self.assertEqual([m for _t, m in plan.route][-1], 'now')
+
+    def test_stage_by_item_level(self):
+        self.assertEqual(stages.stage_of(30), 'campaign')
+        self.assertEqual(stages.stage_of(70), 'maps')
+        self.assertEqual(stages.stage_of(82), 'endgame')
+        self.assertEqual(stages.slot_kind('Quiver'), 'weapon')
+        self.assertEqual(stages.forgemark_kind('Belt'), 'armour')
+        self.assertEqual(stages.slot_kind('Belt'), 'jewellery')
+
+
+if __name__ == '__main__':
+    unittest.main()

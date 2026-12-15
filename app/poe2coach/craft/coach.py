@@ -18,12 +18,13 @@ from functools import lru_cache
 
 from .. import datastore
 from ..items.model import Item
-from . import moddb
+from . import moddb, stages
 
 SIMULATIONS = 1000
 COST_RANK = ['transmute', 'augment', 'regal', 'alchemy', 'exalt', 'chaos', 'annul', 'essence', 'greater_transmute',
              'greater_augment', 'greater_regal', 'greater_exalt', 'greater_chaos', 'perfect_transmute',
-             'perfect_augment', 'perfect_regal', 'perfect_exalt', 'perfect_chaos', 'perfect_essence', 'divine', 'fracture']
+             'perfect_augment', 'perfect_regal', 'perfect_exalt', 'perfect_chaos', 'perfect_essence', 'bone_gnawed',
+             'bone_preserved', 'bone_ancient', 'divine', 'forgemark_0', 'forgemark_1', 'forgemark_2', 'fracture']
 
 
 @lru_cache(maxsize=1)
@@ -54,6 +55,11 @@ class Slot:
     mod: moddb.ModDef | None
     text: str
     fractured: bool = False
+    desecrated: bool = False
+    unrevealed: bool = False
+
+
+UNREVEALED = ('unrevealed', '공개되지', '드러나지', '미공개')
 
 
 @dataclass
@@ -66,6 +72,7 @@ class State:
     targets: list
     inferred_sides: bool
     problems: list = field(default_factory=list)
+    owned: frozenset | None = None       # currencies/omens the player has (None = not told: assume buyable)
 
     @property
     def limits(self):
@@ -89,6 +96,14 @@ class State:
     def unwanted(self):
         return [s for s in self.slots if not any(t.met_by(self.base.name, s.mod) for t in self.targets)]
 
+    @property
+    def desecrated(self):
+        return [s for s in self.slots if s.desecrated]
+
+    @property
+    def unrevealed(self):
+        return [s for s in self.slots if s.unrevealed]
+
 
 @dataclass
 class Option:
@@ -107,6 +122,9 @@ class Option:
     counts: tuple | None = None      # (wanted, possible) for "add one mod" steps
     group: str = ''                  # essence options: the target group the essence guarantees
     level: int = 0                   # essence level (higher = stronger mod, more expensive)
+    keys: tuple = ()                 # currency/omen keys used (for the "what I own" list)
+    missing_items: tuple = ()        # names of things the player said they do not have
+    penalty: float = 0.0             # ranking push-down (last-slot or irreversible steps)
 
     @property
     def odds_text(self):
@@ -124,6 +142,10 @@ class Plan:
     options: list
     stop_rules: list
     tips: list = field(default_factory=list)
+    stage: str = ''                  # 캠페인 / 초반 맵 / 엔드게임
+    route: list = field(default_factory=list)       # [(text, 'done'|'now'|'todo')]
+    finish: list = field(default_factory=list)      # finishing order, shown when complete
+    recovery: list = field(default_factory=list)    # "if it went wrong" lines that fit now
 
     @property
     def best(self):
@@ -132,7 +154,7 @@ class Plan:
 
 # ------------------------------------------------------------------ reading the item
 
-def analyze(item: Item, targets: list) -> State:
+def analyze(item: Item, targets: list, owned=None) -> State:
     problems = []
     b = moddb.base(item.base) if item.base else None
     if b is None:
@@ -147,8 +169,10 @@ def analyze(item: Item, targets: list) -> State:
         problems.append('일반·마법·희귀 장비만 제작 안내를 해요.')
     if item.item_level is None:
         problems.append('아이템 레벨이 복사본에 없어요. 아이템 전체를 복사하세요.')
-    if item.unknown_lines:
-        problems.append('번역하지 못한 옵션이 있어요: ' + ' / '.join(item.unknown_lines[:2]))
+    hidden_lines = [ln for ln in item.unknown_lines if any(k in ln.casefold() for k in UNREVEALED)]
+    unknown = [ln for ln in item.unknown_lines if ln not in hidden_lines]
+    if unknown:
+        problems.append('번역하지 못한 옵션이 있어요: ' + ' / '.join(unknown[:2]))
     slots = []
     inferred = not item.advanced
     if b:
@@ -159,11 +183,17 @@ def analyze(item: Item, targets: list) -> State:
                 continue        # second line of a hybrid modifier
             if m.affix_name:
                 seen_hybrid.add((m.affix_name, m.tier))
+            hidden = any(k in m.text.casefold() for k in UNREVEALED)
+            if hidden:
+                mdef = None
             side = m.affix or (mdef.side if mdef else None)
-            if side is None:
+            if side is None and not hidden:
                 problems.append(f'옵션의 접두/접미를 알 수 없어요: {m.text}')
-            slots.append(Slot(side, mdef, m.text, m.kind == 'fractured'))
-    state = State(item, b, item.rarity, item.item_level or 0, slots, list(targets), inferred, problems)
+            slots.append(Slot(side, mdef, m.text, m.kind == 'fractured', m.kind == 'desecrated' or hidden, hidden))
+    for ln in hidden_lines:
+        slots.append(Slot(None, None, ln, False, True, True))
+    state = State(item, b, item.rarity, item.item_level or 0, slots, list(targets), inferred, problems,
+                  frozenset(owned) if owned is not None else None)
     if b and item.rarity in ('Magic', 'Rare'):
         for side in ('prefix', 'suffix'):
             if state.used(side) > state.limits[0 if side == 'prefix' else 1]:
@@ -254,6 +284,50 @@ def _remove(slots, rng, side=None, lowest=False):
     return True
 
 
+def _desecrate(state, slots, rng, side=None, min_level=0, choices=None):
+    """Abyssal bone + reveal at the Well of Souls (pick the best of `choices` candidates).
+
+    Free room: no removal (random side if both have room, else the side with room). Full item: a random
+    non-fractured mod is removed first and the new one goes to the same side. Necromancy omen = forced side.
+    The desecrated-only mod pool is not in the data, so the normal pool stands in (shown as 미확인)."""
+    choices = choices or rules()['bones'].get('reveal_choices', 3)
+    lim = {'prefix': state.limits[0], 'suffix': state.limits[1]}
+    free = {sd: lim[sd] - sum(1 for x in slots if x.side == sd) for sd in lim}
+    if side:
+        if free[side] <= 0 and not _remove(slots, rng, side):
+            return False
+    else:
+        open_sides = [sd for sd in lim if free[sd] > 0]
+        if open_sides:
+            side = rng.choice(open_sides)
+        else:
+            cands = [x for x in slots if not x.fractured]
+            if not cands:
+                return False
+            gone = rng.choice(cands)
+            slots.remove(gone)
+            side = gone.side or 'prefix'
+    pool = _pool(state, slots, side, min_level)
+    total = sum(w for _, w in pool)
+    if total <= 0:
+        return False
+    picks = []
+    for _ in range(choices):
+        r = rng.uniform(0, total)
+        for m, w in pool:
+            r -= w
+            if r <= 0:
+                picks.append(m)
+                break
+        else:
+            picks.append(pool[-1][0])
+    missing = [t for t in state.targets if not any(t.met_by(state.base.name, x.mod) for x in slots)]
+    good = [m for m in picks if any(t.met_by(state.base.name, m) for t in missing)]
+    m = good[0] if good else picks[0]
+    slots.append(Slot(side, m, m.text, False, True))
+    return True
+
+
 def _simulate(state: State, apply, rarity=None, n=SIMULATIONS, clear=False):
     rng = random.Random(1234)
     before = state.met()
@@ -305,14 +379,45 @@ def _omen(key):
 
 
 def plan(state: State) -> Plan:
-    stop_rules = [
-        '원하는 옵션이 다 붙으면 바로 멈추세요. 더 바르면 오히려 잃을 수 있어요.',
-        '타락(바알 오브)은 되돌릴 수 없어요. 완성품에만, 잃어도 괜찮을 때만.',
-        '오브를 쓴 뒤에는 결과를 다시 복사해서(Ctrl+C) 이 화면에 붙여 넣으세요.',
-    ]
+    """What to do now, plus where the item is on the whole A-to-Z route."""
+    p = _plan(state)
+    complete = p.verdict == '완성'
+    p.stage, p.route = stages.route(state, complete)
+    if complete:
+        p.finish = list(stages.FINISH)
+    if state.base and p.verdict not in ('중단', '베이스 교체'):
+        p.recovery = stages.recovery(state)
+    return p
+
+
+def _available(state: State, keys):
+    """None = can't use (unobtainable and not owned); else the names the player still has to buy."""
+    r = rules()
+    need = []
+    for k in keys:
+        info = r['omens'].get(k) or r['currencies'].get(k) or {}
+        have = state.owned is not None and k in state.owned
+        if info.get('obtainable') is False and not have:
+            return None
+        if state.owned is not None and not have and k not in ('essence',):
+            need.append(info.get('ko', k))
+    return need
+
+
+def _plan(state: State) -> Plan:
+    stop_rules = list(stages.STOP)
     if state.problems and (state.base is None or state.item.corrupted or state.rarity not in ('Normal', 'Magic', 'Rare')
                            or 'Mirrored' in state.item.flags or 'Unidentified' in state.item.flags):
         return Plan(state, '중단', state.problems[0], [], stop_rules)
+    if state.unrevealed and state.base and not state.item.corrupted:
+        tip = ('2막 매스토돈 황무지 → 빛 없는 통로의 "영혼의 우물"에서 공개하면 후보 3개가 나와요. 목표에 맞는 걸 고르세요. '
+               '다 별로면 심연의 메아리의 징조를 켜고 한 번 다시 굴릴 수 있어요.')
+        o = Option('reveal', '영혼의 우물에서 훼손된 속성 공개', tip, 0.0, 0.0, 0.0, True,
+                   '원하는 속성을 골랐으면 다시 복사해서 붙여 넣으세요.',
+                   '다 별로면: 아무거나 고른 뒤 빛의 징조 + 소멸의 오브로 그 줄만 지우고 다시 훼손.',
+                   ['영혼의 우물', '(선택) 심연의 메아리의 징조'], keys=('abyssal_echoes',))
+        return Plan(state, '진행', '지금 할 일: 공개 안 된 훼손된 속성이 있어요. 영혼의 우물에서 먼저 공개하세요.',
+                    [o], stop_rules, list(rules().get('tips', [])))
     if not state.targets:
         return Plan(state, '확인 필요', '먼저 원하는 옵션(목표)을 골라 주세요. 목표가 없으면 다음 오브를 추천할 수 없어요.',
                     [], stop_rules)
@@ -332,22 +437,30 @@ def plan(state: State) -> Plan:
                     [], stop_rules)
     missing = state.missing()
     if not missing:
-        return Plan(state, '완성', '원하는 옵션이 모두 붙었어요! 여기서 멈추고 사용하거나 파세요. '
-                                   '수치를 더 올리고 싶으면 신성한 오브(수치 재굴림)만 고려하세요.', [], stop_rules)
+        return Plan(state, '완성', '원하는 옵션이 모두 붙었어요! 여기서 더 굴리지 말고 아래 마무리 순서대로 끝내세요 '
+                                   '(품질 → 소켓 → 신성한 오브 → 바알은 선택).', [], stop_rules)
     # sides that still have to receive a target
     need_side = {t.side for t in missing}
     blocked = [sd for sd in need_side if state.rarity == 'Rare' and state.free(sd) == 0]
     options = []
 
     def add_option(key, title, how, apply, uses, verified, on_success, on_fail, note='', rarity=None, clear=False,
-                   side=None, min_level=0, single_add=False):
+                   side=None, min_level=0, single_add=False, keys=None):
+        if keys is None:
+            keys = (key.split('+')[0].split(':')[0],)
+        need = _available(state, keys)
+        if need is None:
+            return None
         p, l, c = _simulate(state, apply, rarity, clear=clear)
         if p <= 0 and c <= 0:
-            return
+            return None
         counts = None
         if single_add:
             counts = _counts(state, rarity, side, min_level)
-        options.append(Option(key, title, how, p, l, c, verified, on_success, on_fail, uses, note=note, counts=counts))
+        o = Option(key, title, how, p, l, c, verified, on_success, on_fail, uses, note=note, counts=counts,
+                   keys=tuple(keys), missing_items=tuple(need))
+        options.append(o)
+        return o
 
     r = state.rarity
     if r == 'Normal':
@@ -380,13 +493,14 @@ def plan(state: State) -> Plan:
                        min_level=c.get('min_mod_level', 0), single_add=True)
             if len(need_side) == 1:
                 side = next(iter(need_side))
-                o = _omen('sinistral_coronation' if side == 'prefix' else 'dextral_coronation')
+                okey = 'sinistral_coronation' if side == 'prefix' else 'dextral_coronation'
+                o = _omen(okey)
                 add_option(key + '+coronation', f'{o["ko"]} 켜고 {c["ko"]} 사용',
                            f'징조를 먼저 켜면 제왕의 오브가 {"접두" if side == "prefix" else "접미"}에만 옵션을 붙여요.',
                            lambda s, g, c=c, side=side: _add(state, s, g, 1, side, c.get('min_mod_level', 0)),
                            [o['ko'], c['ko']], c['verified'] and o['verified'], '원하는 쪽에 붙었어요. 남은 칸은 엑잘티드로.',
                            '같은 쪽에 다른 옵션이 붙었어요.', rarity='Rare', side=side,
-                           min_level=c.get('min_mod_level', 0), single_add=True)
+                           min_level=c.get('min_mod_level', 0), single_add=True, keys=(key, okey))
     if r == 'Rare':
         for key in ('exalt', 'greater_exalt', 'perfect_exalt'):
             c = _cur(key)
@@ -409,7 +523,7 @@ def plan(state: State) -> Plan:
                                [o['ko'], c['ko']], c['verified'] and o['verified'],
                                '원하는 쪽에 원하는 옵션이 붙었어요.',
                                '같은 쪽에 다른 옵션이 붙었어요. 칸이 남았으면 다시.', side=side,
-                               min_level=c.get('min_mod_level', 0), single_add=True)
+                               min_level=c.get('min_mod_level', 0), single_add=True, keys=(key, okey))
         unwanted = state.unwanted()
         removable = [s for s in unwanted if not s.fractured]
         if removable:
@@ -427,12 +541,14 @@ def plan(state: State) -> Plan:
                 add_option('chaos+' + okey, f'{o["ko"]} 켜고 {c["ko"]} 사용',
                            f'{"접두" if side == "prefix" else "접미"} 옵션만 지우고 새 옵션을 붙여요.',
                            lambda s, g, side=side: _remove(s, g, side) and _add(state, s, g, 1),
-                           [o['ko'], c['ko']], o['verified'], '지울 쪽만 골라 굴렸어요.', '원하는 옵션이 지워질 수 있어요.')
+                           [o['ko'], c['ko']], o['verified'], '지울 쪽만 골라 굴렸어요.', '원하는 옵션이 지워질 수 있어요.',
+                           keys=('chaos', okey))
             w = _omen('whittling')
             add_option('chaos+whittling', f'{w["ko"]} 켜고 {c["ko"]} 사용',
                        '옵션 레벨이 가장 낮은 옵션(대개 제일 약한 옵션)을 지우고 새 옵션을 붙여요.',
                        lambda s, g: _remove(s, g, None, True) and _add(state, s, g, 1),
-                       [w['ko'], c['ko']], w['verified'], '약한 옵션이 바뀌었어요.', '가장 낮은 레벨 옵션이 목표였다면 잃어요.')
+                       [w['ko'], c['ko']], w['verified'], '약한 옵션이 바뀌었어요.', '가장 낮은 레벨 옵션이 목표였다면 잃어요.',
+                       keys=('chaos', 'whittling'))
             if blocked:
                 a = _cur('annul')
                 add_option('annul', f'{a["ko"]} 사용', '무작위 옵션 1개를 지워 빈 칸을 만들어요.',
@@ -446,7 +562,7 @@ def plan(state: State) -> Plan:
                                f'{"접두" if side == "prefix" else "접미"}에서만 옵션 1개를 지워요.',
                                lambda s, g, side=side: _remove(s, g, side) or True, [o['ko'], a['ko']],
                                o['verified'], '빈 칸이 생겼어요. 엑잘티드로 채우세요.', '원하는 옵션이 지워질 수 있어요.',
-                               note='성공 확률 = 쓸모없는 옵션을 지울 확률', clear=True)
+                               note='성공 확률 = 쓸모없는 옵션을 지울 확률', clear=True, keys=('annul', okey))
                     so = _omen('sinistral_exaltation' if side == 'prefix' else 'dextral_exaltation')
                     ex = _cur('exalt')
                     add_option('annul+exalt:' + side, f'2단계: {o["ko"]}+{a["ko"]} → {so["ko"]}+{ex["ko"]}',
@@ -454,7 +570,9 @@ def plan(state: State) -> Plan:
                                lambda s, g, side=side: _remove(s, g, side) and _add(state, s, g, 1, side),
                                [o['ko'], a['ko'], so['ko'], ex['ko']], o['verified'] and so['verified'],
                                '원하는 옵션이 붙었어요.', '1단계에서 원하는 옵션이 지워졌는지 먼저 확인하세요.',
-                               note='두 번의 행동을 합친 확률')
+                               note='두 번의 행동을 합친 확률',
+                               keys=('annul', okey, 'sinistral_exaltation' if side == 'prefix' else 'dextral_exaltation',
+                                     'exalt'))
     # essences
     if state.base:
         er = rules()['essence_rules']
@@ -488,7 +606,8 @@ def plan(state: State) -> Plan:
                        apply, [ko_name], rule['verified'], '원하는 옵션이 확정으로 붙었어요.',
                        '희귀가 되면서 다른 옵션은 그대로예요. 남은 칸을 확인하세요.' if not perfect else
                        '지워진 옵션이 원하는 옵션이었는지 확인하세요.',
-                       note=f'에센스 레벨 {e.get("level") or "?"}', rarity='Rare' if not perfect else None)
+                       note=f'에센스 레벨 {e.get("level") or "?"}', rarity='Rare' if not perfect else None,
+                       keys=('essence',))
             for o in options[n_before:]:
                 o.group, o.level = f'{"P" if perfect else "N"}:{hit[0].group}', int(e.get('level') or 0)
             if perfect:
@@ -499,7 +618,13 @@ def plan(state: State) -> Plan:
                                f'(확정 옵션: {moddb.ko_mod_text(m)})',
                                lambda s, g, apply=apply, side=side: apply(s, g, side=side),
                                [o['ko'], ko_name], o['verified'], '원하는 옵션이 확정으로 붙었어요.',
-                               '지워진 옵션이 목표였는지 확인하세요.', note='제작 옵션 1개 제한에 걸리는지 확인')
+                               '지워진 옵션이 목표였는지 확인하세요.', note='제작 옵션 1개 제한에 걸리는지 확인',
+                               keys=('essence', 'sinistral_crystallisation' if side == 'prefix'
+                                     else 'dextral_crystallisation'))
+    if r == 'Rare' and state.base:
+        _desecration_options(state, add_option, need_side, options)
+        _forgemark_options(state, add_option, options)
+        _fracture_option(state, options)
     if not options:
         return Plan(state, '중단', '지금 상태에서 원하는 옵션을 붙일 방법이 보이지 않아요. '
                                    '칸이 꽉 찼는지, 목표 등급이 너무 높은지 확인하고 새 베이스나 완성품 구매를 고려하세요.',
@@ -509,6 +634,10 @@ def plan(state: State) -> Plan:
             COST_RANK.index('essence') if o.key.startswith('essence') else len(COST_RANK))
         progress = o.p_progress * (0.4 if '지울 확률' in o.note else 1.0)   # clearing a slot is only half the job
         o.score = progress + 2 * o.p_complete - 1.5 * o.p_loss - 0.004 * rank - (0.02 if not o.verified else 0)
+        o.score -= o.penalty
+        if o.missing_items:
+            o.score -= 0.03
+            o.note = (o.note + ' · ' if o.note else '') + '없는 것: ' + ', '.join(o.missing_items) + ' (사야 해요)'
     options.sort(key=lambda o: (-round(o.score, 3), -o.level))
     # one essence line per guaranteed mod: the strongest one this item level allows, cheaper ones as a note
     seen, kept = {}, []
@@ -534,9 +663,155 @@ def plan(state: State) -> Plan:
         verdict = '구매 검토'
         head = ('남은 목표가 붙을 확률이 한 번에 3% 미만이에요. 완성품 시세를 먼저 보고, '
                 '계속한다면 ' + best.title + '부터.')
-    if blocked and not any(o.key.startswith(('chaos', 'annul', 'essence')) for o in options[:1]):
+    if blocked and not any(o.key.startswith(('chaos', 'annul', 'essence', 'bone', 'forgemark')) for o in options[:1]):
         head += ' (원하는 쪽 칸이 꽉 찼어요)'
     return Plan(state, verdict, head, options, stop_rules, list(rules().get('tips', [])))
+
+
+# ------------------------------------------------------------------ 1.0 steps: desecration, forgemark, fracture
+
+def _side_ko(side):
+    return '접두' if side == 'prefix' else '접미'
+
+
+def _desecration_options(state: State, add_option, need_side, options):
+    """Abyssal bone (훼손) for the last slot, and Omen of Light to clear a bad desecrated mod."""
+    if 'Sanctified' in state.item.flags:
+        return
+    kind = stages.slot_kind(state.base.type)
+    bones = rules()['bones']
+    bone = bones['kinds'].get(kind)
+    if not bone:
+        return
+    free_total = state.free('prefix') + state.free('suffix')
+    bad_des = [s for s in state.desecrated if not s.unrevealed and s in state.unwanted()]
+    if bad_des:
+        a, light = _cur('annul'), _omen('light')
+        target = bad_des[0]
+
+        def clear(slots, g, target=target):
+            if target in slots:
+                slots.remove(target)
+                return True
+            return False
+        o = add_option('annul+light', f'{light["ko"]} 켜고 {a["ko"]} 사용',
+                       '빛의 징조를 켜면 소멸의 오브가 훼손된 속성만 지워요. 지운 뒤 다시 뼈로 훼손할 수 있어요 (반복 가능).',
+                       clear, [light['ko'], a['ko']], light['verified'],
+                       '훼손된 속성이 지워졌어요. 다음은 다시 뼈로 훼손.', '(다른 속성은 안 지워져요)',
+                       note='성공 확률 = 쓸모없는 옵션을 지울 확률', clear=True, keys=('annul', 'light'))
+        if o:
+            o.note = '훼손 칸을 비우는 단계 (확정)'
+        return
+    if state.desecrated:
+        return                                  # one desecrated mod per item, and it is a wanted one
+    if not state.missing():
+        return
+    for gk in ('gnawed', 'preserved', 'ancient'):
+        g = bones['grades'][gk]
+        if g.get('max_ilvl') and state.ilvl > g['max_ilvl']:
+            continue
+        if gk == 'preserved' and state.ilvl <= bones['grades']['gnawed'].get('max_ilvl', 0):
+            continue                            # same result as the cheaper gnawed bone
+        name = f'{g["ko"]} {bone}'
+        ml = g.get('min_mod_level', 0)
+        how = (f'{name}를 희귀 아이템에 쓰면 공개 안 된 훼손된 속성이 붙어요. 빈 칸이 있으면 아무것도 안 지워지고, '
+               f'꽉 차 있으면 무작위 속성 1개가 먼저 지워져요. 그다음 영혼의 우물에서 후보 3개 중 고르기.'
+               + (' 고대 뼈는 속성 레벨 40 이상만 나와요.' if ml else ''))
+        o = add_option('bone_' + gk, f'{name}로 훼손 → 영혼의 우물에서 공개', how,
+                       lambda s, rng, ml=ml: _desecrate(state, s, rng, None, ml),
+                       [name, '영혼의 우물'], bones.get('pool_verified', False),
+                       '원하는 속성이 후보에 있으면 그걸 고르세요.',
+                       '후보 3개가 다 별로면 심연의 메아리의 징조로 한 번 다시. 그래도 별로면 빛의 징조 + 소멸로 지우고 다시 훼손.',
+                       note='후보 3개 중 고른다고 보고 계산, 훼손 전용 속성 풀은 미확인', min_level=ml, keys=('bone_' + gk,))
+        last_note = '빈 칸이 2개 이상이면 다른 칸을 먼저 채우고 마지막 칸에 쓰는 게 정석이에요'
+        for x in (o,):
+            if x and free_total > 1:
+                x.note += ' · ' + last_note
+        if o and free_total > 1:
+            o.penalty = 0.5                     # desecration is the LAST slot: fill the others first (guides agree)
+        if len(need_side) == 1:
+            side = next(iter(need_side))
+            okey = 'sinistral_necromancy' if side == 'prefix' else 'dextral_necromancy'
+            om = _omen(okey)
+            o2 = add_option(f'bone_{gk}+{okey}', f'{om["ko"]} 켜고 {name}로 훼손',
+                            f'강령술의 징조를 켜면 훼손된 속성이 {_side_ko(side)}에만 붙어요 '
+                            f'(그쪽이 꽉 찼으면 그쪽 속성 1개가 지워져요). ' + how,
+                            lambda s, rng, ml=ml, side=side: _desecrate(state, s, rng, side, ml),
+                            [om['ko'], name, '영혼의 우물'], bones.get('pool_verified', False) and om['verified'],
+                            '원하는 속성이 후보에 있으면 그걸 고르세요.',
+                            '다 별로면 심연의 메아리의 징조로 한 번 다시, 아니면 빛의 징조 + 소멸.',
+                            note='후보 3개 중 고른다고 보고 계산, 훼손 전용 속성 풀은 미확인', min_level=ml,
+                            keys=('bone_' + gk, okey))
+            if o2 and free_total > 1:
+                o2.penalty = 0.5
+
+
+def _forgemark_options(state: State, add_option, options):
+    """Forgemark + Vorana... Forgemaster reforge: marked lines become random fractured mods (once per item)."""
+    if any(s.fractured for s in state.slots) or not state.missing():
+        return
+    fm = rules()['forgemark']
+    kind = stages.forgemark_kind(state.base.type)
+    mats = fm['materials'].get(kind)
+    if not mats:
+        return
+    bad = [s for s in state.unwanted() if not s.desecrated and s.mod]
+    good = len(state.met())
+    if not (1 <= len(bad) <= 3) or good < 2:
+        return
+    for i, g in enumerate(fm['grades']):
+        mat = mats[i] if i < len(mats) else None
+        if not mat or (g.get('max_ilvl') and state.ilvl > g['max_ilvl']):
+            continue
+        ml = g.get('min_mod_level', 0)
+
+        def apply(slots, rng, bad=bad, ml=ml):
+            sides = []
+            for b in bad:
+                if b in slots:
+                    slots.remove(b)
+                    sides.append(b.side)
+            for sd in sides:
+                pool = _pool(state, slots, sd, ml)
+                if not pool:
+                    return False
+                m = rng.choice([m for m, _ in pool])
+                slots.append(Slot(sd, m, m.text, True))
+            return True
+        name = f'{g["ko"]} 제련의 징표({mat})'
+        o = add_option(f'forgemark_{i}', f'{name}로 쓸모없는 {len(bad)}줄 표시 → 바릭 재련',
+                       f'쓸모없는 줄 {len(bad)}개에 전부 징표를 표시한 다음 바릭(제련 장인의 작업대)에서 한 번 재련하면, '
+                       '표시한 줄이 각각 무작위 분열된 속성(고정)으로 바뀌어요. 아이템당 1번, 되돌릴 수 없어요. 장착 해제 상태에서.',
+                       apply, [f'{name} × {len(bad)}', '바릭 재련'], fm.get('verified', False),
+                       '원하는 속성이 고정으로 붙었어요. 남은 빈칸은 평소처럼 엑잘/훼손.',
+                       '결과가 별로여도 되돌릴 수 없어요. 이 아이템은 재련 끝 (다른 화폐는 계속 쓸 수 있어요).',
+                       note='바뀌는 속성이 같은 쪽(접두/접미)에 나온다고 가정, 미확인', keys=(f'forgemark_{i}',))
+        if o:
+            o.penalty = 0.05
+
+
+def _fracture_option(state: State, options):
+    """Fracturing Orb: locks one random mod. 1.0: needs 4+ mods that can fracture; desecrated mods don't count."""
+    if any(s.fractured for s in state.slots):
+        return
+    can = [s for s in state.slots if not s.desecrated and s.mod]
+    if len(can) < 4:
+        return
+    wanted = [s for s in can if any(t.met_by(state.base.name, s.mod) for t in state.targets)]
+    if not wanted:
+        return
+    c = _cur('fracture')
+    need = _available(state, ('fracture',))
+    if need is None:
+        return
+    p = len(wanted) / len(can)
+    o = Option('fracture', f'{c["ko"]}로 좋은 속성 고정', f'분열의 오브는 속성 {len(can)}개 중 1개를 무작위로 영구 고정해요. '
+               '비싼 1등급 속성을 지키고 나머지를 마음 놓고 굴리고 싶을 때 써요. 훼손된 속성은 고정 안 되고 개수에도 안 들어가요.',
+               p, 0.0, 0.0, c.get('verified', True), '원하는 속성이 고정됐어요. 이제 소멸·카오스로 나머지를 정리해도 안전해요.',
+               '쓸모없는 속성이 고정되면 그 아이템은 팔거나 재료로. 분열된 아이템엔 제련의 징표도 못 써요.', [c['ko']],
+               note=f'성공 = 원하는 속성({len(wanted)}개 중 하나)이 고정될 확률. 목표 개수는 그대로',
+               counts=None, keys=('fracture',), missing_items=tuple(need), penalty=1.0)
+    options.append(o)
 
 
 def expected_tries(p: float):

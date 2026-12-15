@@ -114,10 +114,10 @@
    ],
    "min_mods": 4,
    "verified": true,
-   "note": "1.0: 분열 가능한 옵션 4개 이상 필요, 모독 옵션은 분열 불가"
+   "note": "1.0: 분열 가능한 속성 4개 이상 필요, 훼손된 속성은 분열 불가"
   },
   "greater_transmute": {
-   "ko": "상급 진화의 오브",
+   "ko": "상위 진화의 오브",
    "en": "Greater Orb of Transmutation",
    "from": [
     "Normal"
@@ -139,7 +139,7 @@
    "verified": true
   },
   "greater_augment": {
-   "ko": "상급 확장의 오브",
+   "ko": "상위 확장의 오브",
    "en": "Greater Orb of Augmentation",
    "from": [
     "Magic"
@@ -159,7 +159,7 @@
    "verified": true
   },
   "greater_regal": {
-   "ko": "상급 제왕의 오브",
+   "ko": "상위 제왕의 오브",
    "en": "Greater Regal Orb",
    "from": [
     "Magic"
@@ -181,7 +181,7 @@
    "verified": true
   },
   "greater_exalt": {
-   "ko": "상급 엑잘티드 오브",
+   "ko": "상위 엑잘티드 오브",
    "en": "Greater Exalted Orb",
    "from": [
     "Rare"
@@ -201,7 +201,7 @@
    "verified": true
   },
   "greater_chaos": {
-   "ko": "상급 카오스 오브",
+   "ko": "상위 카오스 오브",
    "en": "Greater Chaos Orb",
    "from": [
     "Rare"
@@ -272,21 +272,27 @@
    "en": "Omen of Homogenising Exaltation",
    "with": "exalt",
    "same_tag": true,
-   "verified": true
+   "verified": true,
+   "obtainable": false,
+   "note": "0.4.0부터 드랍 중단 (출처 1곳)"
   },
   "sinistral_coronation": {
    "ko": "좌측 대관식의 징조",
    "en": "Omen of Sinistral Coronation",
    "with": "regal",
    "side": "prefix",
-   "verified": true
+   "verified": true,
+   "obtainable": false,
+   "note": "0.3.0부터 새로 못 구함 (가지고 있으면 작동)"
   },
   "dextral_coronation": {
    "ko": "우측 대관식의 징조",
    "en": "Omen of Dextral Coronation",
    "with": "regal",
    "side": "suffix",
-   "verified": true
+   "verified": true,
+   "obtainable": false,
+   "note": "0.3.0부터 새로 못 구함 (가지고 있으면 작동)"
   },
   "sinistral_annulment": {
    "ko": "좌측 소멸의 징조",
@@ -307,7 +313,9 @@
    "en": "Omen of Greater Annulment",
    "with": "annul",
    "remove": 2,
-   "verified": true
+   "verified": true,
+   "obtainable": false,
+   "note": "0.3.0부터 새로 못 구함"
   },
   "sinistral_erasure": {
    "ko": "좌측 말소의 징조",
@@ -350,6 +358,26 @@
    "with": "annul",
    "desecrated_only": true,
    "verified": true
+  },
+  "sinistral_necromancy": {
+   "ko": "좌측 강령술의 징조",
+   "en": "Omen of Sinistral Necromancy",
+   "with": "bone",
+   "side": "prefix",
+   "verified": true
+  },
+  "dextral_necromancy": {
+   "ko": "우측 강령술의 징조",
+   "en": "Omen of Dextral Necromancy",
+   "with": "bone",
+   "side": "suffix",
+   "verified": true
+  },
+  "abyssal_echoes": {
+   "ko": "심연의 메아리의 징조",
+   "en": "Omen of Abyssal Echoes",
+   "with": "reveal",
+   "verified": true
   }
  },
  "source": "research/poe2-crafting-1.0.md (poe2db kr names, ConquestCapped, Outputlag, patch notes)",
@@ -362,10 +390,79 @@
   ]
  },
  "tips": [
-  "마지막 칸을 채우기 전에 모독(심연 뼈)이나 완벽한 에센스를 쓸 자리를 남겨 두세요. 제작 옵션은 1개, 모독 옵션도 1개까지예요.",
-  "모독: 무기·화살통=턱뼈, 방어구=갈비뼈, 장신구=쇄골. 고대 뼈는 옵션 레벨 40 이상. 꽉 찬 희귀에 쓰면 무작위 옵션 1개가 먼저 지워져요.",
-  "1.0 포지마크 재련(바릭 작업대): 쓰레기 옵션에 포지마크 → 재련하면 랜덤 분열 옵션으로 바뀌어요. 아이템당 1회, 세부는 게임에서 확인 필요.",
-  "분열의 오브(1.0): 분열 가능한 옵션 4개 이상 필요, 모독 옵션은 분열 안 돼요.",
-  "완성 후에는 신성한 오브(수치 재굴림), 품질, 룬 소켓 순으로 마무리. 바알 오브(타락)는 되돌릴 수 없어요."
- ]
+  "시작 전에: 목표 속성 2~3개 정하기 → 베이스 아이템 레벨 확인(엔드게임 81~82) → 품질 먼저 → 완성품 시세 보고 사는 게 싸면 사기.",
+  "마지막 칸을 채우기 전에 훼손(심연 뼈)이나 완벽한 에센스를 쓸 자리를 남겨 두세요. 제작된 속성 1개, 훼손된 속성 1개까지예요.",
+  "훼손 뼈: 무기·화살통=턱뼈, 방어구=갈비뼈, 반지·목걸이·벨트=빗장뼈, 주얼=두개골. 고대 뼈는 속성 레벨 40 이상. 꽉 찬 희귀에 쓰면 같은 쪽 속성 1개가 먼저 지워져요.",
+  "훼손된 속성은 2막 영혼의 우물에서 공개해요: 후보 3개 중 1개 고르기. 다 별로면 심연의 메아리의 징조로 한 번 다시, 그래도 별로면 빛의 징조 + 소멸의 오브로 훼손된 속성만 지우고 다시 훼손.",
+  "분열의 오브(1.0): 분열 가능한 속성 4개 이상 필요, 훼손된 속성은 분열도 안 되고 4개에 세지도 않아요.",
+  "제련의 징표: 바꿀 줄을 전부 표시한 다음 한 번만 재련(아이템당 1회, 되돌릴 수 없음). 분열된 아이템엔 못 써요.",
+  "재조합기는 0.5부터 없어요. 재조합기·대관식 징조·상위 소멸 징조를 쓰는 옛 가이드는 걸러 보세요."
+ ],
+ "bones": {
+  "_note": "훼손(Desecration). 갉힌 = 아이템 레벨 64 이하만, 보존된 = 아무 레벨, 고대 = 최소 속성 레벨 40. 방패·집중구는 갈비뼈로 추정(미확인).",
+  "kinds": {
+   "weapon": "턱뼈",
+   "armour": "갈비뼈",
+   "jewellery": "빗장뼈",
+   "jewel": "두개골"
+  },
+  "grades": {
+   "gnawed": {
+    "ko": "갉힌",
+    "max_ilvl": 64,
+    "min_mod_level": 0
+   },
+   "preserved": {
+    "ko": "보존된",
+    "min_mod_level": 0
+   },
+   "ancient": {
+    "ko": "고대",
+    "min_mod_level": 40
+   }
+  },
+  "reveal_choices": 3,
+  "pool_verified": false
+ },
+ "forgemark": {
+  "_note": "제련의 징표 + 바릭 재련(1.0). 여러 커뮤니티 가이드 일치, 공식 노트는 요약만. 아이템당 재련 1회, 분열된 아이템 불가.",
+  "materials": {
+   "weapon": [
+    "진홍철",
+    "핏빛철",
+    "군왕철"
+   ],
+   "armour": [
+    "다홍색 가죽",
+    "보존 불가능한 가죽",
+    "죽지 않는 가죽"
+   ],
+   "jewellery": [
+    "주홍빛 골드",
+    "금빛 골드",
+    "영원의 골드"
+   ],
+   "jewel": [
+    "미가공 혈석",
+    null,
+    null
+   ]
+  },
+  "grades": [
+   {
+    "ko": "기본",
+    "max_ilvl": 64,
+    "min_mod_level": 0
+   },
+   {
+    "ko": "상위",
+    "min_mod_level": 35
+   },
+   {
+    "ko": "완벽한",
+    "min_mod_level": 50
+   }
+  ],
+  "verified": false
+ }
 }

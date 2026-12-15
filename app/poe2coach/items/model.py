@@ -12,7 +12,7 @@ from ..textutil import clean
 SEPARATOR = re.compile(r'^-{4,}$')
 KIND_MARK = re.compile(r'\s+\((implicit|enchant|rune|fractured|crafted|desecrated)\)$', re.I)
 BRACE = re.compile(
-    r'^\{\s*(?P<kind>Prefix|Suffix|Implicit|Unique|Corrupted|Desecrated|Rune|Enchant|Fractured|Crafted)?\s*'
+    r'^\{\s*(?:(?P<pre>Desecrated|Fractured)\s+(?=Prefix|Suffix))?(?P<kind>Prefix|Suffix|Implicit|Unique|Corrupted|Desecrated|Rune|Enchant|Fractured|Crafted)?\s*'
     r'(?:Modifier)?\s*(?:"(?P<name>[^"]*)")?\s*(?:\((?:Tier|Rank):\s*(?P<tier>\d+)\))?(?P<rest>[^}]*)\}$', re.I)
 PROPERTY = re.compile(r'^([A-Za-z][A-Za-z \']+):\s*(.*)$')
 PROPERTY_NAMES = {
@@ -40,7 +40,7 @@ class Mod:
         if self.affix == 'suffix':
             return '접미'
         return {'implicit': '고정', 'rune': '룬', 'enchant': '인챈트', 'fractured': '분열',
-                'crafted': '제작', 'desecrated': '모독'}.get(self.kind, '옵션')
+                'crafted': '제작', 'desecrated': '훼손'}.get(self.kind, '옵션')
 
 
 @dataclass
@@ -143,8 +143,10 @@ def parse(text: str, *, language='en') -> Item:
             rest = b.group('rest') or ''
             if 'Fractured' in rest:
                 mod_kind = 'fractured'
-            if 'Desecrated' in rest:
+            if 'Desecrated' in rest or (b.group('pre') or '').lower() == 'desecrated':
                 mod_kind = 'desecrated'
+            elif (b.group('pre') or '').lower() == 'fractured':
+                mod_kind = 'fractured'
             pending = (mod_kind, affix, b.group('name'), int(b.group('tier')) if b.group('tier') else None)
             continue
         p = PROPERTY.match(line)

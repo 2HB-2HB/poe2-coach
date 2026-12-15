@@ -34,7 +34,8 @@ LABELS = {
     '중첩 개수': 'Stack Size',
 }
 MARKS = {'고정': 'implicit', '고정 속성': 'implicit', '인챈트': 'enchant', '룬': 'rune', '분열': 'fractured',
-         '분열됨': 'fractured', '제작': 'crafted', '제작됨': 'crafted', '모독': 'desecrated', '모독됨': 'desecrated',
+         '분열됨': 'fractured', '제작': 'crafted', '제작됨': 'crafted', '훼손': 'desecrated', '훼손됨': 'desecrated', '훼손된': 'desecrated',
+         '모독': 'desecrated', '모독됨': 'desecrated', '모독된': 'desecrated',
          '타락 고정': 'implicit', 'implicit': 'implicit', 'rune': 'rune', 'enchant': 'enchant'}
 FLAGS = {'타락': 'Corrupted', '타락됨': 'Corrupted', '복제': 'Mirrored', '복제됨': 'Mirrored',
          '신성화': 'Sanctified', '신성화됨': 'Sanctified', '이중 타락': 'Twice Corrupted',
@@ -42,8 +43,8 @@ FLAGS = {'타락': 'Corrupted', '타락됨': 'Corrupted', '복제': 'Mirrored', 
          '수정 불가': 'Unmodifiable'}
 IGNORED = re.compile(r'^(활 장착 시에만 장착할 수 있습니다\.?|.*우클릭.*|.*클릭하여.*|.*장착 시 사용.*)$')
 AFFIX = re.compile(
-    r'^\{\s*(?:(?P<plain>고정|타락 고정|룬|인챈트|분열|제작|모독|고유) 속성 부여'
-    r'|(?P<side>접두(?:어|사)|접미(?:어|사)) 속성 부여(?:\s*"(?P<name>[^"{}]*)")?(?:\s*\((?:등급|티어): (?P<tier>\d+)\))?)'
+    r'^\{\s*(?:(?P<plain>고정|타락 고정|룬|인챈트|분열|제작|훼손|훼손된|모독|모독된|고유) 속성 부여'
+    r'|(?P<des>(?:훼손|모독)(?:된|됨)?\s*)?(?P<side>접두(?:어|사)|접미(?:어|사)) 속성 부여(?:\s*"(?P<name>[^"{}]*)")?(?:\s*\((?:등급|티어): (?P<tier>\d+)\))?)'
     r'(?P<rest>[^{}]*)\}$')
 ROLL = re.compile(r'(?P<value>' + N + r')\((?P<low>' + N + r')\s*[-~]\s*(?P<high>' + N + r')\)')
 # hand-checked extras (the 0.4.6 catalog had these)
@@ -265,7 +266,10 @@ def translate(text: str) -> Translation:
                 name = am.group('name') or ''
                 en_name = t['affix'].get(clean(name), name)
                 tier = am.group('tier')
-                extra = ' — Fractured' if '분열' in (am.group('rest') or '') else ''
+                rest = am.group('rest') or ''
+                extra = ' — Fractured' if '분열' in rest else ''
+                if am.group('des') or '훼손' in rest or '모독' in rest:
+                    extra += ' — Desecrated'
                 out.append(f'{{ {side} Modifier "{en_name}"' + (f' (Tier: {tier})' if tier else '') + extra + ' }')
                 affix_kind = 'explicit'
             else:

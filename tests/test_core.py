@@ -111,7 +111,7 @@ class Craft(unittest.TestCase):
         plan = coach.plan(coach.analyze(self.item, [self.target('IncreasedAttackSpeed')]))
         self.assertEqual(plan.verdict, '진행')
         self.assertTrue(plan.options)
-        self.assertTrue(any(k in plan.best.key for k in ('chaos', 'annul', 'essence')))
+        self.assertTrue(any(k in plan.best.key for k in ('chaos', 'annul', 'essence', 'bone')))
         self.assertIn('지금 할 일', plan.headline)
 
     def test_no_target(self):
