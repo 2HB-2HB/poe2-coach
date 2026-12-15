@@ -128,3 +128,28 @@ class Route(unittest.TestCase):
 
 if __name__ == '__main__':
     unittest.main()
+
+
+class Recipes(unittest.TestCase):
+    def test_all_ids_resolve_and_slots_match(self):
+        from poe2coach.craft import recipes as R
+        for r in R.all_recipes():
+            for t in r['tiers']:
+                for s in t['steps']:
+                    for u in s.get('use', []) + s.get('omen', []):
+                        self.assertNotEqual(R.name_of(u), u, f'{r["id"]}: {u}')
+        self.assertEqual(R.for_base('Bow')[0]['id'], 'bow_cold_noncrit')
+        self.assertTrue(R.for_base('Quiver'))
+        self.assertTrue(R.for_base('Wand'))
+        self.assertTrue(R.for_base('Staff', 'Warstaff'))
+        self.assertFalse(any(r['slot'] == 'Wand/Staff/Focus' for r in R.for_base('Staff', 'Warstaff')))
+
+    def test_step_guess_follows_rarity(self):
+        from poe2coach.craft import recipes as R
+        r = R.for_base('Bow')[0]
+        st = coach.analyze(ring([LIFE], rarity='Magic'), [])
+        view = R.steps_view(r, 'cheap', st)
+        self.assertTrue(view[1].now)                  # magic: the essence step
+        st = coach.analyze(ring([LIFE, COLD, LIGHT, ACC, DEX]), [])
+        view = R.steps_view(r, 'cheap', st)
+        self.assertTrue(view[3].now)                  # one free slot: the bone step

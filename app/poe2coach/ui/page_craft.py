@@ -10,7 +10,7 @@ import tkinter as tk
 from tkinter import ttk, messagebox
 
 from .. import paths
-from ..craft import coach, moddb
+from ..craft import coach, moddb, recipes as R
 from ..items import reader
 from .common import TextBox, button, FONT_BIG, FONT_B, COLORS
 
@@ -94,6 +94,18 @@ class CraftPage(ttk.Frame):
         self.tv.tag_configure('have', foreground=COLORS['good'])
         self.tv.pack(fill='both', expand=True)
         self.tv.bind('<Double-1>', self.toggle)
+        rr = ttk.Frame(left)
+        rr.pack(fill='x', pady=(4, 0))
+        ttk.Label(rr, text='제작법:').pack(side='left')
+        self.recipe_pick = ttk.Combobox(rr, width=34, state='readonly')
+        self.recipe_pick.pack(side='left', padx=2)
+        self.recipe_pick.bind('<<ComboboxSelected>>', lambda _e: self._recipe_changed())
+        ttk.Label(rr, text='예산:').pack(side='left', padx=(6, 2))
+        self.recipe_tier = ttk.Combobox(rr, width=7, state='readonly')
+        self.recipe_tier.pack(side='left')
+        self.recipe_tier.bind('<<ComboboxSelected>>', lambda _e: self.item and self.advise())
+        self.recipe_list = []
+        self._fill_recipes(None)
         button(left, '③ 지금 할 일 보기', self.advise).pack(fill='x', pady=4)
 
         ttk.Label(right, text='코치', font=FONT_B).pack(anchor='w')
@@ -135,6 +147,7 @@ class CraftPage(ttk.Frame):
             return
         self.rows = coach.possible_targets(b.name, item.item_level)
         if not same_base:
+            self._fill_recipes(b)
             saved = _load_saved().get(b.name, {})
             self.chosen = {(g, s): t for g, s, t in saved.get('targets', [])}
         self.fill_targets()
@@ -145,6 +158,76 @@ class CraftPage(ttk.Frame):
             if not self.chosen:
                 self.out.line()
                 self.out.line('왼쪽에서 원하는 옵션을 골라 주세요. 빠른 선택 버튼을 눌러도 돼요.', 'warn')
+
+    # ------------------------------------------------------------ built-in recipes
+    def _fill_recipes(self, base):
+        fit = R.for_base(base.type, base.sub_type) if base else []
+        rest = [r for r in R.all_recipes() if r not in fit]
+        self.recipe_list = fit + rest
+        names = [f'★ {r["slot_kr"]}: {r["archetype"]}' for r in fit] + [f'{r["slot_kr"]}: {r["archetype"]}' for r in rest]
+        self.recipe_pick['values'] = ['(안 씀)'] + names
+        self.recipe_pick.current(1 if fit else 0)
+        self._recipe_changed(run=False)
+
+    def _recipe(self):
+        i = self.recipe_pick.current()
+        return self.recipe_list[i - 1] if i >= 1 and i - 1 < len(self.recipe_list) else None
+
+    def _recipe_changed(self, run=True):
+        r = self._recipe()
+        tiers = [t['tier'] for t in r['tiers']] if r else []
+        self.recipe_tier['values'] = [R.TIER_KO.get(t, t) for t in tiers]
+        if tiers:
+            self.recipe_tier.current(tiers.index('mid') if 'mid' in tiers else 0)
+        else:
+            self.recipe_tier.set('')
+        if run and self.item:
+            self.advise()
+
+    def _show_recipe(self, state):
+        r = self._recipe()
+        if not r:
+            return
+        tier_ko = self.recipe_tier.get()
+        tier = next((k for k, v in R.TIER_KO.items() if v == tier_ko), None) or (r['tiers'][0]['tier'] if r['tiers'] else '')
+        o = self.out
+        o.line()
+        o.line(f'📖 제작법: {r["slot_kr"]} · {r["archetype"]}', 'big', 'gold')
+        o.line(f'예산 {R.TIER_KO.get(tier, tier)} ({R.tier_cost(r, tier)}, 12/15 시세 기준) · 신뢰도 {r.get("confidence", "")}', 'dim')
+        b = r.get('base', {})
+        if b:
+            o.line(f'베이스: {", ".join(b.get("examples", []))} · 아이템 레벨 최소 {b.get("ilvl_min")} / 이상 {b.get("ilvl_ideal")}')
+            if b.get('why'):
+                o.line('  ' + b['why'], 'dim')
+            if state and b.get('ilvl_min') and state.ilvl and state.ilvl < b['ilvl_min']:
+                o.line(f'  ! 지금 아이템 레벨 {state.ilvl}은 이 제작법 최소({b["ilvl_min"]})보다 낮아요.', 'warn')
+        t = r.get('targets', {})
+        if t.get('must'):
+            o.line('꼭 필요: ' + ' / '.join(t['must']), 'good')
+        if t.get('nice'):
+            o.line('있으면 좋음: ' + ' / '.join(t['nice']), 'dim')
+        for w in r.get('warnings', []) or []:
+            o.line('  ! ' + w, 'warn')
+        for sv in R.steps_view(r, tier, state):
+            mark = '▶' if sv.now else f'{sv.index}.'
+            o.line(f'  {mark} {sv.text}' + ('   ← 지금 여기(추정)' if sv.now else ''), 'gold' if sv.now else ())
+            extra = []
+            if sv.uses:
+                extra.append('사용: ' + ', '.join(sv.uses))
+            if sv.omens:
+                extra.append('징조: ' + ', '.join(sv.omens))
+            if sv.cond:
+                extra.append('조건: ' + sv.cond)
+            if extra:
+                o.line('      ' + ' · '.join(extra), 'blue')
+            if sv.on_fail:
+                o.line('      실패하면: ' + sv.on_fail, 'bad')
+            if sv.source:
+                o.line('      출처: ' + sv.source, 'dim')
+        if r.get('finish'):
+            o.line('  마무리: ' + ' → '.join(f['do'] for f in r['finish']), 'dim')
+        if r.get('buy_instead_if'):
+            o.line('  사는 게 나을 때: ' + r['buy_instead_if'], 'warn')
 
     # ------------------------------------------------------------ what the player owns
     def _owned_text(self):
@@ -370,6 +453,7 @@ class CraftPage(ttk.Frame):
                     if opt.p_loss:
                         o.write(f', 잃을 위험 {opt.p_loss * 100:.0f}%', 'dim')
                     o.line()
+        self._show_recipe(state)
         if plan.finish:
             o.line()
             o.line('▶ 마무리 순서', 'big', 'gold')
