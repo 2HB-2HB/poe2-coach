@@ -176,7 +176,8 @@ class Tree:
         names = {}
         for n in self.nodes.values():
             names[n.label] = names.get(n.label, 0) + 1
-        near = sorted((n for n in self.nodes.values() if n.notable and n.key in self.normal and names[n.label] == 1
+        near = sorted((n for n in self.nodes.values() if n.notable and n.ko and n.key in self.normal
+                       and names[n.label] == 1
                        and abs(n.x - cx) < 2600 and abs(n.y - cy) < 2600),
                       key=lambda n: math.hypot(n.x - cx, n.y - cy))[:40]
         if len(near) < 3:
@@ -195,3 +196,82 @@ class Tree:
         if best is None:
             raise ValueError('기준 노드를 고르지 못했어요.')
         return best[1]
+
+    def class_ko(self, class_name):
+        return CLASS_KO.get((class_name or '').title(), class_name or '내 직업')
+
+    def calibration_refs(self, class_name, allocated, route=(), limit=8):
+        """Points the player can always find, best first: the class portrait centre, then notables already
+        taken (lit gold in game), then Korean-named notables near the route (findable with the game's search box).
+
+        Returns [{'label', 'xy', 'hint', 'kind', 'key'}]. Only Korean names are used.
+        """
+        start = self.start_of(class_name)
+        s = self.nodes[start]
+        cls = self.class_ko(class_name)
+        # In game the class portrait circle is drawn over the middle of the tree: its centre is world (0, 0),
+        # and the class start node (marked with a cross) sits on the circle's rim (checked on a 1.0 screenshot).
+        refs = [{'key': '', 'xy': (0.0, 0.0), 'kind': 'centre', 'label': f'{cls} 초상화 원의 한가운데',
+                 'hint': f'트리에서 {cls} 그림이 들어 있는 큰 원의 정가운데예요. 대충 가운데를 눌러도 돼요.'},
+                {'key': start, 'xy': (s.x, s.y), 'kind': 'start', 'label': '초상화 테두리의 시작 노드',
+                 'hint': '초상화 원 테두리에 붙어 있는 ✕ 모양 노드예요. 내가 찍은 길이 여기서 시작돼요.'}]
+        counts = {}
+        for n in self.nodes.values():
+            if n.ko:
+                counts[n.ko] = counts.get(n.ko, 0) + 1
+        have = self.reachable_allocated(class_name, allocated) - {start}
+
+        def ok(n):
+            return n.ko and counts.get(n.ko) == 1 and (n.notable or n.keystone) and n.key in self.normal
+
+        taken = [self.nodes[k] for k in have if k in self.nodes and ok(self.nodes[k])]
+        taken.sort(key=lambda n: -math.hypot(n.x - s.x, n.y - s.y))
+        # spread: farthest first, then ones not too close to what is already picked
+        picked = []
+        for n in taken:
+            if all(math.hypot(n.x - m.x, n.y - m.y) > 700 for m in picked):
+                picked.append(n)
+        for n in picked[:4]:
+            refs.append({'key': n.key, 'xy': (n.x, n.y), 'kind': 'taken', 'label': n.ko,
+                         'hint': f'이미 찍은 특출 노드라 금색으로 빛나요. 안 보이면 게임 트리 오른쪽 위 검색창에 '
+                                 f'"{n.ko}"를 치면 반짝여요.'})
+        route = [str(k) for k in route if str(k) in self.nodes]
+        if route:
+            cx = sum(self.nodes[k].x for k in route) / len(route)
+            cy = sum(self.nodes[k].y for k in route) / len(route)
+            near = sorted((n for n in self.nodes.values() if ok(n) and n.key not in have),
+                          key=lambda n: math.hypot(n.x - cx, n.y - cy))
+            for n in near[:6]:
+                if len(refs) >= limit:
+                    break
+                if all(math.hypot(n.x - r['xy'][0], n.y - r['xy'][1]) > 500 for r in refs):
+                    refs.append({'key': n.key, 'xy': (n.x, n.y), 'kind': 'search', 'label': n.ko,
+                                 'hint': f'게임 트리 오른쪽 위 검색창에 "{n.ko}"를 치면 그 노드가 반짝여요.'})
+        return refs[:limit]
+
+    def dots_near(self, allocated_keys, center, radius):
+        """Every node within radius of center: [((x, y), kind)] kind = 'taken' | 'notable' | 'node' | 'start'."""
+        cx, cy = center
+        taken = {str(k) for k in allocated_keys}
+        starts = set(self.starts.values())
+        out = []
+        for n in self.nodes.values():
+            if abs(n.x - cx) > radius or abs(n.y - cy) > radius:
+                continue
+            raw = self.raw.get(n.key, {})
+            if raw.get('ascendancyId'):
+                continue
+            kind = ('start' if n.key in starts else 'taken' if n.key in taken
+                    else 'notable' if (n.notable or n.keystone) else 'node')
+            out.append(((n.x, n.y), kind))
+        return out
+
+    def taken_edges(self, allocated_keys):
+        """Lines between taken nodes (and the class start) for the little preview map."""
+        keys = {str(k) for k in allocated_keys}
+        out = []
+        for a in keys:
+            for b in self.adj.get(a, ()):
+                if b in keys and a < b and a in self.nodes and b in self.nodes:
+                    out.append(((self.nodes[a].x, self.nodes[a].y), (self.nodes[b].x, self.nodes[b].y)))
+        return out

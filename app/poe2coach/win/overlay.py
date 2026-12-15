@@ -1,17 +1,18 @@
 """See-through windows drawn on top of the game: route arrows/highlights and the atlas recorder.
 
-How lining up works: the game's tree view is zoom + pan only. The player clicks 2-3 named nodes on
-our dimmed window (the clicks land on OUR window, never on the game). We fit scale/offset and draw
+How lining up works: the game's tree view is zoom + pan only. The player clicks 2 easy reference points
+(class portrait centre, a lit node of their own path) on our dimmed window, then drags the drawn dots onto
+the game's nodes (fine tuning) on that same window (the clicks land on OUR window, never on the game). We fit scale/offset and draw
 arrows, numbered circles and highlights. Once drawn the window lets every click pass through to the
 game, never takes focus, and hides itself after a few seconds. The "다시 표시" hotkey shows it again
-with the same alignment; after moving/zooming the tree, "다시 맞추기" asks for the clicks again.
+with the same alignment; after moving/zooming the tree, "다시 맞추기" reopens fine tuning from there.
 """
 from __future__ import annotations
 
 import tkinter as tk
 from dataclasses import dataclass, field
 
-from ..passive import overlay_math
+from ..passive import overlay_math, snap
 from . import winapi
 
 KEY = '#010203'
@@ -24,20 +25,42 @@ FONT = 'Malgun Gothic'
 @dataclass
 class Scene:
     title: str
-    anchors: list                                   # [(label, (wx, wy))], 2 or 3
+    anchors: list                                   # [(label, (wx, wy))] reference points, best first
     steps: list                                     # [(label, from_xy | None, to_xy)]
     highlights: list = field(default_factory=list)  # [(label, (wx, wy))] goal nodes
     marker_world: float = 0.0                       # circle radius in world units (0 = fixed pixels)
+    hints: list = field(default_factory=list)       # one Korean "where is it" sentence per anchor
+    dots: list = field(default_factory=list)        # [((wx, wy), kind)] for the preview map + fine tuning
+    edges: list = field(default_factory=list)       # [((wx, wy), (wx, wy))] taken path lines (preview)
+    need: int = 2                                   # clicks needed before fine tuning
+    path_samples: list = field(default_factory=list)  # world points on the taken path (screenshot auto align)
+
+
+PORTRAIT_R = 1500.0          # world units: the class portrait circle drawn over the tree centre
+DOT_COLORS = {'taken': GOLD, 'start': GREEN, 'notable': '#d8d0ff', 'node': AQUA}
 
 
 class RouteOverlay:
+    """Lining up, in two easy steps:
+    1) click 2 reference points we can name and show (class portrait centre, a lit node of your own path);
+       Space skips one you can't see, a little map shows where each one is;
+    2) all nearby tree nodes are drawn as dots on top of the game: drag / arrow keys / wheel until the dots
+       sit on the game's nodes, then Enter. The game never receives these clicks or keys.
+    """
+
     def __init__(self, root: tk.Tk, scene: Scene, seconds=15, on_done=None, on_error=None):
         self.root, self.scene, self.seconds = root, scene, seconds
         self.on_done, self.on_error = on_done, on_error
         self.fit = None
         self.win = None
-        self.clicks = []
+        self.preview = None
+        self.clicks = []            # [(anchor_index, (sx, sy))]
+        self.ref = 0                # anchor being asked
+        self.mode = None            # 'click' | 'tune' | 'shown'
         self._hide_job = None
+        self._drag = None
+        self._redraw_job = None
+        self.note = ''
 
     # ---------------------------------------------------------- window
     def _make_window(self):
@@ -56,46 +79,304 @@ class RouteOverlay:
         self.canvas.pack(fill='both', expand=True)
         self.win.bind('<Escape>', lambda _e: self.close())
 
-    def calibrate(self):
-        """Ask for the anchor clicks (the dimmed window takes these clicks, not the game)."""
+    def _dim(self, alpha):
+        self.canvas.configure(bg='#0b0b12')
+        self.win.attributes('-alpha', alpha)
+
+    def calibrate(self, reuse=False):
+        """Ask for the reference clicks (our dimmed window takes them, not the game).
+        reuse=True and an earlier alignment exists -> go straight to fine tuning from it."""
         if not winapi.IS_WIN:
             raise RuntimeError('게임 위 표시는 Windows에서만 돼요.')
         self._make_window()
-        self.clicks = []
-        self.win.attributes('-alpha', 0.45)
-        self.canvas.configure(bg='#14141e', cursor='crosshair')
-        self.canvas.bind('<Button-1>', self._click)
-        self.canvas.bind('<Button-3>', lambda _e: self.close())
-        self._ask()
+        self.clicks, self.ref = [], 0
+        self._bind_common()
+        if reuse and self.fit is not None:
+            self._tune()
+        else:
+            self.mode = 'click'
+            self._dim(0.45)
+            self.canvas.configure(cursor='crosshair')
+            self._ask()
         self.win.deiconify()
         self.win.lift()
         self.win.focus_force()
-        self.win.after(90_000, lambda: self.close() if self.fit is None else None)
+        self.win.after(180_000, lambda: self.close() if self.mode in ('click', 'tune') else None)
+
+    def _bind_common(self):
+        c = self.canvas
+        c.bind('<Button-1>', self._press)
+        c.bind('<B1-Motion>', self._motion)
+        c.bind('<ButtonRelease-1>', self._release)
+        c.bind('<Double-Button-1>', lambda _e: self._confirm() if self.mode == 'tune' else None)
+        c.bind('<Button-3>', lambda _e: self._undo() if self.mode == 'click' and self.clicks else self.close())
+        c.bind('<MouseWheel>', self._wheel)
+        c.bind('<Button-4>', lambda e: self._zoom_at(1.02, e.x, e.y))
+        c.bind('<Button-5>', lambda e: self._zoom_at(1 / 1.02, e.x, e.y))
+        self._bind_keys(self.win)
+
+    def _bind_keys(self, widget):
+        b = widget.bind
+        b('<Escape>', lambda _e: self.close())
+        b('<space>', lambda _e: self._skip())
+        b('<BackSpace>', lambda _e: self._undo())
+        b('<Return>', lambda _e: self._confirm())
+        b('<KP_Enter>', lambda _e: self._confirm())
+        for key, (dx, dy) in {'Left': (-1, 0), 'Right': (1, 0), 'Up': (0, -1), 'Down': (0, 1)}.items():
+            b(f'<{key}>', lambda _e, d=(dx, dy): self._nudge(*d))
+            b(f'<Shift-{key}>', lambda _e, d=(dx, dy): self._nudge(d[0] * 10, d[1] * 10))
+        for key, f in (('plus', 1.005), ('equal', 1.005), ('KP_Add', 1.005), ('minus', 1 / 1.005),
+                       ('KP_Subtract', 1 / 1.005)):
+            b(f'<{key}>', lambda _e, f=f: self._zoom_at(f))
+            b(f'<Shift-{key}>', lambda _e, f=f: self._zoom_at(f ** 6))
+        b('<a>', lambda _e: self._auto() if self.scene.path_samples else None)
+        b('<A>', lambda _e: self._auto() if self.scene.path_samples else None)
+        b('<r>', lambda _e: self.calibrate())
+        b('<R>', lambda _e: self.calibrate())
+
+    # ---------------------------------------------------------- step 1: reference clicks
+    def _label(self, i):
+        return self.scene.anchors[i][0]
+
+    def _hint(self, i):
+        return self.scene.hints[i] if i < len(self.scene.hints) else ''
 
     def _ask(self):
-        self.canvas.delete('all')
-        n = len(self.scene.anchors)
-        label = self.scene.anchors[len(self.clicks)][0]
-        self.canvas.create_text(30, 26, anchor='nw', fill='white', font=(FONT, 14, 'bold'),
-                                text=f'{self.scene.title}: 게임 화면에서 아래 노드의 가운데를 순서대로 눌러 주세요. '
-                                     '(이 클릭은 게임에 전달되지 않아요)  Esc/오른쪽 클릭: 취소')
-        self.canvas.create_text(30, 60, anchor='nw', fill=GOLD, font=(FONT, 22, 'bold'),
-                                text=f'기준 {len(self.clicks) + 1}/{n}: {label}')
-        for x, y in self.clicks:
-            self.canvas.create_oval(x - 8, y - 8, x + 8, y + 8, outline=AQUA, width=3)
+        c = self.canvas
+        c.delete('all')
+        if self.ref >= len(self.scene.anchors):
+            self._panel(['기준점을 더 고를 수 없어요.',
+                         'Esc로 닫고 게임 트리를 조금 움직여서 직업 초상화나 내가 찍은 노드가 보이게 한 뒤 다시 해 주세요.'],
+                        GOLD)
+            return
+        done = len(self.clicks)
+        need = self.scene.need
+        self._panel([f'{self.scene.title} 맞추기  ({done + 1}/{need}번째 점)',
+                     f'눌러 주세요: {self._label(self.ref)}',
+                     self._hint(self.ref),
+                     '안 보이면 Space = 다른 점으로 · Backspace/오른쪽 클릭 = 방금 점 취소 · Esc = 닫기',
+                     '(여기서 누르는 건 게임에 전달되지 않아요. 대충 눌러도 다음 단계에서 미세조정해요)'],
+                    GOLD, big=1, ref=self.ref)
+        for i, (x, y) in self.clicks:
+            c.create_oval(x - 10, y - 10, x + 10, y + 10, outline=GREEN, width=3)
+            c.create_text(x + 14, y - 14, anchor='sw', text=self._label(i), fill=GREEN, font=(FONT, 12, 'bold'))
 
-    def _click(self, e):
-        self.clicks.append((e.x, e.y))
-        if len(self.clicks) < len(self.scene.anchors):
+    def _panel(self, lines, color, big=None, ref=None):
+        """Instructions (and the little map for reference `ref`) in a solid box of its own, so they stay readable
+        over the game. Clicking the box moves it to the other side of the screen."""
+        key = (tuple(lines), big, ref, tuple(j for j, _ in self.clicks), getattr(self, '_guide_left', False))
+        if self.preview is not None and getattr(self, '_guide_key', None) == key:
+            return
+        self._show_preview(None)
+        self._guide_key = key
+        W = 700
+        top = tk.Toplevel(self.root)
+        top.overrideredirect(True)
+        top.attributes('-topmost', True)
+        frame = tk.Frame(top, bg='#0b0b12', highlightthickness=2, highlightbackground='#8a6d3b')
+        frame.pack(fill='both', expand=True)
+        for i, t in enumerate(lines):
+            if not t:
+                continue
+            size = 18 if i == big else (15 if i == 0 else 12)
+            col = color if i == big else ('white' if i == 0 else '#d6d3cc')
+            tk.Label(frame, text=t, bg='#0b0b12', fg=col, font=(FONT, size, 'bold'), justify='left', anchor='w',
+                     wraplength=W - 30).pack(fill='x', padx=12, pady=(8 if i == 0 else 2, 0))
+        if ref is not None and self.scene.dots and ref < len(self.scene.anchors):
+            mw, mh = W - 24, 330
+            c = tk.Canvas(frame, width=mw, height=mh, bg='#0b0b12', highlightthickness=0)
+            c.pack(padx=12, pady=8)
+            draw_preview(c, mw, mh, self.scene, ref, [j for j, _ in self.clicks])
+        tk.Label(frame, text='이 상자를 누르면 반대쪽으로 옮겨져요', bg='#0b0b12', fg='#7d786e',
+                 font=(FONT, 9)).pack(anchor='e', padx=10, pady=(0, 6))
+        top.update_idletasks()
+        sw, sh = self.root.winfo_screenwidth(), self.root.winfo_screenheight()
+        left = getattr(self, '_guide_left', False)
+        top.geometry(f'+{30 if left else sw - top.winfo_reqwidth() - 30}+{int(sh * 0.2)}')
+
+        def flip(_e):
+            self._guide_left = not left
+            self._guide_key = None
+            self._panel(lines, color, big, ref)
+        for wdg in [top, frame] + frame.winfo_children():
+            wdg.bind('<Button-1>', flip)
+        self._bind_keys(top)
+        self.preview = top
+        self.win.after(10, self.win.focus_force)
+
+    def _skip(self):
+        if self.mode != 'click':
+            return
+        self.ref += 1
+        self._ask()
+
+    def _undo(self):
+        if self.mode != 'click' or not self.clicks:
+            return
+        i, _ = self.clicks.pop()
+        self.ref = i
+        self._ask()
+
+    def _press(self, e):
+        if self.mode == 'tune':
+            self._drag = (e.x, e.y)
+            return
+        if self.mode != 'click' or self.ref >= len(self.scene.anchors):
+            return
+        self.clicks.append((self.ref, (e.x, e.y)))
+        self.ref += 1
+        if len(self.clicks) < self.scene.need:
             self._ask()
             return
         try:
-            self.fit = overlay_math.fit([p for _, p in self.scene.anchors], self.clicks)
+            self.fit = overlay_math.fit([self.scene.anchors[i][1] for i, _ in self.clicks],
+                                        [p for _, p in self.clicks], max_error=60.0)
+        except ValueError as exc:
+            self.clicks.pop()
+            self.ref -= 1
+            self._ask()
+            self.canvas.create_text(30, 30, anchor='nw', fill='#ff8a7a', font=(FONT, 18, 'bold'), text=str(exc))
+            return
+        self._tune()
+
+    # ---------------------------------------------------------- step 2: fine tuning
+    def _tune(self, auto=True):
+        self.mode = 'tune'
+        self._dim(0.55)
+        self.canvas.configure(cursor='fleur')
+        self.note = ''
+        self._draw_tune()
+        if auto and self.scene.path_samples:
+            self.win.after(150, self._auto)
+
+    def _auto(self):
+        """Look at the screen once and slide the drawing onto the game's lit path (our window hidden meanwhile)."""
+        if self.mode != 'tune' or self.win is None:
+            return
+        self.note = '화면을 보고 자동으로 맞추는 중...'
+        self._draw_tune()
+        self.win.update_idletasks()
+        self.win.withdraw()
+        if self.preview is not None:
+            self.preview.withdraw()
+        self.win.after(220, self._auto_capture)
+
+    def _auto_capture(self):
+        if self.win is None:
+            return
+        sw, sh = self.root.winfo_screenwidth(), self.root.winfo_screenheight()
+        result = None
+        try:
+            shot = winapi.capture_screen(0, 0, sw, sh)
+        except Exception:
+            shot = None
+        if self.win is None:
+            return
+        self.win.deiconify()
+        self.win.lift()
+        if self.preview is not None:
+            self.preview.deiconify()
+            self.preview.lift()
+        self.win.focus_force()
+        if shot:
+            pts = [self.fit.to_screen(p) for p in self.scene.path_samples]
+            xs, ys = [p[0] for p in pts], [p[1] for p in pts]
+            box = (min(xs) - 140, min(ys) - 140, max(xs) + 140, max(ys) + 140)
+            try:
+                mask = snap.PathMask(shot[0], shot[1], shot[2], box)
+                result = snap.snap(self.fit, self.scene.path_samples, mask)
+            except Exception:
+                result = None
+        if result is not None:
+            self.fit = result
+            self.note = '자동으로 맞췄어요 ✔ 점이 노드 위에 있으면 Enter. 살짝 어긋나면 끌어서 고쳐 주세요.'
+        else:
+            self.note = ('자동 맞추기는 못 했어요 (게임에서 찍은 길이 빌드와 다르거나 화면에 안 보임). '
+                         '손으로 맞춰 주세요. A = 다시 시도')
+        self._draw_tune()
+
+    def _draw_tune(self):
+        self._redraw_job = None
+        if self.mode != 'tune' or self.win is None:
+            return
+        c, f = self.canvas, self.fit
+        c.delete('all')
+        w, h = self.win.winfo_width() or 2560, self.win.winfo_height() or 1440
+        r0 = max(3.0, min(14.0, f.scale * 14))
+        for (p, kind) in self.scene.dots:
+            x, y = f.to_screen(p)
+            if not (-20 <= x <= w + 20 and -20 <= y <= h + 20):
+                continue
+            if kind == 'portrait':
+                rp = PORTRAIT_R * f.scale
+                c.create_oval(x - rp, y - rp, x + rp, y + rp, outline=GREEN, width=3, dash=(10, 6))
+                c.create_line(x - 12, y, x + 12, y, fill=GREEN, width=3)
+                c.create_line(x, y - 12, x, y + 12, fill=GREEN, width=3)
+                continue
+            r = r0 * (1.7 if kind in ('notable', 'taken') else 1.0) * (2.2 if kind == 'start' else 1.0)
+            c.create_oval(x - r, y - r, x + r, y + r, outline=DOT_COLORS.get(kind, AQUA),
+                          width=3 if kind in ('taken', 'start') else 2)
+        for _label, a, b in self.scene.steps:
+            if a is None:
+                continue
+            ax, ay = f.to_screen(a)
+            bx, by = f.to_screen(b)
+            c.create_line(ax, ay, bx, by, fill=GOLD, width=2, dash=(6, 4))
+        lines = ['거의 다 됐어요! 점들이 게임 노드 위에 딱 겹치게 맞춰 주세요',
+                 '마우스로 끌기 또는 방향키(Shift = 크게): 옮기기 · 휠 또는 +/- : 크기',
+                 '금색 = 내가 찍은 노드, 초록 = 직업 초상화·시작 노드, 하늘색 = 다른 노드',
+                 '다 맞으면 Enter (또는 더블클릭) · A = 화면 보고 자동 맞추기 · R = 처음부터 · Esc = 닫기']
+        if self.note:
+            lines.append(self.note)
+        self._panel(lines, GOLD, big=4 if self.note else None)
+
+    def _redraw(self):
+        if self._redraw_job is None and self.win is not None:
+            self._redraw_job = self.win.after(15, self._draw_tune)
+
+    def _motion(self, e):
+        if self.mode == 'tune' and self._drag:
+            self.fit = overlay_math.nudge(self.fit, e.x - self._drag[0], e.y - self._drag[1])
+            self._drag = (e.x, e.y)
+            self._redraw()
+
+    def _release(self, _e):
+        self._drag = None
+
+    def _nudge(self, dx, dy):
+        if self.mode == 'tune':
+            self.fit = overlay_math.nudge(self.fit, dx, dy)
+            self._redraw()
+
+    def _wheel(self, e):
+        self._zoom_at(1.02 if e.delta > 0 else 1 / 1.02, e.x, e.y)
+
+    def _zoom_at(self, factor, x=None, y=None):
+        if self.mode != 'tune':
+            return
+        if x is None:
+            x, y = self.win.winfo_width() / 2, self.win.winfo_height() / 2
+        self.fit = overlay_math.zoom(self.fit, factor, x, y)
+        self._redraw()
+
+    def _confirm(self):
+        if self.mode != 'tune':
+            return
+        try:
             self.show()
-        except (ValueError, RuntimeError, tk.TclError) as exc:
+        except (RuntimeError, tk.TclError) as exc:
             self.close()
             if self.on_error:
                 self.on_error(str(exc))
+
+    def _show_preview(self, i):
+        """Close the instruction box (i is ignored, kept for callers)."""
+        if self.preview is not None:
+            try:
+                self.preview.destroy()
+            except tk.TclError:
+                pass
+            self.preview = None
 
     # ---------------------------------------------------------- drawing
     def show(self):
@@ -104,6 +385,11 @@ class RouteOverlay:
             return False
         if self.win is None or not self.win.winfo_exists():
             self._make_window()
+        self.mode = 'shown'
+        self._show_preview(None)
+        for seq in ('<Button-1>', '<B1-Motion>', '<ButtonRelease-1>', '<Double-Button-1>', '<MouseWheel>',
+                    '<Button-4>', '<Button-5>'):
+            self.canvas.unbind(seq)
         c = self.canvas
         c.unbind('<Button-1>')
         c.unbind('<Button-3>')
@@ -136,7 +422,8 @@ class RouteOverlay:
                 c.create_line(ax, ay, bx, by, fill=GOLD, width=4, arrow='last', arrowshape=(12, 16, 6))
             c.create_oval(bx - r, by - r, bx + r, by + r, outline=GOLD, width=4, fill='#221b26')
             c.create_text(bx, by, text=str(i), fill='white', font=('Segoe UI', 10, 'bold'))
-        note = f'{self.scene.title} · {self.seconds}초 뒤 숨김 · 트리를 움직였으면 "다시 맞추기"'
+        note = (f'{self.scene.title} · {self.seconds}초 뒤 숨김 · 다시 보기 Ctrl+Alt+O · '
+                '트리를 움직였으면 Ctrl+Alt+L로 다시 맞추기')
         if off:
             note += f' · 화면 밖 {off}개'
         c.create_text(30, 24, anchor='nw', fill=AQUA, text=note, font=(FONT, 13, 'bold'))
@@ -156,12 +443,57 @@ class RouteOverlay:
                 pass
 
     def close(self):
+        self._show_preview(None)
         if self.win is not None:
             try:
                 self.win.destroy()
             except tk.TclError:
                 pass
         self.win = None
+        if self.mode != 'shown':
+            self.mode = None
+
+
+def draw_preview(c, W, H, scene, i, done=()):
+    """Little map: the tree around reference i, its name ringed, the taken path in gold."""
+    label, focus = scene.anchors[i]
+    pts = [p for p, k in scene.dots if k in ('taken', 'start', 'portrait')] + [p for _, p in scene.anchors[:1]]
+    x0, y0, x1, y1 = overlay_math.view_box(pts, focus)
+    k = min((W - 20) / (x1 - x0), (H - 60) / (y1 - y0))
+    ox, oy = 10 + ((W - 20) - k * (x1 - x0)) / 2, 50 + ((H - 60) - k * (y1 - y0)) / 2
+
+    def sc(p):
+        return ox + (p[0] - x0) * k, oy + (p[1] - y0) * k
+    c.create_text(W / 2, 8, anchor='n', fill='white', font=(FONT, 12, 'bold'),
+                  text='지도: 하늘색 동그라미가 누를 곳 (금색 = 내가 찍은 길)')
+    for a, b in scene.edges:
+        (ax, ay), (bx, by) = sc(a), sc(b)
+        c.create_line(ax, ay, bx, by, fill='#b08a3c', width=2)
+    for p, kind in scene.dots:
+        if not (x0 <= p[0] <= x1 and y0 <= p[1] <= y1):
+            continue
+        x, y = sc(p)
+        if kind == 'portrait':
+            rp = PORTRAIT_R * k
+            c.create_oval(x - rp, y - rp, x + rp, y + rp, outline=GREEN, width=2, fill='#16261c')
+            if focus != (0.0, 0.0):
+                c.create_text(x, y, text='직업\n초상화', fill=GREEN, font=(FONT, 9, 'bold'), justify='center')
+        elif kind == 'start':
+            c.create_oval(x - 6, y - 6, x + 6, y + 6, outline=GREEN, width=2)
+        elif kind == 'taken':
+            c.create_oval(x - 3, y - 3, x + 3, y + 3, fill=GOLD, outline='')
+        elif kind == 'notable':
+            c.create_oval(x - 2.5, y - 2.5, x + 2.5, y + 2.5, fill='#8c87a8', outline='')
+        else:
+            c.create_oval(x - 1.5, y - 1.5, x + 1.5, y + 1.5, fill='#4a4f63', outline='')
+    for j in done:
+        x, y = sc(scene.anchors[j][1])
+        c.create_text(x, y - 14, text='✔', fill=GREEN, font=(FONT, 12, 'bold'))
+    x, y = sc(focus)
+    c.create_oval(x - 14, y - 14, x + 14, y + 14, outline=AQUA, width=4)
+    c.create_line(x + 14, y - 14, x + 34, y - 30, fill=AQUA, width=2)
+    tx = min(max(x + 36, 60), W - 60)
+    c.create_text(tx, max(y - 32, 56), anchor='s', fill=AQUA, font=(FONT, 12, 'bold'), text=label)
 
 
 class AtlasRecorder:
@@ -243,6 +575,7 @@ class AtlasRecorder:
 def passive_scene(tree, class_name, allocated, steps, goals=(), title='패시브 길 안내'):
     """Scene for the next passive steps: each arrow starts at the already-taken neighbour."""
     have = set(tree.reachable_allocated(class_name, allocated))
+    taken = set(have)
     out = []
     for key in steps:
         n = tree.nodes[key]
@@ -251,9 +584,21 @@ def passive_scene(tree, class_name, allocated, steps, goals=(), title='패시브
         a = (tree.nodes[prev[0]].x, tree.nodes[prev[0]].y) if prev else None
         out.append((n.label, a, (n.x, n.y)))
         have.add(key)
-    anchors = [(a.label, (a.x, a.y)) for a in tree.anchors_near(list(steps) + list(goals))]
+    have = taken
+    refs = tree.calibration_refs(class_name, allocated, list(steps) + list(goals))
+    anchors = [(r['label'], r['xy']) for r in refs]
+    hints = [r['hint'] for r in refs]
     hl = [(tree.nodes[g].label, (tree.nodes[g].x, tree.nodes[g].y)) for g in goals if g in tree.nodes]
-    return Scene(title, anchors, out, hl, marker_world=60)
+    pts = [tree.nodes[k] for k in list(have) + list(steps) if k in tree.nodes]
+    cx = sum(n.x for n in pts) / len(pts)
+    cy = sum(n.y for n in pts) / len(pts)
+    radius = max(4000.0, max(max(abs(n.x - cx), abs(n.y - cy)) for n in pts) + 2500)
+    dots = [((0.0, 0.0), 'portrait')] + [d for d in tree.dots_near(have, (cx, cy), radius)
+                                         if d[0][0] ** 2 + d[0][1] ** 2 > (PORTRAIT_R * 0.9) ** 2]
+    edges = tree.taken_edges(have)
+    samples = snap.straight_edge_samples(tree, have)
+    return Scene(title, anchors, out, hl, marker_world=60, hints=hints, dots=dots, edges=edges,
+                 path_samples=samples)
 
 
 def atlas_scene(plan, start=0, count=12):
@@ -265,4 +610,7 @@ def atlas_scene(plan, start=0, count=12):
         steps.append((label, a, tuple(pts[i])))
     anchors = [(f'기준 A: {plan.anchor_names[0]}', (0.0, 0.0)),
                (f'기준 B: {plan.anchor_names[1]}', tuple(plan.anchor_b))]
-    return Scene(f'아틀라스: {plan.name}', anchors, steps)
+    hints = ['처음 기록할 때 A로 찍은 곳이에요.', '처음 기록할 때 B로 찍은 곳이에요.']
+    dots = [((0.0, 0.0), 'start'), (tuple(plan.anchor_b), 'start')] + [(tuple(p), 'taken') for p in pts]
+    edges = [(tuple(pts[i - 1]), tuple(pts[i])) for i in range(1, len(pts))]
+    return Scene(f'아틀라스: {plan.name}', anchors, steps, hints=hints, dots=dots, edges=edges)

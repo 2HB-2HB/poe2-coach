@@ -139,6 +139,10 @@ class App:
     def _poll(self):
         pump_results()
         try:
+            self.card.tick()
+        except Exception:
+            pass
+        try:
             while True:
                 name = self.hotkeys.events.get_nowait()
                 try:
@@ -150,8 +154,16 @@ class App:
         self.root.after(80, self._poll)
 
     def on_hotkey(self, name):
+        if name == 'card_close':
+            self.card.hide()
+            if self.active_overlay:
+                self.active_overlay.hide()
+            return
         if name in ('item', 'craft'):
             ctx = winapi.game_window()
+            if self.card.same_spot(ctx):          # same hotkey again without moving the mouse = close
+                self.card.hide()
+                return
             text = winapi.read_clipboard(self.root)          # read once, right now, because the user asked
             if not text.strip():
                 self.state.status('클립보드가 비어 있어요. 게임에서 먼저 Ctrl+C(또는 Ctrl+Alt+C)로 복사하세요.')
@@ -194,7 +206,7 @@ class App:
                 self.active_overlay.calibrate()
         elif name == 'realign':
             if self.active_overlay:
-                self.active_overlay.calibrate()
+                self.active_overlay.calibrate(reuse=True)      # start fine tuning from the last alignment
 
     def card_compare(self, res):
         """PoB2 comparison finished (item page; res None = failed): put the verdict on the card if still up."""

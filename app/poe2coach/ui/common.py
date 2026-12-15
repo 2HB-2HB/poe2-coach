@@ -25,6 +25,7 @@ DEFAULT_HOTKEYS = {
     'ocr': 'Ctrl+Alt+P',         # OCR fallback: read the screen around the mouse once
     'overlay': 'Ctrl+Alt+O',     # show the route overlay again (same alignment)
     'realign': 'Ctrl+Alt+L',     # line the overlay up again (after moving/zooming the tree)
+    'card_close': 'Ctrl+Alt+X',  # close the in-game card / arrows right away
 }
 
 

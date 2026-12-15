@@ -6,6 +6,7 @@
 * read_clipboard(): the text the user copied with Ctrl+C in the game, read once per hotkey press.
 * ocr(): one screen picture around the mouse, read by Windows' own OCR, once per hotkey press.
 * AdviceCard: a small window that never takes focus, shown next to the mouse.
+* capture_screen(): one screen picture, only when the player presses "auto align" for the tree arrows.
 """
 from __future__ import annotations
 
@@ -245,6 +246,61 @@ class AdviceCard:
         self.hwnd = None
 
 
+# ------------------------------------------------------------------ one screenshot (tree auto align)
+
+def capture_screen(left, top, width, height):
+    """(width, height, BGRA bytes) of the screen area, read once with GDI. None if it failed / not Windows."""
+    if not IS_WIN or width <= 0 or height <= 0:
+        return None
+
+    class BITMAPINFOHEADER(ctypes.Structure):
+        _fields_ = [('biSize', w.DWORD), ('biWidth', w.LONG), ('biHeight', w.LONG), ('biPlanes', w.WORD),
+                    ('biBitCount', w.WORD), ('biCompression', w.DWORD), ('biSizeImage', w.DWORD),
+                    ('biXPelsPerMeter', w.LONG), ('biYPelsPerMeter', w.LONG), ('biClrUsed', w.DWORD),
+                    ('biClrImportant', w.DWORD)]
+
+    gdi.CreateCompatibleDC.argtypes = [w.HDC]
+    gdi.CreateCompatibleDC.restype = w.HDC
+    gdi.CreateCompatibleBitmap.argtypes = [w.HDC, ctypes.c_int, ctypes.c_int]
+    gdi.CreateCompatibleBitmap.restype = w.HBITMAP
+    gdi.SelectObject.argtypes = [w.HDC, w.HGDIOBJ]
+    gdi.SelectObject.restype = w.HGDIOBJ
+    gdi.BitBlt.argtypes = [w.HDC, ctypes.c_int, ctypes.c_int, ctypes.c_int, ctypes.c_int, w.HDC, ctypes.c_int,
+                           ctypes.c_int, w.DWORD]
+    gdi.GetDIBits.argtypes = [w.HDC, w.HBITMAP, w.UINT, w.UINT, ctypes.c_void_p, ctypes.c_void_p, w.UINT]
+    gdi.DeleteObject.argtypes = [w.HGDIOBJ]
+    gdi.DeleteDC.argtypes = [w.HDC]
+    user.GetDC.argtypes = [w.HWND]
+    user.GetDC.restype = w.HDC
+    user.ReleaseDC.argtypes = [w.HWND, w.HDC]
+    screen = user.GetDC(None)
+    if not screen:
+        return None
+    mem = gdi.CreateCompatibleDC(screen)
+    bmp = gdi.CreateCompatibleBitmap(screen, width, height)
+    try:
+        old = gdi.SelectObject(mem, bmp)
+        ok = gdi.BitBlt(mem, 0, 0, width, height, screen, left, top, 0x00CC0020)     # SRCCOPY
+        gdi.SelectObject(mem, old)
+        if not ok:
+            return None
+        hdr = BITMAPINFOHEADER()
+        hdr.biSize = ctypes.sizeof(BITMAPINFOHEADER)
+        hdr.biWidth, hdr.biHeight = width, -height            # negative = top-down rows
+        hdr.biPlanes, hdr.biBitCount, hdr.biCompression = 1, 32, 0
+        buf = ctypes.create_string_buffer(width * height * 4)
+        info = ctypes.create_string_buffer(ctypes.sizeof(BITMAPINFOHEADER) + 16)
+        ctypes.memmove(info, ctypes.byref(hdr), ctypes.sizeof(BITMAPINFOHEADER))
+        lines = gdi.GetDIBits(mem, bmp, 0, height, buf, info, 0)            # DIB_RGB_COLORS
+        if lines != height:
+            return None
+        return width, height, buf.raw
+    finally:
+        gdi.DeleteObject(bmp)
+        gdi.DeleteDC(mem)
+        user.ReleaseDC(None, screen)
+
+
 def keep_on_top(tk_window):
     """Re-assert topmost without activating (the game must keep keyboard focus)."""
     if not IS_WIN:
@@ -255,13 +311,47 @@ def keep_on_top(tk_window):
         user.SetWindowPos(hwnd, w.HWND(-1), 0, 0, 0, 0, 0x0001 | 0x0002 | 0x0010)
 
 
-def make_click_through(tk_window) -> bool:
-    """Let mouse clicks pass through a Tk toplevel to the game. Returns False if Windows refused."""
+def _top_hwnd(tk_window):
+    try:
+        return user.GetAncestor(tk_window.winfo_id(), 2)
+    except Exception:
+        return None
+
+
+def hide_window(tk_window):
+    """Hide a Tk toplevel with ShowWindow(SW_HIDE). Elsewhere: withdraw."""
+    if not IS_WIN:
+        try:
+            tk_window.withdraw()
+        except Exception:
+            pass
+        return
+    hwnd = _top_hwnd(tk_window)
+    if hwnd:
+        user.ShowWindow(hwnd, 0)
+
+
+def show_no_activate(tk_window):
+    """Show again without taking focus from the game (SW_SHOWNOACTIVATE). Elsewhere: deiconify."""
+    if not IS_WIN:
+        try:
+            tk_window.deiconify()
+        except Exception:
+            pass
+        return
+    hwnd = _top_hwnd(tk_window)
+    if hwnd:
+        user.ShowWindow(hwnd, 4)
+
+
+def make_click_through(tk_window, transparent=True) -> bool:
+    """Never take focus; with transparent=True mouse clicks also pass through to the game.
+    Returns False if Windows refused."""
     if not IS_WIN:
         return False
     hwnd = user.GetAncestor(tk_window.winfo_id(), 2)
     if not hwnd:
         return False
-    flags = 0x80000 | 0x20 | 0x08000000          # LAYERED | TRANSPARENT | NOACTIVATE
+    flags = 0x80000 | 0x08000000 | (0x20 if transparent else 0)   # LAYERED | NOACTIVATE (| TRANSPARENT)
     user.SetWindowLongW(hwnd, -20, user.GetWindowLongW(hwnd, -20) | flags)
     return user.GetWindowLongW(hwnd, -20) & flags == flags

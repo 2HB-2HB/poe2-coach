@@ -1,0 +1,159 @@
+"""Passive tree overlay lining-up: Korean reference points, fine-tune math, screenshot auto align, in-game card."""
+import math
+import os
+import sys
+import unittest
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / 'app'))
+
+from poe2coach import paths                                     # noqa: E402
+from poe2coach.passive import overlay_math, snap, tree as T     # noqa: E402
+from poe2coach.passive.overlay_math import Fit                  # noqa: E402
+
+
+def hangul(s):
+    return any('가' <= ch <= '힣' for ch in s)
+
+
+def load_tree():
+    for p in (os.environ.get('POE2COACH_TREE', ''), paths.PACKAGE / 'data' / 'tree-1.0.0.json',
+              ROOT / 'basesrc' / 'POE2Coach-base' / 'tree-1.0.0.json'):
+        if not p:
+            continue
+        if Path(p).is_file():
+            return T.load(p)
+    return None
+
+
+class Align(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.tree = load_tree()
+
+    def sample_build(self):
+        t = self.tree
+        goal = t.find('Heavy Buffer')[0]
+        return t.path_to('Ranger', [], goal.key)
+
+    def test_refs_are_korean_and_start_at_portrait_centre(self):
+        if not self.tree:
+            self.skipTest('tree data missing')
+        t = self.tree
+        alloc = self.sample_build()
+        refs = t.calibration_refs('Ranger', alloc, alloc[-3:])
+        self.assertGreaterEqual(len(refs), 3)
+        self.assertEqual(refs[0]['xy'], (0.0, 0.0))            # portrait centre = tree centre
+        self.assertEqual(refs[1]['key'], t.start_of('Ranger'))  # cross on the portrait rim
+        for r in refs:
+            self.assertTrue(hangul(r['label']), r['label'])
+            self.assertTrue(hangul(r['hint']))
+        self.assertTrue(any(r['kind'] == 'taken' for r in refs))
+
+    def test_old_anchor_helper_has_no_english_names(self):
+        if not self.tree:
+            self.skipTest('tree data missing')
+        for n in self.tree.anchors_near(self.sample_build()):
+            self.assertTrue(hangul(n.label), n.label)
+
+    def test_scene_has_preview_data(self):
+        if not self.tree:
+            self.skipTest('tree data missing')
+        from poe2coach.win import overlay as ov
+        t = self.tree
+        alloc = self.sample_build()
+        sc = ov.passive_scene(t, 'Ranger', alloc[:-4], alloc[-4:])
+        self.assertEqual(sc.anchors[0][1], (0.0, 0.0))
+        self.assertTrue(sc.dots and sc.edges and sc.path_samples)
+        self.assertEqual(sc.dots[0][1], 'portrait')
+        box = overlay_math.view_box([p for p, k in sc.dots if k == 'taken'], sc.anchors[2][1])
+        self.assertLess(box[0], sc.anchors[2][1][0])
+        self.assertGreater(box[2], sc.anchors[2][1][0])
+
+    def test_nudge_and_zoom(self):
+        f = Fit(0.2, 100, 50, 0)
+        g = overlay_math.nudge(f, 5, -3)
+        self.assertEqual(g.to_screen((0, 0)), (105, 47))
+        z = overlay_math.zoom(f, 2.0, 300, 300)
+        self.assertAlmostEqual(z.scale, 0.4)
+        p = f.to_world((300, 300))
+        self.assertAlmostEqual(z.to_screen(p)[0], 300)
+        self.assertAlmostEqual(z.to_screen(p)[1], 300)
+
+    def test_snap_finds_the_drawn_path(self):
+        """Draw the taken path in the game's line colour on a blank picture, start 4% / 20 px off, recover it."""
+        if not self.tree:
+            self.skipTest('tree data missing')
+        t = self.tree
+        taken = t.reachable_allocated('Ranger', self.sample_build())
+        true = Fit(0.145, 600, 900, 0)
+        W, H = 1600, 1100
+        img = bytearray(b'\x0e\x10\x17' * (W * H))
+        for a in taken:
+            for b in t.adj.get(a, ()):
+                if b in taken and a < b:
+                    (ax, ay), (bx, by) = true.to_screen((t.nodes[a].x, t.nodes[a].y)), \
+                        true.to_screen((t.nodes[b].x, t.nodes[b].y))
+                    steps = int(max(abs(bx - ax), abs(by - ay))) + 1
+                    for i in range(steps + 1):
+                        x = int(ax + (bx - ax) * i / steps)
+                        y = int(ay + (by - ay) * i / steps)
+                        for dx in (0, 1):
+                            if 0 <= x + dx < W and 0 <= y < H:
+                                o = (y * W + x + dx) * 3
+                                img[o:o + 3] = bytes((150, 124, 90))
+        samples = snap.straight_edge_samples(t, taken)
+        start = Fit(0.145 * 1.04, 620, 882, 0)
+        pts = [start.to_screen(p) for p in samples]
+        box = (min(p[0] for p in pts) - 140, min(p[1] for p in pts) - 140,
+               max(p[0] for p in pts) + 140, max(p[1] for p in pts) + 140)
+        mask = snap.PathMask(W, H, bytes(img), box, bgra=False)
+        got = snap.snap(start, samples, mask)
+        self.assertIsNotNone(got)
+        for p in samples[::7]:
+            a, b = got.to_screen(p), true.to_screen(p)
+            self.assertLess(math.hypot(a[0] - b[0], a[1] - b[1]), 4.5)
+        # nothing drawn -> no guess
+        empty = snap.PathMask(W, H, bytes(b'\x0e\x10\x17' * (W * H)), box, bgra=False)
+        self.assertIsNone(snap.snap(start, samples, empty))
+
+    def test_path_colour(self):
+        self.assertTrue(snap.is_path_colour(105, 88, 62))
+        self.assertTrue(snap.is_path_colour(190, 160, 113))
+        self.assertFalse(snap.is_path_colour(14, 16, 23))
+        self.assertFalse(snap.is_path_colour(200, 60, 50))
+
+
+class CardHide(unittest.TestCase):
+    def test_card_hides_on_time_mouse_and_same_hotkey(self):
+        import tkinter as tk
+        try:
+            root = tk.Tk()
+        except tk.TclError:
+            self.skipTest('no display')
+        root.withdraw()
+        from poe2coach.win.card import Card
+        c = Card(root)
+        ctx = (1800, 700, 0, 0, 2560, 1440, 0)
+        try:
+            self.assertTrue(c.show(ctx, [('제목', 'title'), ('내용', 'body')], 10))
+            self.assertTrue(c.visible)
+            self.assertTrue(c.same_spot(ctx))                      # same hotkey again here -> close
+            self.assertFalse(c.same_spot((1300, 700) + ctx[2:]))
+            c.shown_at -= 5
+            c.tick(mouse=(1810, 705))                              # still near the item
+            self.assertTrue(c.visible)
+            c.tick(mouse=(600, 300))                               # moved far away
+            self.assertFalse(c.visible)
+            c.show(ctx, [('제목', 'title')], 10)
+            c.until -= 20
+            c.tick(mouse=(1800, 700))                              # time is up
+            self.assertFalse(c.visible)
+        finally:
+            c.close()
+            root.destroy()
+
+
+if __name__ == '__main__':
+    unittest.main()

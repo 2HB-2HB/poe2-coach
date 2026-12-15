@@ -6,6 +6,8 @@ on the other side of the screen centre from the mouse so it does not cover the g
 """
 from __future__ import annotations
 
+import math
+import time
 import tkinter as tk
 
 from . import winapi
@@ -43,6 +45,10 @@ class Card:
         self.visible = False
         self.ctx = None
         self.rows = []
+        self.until = 0.0            # time.monotonic() deadline
+        self.shown_at = 0.0
+        self.anchor = None          # mouse position when shown
+        self.away = 450             # hide when the mouse moves this far (px) from the anchor
 
     def _ensure(self):
         if self.win is not None:
@@ -61,7 +67,9 @@ class Card:
         w.geometry('10x10+-4000+-4000')
         w.deiconify()                    # mapped once, off screen and invisible; later only moved/faded
         w.update_idletasks()
-        winapi.make_click_through(w)
+        winapi.make_click_through(w, transparent=False)   # never takes focus; a click on it closes it
+        w.bind('<Button-1>', lambda _e: self.hide())
+        w.bind('<Button-3>', lambda _e: self.hide())
         self.win = w
 
     def show(self, ctx, rows, seconds=12):
@@ -86,6 +94,11 @@ class Card:
             weight = 'bold' if style in ('title', 'good', 'bad', 'gold') else 'normal'
             tk.Label(inner, text=text, bg=BG, fg=COLORS.get(style, COLORS['body']), anchor='w', justify='left',
                      font=(FONT, -int(size * scale), weight), wraplength=card_w - 2 * pad - 4).pack(fill='x')
+        tk.Label(inner, text='클릭하거나 마우스를 멀리 옮기면 닫혀요', bg=BG, fg=COLORS['dim'], anchor='e',
+                 font=(FONT, -int(14 * scale))).pack(fill='x', pady=(int(4 * scale), 0))
+        for child in [self.body, inner] + inner.winfo_children():
+            child.bind('<Button-1>', lambda _e: self.hide())
+            child.bind('<Button-3>', lambda _e: self.hide())
         self.win.update_idletasks()
         card_h = self.win.winfo_reqheight()
         x, y = layout((left, top, right, bottom), (mx, my), card_w, card_h, int(8 * scale))
@@ -95,12 +108,42 @@ class Card:
             self.win.attributes('-topmost', True)
         except tk.TclError:
             pass
+        refresh = self.visible_since_anchor(mx, my)
+        winapi.show_no_activate(self.win)
         winapi.keep_on_top(self.win)
         self.visible = True
+        now = time.monotonic()
+        self.until = now + seconds
+        if not refresh:
+            self.anchor = (mx, my)
+            self.shown_at = now
+        self.away = int(450 * scale)
         if self._after:
             self.root.after_cancel(self._after)
-        self._after = self.root.after(int(seconds * 1000), self.hide)
+        self._after = self.root.after(int(seconds * 1000) + 50, self.tick)
         return True
+
+    def visible_since_anchor(self, mx, my):
+        """True when this show() only refreshes the card already up for the same mouse spot."""
+        return self.visible and self.anchor is not None and math.hypot(mx - self.anchor[0], my - self.anchor[1]) < 40
+
+    def same_spot(self, ctx):
+        """The hotkey was pressed again without moving the mouse -> caller toggles the card off."""
+        return bool(ctx) and self.visible_since_anchor(ctx[0], ctx[1])
+
+    def tick(self, mouse=None):
+        """Called often by the app: hide when the time is up or the mouse went away from the item."""
+        if not self.visible:
+            return
+        now = time.monotonic()
+        if now >= self.until:
+            self.hide()
+            return
+        if mouse is None:
+            mouse = winapi.cursor_pos()
+        if mouse and self.anchor and now - self.shown_at > 1.0:
+            if math.hypot(mouse[0] - self.anchor[0], mouse[1] - self.anchor[1]) > self.away:
+                self.hide()
 
     def update(self, extra_rows, seconds=12):
         """Add rows (e.g. the PoB2 comparison) to the card if it is still up."""
@@ -110,14 +153,21 @@ class Card:
             self.show(self.ctx, rows, seconds)
 
     def hide(self):
+        if self._after:
+            try:
+                self.root.after_cancel(self._after)
+            except (tk.TclError, ValueError):
+                pass
         self._after = None
         self.visible = False
+        self.anchor = None
         if self.win is not None:
+            winapi.hide_window(self.win)          # plain Windows hide: works even if Tk's alpha/move did not
             try:
                 self.win.attributes('-alpha', 0.0)
+                self.win.geometry('10x10+-4000+-4000')
             except tk.TclError:
                 pass
-            self.win.geometry('10x10+-4000+-4000')
 
     def close(self):
         if self.win is not None:

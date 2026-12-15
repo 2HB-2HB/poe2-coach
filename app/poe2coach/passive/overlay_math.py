@@ -54,6 +54,32 @@ def fit(world, screen, max_error=14.0) -> Fit:
     return Fit(s, dx, dy, err)
 
 
+def nudge(f: Fit, dx=0.0, dy=0.0) -> Fit:
+    """Move the whole drawing by (dx, dy) screen pixels."""
+    return Fit(f.scale, f.dx + dx, f.dy + dy, f.error)
+
+
+def zoom(f: Fit, factor, cx, cy) -> Fit:
+    """Scale the drawing around the screen point (cx, cy), which stays put."""
+    factor = max(0.2, min(5.0, factor))
+    return Fit(f.scale * factor, cx - factor * (cx - f.dx), cy - factor * (cy - f.dy), f.error)
+
+
+def view_box(points, focus, min_span=1800.0, max_span=5200.0):
+    """World box (x0, y0, x1, y1) for a small preview: the points around `focus`, square-ish, focus inside."""
+    fx, fy = focus
+    near = [p for p in points if abs(p[0] - fx) < max_span and abs(p[1] - fy) < max_span] + [focus]
+    x0, x1 = min(p[0] for p in near), max(p[0] for p in near)
+    y0, y1 = min(p[1] for p in near), max(p[1] for p in near)
+    span = max(min_span, x1 - x0, y1 - y0) * 1.15
+    span = min(span, max_span * 2)
+    cx, cy = (x0 + x1) / 2, (y0 + y1) / 2
+    # keep the focus well inside the box
+    cx = min(max(cx, fx - span * 0.38), fx + span * 0.38)
+    cy = min(max(cy, fy - span * 0.38), fy + span * 0.38)
+    return cx - span / 2, cy - span / 2, cx + span / 2, cy + span / 2
+
+
 def arrows(fit_: Fit, steps, start_points):
     """Screen arrows for route steps: [(from_xy, to_xy, number)]. start_points[i] is where step i comes from."""
     out = []
