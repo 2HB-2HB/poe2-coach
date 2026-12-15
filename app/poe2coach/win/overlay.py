@@ -420,8 +420,14 @@ class RouteOverlay:
             return
         # passive route: read what is really taken on screen, rebuild the arrows from it, then follow the tree
         if shot:
+            try:                                   # polish the alignment on the drawn lines first (small search)
+                polished = snap.auto_fit(self.tree, fit_, shot, zoom_range=0.04, radius=40)
+                if polished is not None:
+                    fit_ = self.fit = polished
+            except Exception:
+                pass
             try:
-                taken, better = snap.read_tree(self.tree, self.class_name, fit_, shot, known=self.taken)
+                taken, better = snap.read_tree(self.tree, self.class_name, fit_, shot, known=self.taken, rounds=4)
                 if taken:
                     self.fit, self.taken = better, taken
                     self.scene = self.rebuild(taken) or self.scene

@@ -159,6 +159,33 @@ class Align(unittest.TestCase):
         self.assertIsNotNone(moved)
         self.assertLess(abs(moved.dx - 600), 4)
 
+    def test_three_hovered_nodes_with_ocr_names(self):
+        """Hover 3 nodes near the start, OCR gives their (often repeated) names: geometry picks the right ones."""
+        if not self.tree:
+            self.skipTest('tree data missing')
+        from poe2coach.passive import triangulate as tri
+        t = self.tree
+        true = Fit(0.1437, 415.8, 327.9, 0)
+        start = t.nodes[t.start_of('Ranger')]
+        near = sorted((n for n in t.nodes.values() if n.key in t.normal and n.ko
+                       and not t.raw[n.key].get('ascendancyId')),
+                      key=lambda n: (n.x - start.x) ** 2 + (n.y - start.y) ** 2)
+        pick = [near[2], near[6], near[11]]
+        idx = tri.name_index(t)
+        marks = []
+        for i, n in enumerate(pick):
+            x, y = true.to_screen((n.x, n.y))
+            marks.append(((x + (2, -3, 1)[i], y + (-2, 2, 3)[i]),
+                          tri.nodes_from_ocr(t, f'패시브 스킬\n{n.ko}\n+8 민첩', idx)))
+        f, res, chosen = tri.solve_marks(t, marks)
+        self.assertEqual([c.key for c in chosen], [n.key for n in pick])
+        self.assertLess(res, 6)
+        far = (near[40].x, near[40].y)
+        self.assertLess(math.hypot(f.to_screen(far)[0] - true.to_screen(far)[0],
+                                   f.to_screen(far)[1] - true.to_screen(far)[1]), 25)
+        with self.assertRaises(ValueError):                    # three of the same tiny spot
+            tri.solve_marks(t, [((100, 100), []), ((105, 100), []), ((100, 104), [])])
+
     def test_path_colour(self):
         self.assertTrue(snap.is_path_colour(105, 88, 62))
         self.assertTrue(snap.is_path_colour(190, 160, 113))

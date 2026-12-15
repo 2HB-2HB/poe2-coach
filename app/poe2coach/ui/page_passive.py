@@ -57,6 +57,7 @@ class PassivePage(ttk.Frame):
         button(lf, '가이드 다음 단계까지 길', self.to_next_stage).pack(fill='x', pady=2)
         button(lf, '목표 노드 효과 비교(PoB2)', self.value).pack(fill='x', pady=2)
         button(lf, '게임 위에 화살표 표시', self.show_overlay).pack(fill='x', pady=2)
+        button(lf, '화면에서 직접 맞추기(예전 방식)', self.calibrate_by_clicks).pack(fill='x', pady=2)
         button(lf, '게임 빌드 플래너로 내보내기', self.export).pack(fill='x', pady=2)
         ttk.Label(lf, text='내 트리 화면에서 읽기 (Ctrl+Alt+T)', font=FONT_B).pack(anchor='w', pady=(10, 0))
         button(lf, '게임 트리 읽기 시작', self.read_tree_from_screen).pack(fill='x', pady=2)
@@ -68,6 +69,8 @@ class PassivePage(ttk.Frame):
         self.out = TextBox(body, height=26)
         self.out.pack(side='left', fill='both', expand=True, padx=(8, 0))
         self.found_nodes = []
+        self.marks = []
+        self.marking = False
         self.after(300, self.fill_goals)
 
     def tree(self):
@@ -243,10 +246,99 @@ class PassivePage(ttk.Frame):
                                        on_error=lambda m: messagebox.showwarning('게임 위 표시', m, parent=self),
                                        rebuild=self.scene_for_taken, tree=t, class_name=b.class_name, follow=True)
         self.state.app.active_overlay = self.overlay
+        self.start_marking()
+
+    def calibrate_by_clicks(self):
+        """The older way: click 2 points on a dimmed screen, then fine tune."""
+        if not self.overlay:
+            self.show_overlay()
+        if not self.overlay:
+            return
+        self.marking = False
         try:
             self.overlay.calibrate()
         except RuntimeError as exc:
             messagebox.showinfo('게임 위 표시', str(exc), parent=self)
+
+    # ------------------------------------------------------------ marking 3 nodes (hover + hotkey, name by OCR)
+    def _hk(self, name):
+        return self.state.settings.hotkeys.get(name, '')
+
+    def _card(self, rows, seconds=60):
+        card = self.state.app.card if self.state.app else None
+        if card is None:
+            return
+        sw, sh = self.winfo_screenwidth(), self.winfo_screenheight()
+        card.show((sw // 4, sh // 5, 0, 0, sw, sh, 0), rows, seconds, sticky=True)
+
+    def start_marking(self):
+        self.marks = []
+        self.marking = True
+        key = self._hk('realign')
+        self._card([('패시브 화살표 맞추기', 'title'),
+                    (f'게임 트리에서 직업 초상화 근처 노드 3개에 하나씩 마우스를 올리고 {key}를 눌러요.', 'body'),
+                    ('설명창에 나온 노드 이름을 읽어서 어떤 노드인지 알아내요. 이름이 서로 다른 노드면 더 정확해요.', 'dim'),
+                    ('0/3', 'gold')], 90)
+        self.out.line()
+        self.out.line(f'게임 트리에서 노드 3개에 마우스를 올리고 {key}를 하나씩 눌러 주세요 (초상화 근처 추천).', 'gold')
+        self.out.line('잘 안 되면 "화면에서 직접 맞추기(예전 방식)"를 써도 돼요.', 'dim')
+
+    def mark_point(self):
+        from ..win import winapi
+        from .common import run_bg
+        ctx = winapi.game_window()
+        if not ctx:
+            self.state.status('게임 창이 앞에 있고 마우스가 게임 위에 있을 때 눌러 주세요.')
+            return
+        lang = self.state.settings.ocr_language
+        sw, sh = self.winfo_screenwidth(), self.winfo_screenheight()
+
+        def work():
+            shot = winapi.capture_screen(0, 0, sw, sh)
+            try:
+                text = winapi.ocr(ctx, lang)
+            except Exception:
+                text = ''
+            return text, shot
+        run_bg(self, work, lambda r: self._marked(ctx, *r), state=self.state, busy='노드 이름 읽는 중...')
+
+    def _marked(self, ctx, text, shot):
+        from ..passive import triangulate as tri, snap
+        t = self.tree()
+        if not t or not self.marking:
+            return
+        x, y = ctx[0], ctx[1]
+        if shot:
+            x, y = tri.snap_click(x, y, snap.rgb_reader(*shot), shot[0], shot[1])
+        cands = tri.nodes_from_ocr(t, text)
+        self.marks.append(((x, y), cands))
+        name = cands[0].label if cands else '(이름 못 읽음: 위치로 찾을게요)'
+        k = len(self.marks)
+        if k < 3:
+            self._card([(f'노드 {k}/3: {name}', 'title'),
+                        (f'다음 노드에 마우스를 올리고 {self._hk("realign")}', 'body')], 90)
+            return
+        self.marking = False
+        b = self.state.build
+        try:
+            fit_, res, chosen = tri.solve_marks(t, self.marks[:3])
+        except ValueError as exc:
+            self._card([('다시 해 주세요', 'warn'), (str(exc), 'body'),
+                        (f'처음부터: 노드 3개에 마우스 올리고 {self._hk("realign")}', 'dim')], 15)
+            self.start_marking_silent()
+            return
+        self._card([(f'맞췄어요 ✔ (오차 {res:.0f}px)', 'title'),
+                    ('노드: ' + ', '.join(n.label for n in chosen), 'gold'),
+                    ('화살표가 곧 나와요. 트리를 움직이면 따라가요.', 'body')], 6)
+        if not self.overlay:
+            return
+        self.overlay.fit = fit_
+        self.overlay.class_name = b.class_name if b else self.overlay.class_name
+        self.overlay._read_capture()
+
+    def start_marking_silent(self):
+        self.marks = []
+        self.marking = True
 
     def scene_for_taken(self, taken):
         """The arrows again, from what is REALLY taken in game (read off the screen): nodes the guide/build does not

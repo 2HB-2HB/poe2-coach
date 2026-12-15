@@ -216,8 +216,14 @@ class App:
             if self.active_overlay and not self.active_overlay.show():
                 self.active_overlay.calibrate()
         elif name == 'realign':
-            if self.active_overlay:
-                self.active_overlay.calibrate(reuse=True)      # start fine tuning from the last alignment
+            pp = self.pages['패시브 길']
+            if pp.marking:
+                pp.mark_point()                                 # one of the 3 hovered nodes
+            elif pp.overlay is not None and self.active_overlay is pp.overlay:
+                pp.start_marking()
+                pp.mark_point()
+            elif self.active_overlay:
+                self.active_overlay.calibrate(reuse=True)       # atlas: fine tuning from the last alignment
 
     def read_level(self):
         """Character level from the screen (character panel / character select), read once on the hotkey."""

@@ -11,7 +11,7 @@ from ..win import winapi
 from .common import TextBox, button, DEFAULT_HOTKEYS, FONT_B
 
 HOTKEY_KO = {'item': '복사한 아이템 평가', 'craft': '복사한 아이템을 제작 코치로', 'ocr': '화면 글자 읽기(OCR, 예비용)',
-             'overlay': '화살표 다시 보이기', 'realign': '화살표 위치 다시 맞추기',
+             'overlay': '화살표 다시 보이기', 'realign': '화살표 맞추기: 마우스 올린 노드 표시',
              'card_close': '게임 위 카드·화살표 닫기', 'level': '캐릭터 레벨 읽기(화면)',
              'tree_read': '내 패시브 트리 읽기(화면)'}
 

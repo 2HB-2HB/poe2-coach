@@ -72,7 +72,7 @@ class Card:
         w.bind('<Button-3>', lambda _e: self.hide())
         self.win = w
 
-    def show(self, ctx, rows, seconds=12):
+    def show(self, ctx, rows, seconds=12, sticky=False):
         """ctx = winapi.game_window() tuple. Returns True when shown."""
         if not ctx:
             return False
@@ -117,7 +117,7 @@ class Card:
         if not refresh:
             self.anchor = (mx, my)
             self.shown_at = now
-        self.away = int(450 * scale)
+        self.away = 10 ** 9 if sticky else int(450 * scale)
         if self._after:
             self.root.after_cancel(self._after)
         self._after = self.root.after(int(seconds * 1000) + 50, self.tick)
