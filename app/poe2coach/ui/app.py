@@ -16,9 +16,10 @@ from .page_gem import GemPage
 from .page_passive import PassivePage
 from .page_atlas import AtlasPage
 from .page_market import MarketPage
+from .page_patch import PatchPage
 from .page_settings import SettingsPage
 
-PAGES = [BuildPage, GuidePage, ItemPage, CraftPage, GemPage, PassivePage, AtlasPage, MarketPage, SettingsPage]
+PAGES = [BuildPage, GuidePage, ItemPage, CraftPage, GemPage, PassivePage, AtlasPage, MarketPage, PatchPage, SettingsPage]
 
 
 def _theme(root):
