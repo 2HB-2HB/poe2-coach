@@ -8,7 +8,7 @@ import sys
 
 from .. import VERSION, paths
 from ..win import winapi
-from .common import TextBox, button, DEFAULT_HOTKEYS, FONT_B
+from .common import TextBox, button, DEFAULT_HOTKEYS, FONT_B, COLORS
 
 HOTKEY_KO = {'smart': '★ 화면 읽기 (노드·다시 맞추기·레벨)', 'copied': '★ 복사한 아이템 (평가 / 제작 중이면 제작 코치)',
              'toggle': '★ 닫기 / 화살표 다시 보기',
@@ -94,14 +94,38 @@ class SettingsPage(ttk.Frame):
     icon = 'settings'
 
     def __init__(self, parent, state):
-        super().__init__(parent, padding=10)
+        super().__init__(parent, padding=0)
         self.state = state
+        # scrollable: the page is taller than the window on smaller screens (the save button must stay reachable)
+        cv = tk.Canvas(self, highlightthickness=0, bg=COLORS['bg'])
+        sb = ttk.Scrollbar(self, orient='vertical', command=cv.yview)
+        cv.configure(yscrollcommand=sb.set)
+        sb.pack(side='right', fill='y')
+        cv.pack(side='left', fill='both', expand=True)
+        body = ttk.Frame(cv, padding=10)
+        win_id = cv.create_window(0, 0, window=body, anchor='nw')
+        body.bind('<Configure>', lambda _e: cv.configure(scrollregion=cv.bbox('all')))
+        cv.bind('<Configure>', lambda e: cv.itemconfigure(win_id, width=e.width))
+
+        def wheel(e):
+            if str(e.widget).startswith(str(self)) and not isinstance(e.widget, tk.Text):
+                cv.yview_scroll(-1 if (getattr(e, 'delta', 0) > 0 or getattr(e, 'num', 0) == 4) else 1, 'units')
+        self.bind_all('<MouseWheel>', wheel, add='+')
+        self.bind_all('<Button-4>', wheel, add='+')
+        self.bind_all('<Button-5>', wheel, add='+')
+        self.body = body
         s = state.settings
-        top = ttk.Frame(self)
+        top = ttk.Frame(body)
         top.pack(fill='x', pady=(0, 6))
         ttk.Label(top, text=f'POE2 코치 {VERSION}', font=FONT_B).pack(side='left')
         button(top, '🔄 업데이트 확인', self.check_update).pack(side='left', padx=10)
-        f = ttk.LabelFrame(self, text='PoB2 계산 엔진', padding=6)
+        button(top, '💾 설정 저장', self.save).pack(side='left', padx=4)
+        if winapi.IS_WIN and not winapi.is_elevated():
+            button(top, '🛡 관리자 권한으로 다시 켜기', self.relaunch_admin).pack(side='left', padx=10)
+        self.admin_always = tk.BooleanVar(value=winapi.runas_admin_flag())
+        ttk.Checkbutton(top, text='코치를 항상 관리자 권한으로 켜기 (게임이 관리자 권한일 때 필요)',
+                        variable=self.admin_always, command=self.toggle_admin_flag).pack(side='left', padx=6)
+        f = ttk.LabelFrame(body, text='PoB2 계산 엔진', padding=6)
         f.pack(fill='x')
         self.pob = tk.StringVar(value=s.pob_dir)
         ttk.Label(f, text='PoB2 폴더 (비워 두면 같이 들어 있는 공식 v0.26.0 사용):').pack(anchor='w')
@@ -109,7 +133,7 @@ class SettingsPage(ttk.Frame):
         r.pack(fill='x')
         ttk.Entry(r, textvariable=self.pob, width=70).pack(side='left')
         button(r, '찾아보기', self.pick_pob).pack(side='left', padx=4)
-        h = ttk.LabelFrame(self, text='단축키 (저장하면 바로 적용돼요)', padding=6)
+        h = ttk.LabelFrame(body, text='단축키 (저장하면 바로 적용돼요)', padding=6)
         h.pack(fill='x', pady=6)
         ttk.Label(h, text='"키 누르기"를 누르고 원하는 키를 누르거나 칸에 직접 적으세요. F1~F12는 혼자 써도 되고, '
                           '글자·숫자는 Ctrl/Alt/Shift와 같이 (예: Ctrl+Alt+K). 칸을 비우면 그 기능은 키 없이 써요.',
@@ -126,7 +150,7 @@ class SettingsPage(ttk.Frame):
             button(row, '키 누르기', lambda v=v: self.capture(v)).pack(side='left', padx=4)
             self.hk[k] = v
         button(h, '단축키 기본값으로', self.reset_hotkeys).pack(anchor='w', pady=(4, 0))
-        o = ttk.LabelFrame(self, text='게임 위 표시', padding=6)
+        o = ttk.LabelFrame(body, text='게임 위 표시', padding=6)
         o.pack(fill='x')
         ttk.Label(o, text='화살표가 보이는 시간(초):').pack(side='left')
         self.secs = tk.IntVar(value=s.overlay_seconds)
@@ -139,7 +163,7 @@ class SettingsPage(ttk.Frame):
         self.card = tk.BooleanVar(value=s.advice_card)
         ttk.Checkbutton(o, text='단축키로 읽은 결과를 마우스 옆 작은 카드로도 보여주기', variable=self.card).pack(side='left',
                                                                                               padx=12)
-        cp = ttk.Frame(self)
+        cp = ttk.Frame(body)
         cp.pack(fill='x', pady=(4, 0))
         self.send_copy = tk.BooleanVar(value=s.send_copy)
         ttk.Checkbutton(cp, text='F7(복사한 아이템)을 누르면 앱이 게임에 Ctrl+Alt+C를 한 번 보내서 복사 (끄면 직접 복사 후 F7)',
@@ -147,21 +171,21 @@ class SettingsPage(ttk.Frame):
         self.restore_clip = tk.BooleanVar(value=s.restore_clipboard)
         ttk.Checkbutton(cp, text='복사 전 내 클립보드를 기억했다가 돌려놓기 (클립보드를 한 번 더 읽어서 기본은 꺼짐)',
                         variable=self.restore_clip).pack(side='left', padx=12)
-        tr = ttk.LabelFrame(self, text='트레이 (작업 표시줄 오른쪽 아래 아이콘)', padding=6)
+        tr = ttk.LabelFrame(body, text='트레이 (작업 표시줄 오른쪽 아래 아이콘)', padding=6)
         tr.pack(fill='x', pady=(6, 0))
         self.close_tray = tk.BooleanVar(value=s.close_to_tray)
         ttk.Checkbutton(tr, text='창 X를 누르면 끄지 않고 트레이로 (끄려면 트레이 아이콘 오른쪽 클릭 → 종료)',
                         variable=self.close_tray).pack(side='left')
         self.min_tray = tk.BooleanVar(value=s.minimize_to_tray)
         ttk.Checkbutton(tr, text='최소화하면 트레이로', variable=self.min_tray).pack(side='left', padx=12)
-        fk = ttk.Frame(self)
+        fk = ttk.Frame(body)
         fk.pack(fill='x', pady=(4, 0))
         self.fkeys_always = tk.BooleanVar(value=s.fkeys_always)
         ttk.Checkbutton(fk, text='F키를 항상 잡아 두기 (게임 창을 못 찾아서 F키가 안 될 때만 켜세요. 켜면 다른 프로그램에서도 그 F키가 코치로 가요)',
                         variable=self.fkeys_always).pack(side='left')
         self.start_tray = tk.BooleanVar(value=s.start_in_tray)
         ttk.Checkbutton(tr, text='켤 때 트레이에 숨긴 채로 시작', variable=self.start_tray).pack(side='left', padx=12)
-        u = ttk.LabelFrame(self, text=f'업데이트 (지금 {VERSION})', padding=6)
+        u = ttk.LabelFrame(body, text=f'업데이트 (지금 {VERSION})', padding=6)
         u.pack(fill='x', pady=(6, 0))
         self.auto_update = tk.BooleanVar(value=s.auto_update)
         ttk.Checkbutton(u, text='새 버전 확인하기 (켤 때 + 켜져 있는 동안 15분마다)',
@@ -170,12 +194,25 @@ class SettingsPage(ttk.Frame):
         ttk.Checkbutton(u, text='새 버전은 묻지 않고 알아서 설치 (게임이 앞에 없을 때만)',
                         variable=self.update_silently).pack(side='left', padx=12)
         button(u, '🔄 업데이트 확인', self.check_update).pack(side='left', padx=12)
-        button(self, '저장', self.save).pack(anchor='w', pady=6)
-        ttk.Label(self, text=f'설정·기록 폴더: {paths.user_dir()}', foreground='#9a978f').pack(anchor='w')
-        ttk.Label(self, text='도움말', font=FONT_B).pack(anchor='w', pady=(8, 0))
-        t = TextBox(self, height=18)
+        button(body, '저장', self.save).pack(anchor='w', pady=6)
+        ttk.Label(body, text=f'설정·기록 폴더: {paths.user_dir()}', foreground='#9a978f').pack(anchor='w')
+        ttk.Label(body, text='도움말', font=FONT_B).pack(anchor='w', pady=(8, 0))
+        t = TextBox(body, height=18)
         t.pack(fill='both', expand=True)
         t.set(HELP)
+
+    def relaunch_admin(self):
+        if self.state.app:
+            self.state.app.relaunch_as_admin()
+
+    def toggle_admin_flag(self):
+        ok = winapi.set_runas_admin_flag(bool(self.admin_always.get()))
+        if not ok:
+            self.admin_always.set(winapi.runas_admin_flag())
+            messagebox.showwarning('설정', '설치된 코치에서만 바꿀 수 있어요.', parent=self)
+        elif self.admin_always.get():
+            messagebox.showinfo('설정', '다음부터 코치를 켤 때 Windows가 관리자 권한을 물어봐요 (예를 누르세요).\n'
+                                '지금 바로 바꾸려면 "관리자 권한으로 다시 켜기"를 누르세요.', parent=self)
 
     def check_update(self):
         if self.state.app:

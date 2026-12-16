@@ -283,7 +283,9 @@ class App:
                 if not front and getattr(self, '_game_seen', False) and getattr(self, '_badge_front', False):
                     # our own card / arrows / guide got focus while playing: keep the F-keys on
                     front = winapi.own_popup_in_front(winapi.toplevel_hwnd(self.root))
-                if front != getattr(self, '_badge_front', None):
+                if front:
+                    self._admin_warning()
+                if front != getattr(self, '_badge_front', None) and not getattr(self, '_admin_warned', False):
                     self._badge_front = front
                     if front:
                         self.game_badge.configure(text='● 게임 창 감지됨: F키 켜짐', foreground=COLORS['good'])
@@ -713,6 +715,36 @@ class App:
             self.hide_to_tray()
             return
         self.quit()
+
+    def relaunch_as_admin(self):
+        """Start the coach again as administrator (UAC prompt), then close this one."""
+        from ..win import single
+        exe = winapi._launcher_exe()
+        if not exe:
+            messagebox.showinfo(APP_NAME, '설치된 코치에서만 돼요. POE2Coach.exe를 오른쪽 클릭 → 관리자 권한으로 실행.',
+                                parent=self.root)
+            return
+        if self.hotkeys:
+            self.hotkeys.stop()                    # free the keys for the new coach
+        single.release()
+        if not winapi.run_as_admin(exe):
+            single.acquire(0)
+            self.apply_hotkeys()
+            self.state.status('관리자 권한 실행이 취소됐어요.')
+            return
+        self.quit()
+
+    def _admin_warning(self):
+        """Game runs as administrator and we don't: Windows drops our hotkeys while the game is in front."""
+        if getattr(self, '_admin_warned', False) or winapi.is_elevated() or not winapi.game_looks_elevated():
+            return
+        self._admin_warned = True
+        print('[hotkey] game runs as administrator, coach does not: F-keys are blocked by Windows', flush=True)
+        self.game_badge.configure(text='⚠ 게임이 관리자 권한이라 F키가 막혀요 → 설정 탭 "관리자 권한으로 다시 켜기"',
+                                  foreground=COLORS['bad'])
+        self.state.status('게임이 관리자 권한으로 켜져 있어서 Windows가 코치의 F키를 막아요. 코치도 관리자 권한으로 켜 주세요.')
+        if self.tray:
+            self.tray.notify('F키가 막혀 있어요', '게임이 관리자 권한이에요. 코치도 관리자 권한으로 켜야 해요 (설정 탭 맨 위 버튼).')
 
     def quit(self):
         try:

@@ -610,3 +610,69 @@ def make_click_through(tk_window, transparent=True) -> bool:
     flags = 0x80000 | 0x08000000 | (0x20 if transparent else 0)   # LAYERED | NOACTIVATE (| TRANSPARENT)
     user.SetWindowLongW(hwnd, -20, user.GetWindowLongW(hwnd, -20) | flags)
     return user.GetWindowLongW(hwnd, -20) & flags == flags
+
+
+# ------------------------------------------------------------------ admin rights
+# Windows blocks hotkeys and key presses from a normal program to a program running as administrator. The Kakao
+# POE2 client runs as administrator (its exe name can't even be read), so the coach must run that way too.
+
+def is_elevated() -> bool:
+    if not IS_WIN:
+        return False
+    try:
+        return bool(ctypes.windll.shell32.IsUserAnAdmin())
+    except Exception:
+        return False
+
+
+def game_looks_elevated() -> bool:
+    """The game window was found by its class but its process could not be opened: it runs as administrator."""
+    return bool(last_front.get('game')) and not last_front.get('exe')
+
+
+_LAYERS = r'Software\Microsoft\Windows NT\CurrentVersion\AppCompatFlags\Layers'
+
+
+def _launcher_exe():
+    from .. import update
+    root = update.install_root()
+    exe = root / 'POE2Coach.exe' if root else None
+    return exe if exe and exe.is_file() else None
+
+
+def runas_admin_flag() -> bool:
+    """Windows' own "always run this program as administrator" flag for POE2Coach.exe (per user)."""
+    exe = _launcher_exe()
+    if not IS_WIN or not exe:
+        return False
+    import winreg
+    try:
+        with winreg.OpenKey(winreg.HKEY_CURRENT_USER, _LAYERS) as k:
+            val, _t = winreg.QueryValueEx(k, str(exe))
+        return 'RUNASADMIN' in str(val).upper()
+    except OSError:
+        return False
+
+
+def set_runas_admin_flag(on: bool) -> bool:
+    exe = _launcher_exe()
+    if not IS_WIN or not exe:
+        return False
+    import winreg
+    with winreg.CreateKey(winreg.HKEY_CURRENT_USER, _LAYERS) as k:
+        if on:
+            winreg.SetValueEx(k, str(exe), 0, winreg.REG_SZ, '~ RUNASADMIN')
+        else:
+            try:
+                winreg.DeleteValue(k, str(exe))
+            except OSError:
+                pass
+    return True
+
+
+def run_as_admin(exe, args='') -> bool:
+    """Start exe with the Windows administrator prompt (UAC). False if the player said no."""
+    if not IS_WIN:
+        return False
+    r = ctypes.windll.shell32.ShellExecuteW(None, 'runas', str(exe), args or None, str(Path(exe).parent), 1)
+    return int(r) > 32

@@ -81,3 +81,15 @@ def start_decision(restart: bool, first_try: bool, woke: bool, second_try: bool)
     if woke:
         return 'woke'
     return 'run' if second_try else 'busy'
+
+
+def release():
+    """Let go of the one-coach lock now (we are about to start a new coach and quit)."""
+    global _held
+    if IS_WIN and _held:
+        try:
+            ctypes.windll.kernel32.ReleaseMutex(_held)
+        except Exception:
+            pass
+        kernel.CloseHandle(_held)
+    _held = None
