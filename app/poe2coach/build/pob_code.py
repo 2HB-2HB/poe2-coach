@@ -297,6 +297,15 @@ def without_gem(xml: bytes, group: int, index: int) -> bytes:
     return ET.tostring(root, encoding='utf-8')
 
 
+def with_groups(xml: bytes, enabled_groups) -> bytes:
+    """Only these socket groups (1-based, active skill set) enabled; the rest switched off (button checks)."""
+    root = ET.fromstring(xml)
+    keep = {int(i) for i in enabled_groups}
+    for gi, skill in enumerate(_active_skill_set(root.find('Skills')), 1):
+        skill.set('enabled', 'true' if gi in keep else 'false')
+    return ET.tostring(root, encoding='utf-8')
+
+
 def with_level(xml: bytes, level: int) -> bytes:
     root = ET.fromstring(xml)
     b = root.find('Build')
