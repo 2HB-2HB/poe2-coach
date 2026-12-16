@@ -58,6 +58,8 @@ class BuildPage(ttk.Frame):
         sp.pack(side='left', padx=4)
         sp.bind('<Return>', lambda _e: self.set_char_level(self.char_level.get(), source='직접'))
         ttk.Label(brow, text='(0 = 모름 · 게임 캐릭터 창 레벨 숫자에 마우스 올리고 F6(화면 읽기))', foreground='#9a978f').pack(side='left')
+        self.mine = tk.BooleanVar(value=state.settings.build_is_mine)
+        ttk.Checkbutton(brow, text='이 빌드는 내 캐릭터예요', variable=self.mine, command=self._set_mine).pack(side='left', padx=8)
         self.saved_ids = []
         self.current_id = None
         self.base_xml = None
@@ -147,6 +149,11 @@ class BuildPage(ttk.Frame):
         if self.game_builds:
             return [g.level_range if g.level_range != (1, 100) else None for g in self.game_builds]
         return [builds_store.range_from_title(t) for _i, t in self.stage_rows]
+
+    def _set_mine(self):
+        self.state.settings.build_is_mine = bool(self.mine.get())
+        self.state.settings.save()
+        self.state.status(self.state.input_summary())
 
     def set_char_level(self, level, source=''):
         """Remember the level and switch to the stage for it. Returns the stage title picked (or '')."""
@@ -334,6 +341,12 @@ class BuildPage(ttk.Frame):
             name = next((ln for ln in it.text.splitlines() if ln and not ln.startswith(('Rarity', 'Item Class'))), '')
             o.line(f'  {pob_code.SLOT_KO.get(slot, slot)}: {datastore.ko_name(name)}')
         stats = stats or (self.state.build_stats or {}).get('stats') or s.stats
+        if not stats:
+            o.line()
+            if self.state.engine_ok is False:
+                o.line('능력치: 계산 엔진 미연결 (위 "PoB2 계산 엔진" 상태를 보세요). 고장이 아니라 아직 계산을 못 한 거예요.', 'warn')
+            else:
+                o.line('능력치: 아직 계산 안 함 ("이 빌드로 계산(PoB2)")', 'dim')
         if stats:
             o.line()
             o.line('능력치' + (' (PoB2 계산)' if self.state.build_stats else ' (빌드 파일에 저장된 값)'), 'bold')
@@ -381,8 +394,16 @@ class BuildPage(ttk.Frame):
 
         def work():
             return eng.check()
-        run_bg(self, work, lambda s: self.engine_var.set(f'사용 가능: {s} · 위치 {eng.root}'),
-               lambda m: self.engine_var.set('사용 불가: ' + m.splitlines()[0]))
+        def ok(s):
+            self.state.engine_ok = True
+            self.engine_var.set(f'사용 가능: {s} · 위치 {eng.root}')
+            self.state.notify()
+
+        def bad(m):
+            self.state.engine_ok = False
+            self.engine_var.set('사용 불가: ' + m.splitlines()[0])
+            self.state.notify()
+        run_bg(self, work, ok, bad)
 
     def update_engine(self):
         if not messagebox.askyesno('PoB2 받기', 'GitHub 공식 저장소(PathOfBuildingCommunity/PathOfBuilding-PoE2)에서 '

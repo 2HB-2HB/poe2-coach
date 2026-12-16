@@ -37,6 +37,29 @@ class MarketPage(ttk.Frame):
         button(nin, '이 고유 아이템 시세', self.unique).pack(side='left', padx=6)
         self.rate_var = tk.StringVar(value='')
         ttk.Label(nin, textvariable=self.rate_var).pack(side='left', padx=8)
+        mp = ttk.LabelFrame(self, text='맵 기록 · 획득 기록 (F7로 확인한 아이템이 자동으로 쌓여요)', padding=6)
+        mp.pack(fill='x', pady=(6, 0))
+        mr = ttk.Frame(mp)
+        mr.pack(fill='x')
+        ttk.Label(mr, text='경로석 티어').pack(side='left')
+        self.tier = tk.IntVar(value=1)
+        ttk.Spinbox(mr, from_=1, to=16, width=4, textvariable=self.tier).pack(side='left', padx=4)
+        ttk.Label(mr, text='들어간 비용').pack(side='left')
+        self.cost = tk.DoubleVar(value=0)
+        ttk.Entry(mr, textvariable=self.cost, width=6).pack(side='left', padx=4)
+        button(mr, '맵 시작', self.map_start).pack(side='left', padx=4)
+        self.failed = tk.BooleanVar(value=False)
+        ttk.Checkbutton(mr, text='실패', variable=self.failed).pack(side='left', padx=(12, 0))
+        ttk.Label(mr, text='회수 경로석').pack(side='left', padx=(8, 0))
+        self.back = tk.IntVar(value=0)
+        ttk.Spinbox(mr, from_=0, to=9, width=3, textvariable=self.back).pack(side='left', padx=4)
+        self.jackpot = tk.BooleanVar(value=False)
+        ttk.Checkbutton(mr, text='대박(평균에서 빼기)', variable=self.jackpot).pack(side='left')
+        button(mr, '맵 끝', self.map_end).pack(side='left', padx=4)
+        self.run_var = tk.StringVar(value='')
+        ttk.Label(mp, textvariable=self.run_var, foreground='#e8b64c').pack(anchor='w', pady=(4, 0))
+        self.loot_var = tk.StringVar(value='')
+        ttk.Label(mp, textvariable=self.loot_var, foreground='#9a978f').pack(anchor='w')
         it = ttk.LabelFrame(self, text='아이템 시세 확인', padding=6)
         it.pack(fill='both', expand=True, pady=6)
         ttk.Label(it, text='아이템 평가 탭에서 넘어오거나, 여기 붙여 넣으세요:').pack(anchor='w')
@@ -52,6 +75,48 @@ class MarketPage(ttk.Frame):
         button(it, '가격 정리', self.summarize).pack(anchor='w', pady=4)
         self.out = TextBox(it, height=8)
         self.out.pack(fill='both', expand=True)
+        self.after(500, self.refresh_runs)
+
+    def map_start(self):
+        from .. import loot_store
+        try:
+            cost = float(self.cost.get() or 0)
+        except (tk.TclError, ValueError):
+            cost = 0.0
+        loot_store.start_map(self.tier.get(), cost)
+        self.failed.set(False)
+        self.jackpot.set(False)
+        self.back.set(0)
+        self.refresh_runs()
+
+    def map_end(self):
+        from .. import loot_store
+        loot_store.end_map(self.failed.get(), self.back.get(), self.jackpot.get())
+        self.refresh_runs()
+
+    def refresh_runs(self):
+        from .. import loot_store
+        import time as _t
+        d = loot_store.load()
+        cur = loot_store.current_map(d)
+        sm = loot_store.summary()
+        txt = ''
+        if cur:
+            mins = (_t.time() - cur['start']) / 60
+            txt = f'지금 맵: {cur["tier"]}티어 · {mins:.0f}분째 · 이번 판 획득 {fmt(loot_store.map_value(d, cur))} · '
+        if sm.get('maps'):
+            ph = sm.get('per_hour')
+            txt += (f'최근 {sm["maps"]}판: 평균 {sm["minutes"] / max(1, sm["maps"]):.0f}분 · '
+                    f'순이익 {fmt(sm["profit"])}' + (f' · 시간당 {fmt(ph)}' if ph is not None else '') +
+                    f' · 회수 경로석 {sm["back"]}개' + (f' · 시세 없는 획득 {sm["unpriced"]}개(합계에서 빠짐)' if sm['unpriced'] else ''))
+            txt += ' (시세 단위 = poe.ninja 기준)'
+        elif not cur:
+            txt = '맵 시작 → 맵에서 F7로 아이템 확인 → 맵 끝을 누르면 판당·시간당 수익이 쌓여요.'
+        self.run_var.set(txt)
+        last = d['loot'][-5:]
+        self.loot_var.set('최근 획득: ' + ' · '.join(
+            f'{e["name"]}' + (f' {fmt(e["value"])}' if e.get('value') is not None else ' (시세 없음)') for e in reversed(last))
+            if last else '')
 
     def save(self):
         self.state.settings.league = self.league.get().strip() or 'Standard'

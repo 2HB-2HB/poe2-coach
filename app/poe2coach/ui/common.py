@@ -33,6 +33,7 @@ DEFAULT_HOTKEYS = {
     'card_close': '',            # close the in-game card / arrows right away
     'level': '',                 # read the character level from the screen (character panel / select screen)
     'tree_read': '',             # read the allocated passive nodes from the open tree (screen picture)
+    'map_toggle': '',            # map run log: start a map / end it (no screen read)
 }
 
 # Defaults before 1.0.13. A saved key equal to its old default is moved to the new default on load;
@@ -45,7 +46,7 @@ OLD_DEFAULT_HOTKEYS = {
 HOTKEY_SHORT = {'smart': '화면 읽기', 'copied': '복사한 아이템', 'toggle': '닫기/화살표', 'item': '아이템 평가',
                 'craft': '제작 코치', 'ocr': '글자 읽기',
                 'overlay': '화살표', 'realign': '노드 표시', 'card_close': '닫기', 'level': '레벨',
-                'tree_read': '트리 읽기'}
+                'tree_read': '트리 읽기', 'map_toggle': '맵 시작/끝'}
 
 
 def migrate_hotkeys(saved: dict | None) -> dict:
@@ -99,6 +100,10 @@ class Settings:
     skip_version: str = ''
     char_level: int = 0                 # character level read from the game (0 = not known)
     use_my_gear: bool = False           # put my registered gear into every build/stage automatically
+    build_is_mine: bool = False         # the loaded build is my own character (not a guide / reference build)
+    overlay_steps: int = 3              # passive arrows: how many next nodes to show
+    show_guide_diff: bool = False       # passive arrows: grey X on taken nodes the guide does not have
+    send_copy: bool = True              # F7 sends one Ctrl+C to the game first (one action per key press)
 
     @classmethod
     def load(cls):
@@ -146,6 +151,9 @@ class AppState:
         self.status_var = tk.StringVar(value='준비됨')
         self.app = None                 # set by App (for page switching)
         self.extra_guides = []          # guides made from loaded .build files
+        self.tree_from_screen = False   # passives replaced by what was read off the game screen
+        self.engine_ok = None           # PoB2 engine: None = not checked yet, True / False
+        self.gear_put = 0               # how many of my registered gear slots went into the build
 
     # ---- engine
     def engine(self):
@@ -162,7 +170,8 @@ class AppState:
         return self.tree
 
     # ---- build
-    def set_build(self, xml, summary, gear=True):
+    def set_build(self, xml, summary, gear=True, from_screen=False):
+        self.gear_put = 0
         if gear and self.settings.use_my_gear and xml:
             try:
                 from .. import gear_store
@@ -170,14 +179,44 @@ class AppState:
                 xml, put, _bad = gear_store.apply(xml)
                 if put:
                     summary = pob_code.summary(xml)
+                    self.gear_put = len(put) if hasattr(put, '__len__') else int(put)
             except Exception:
                 traceback.print_exc()
+        self.tree_from_screen = from_screen
         self.build_xml, self.build, self.build_stats = xml, summary, None
         for fn in list(self.listeners):
             try:
                 fn()
             except Exception:
                 traceback.print_exc()
+
+    def notify(self):
+        for fn in list(self.listeners):
+            try:
+                fn()
+            except Exception:
+                traceback.print_exc()
+
+    def header(self) -> str:
+        """The line on top of every tab: whose build · league · can it calculate."""
+        if not self.build_xml:
+            who = '빌드 없음 (빌드 탭에서 불러오기)'
+        else:
+            who = ('내 빌드' if self.settings.build_is_mine else '참고 빌드') + \
+                (f' · {self.build.class_name}' if self.build and getattr(self.build, 'class_name', '') else '')
+        calc = {True: '계산 가능', False: '계산 엔진 미연결', None: '계산 엔진 확인 중'}[self.engine_ok]
+        lv = f' · 내 레벨 {self.settings.char_level}' if self.settings.char_level else ''
+        return f'{who} · 리그 {self.settings.league}{lv} · {calc}'
+
+    def input_summary(self) -> str:
+        """Where the numbers come from: '빌드: 참고 빌드 · 패시브: 화면에서 읽은 일부 · 장비: 내 장비 3칸 + 빌드 장비'."""
+        if not self.build_xml:
+            return ''
+        who = '내 캐릭터' if self.settings.build_is_mine else '참고 빌드(가이드·남의 빌드)'
+        tree = '화면에서 읽은 일부' if self.tree_from_screen else ('내 캐릭터' if self.settings.build_is_mine else '참고 빌드')
+        gear = (f'내 장비 {self.gear_put}칸 + 나머지는 빌드 장비' if self.gear_put else
+                ('내 캐릭터' if self.settings.build_is_mine else '참고 빌드 장비'))
+        return f'계산 입력 · 빌드: {who} · 패시브: {tree} · 장비: {gear}'
 
     def on_build(self, fn):
         self.listeners.append(fn)

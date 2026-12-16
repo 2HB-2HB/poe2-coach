@@ -15,7 +15,7 @@ HOTKEY_KO = {'smart': '★ 화면 읽기 (노드·다시 맞추기·레벨)', 'c
              'item': '복사한 아이템 평가만', 'craft': '복사한 아이템을 제작 코치로만', 'ocr': '화면 글자 읽기만(OCR)',
              'overlay': '화살표 다시 보이기만', 'realign': '노드 표시·다시 맞추기만',
              'card_close': '카드·화살표 닫기만', 'level': '캐릭터 레벨 읽기만',
-             'tree_read': '내 패시브 트리 읽기(화면)'}
+             'tree_read': '내 패시브 트리 읽기(화면)', 'map_toggle': '맵 기록: 맵 시작/끝'}
 EXTRA_NOTE = '아래는 따로 쓰고 싶을 때만 키를 넣으세요 (비워 두면 안 씀). 위 3개로 다 돼요.'
 
 HELP = f"""POE2 코치 {VERSION} 사용법
@@ -25,32 +25,38 @@ HELP = f"""POE2 코치 {VERSION} 사용법
              · 패시브 트리: 노드에 마우스 올리고 F6 (노드 3개) = 화살표 맞추기
              · 트리를 옮기거나 확대했으면 F6 한 번 = 화살표 다시 맞추기 (못 맞추면 노드 3개 다시)
              · 캐릭터 창(C)·캐릭터 선택 화면: 레벨 숫자에 마우스 올리고 F6 = 레벨 읽기
-  F7 복사한 아이템 : 아이템에 마우스 올리고 Ctrl+C(옵션 등급까지는 Ctrl+Alt+C) → F7
-             = 아이템 평가. 제작 목표를 정해 둔 아이템이거나 제작 코치 탭이 열려 있으면 "지금 할 일".
+  F7 아이템 : 아이템에 마우스 올리고 F7 (앱이 게임에 Ctrl+Alt+C를 한 번 보내 복사해요)
+             = 시세 카드 + 아이템 평가 + 획득 기록. 제작 목표를 정해 둔 아이템이거나 제작 코치 탭이 열려 있으면 "지금 할 일".
+             · 자동 복사를 끄면(설정) 직접 Ctrl+Alt+C 한 뒤 F7.
   F8 닫기  : 게임 위 카드·화살표 닫기. 아무것도 안 떠 있으면 화살표 다시 보기(화면은 안 읽어요).
   ※ 같은 자리에서 같은 키를 한 번 더 누르면 카드가 닫혀요.
   ※ F키는 게임 창이 앞에 있을 때만 앱이 가져가요 (다른 프로그램에서는 원래대로 동작).
   ※ 읽을 게 없을 때 F6을 누르면 게임 위에 단축키 목록이 떠요. 앱 아래 상태줄에도 늘 보여요.
 
 1) 빌드 탭: PoB2 빌드 코드나 게임 빌드 플래너 파일을 불러와요. 한 번 불러오면 저장돼서 켤 때 자동으로 열려요.
-2) 아이템 평가: 위 F7 방법. "등록 모드"를 켜고 장비창 아이템을 복사+F7 하면 내 장비로 저장돼요.
+2) 아이템 평가: 위 F7 방법. "등록 모드"를 켜고 장비창 아이템에 F7 하면 내 장비로 저장돼요.
+   시세 탭 "맵 기록": 맵 시작/끝을 누르면 그 사이에 F7로 본 아이템 시세가 맵 수익으로 쌓여요 (맵당·시간당).
 3) 제작 코치: 원하는 옵션을 고르면 "지금 할 일"(어떤 오브·에센스·징조를 쓸지)과 확률이 나와요.
-   오브를 쓴 뒤 다시 복사하고 F7을 누르면 다음 할 일이 바로 나와요.
+   오브를 쓴 뒤 다시 F7을 누르면 다음 할 일이 바로 나와요. "여기서 멈출까?"로 그냥 끼기/계속/사기 비교.
 4) 패시브 길: 목표 노드를 고르고 "게임 위에 화살표 표시" → 게임 트리에서 노드 3개에 마우스 올리고 F6씩
    → 화살표가 떠요. 트리를 옮기거나 확대하면 F6 한 번으로 다시 맞춰요 (저절로 따라가지는 않아요: 계정 보호).
-   빨간 X = 가이드와 다른 노드. 내 트리 읽기는 "게임 트리 읽기 시작" 버튼.
+   화살표는 다음 3칸만(설정에서 바꿈). "가이드와 다름" 회색 X는 설정에서 켜요.
+   내 트리 읽기: "게임 트리 읽기 시작" 버튼 → 맞추고 Enter → 게임에서 F6 한 번.
 5) 아틀라스: 한 번 찍어서 저장해 두면 다음부터 기준 2곳만 찍으면 화살표가 나와요.
 
 안전 원칙 (계정 보호)
-- 게임에 키보드/마우스 입력을 절대 보내지 않아요. 노드를 대신 찍거나 오브를 대신 쓰지 않아요.
+- 게임에 보내는 입력은 딱 하나: F7을 눌렀을 때 복사 키(Ctrl+Alt+C) 한 번 (설정에서 끌 수 있어요).
+  노드를 대신 찍거나 오브를 대신 쓰는 일은 절대 없어요.
 - 게임 메모리, 게임 파일, 네트워크 패킷을 읽지 않아요.
 - 클립보드/화면은 내가 단축키를 누른 그 순간 한 번만 읽어요 (GGG 정책: 키 한 번 = 읽기 한 번).
   키를 안 누르면 화면을 절대 다시 읽지 않아요. 화면 읽기 한 번에 찍은 사진 한 장으로 글자 읽기와 트리 맞추기를 같이 해요.
+  화면은 F6(게임 창이 앞에 있을 때)으로만 찍어요. 앱의 맞추기 화면에서 Enter·더블클릭해도 화면을 안 찍어요.
 - 인터넷은 버튼을 누를 때만 써요 (PoB2 받기, 트리 받기, 시세). 예외: 켤 때 GitHub에서 새 버전이 있는지만 확인해요
   (설정에서 끌 수 있고, 받는 건 내가 "지금 업데이트"를 눌렀을 때만).
 
 미확인 표시
-- 확률은 대략값이에요 (게임의 실제 옵션 가중치가 공개되지 않아서 "붙을 수 있는 옵션 수"로 계산).
+- 제작 확률: poe2db.tw에 실린 옵션별 가중치로 낸 추정값이에요 (공식 수치 아님). 데이터가 없는 베이스·훼손 후보는
+  "붙을 수 있는 옵션 수"로 낸 대략값이라고 따로 표시해요.
 - 번역 못 한 옵션은 "미확인"으로 표시하고 계산에서 빼요.
 """
 
@@ -121,9 +127,19 @@ class SettingsPage(ttk.Frame):
         ttk.Label(o, text='화살표가 보이는 시간(초):').pack(side='left')
         self.secs = tk.IntVar(value=s.overlay_seconds)
         ttk.Spinbox(o, from_=3, to=120, width=5, textvariable=self.secs).pack(side='left', padx=4)
+        ttk.Label(o, text='  화살표 노드 수:').pack(side='left')
+        self.steps = tk.IntVar(value=s.overlay_steps or 3)
+        ttk.Spinbox(o, from_=1, to=8, width=4, textvariable=self.steps).pack(side='left', padx=4)
+        self.diff = tk.BooleanVar(value=s.show_guide_diff)
+        ttk.Checkbutton(o, text='가이드와 다른 노드를 회색 X로', variable=self.diff).pack(side='left', padx=8)
         self.card = tk.BooleanVar(value=s.advice_card)
         ttk.Checkbutton(o, text='단축키로 읽은 결과를 마우스 옆 작은 카드로도 보여주기', variable=self.card).pack(side='left',
                                                                                               padx=12)
+        cp = ttk.Frame(self)
+        cp.pack(fill='x', pady=(4, 0))
+        self.send_copy = tk.BooleanVar(value=s.send_copy)
+        ttk.Checkbutton(cp, text='F7(복사한 아이템)을 누르면 앱이 게임에 Ctrl+Alt+C를 한 번 보내서 복사 (끄면 직접 복사 후 F7)',
+                        variable=self.send_copy).pack(side='left')
         u = ttk.LabelFrame(self, text=f'업데이트 (지금 {VERSION})', padding=6)
         u.pack(fill='x', pady=(6, 0))
         self.auto_update = tk.BooleanVar(value=s.auto_update)
@@ -198,6 +214,9 @@ class SettingsPage(ttk.Frame):
         s.hotkeys = combos
         s.overlay_seconds = int(self.secs.get())
         s.advice_card = bool(self.card.get())
+        s.overlay_steps = max(1, min(8, int(self.steps.get() or 3)))
+        s.show_guide_diff = bool(self.diff.get())
+        s.send_copy = bool(self.send_copy.get())
         s.auto_update = bool(self.auto_update.get())
         if s.auto_update:
             s.skip_version = ''

@@ -105,12 +105,43 @@ def pool(b: BaseDef) -> list:
     return [m for m, _ in weighted_pool(b.name)]
 
 
+@lru_cache(maxsize=1)
+def _real_weights():
+    try:
+        return datastore.load('mod_weights.json')
+    except (OSError, ValueError):
+        return {'classes': {}, 'weights': {}}
+
+
+def weight_class(b: BaseDef):
+    """poe2db item class page for this base (None = no real weights known)."""
+    for page, (typ, sub) in _real_weights()['classes'].items():
+        if typ == b.type and sub == b.sub_type:
+            return page
+    return None
+
+
+def has_real_weights(base_name: str) -> bool:
+    b = base(base_name)
+    return bool(b and weight_class(b))
+
+
 @lru_cache(maxsize=256)
 def weighted_pool(base_name: str) -> tuple:
+    """(ModDef, weight) of every mod that can roll on the base. Weights are the game's real spawn weights
+    from poe2db.tw where known (e.g. 1000 common, 100 rare); PoB2 only knows 0/1, so a base without poe2db data
+    (or a mod poe2db does not list for that class) gets the class's typical weight."""
     b = base(base_name)
     if not b:
         return ()
-    return tuple((m, m.weight_for(b.tags)) for m in _data()['mods'] if m.weight_for(b.tags) > 0)
+    can = [m for m in _data()['mods'] if m.weight_for(b.tags) > 0]
+    page = weight_class(b)
+    if not page:
+        return tuple((m, 1) for m in can)
+    real = _real_weights()['weights'].get(page, {})
+    known = sorted(real.values())
+    typical = known[len(known) // 2] if known else 1
+    return tuple((m, real.get(m.id, typical)) for m in can if real.get(m.id, typical) > 0)
 
 
 @lru_cache(maxsize=256)

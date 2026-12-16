@@ -83,3 +83,27 @@ class Gear(unittest.TestCase):
 
 if __name__ == '__main__':
     unittest.main()
+
+
+class LootLog(unittest.TestCase):
+    def test_profit_per_hour(self):
+        with tempfile.TemporaryDirectory() as tmp, mock.patch.dict(os.environ, {'LOCALAPPDATA': tmp}):
+            self._run()
+
+    def _run(self):
+        from poe2coach import loot_store
+        p = loot_store._file()
+        if p.exists():
+            p.unlink()
+        t0 = 1_000_000.0
+        loot_store.start_map(14, cost=2, now=t0)
+        loot_store.add_loot('Divine Orb', 'Currency', 30, 'ninja', 'poe.ninja', now=t0 + 60)
+        loot_store.add_loot('Rare boots', 'Rare', None, now=t0 + 120)
+        loot_store.end_map(back=1, now=t0 + 600)
+        sm = loot_store.summary()
+        self.assertEqual(sm['maps'], 1)
+        self.assertAlmostEqual(sm['profit'], 28)
+        self.assertAlmostEqual(sm['per_hour'], 28 / 10 * 60)
+        self.assertEqual(sm['unpriced'], 1)
+        loot_store.add_loot('after', 'Currency', 5, now=t0 + 700)       # no map running: not counted
+        self.assertAlmostEqual(loot_store.summary()['profit'], 28)

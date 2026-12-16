@@ -38,7 +38,7 @@ class ItemPage(ttk.Frame):
         button(row2, '거래소에서 비슷한 매물 보기', self.trade).pack(side='left')
         button(row2, '시세 탭에서 가격 정리', lambda: state.app.show('시세', self.ev and self.ev.item)).pack(side='left',
                                                                                                     padx=6)
-        gr = ttk.LabelFrame(self, text='내 장비 등록 (게임 장비창에서 부위마다 마우스 올리고 Ctrl+Alt+C → Ctrl+Alt+I)',
+        gr = ttk.LabelFrame(self, text='내 장비 등록 (게임 장비창에서 부위마다 마우스 올리고 Ctrl+Alt+C → F7)',
                             padding=6)
         gr.pack(fill='x', pady=(4, 0))
         self.registering = tk.BooleanVar(value=False)
@@ -216,6 +216,13 @@ class ItemPage(ttk.Frame):
         o = self.out
         o.line()
         o.line(f'PoB2 비교 · {res["slot_ko"]} (지금: {res["current_name"]})', 'big', 'gold')
+        src = self.state.input_summary()
+        if src:
+            o.line('  ' + src, 'blue')
+        unread = len(self.ev.unknown) if self.ev else 0
+        if unread:
+            o.line(f'  ※ 이 아이템에 못 읽은 줄 {unread}개가 있어요 (계산에서 빠짐). DPS에 영향을 주는 옵션일 수 있어서 '
+                   '아래 %는 확정이 아니라 참고값이에요.', 'warn')
         for r in res['rows']:
             d = r['diff'] or 0
             tag = 'good' if d > 0 else ('bad' if d < 0 else 'dim')
@@ -233,7 +240,9 @@ class ItemPage(ttk.Frame):
             o.line('  ※ ' + str(w), 'warn')
         dps = next((r for r in res['rows'] if r['key'] == 'CombinedDPS'), None)
         ehp = next((r for r in res['rows'] if r['key'] == 'TotalEHP'), None)
-        if dps and ehp:
+        if dps and ehp and unread:
+            o.line('  → 못 읽은 줄이 있어서 교체 추천은 보류해요. 아이템을 Ctrl+Alt+C로 다시 복사해 보세요.', 'warn')
+        elif dps and ehp:
             a, b = dps['pct'] or 0, ehp['pct'] or 0
             if a > 1 and b > -3:
                 o.line('  → 교체 추천: 화력이 오르고 생존력은 거의 그대로예요.', 'good')

@@ -5,9 +5,9 @@ Given the item as copied from the game and the modifiers the player wants, it an
   * what to do RIGHT NOW: which currency / essence / omen, and the odds for that one step,
   * what to do after success or failure, and when to stop (finished, impossible, too expensive).
 
-Odds come from the official PoB2 mod table (which mods can roll, mod levels) and a seeded
-simulation of each action. The game's real spawn weights are not public, so every possible
-mod is treated as equally likely: the numbers are rough guides, shown as "N개 중 M개".
+Odds come from the official PoB2 mod table (which mods can roll, mod levels), the game's spawn weights
+per item class from poe2db.tw (data/mod_weights.json, where known) and a seeded simulation of each action.
+Without known weights every possible mod counts the same and the text says so.
 Rules marked unverified in data/craft_rules.json are shown as 미확인.
 """
 from __future__ import annotations
@@ -119,7 +119,7 @@ class Option:
     uses: list                       # currency/essence/omen names to show
     score: float = 0.0
     note: str = ''
-    counts: tuple | None = None      # (wanted, possible) for "add one mod" steps
+    counts: tuple | None = None      # (wanted, possible, wanted weight, total weight, real weights?) for add steps
     group: str = ''                  # essence options: the target group the essence guarantees
     level: int = 0                   # essence level (higher = stronger mod, more expensive)
     keys: tuple = ()                 # currency/omen keys used (for the "what I own" list)
@@ -128,10 +128,53 @@ class Option:
 
     @property
     def odds_text(self):
-        if self.counts and self.counts[1]:
-            m, n = self.counts
-            return f'붙을 수 있는 옵션 {n}개 중 원하는 옵션 {m}개 (대략 {self.p_progress * 100:.0f}%)'
-        return f'대략 {self.p_progress * 100:.0f}%'
+        return odds_text(self.counts, self.p_progress)
+
+
+def counts_text(counts) -> str:
+    """'붙을 수 있는 21개 중 원하는 4개, poe2db 가중치로 한 번에 약 18% (추정)' or the count only (no weights)."""
+    if not counts or not counts[1]:
+        return ''
+    m, n = counts[0], counts[1]
+    if len(counts) >= 5 and counts[4] and counts[3]:
+        return f'붙을 수 있는 옵션 {n}개(등급별) 중 원하는 것 {m}개 · poe2db 가중치로 한 번에 약 {counts[2] / counts[3] * 100:.0f}% (추정)'
+    return f'붙을 수 있는 옵션 {n}개(등급별) 중 원하는 것 {m}개 (가중치 모름: 같은 확률로 가정)'
+
+
+def verified_odds(o) -> bool:
+    """Is the % of this option backed by real weights? (unknown weights or desecration = not verified)"""
+    if any(k.startswith('bone') or k in ('abyssal_echoes',) for k in (o.keys or ())) or 'reveal' in o.key \
+            or 'desecr' in o.key or 'bone' in o.key:
+        return False
+    if o.counts and len(o.counts) >= 5:
+        return bool(o.counts[4])
+    return moddb_real_default(o)
+
+
+def moddb_real_default(o) -> bool:
+    return True                     # removal/annul odds are plain counting (no weights involved)
+
+
+def odds_line(o) -> str:
+    """The odds sentence for the card/answer: a % only when it is backed by real weights."""
+    what = '쓸모없는 속성이 지워질' if '지울 확률' in (o.note or '') else '원하는 속성이 붙을'
+    if verified_odds(o):
+        txt = f'{what} 확률 약 {o.p_progress * 100:.0f}%'
+        if o.counts and len(o.counts) >= 5 and o.counts[4]:
+            txt += ' (추정 · poe2db 가중치, 공식값 아님)'
+    elif o.counts and o.counts[1]:
+        txt = f'후보 {o.counts[1]}종 · 목표 {o.counts[0]}종 · 확률 미검증'
+    else:
+        txt = f'{what} 확률: 미검증 (훼손 후보 비율이 공개 안 됨, 참고 {o.p_progress * 100:.0f}%)'
+    if o.p_loss:
+        txt += f' · 이미 있는 원하는 속성을 잃을 위험 {o.p_loss * 100:.0f}%'
+    return txt
+
+
+def odds_text(counts, p) -> str:
+    if counts and counts[1]:
+        return f'{counts_text(counts)} · 이번 단계 성공 약 {p * 100:.0f}%'
+    return f'대략 {p * 100:.0f}%'
 
 
 @dataclass
@@ -380,8 +423,9 @@ def _counts(state, rarity, side, min_level):
     finally:
         state.rarity = original
     missing = state.missing()
-    wanted = sum(1 for m, _ in pool if any(t.met_by(state.base.name, m) for t in missing))
-    return wanted, len(pool)
+    hits = [w for m, w in pool if any(t.met_by(state.base.name, m) for t in missing)]
+    real = moddb.has_real_weights(state.base.name)
+    return len(hits), len(pool), sum(hits), sum(w for _, w in pool), real
 
 
 # ------------------------------------------------------------------ planning
@@ -881,16 +925,77 @@ def short(plan: Plan) -> dict:
     out['uses'] = list(best.uses)
     out['why'] = best.how
     if best.key != 'reveal':
-        what = '쓸모없는 속성이 지워질' if '지울 확률' in best.note else '원하는 속성이 붙을'
-        out['odds'] = f'{what} 확률 약 {best.p_progress * 100:.0f}%' + (
-            f' (붙을 수 있는 {best.counts[1]}개 중 원하는 {best.counts[0]}개)' if best.counts and best.counts[1] else '')
-        if best.p_loss:
-            out['odds'] += f' · 이미 있는 원하는 속성을 잃을 위험 {best.p_loss * 100:.0f}%'
+        out['odds'] = odds_line(best)
     out['ok'] = best.on_success
     out['fail'] = best.on_fail
     if best.missing_items:
         out['why'] += ' (없는 것: ' + ', '.join(best.missing_items) + ')'
     return out
+
+
+GLOSSARY_KEY = {'sinistral_exaltation': 'omen_sinistral_exalt', 'dextral_exaltation': 'omen_dextral_exalt',
+                'greater_exaltation': 'omen_greater_exalt', 'sinistral_annulment': 'omen_sinistral_annul',
+                'dextral_annulment': 'omen_dextral_annul', 'sinistral_crystallisation': 'omen_sinistral_crystal',
+                'dextral_crystallisation': 'omen_dextral_crystal', 'sinistral_necromancy': 'omen_sinistral_necro',
+                'dextral_necromancy': 'omen_dextral_necro', 'abyssal_echoes': 'omen_echoes'}
+
+
+def material_cost(keys) -> tuple:
+    """(chaos total, [(name, chaos)], note) from the price snapshot in data/recipes.json (None = unknown price)."""
+    try:
+        rec = datastore.load('recipes.json')
+    except (OSError, ValueError):
+        return None, [], ''
+    gl = rec.get('glossary') or {}
+    rows, total = [], 0.0
+    for k in keys or ():
+        g = gl.get(k) or gl.get(GLOSSARY_KEY.get(k, 'omen_' + k))
+        if not g:
+            continue
+        price = g.get('price_chaos')
+        rows.append((g.get('kr') or k, price))
+        if price is None:
+            total = None
+        elif total is not None:
+            total += price
+    note = '12/16 시세 기준, 시세 탭에서 다시 확인'
+    return (total if rows else None), rows, note
+
+
+def stop_check(plan: Plan) -> list:
+    """'여기서 멈출까?': [(choice, text, style)] for equip now / keep crafting / buy finished.
+    Gains and losses of the next step are shown as they are; with unknown weights no %/expected cost is made up."""
+    st = plan.state
+    if not st.targets or st.problems and plan.verdict in ('중단', '베이스 교체'):
+        return []
+    n = len(st.targets)
+    got = n - len(st.missing())
+    rows = []
+    free = [st.limits[0] - sum(1 for x in st.slots if x.side == 'prefix'),
+            st.limits[1] - sum(1 for x in st.slots if x.side == 'suffix')]
+    full = st.slots and free[0] <= 0 and free[1] <= 0
+    rows.append(('그냥 끼기', f'원하는 속성 {n}개 중 {got}개가 지금 붙어 있어요'
+                 + (f' · 빈 칸 접두 {max(0, free[0])} / 접미 {max(0, free[1])}' if st.slots else '')
+                 + (' (꽉 참: 엑잘티드 오브는 바로 못 써요)' if full else ''),
+                 'good' if got == n else ('gold' if got else 'dim')))
+    best = plan.best
+    if plan.verdict == '완성':
+        rows.append(('계속 제작', '필요 없어요. 다 붙었어요 (마무리만).', 'dim'))
+    elif best:
+        gain = '얻는 것: ' + odds_line(best).split(' · 이미 있는')[0]
+        loss = (f'잃을 수 있는 것: 이미 있는 원하는 속성을 잃을 위험 {best.p_loss * 100:.0f}%' if best.p_loss
+                else '잃을 수 있는 것: 이미 있는 원하는 속성은 안 지워져요')
+        if best.penalty and best.penalty >= 1:
+            loss += ' · 마지막 빈 칸이 원하지 않는 속성으로 막힐 수 있어요'
+        total, mats, note = material_cost(best.keys)
+        cost = ''
+        if mats:
+            parts = [f'{name} {p:g}c' if p is not None else f'{name} (가격 모름)' for name, p in mats]
+            cost = '재료: ' + ', '.join(parts) + (f' = 약 {total:g}c' if total is not None else '') + f' ({note})'
+        rows.append(('계속 제작', f'{best.title} · {gain} · {loss}' + (f' · {cost}' if cost else ''), 'gold'))
+    rows.append(('완제품 사기', '같은 리그 거래소에서 비슷한 매물 호가를 따로 확인해요 (아래 "거래소에서 비슷한 매물 보기"). '
+                 '호가가 남은 재료비보다 싸면 사는 게 나아요.', 'blue'))
+    return rows
 
 
 def expected_tries(p: float):

@@ -101,6 +101,23 @@ def unique_price(league: str, item: Item):
     raise MarketError('공개 시세에 이 고유 아이템이 없어요.')
 
 
+def loot_price(league: str, item: Item):
+    """Price of a picked-up item from poe.ninja, for the in-game card and the loot log.
+    Returns {'value', 'unit', 'source', 'note'}; value None when there is no public price (rares: trade site)."""
+    if item.rarity == 'Unique':
+        r = unique_price(league, item)
+        return {'value': r['value'], 'unit': 'ninja', 'source': 'poe.ninja 고유', 'note': f'매물 {r.get("listings") or "?"}개'}
+    if item.rarity == 'Currency' or (item.item_class or '').lower().startswith(('stackable', 'currency')):
+        rates = currency_rates(league)
+        for key in (item.name, item.base):
+            if key and key in rates:
+                stack = getattr(item, 'stack', None) or 1
+                return {'value': rates[key] * stack, 'unit': 'ninja', 'source': 'poe.ninja 화폐',
+                        'note': f'{stack}개' if stack > 1 else ''}
+        raise MarketError('공개 시세에 없는 화폐예요.')
+    return {'value': None, 'unit': '', 'source': '', 'note': '희귀·마법 장비는 공개 시세가 없어요 (앱의 거래소 버튼으로 비슷한 매물 확인)'}
+
+
 # ------------------------------------------------------------------ trade links
 
 def stat_filters(item: Item, keep=0.9, limit=6):
@@ -135,6 +152,34 @@ def trade_query(item: Item, keep=0.9):
     if item.item_level and item.rarity != 'Unique':
         query['filters'] = {'misc_filters': {'filters': {'ilvl': {'min': max(1, item.item_level - 5)}}}}
     return {'query': query, 'sort': {'price': 'asc'}}
+
+
+def target_query(base_name: str, targets, ilvl=None):
+    """Finished items with the wanted mods (any tier unless a minimum tier was chosen): for "buy instead"."""
+    filters = []
+    for t in targets:
+        if t.group.startswith('훼손:'):
+            continue
+        tiers = moddb.tiers(base_name).get((t.group, t.side)) or []
+        if not tiers:
+            continue
+        pick = tiers[min(len(tiers), t.min_tier) - 1] if t.min_tier else tiers[-1]
+        if not pick.hashes:
+            continue
+        f = {'id': 'explicit.stat_' + pick.hashes[0], 'disabled': False}
+        lows = [float(a) for a in re.findall(r'\((-?[\d.]+)-', pick.lines[0])] if pick.lines else []
+        if lows and t.min_tier:
+            f['value'] = {'min': lows[0]}
+        filters.append(f)
+    query = {'status': {'option': 'online'}, 'type': base_name,
+             'stats': [{'type': 'and', 'filters': filters}]}
+    return {'query': query, 'sort': {'price': 'asc'}}
+
+
+def target_url(base_name: str, targets, league: str, korean=False):
+    base = TRADE_KR if korean else TRADE
+    q = json.dumps(target_query(base_name, targets), ensure_ascii=False, separators=(',', ':'))
+    return base + urllib.parse.quote(league) + '?q=' + urllib.parse.quote(q)
 
 
 def trade_url(item: Item, league: str, korean=False, keep=0.9):

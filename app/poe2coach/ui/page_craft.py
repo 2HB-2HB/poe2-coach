@@ -54,6 +54,7 @@ class CraftPage(ttk.Frame):
         button(r, '아이템 읽기', self.read_item).pack(side='left', padx=6)
         button(r, '오브 쓴 결과 붙여넣기 → 다음 할 일', self.next_step).pack(side='left')
         button(r, '가진 징조·재료 체크', self.edit_owned).pack(side='right')
+        button(r, '거래소에서 비슷한 매물 보기', self.buy_similar).pack(side='right', padx=6)
         self.owned_label = ttk.Label(r, text='', foreground=COLORS['dim'])
         self.owned_label.pack(side='right', padx=6)
         self._owned_text()
@@ -372,6 +373,20 @@ class CraftPage(ttk.Frame):
         except OSError:
             pass
 
+    def buy_similar(self):
+        """Open the official trade site for finished items of this base with the chosen mods (prices = asking)."""
+        import webbrowser
+        from ..market import prices
+        if not self.item or not self.chosen:
+            messagebox.showinfo('제작 코치', '아이템을 읽고 원하는 옵션을 먼저 골라 주세요.', parent=self)
+            return
+        b = moddb.base(self.item.base)
+        if not b:
+            return
+        s = self.state.settings
+        webbrowser.open(prices.target_url(b.name, self.targets(), s.league, korean=s.korean_trade))
+        self.state.status('거래소에 원하는 옵션이 붙은 같은 베이스 매물을 열었어요 (호가 = 파는 사람이 부른 값).')
+
     def targets(self):
         label = {(r['group'], r['side']): r['text'] for r in self.rows}
         return [coach.Target(g, s, t, label.get((g, s), g)) for (g, s), t in self.chosen.items()]
@@ -452,6 +467,13 @@ class CraftPage(ttk.Frame):
                    'dim')
         for p in st.problems[:2]:
             o.line('! ' + p, 'warn')
+        stop = coach.stop_check(plan)
+        if stop:
+            o.line()
+            o.line('여기서 멈출까?', 'bold')
+            for name, text, style in stop:
+                o.write(f'  {name}: ', 'bold')
+                o.line(text, style)
 
     def _details(self, plan, state):
         o = self.out
@@ -500,5 +522,10 @@ class CraftPage(ttk.Frame):
             for t in plan.tips:
                 o.line('  · ' + t, 'dim')
         o.line()
-        o.line('확률은 PoB2 옵션표 기준 "붙을 수 있는 옵션 수"로 낸 대략값이에요. 게임의 실제 가중치는 공개돼 있지 않아요. '
-               '훼손은 후보 3개 중 고른다고 보고, 일반 속성 + 군주 전용 속성(1.0 데이터)이 같은 확률로 나온다고 가정해요.', 'dim')
+        from ..craft import moddb as _m
+        if self.item and _m.has_real_weights(self.item.base):
+            o.line('확률: poe2db.tw에 실린 옵션별 출현 가중치로 계산한 추정값이에요 (GGG 공식 수치가 아니라 커뮤니티 데이터). 훼손 후보는 가중치가 공개 안 돼서 '
+                   '일반 속성 + 군주 전용 속성(1.0 데이터)이 같은 확률로 나온다고 가정해요.', 'dim')
+        else:
+            o.line('확률: 이 베이스는 가중치 데이터가 없어서 "붙을 수 있는 옵션 수"로 낸 대략값이에요 (같은 확률로 가정). '
+                   '훼손은 후보 3개 중 고른다고 봐요.', 'dim')

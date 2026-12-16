@@ -408,10 +408,23 @@ class PassivePage(ttk.Frame):
                                       on_error=lambda m: messagebox.showwarning('내 트리 읽기', m, parent=self),
                                       tree=t, class_name=cls, follow=False)
         self.reader.fit = prev
+        self.reader.on_wait = self._reader_wait
         try:
             self.reader.calibrate(reuse=prev is not None)
         except RuntimeError as exc:
             messagebox.showinfo('내 트리 읽기', str(exc), parent=self)
+
+    def _reader_wait(self):
+        """Enter was pressed in the align screen: the read itself happens on the next F6 in the game."""
+        from .common import hotkey_for
+        key = hotkey_for(self.state.settings, 'smart', 'realign') or 'F6'
+        self.state.status(f'게임 화면을 클릭해서 앞으로 가져온 뒤 {key}를 누르면 트리를 한 번 읽어요.')
+        card = self.state.app.card if self.state.app else None
+        if card is not None:
+            sw, sh = self.winfo_screenwidth(), self.winfo_screenheight()
+            card.show((sw * 3 // 4, sh // 3, 0, 0, sw, sh, 0),
+                      [('트리 읽을 준비 됐어요', 'title'),
+                       (f'게임 창을 앞에 두고 {key} 한 번 = 화면 한 장 읽기', 'body')], 10)
 
     def _read_done(self, cls, fit_, shot):
         from ..passive import snap
@@ -469,7 +482,7 @@ class PassivePage(ttk.Frame):
             return
         from ..build import pob_code
         xml = pob_code.with_node_set(self.state.build_xml, sorted(self.read_nodes, key=int))
-        self.state.set_build(xml, pob_code.summary(xml))
+        self.state.set_build(xml, pob_code.summary(xml), from_screen=True)
         self.state.status(f'게임에서 읽은 트리(노드 {len(self.read_nodes)}개)로 바꿨어요.')
         page = self.state.app.pages.get('빌드') if self.state.app else None
         if page is not None:

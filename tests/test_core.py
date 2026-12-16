@@ -303,8 +303,23 @@ class Windows(unittest.TestCase):
             text = f.read_text(encoding='utf-8')
             for m in re.finditer(r'(capture_screen|winapi\.grab|read_clipboard)\(', text):
                 callers.append(f'{f.name}:{text[:m.start()].count(chr(10)) + 1}')
-        allowed = {'winapi.py', 'overlay.py', 'app.py', 'page_passive.py', 'page_item.py', 'page_craft.py'}
+        allowed = {'winapi.py', 'app.py', 'page_passive.py', 'page_item.py', 'page_craft.py'}
         self.assertTrue(all(c.split(':')[0] in allowed for c in callers), callers)
+        # every screenshot goes through winapi.grab (checks the game is in front), and only app.py's key handlers
+        # call it. capture_screen itself is used inside winapi.py only (1.0.14: the old align screen's
+        # double-click / Enter / A no longer capture; they wait for F6).
+        shots = [c for c in callers if c.split(':')[0] != 'winapi.py' and 'read_clipboard' not in c]
+        for f in src.rglob('*.py'):
+            if f.name == 'winapi.py':
+                continue
+            self.assertNotIn('capture_screen(', f.read_text(encoding='utf-8'), f.name)
+        self.assertIn('def use_shot', ov)
+        app = (src / 'ui' / 'app.py').read_text(encoding='utf-8')
+        grabs = [c for c in shots if c.startswith('app.py')]
+        self.assertTrue(grabs)
+        for m in re.finditer(r'winapi\.grab\(', app):
+            owner = app[:m.start()].rsplit('\n    def ', 1)[1].split('(')[0]
+            self.assertIn(owner, ('_smart_capture', 'read_level'), owner)
         app = (src / 'ui' / 'app.py').read_text(encoding='utf-8')
         init = app[app.index('def __init__'):app.index('def apply_hotkeys')]
         self.assertNotIn('read_clipboard', init)          # nothing read at start-up

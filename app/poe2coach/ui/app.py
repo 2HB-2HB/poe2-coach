@@ -7,7 +7,7 @@ from tkinter import ttk, messagebox
 
 from .. import APP_NAME, VERSION, paths
 from ..win import winapi
-from .common import AppState, COLORS, FONT, pump_results, run_bg, hotkey_for, hotkey_sheet
+from .common import AppState, COLORS, FONT, pump_results, run_bg, hotkey_for, hotkey_sheet, fmt
 from .page_build import BuildPage
 from .page_guide import GuidePage
 from .page_item import ItemPage
@@ -79,6 +79,8 @@ class App:
                 root.iconphoto(True, tk.PhotoImage(file=str(png)))
         except tk.TclError:
             pass
+        self.head_var = tk.StringVar(value='')
+        ttk.Label(root, textvariable=self.head_var, foreground=COLORS['gold'], padding=(10, 4, 10, 0)).pack(fill='x')
         self.nb = ttk.Notebook(root)
         self.nb.pack(fill='both', expand=True)
         self.pages = {}
@@ -96,6 +98,12 @@ class App:
         self.card = Card(root)
         self.hotkeys = None
         self.apply_hotkeys()
+        self.state.on_build(lambda: self.head_var.set(self.state.header()))
+        self.head_var.set(self.state.header())
+        try:
+            self.pages['빌드'].check_engine()
+        except Exception:
+            pass
         root.after(80, self._poll)
         from .updater import check_on_start
         try:
@@ -111,6 +119,7 @@ class App:
         self.hotkeys = winapi.Hotkeys(dict(self.state.settings.hotkeys))
         from ..win import overlay as _ov
         st = self.state.settings
+        _ov.VIEW.update(steps=st.overlay_steps or 3, diff=bool(st.show_guide_diff))
         _ov.KEYS.update(toggle=hotkey_for(st, 'toggle', 'overlay', 'card_close') or '(설정에서 키 지정)',
                         mark=hotkey_for(st, 'smart', 'realign') or '(설정에서 키 지정)')
         if not self.hotkeys.start():
@@ -143,6 +152,11 @@ class App:
     def _poll(self):
         pump_results()
         self._ticks = getattr(self, '_ticks', 0) + 1
+        if self._ticks % 25 == 0:
+            try:
+                self.head_var.set(self.state.header())
+            except Exception:
+                pass
         if self.hotkeys and self._ticks % 4 == 0:            # ~3x a second: bare F-keys only while the game is in front
             try:
                 self.hotkeys.set_game_front(winapi.game_in_front())
@@ -180,16 +194,11 @@ class App:
             if self.card.same_spot(ctx):          # same hotkey again without moving the mouse = close
                 self.card.hide()
                 return
-            text = winapi.read_clipboard(self.root)          # the one read of this press: the copied text
-            if not text.strip():
-                self.state.status('클립보드가 비어 있어요. 게임에서 먼저 Ctrl+C(또는 Ctrl+Alt+C)로 복사하세요.')
-                if ctx and self.state.settings.advice_card:
-                    self.card.show(ctx, [('복사된 아이템이 없어요', 'warn'),
-                                         ('아이템에 마우스를 올리고 Ctrl+Alt+C 먼저 누르세요.', 'body')], 5)
+            if self.state.settings.send_copy and ctx and winapi.IS_WIN:
+                self.copy_from_game(ctx, lambda text: self._got_copy(name, text, ctx))
                 return
-            if name == 'copied':
-                name = self._route_copied(text)
-            self.copied_item(name, text, ctx)
+            text = winapi.read_clipboard(self.root)          # the one read of this press: the copied text
+            self._got_copy(name, text, ctx)
         elif name == 'ocr':
             ctx = winapi.game_window()
             if not ctx:
@@ -202,6 +211,14 @@ class App:
             run_bg(self.root, work, lambda t: self.show('아이템 평가', t), state=self.state)
         elif name == 'level':
             self.read_level()
+        elif name == 'map_toggle':
+            from .. import loot_store
+            mp = self.pages['시세']
+            started = loot_store.current_map() is None
+            mp.map_start() if started else mp.map_end()
+            ctx = winapi.game_window()
+            if ctx and self.state.settings.advice_card:
+                self.card.show(ctx, [('맵 시작 ✔' if started else '맵 끝 ✔', 'title'), (mp.run_var.get()[:120], 'dim')], 4)
         elif name == 'tree_read':
             self.pages['패시브 길'].read_tree_from_screen()
         elif name == 'overlay':
@@ -213,6 +230,83 @@ class App:
                 self.smart_read()                               # one screenshot: mark a node / line up again
             elif self.active_overlay:
                 self.active_overlay.calibrate(reuse=True)       # atlas: fine tuning from the last alignment
+
+    def copy_from_game(self, ctx, then):
+        """One key press = ONE Ctrl+Alt+C sent to the game, then the copied text is read once (a short wait
+        for the game to fill the clipboard). The player's own clipboard is put back afterwards."""
+        try:
+            prev = self.root.clipboard_get()
+        except tk.TclError:
+            prev = ''
+        if not winapi.send_copy(ctx):
+            then(winapi.read_clipboard(self.root))
+            return
+        tries = {'n': 0}
+
+        def look():
+            try:
+                now = self.root.clipboard_get()
+            except tk.TclError:
+                now = ''
+            tries['n'] += 1
+            if now == prev and tries['n'] < 4:
+                self.root.after(90, look)
+                return
+            winapi.note_read('clipboard')
+            if prev and now != prev:
+                try:
+                    self.root.clipboard_clear()
+                    self.root.clipboard_append(prev)
+                except tk.TclError:
+                    pass
+            then(now if now != prev else '')
+        self.root.after(110, look)
+
+    def _got_copy(self, name, text, ctx):
+        if not text.strip() or not looks_like_item(text):
+            self.state.status('아이템을 못 읽었어요. 아이템에 마우스를 올리고 다시 눌러 주세요.')
+            if ctx and self.state.settings.advice_card:
+                tip = ('아이템에 마우스를 올리고 다시 눌러 주세요.' if self.state.settings.send_copy else
+                       '아이템에 마우스를 올리고 Ctrl+Alt+C 먼저 누르세요.')
+                self.card.show(ctx, [('아이템을 못 읽었어요', 'warn'), (tip, 'body')], 5)
+            return
+        if name == 'copied':
+            name = self._route_copied(text)
+        self.copied_item(name, text, ctx)
+        if name == 'item':
+            self.price_loot(text, ctx)
+
+    def price_loot(self, text, ctx):
+        """Price of the item just checked (poe.ninja for uniques/currency) on the card + the loot log."""
+        from .. import loot_store
+        from ..items import reader
+        from ..market import prices
+        try:
+            it = reader.read(text)
+        except Exception:
+            return
+        name = it.name or it.base or '?'
+        league = self.state.settings.league
+
+        def work():
+            return prices.loot_price(league, it)
+
+        def done(r):
+            loot_store.add_loot(name, it.rarity, r.get('value'), r.get('unit'), r.get('source'))
+            if r.get('value') is not None:
+                row = (f'시세 {fmt(r["value"])} ({r["source"]}{", " + r["note"] if r.get("note") else ""})', 'gold')
+            else:
+                row = (r.get('note') or '공개 시세 없음', 'dim')
+            if self.card.visible:
+                self.card.update([row])
+            self.pages['시세'].refresh_runs()
+
+        def fail(msg):
+            loot_store.add_loot(name, it.rarity, None, '', '')
+            if self.card.visible:
+                self.card.update([(f'시세 못 찾음: {msg[:60]}', 'dim')])
+            self.pages['시세'].refresh_runs()
+        run_bg(self.root, work, done, fail, state=self.state, busy='시세 찾는 중...')
 
     def copied_item(self, name, text, ctx):
         """Item text (copied, or read off the screen) -> item page ('item') or crafting coach ('craft') + card."""
@@ -235,12 +329,12 @@ class App:
         if ctx and self.state.settings.advice_card:
             plan = getattr(page, 'last_plan', None)
             a = getattr(page, 'last_short', None)
-            key = hotkey_for(self.state.settings, 'craft', 'smart')
+            key = hotkey_for(self.state.settings, 'copied', 'craft') or 'F7'
             if not page.chosen:
                 rows = [('원하는 속성을 아직 안 골랐어요', 'title'), ('sep', 'sep'),
                         (f'제작 코치 탭 왼쪽 목록에서 원하는 속성을 두 번 클릭해 고른 다음, 다시 {key} 키를 누르세요.', 'body')]
             elif plan and a:
-                rows = craft_card_rows(plan, a)
+                rows = craft_card_rows(plan, a, key)
             else:
                 rows = [('아이템을 읽지 못했어요', 'warn')]
             self.card.show(ctx, rows, 15)
@@ -251,7 +345,7 @@ class App:
             rows.append((f'{key}  {what}', 'gold' if what in ('화면 읽기', '복사한 아이템', '닫기/화살표') else 'body'))
         rows += [('sep', 'sep'),
                  ('화면 읽기 = 누를 때 화면을 한 번만 읽어요: 패시브 노드(화살표 맞추기·다시 맞추기), 캐릭터 레벨', 'dim'),
-                 ('복사한 아이템 = 게임에서 Ctrl+C 한 아이템 (제작 중이면 제작 코치로)', 'dim'),
+                 ('복사한 아이템 = 마우스 밑 아이템 평가·시세 (제작 중이면 제작 코치로)', 'dim'),
                  ('키는 앱 설정 탭에서 바꿀 수 있어요', 'dim')]
         return rows
 
@@ -352,11 +446,15 @@ class App:
         if pp.marking:                             # in the middle of "hover 3 nodes"
             pp.add_mark(ctx, text, shot)
             return
+        if pp.reader is not None and pp.reader.use_shot(shot):
+            return                                 # "read my tree" was waiting for this press's picture
         copy_key = hotkey_for(self.state.settings, 'copied', 'item', 'craft') or 'Ctrl+V'
         if ocr_looks_like_item(text):
             if card:
                 self.card.show(ctx, [('아이템이네요', 'title'),
-                                     (f'아이템은 Ctrl+C(옵션 등급까지는 Ctrl+Alt+C)로 복사하고 {copy_key} 키를 눌러 주세요.', 'body'),
+                                     ((f'아이템은 마우스를 올린 채로 {copy_key} 키를 눌러 주세요 (앱이 복사해요).'
+                                       if self.state.settings.send_copy else
+                                       f'아이템은 Ctrl+Alt+C로 복사하고 {copy_key} 키를 눌러 주세요.'), 'body'),
                                      ('화면 글자보다 복사한 글이 정확해요.', 'dim')], 6)
             return
         words = list(CLASS_KO.values()) + list(CLASS_KO.keys())
@@ -455,7 +553,13 @@ class App:
     def card_compare(self, res):
         """PoB2 comparison finished (item page; res None = failed): put the verdict on the card if still up."""
         if self.card.visible:
-            rows = compare_rows(res) if res else [('PoB2 비교를 못 했어요 (아이템 평가 탭 참고)', 'dim')]
+            ev = getattr(self.pages['아이템 평가'], 'ev', None)
+            unread = len(ev.unknown) if ev else 0
+            rows = compare_rows(res, unread) if res else [('PoB2 비교를 못 했어요 (아이템 평가 탭 참고)', 'dim')]
+            if res:
+                src = self.state.input_summary()
+                if src:
+                    rows.append((src.replace('계산 입력 · ', '기준: '), 'dim'))
             self.card.rows = [r for r in self.card.rows if r[0] != 'PoB2로 비교 중...']
             self.card.update(rows or [('PoB2 비교 결과에 DPS가 없어요', 'dim')])
 
@@ -500,24 +604,31 @@ def same_item(copied: str, ocr_text: str) -> bool:
 
 
 def item_card_rows(ev, comparing):
+    """Conclusion first (what to do with it), then at most 4 mod lines; the rest is in the app."""
     it = ev.item
-    rows = [(ev.verdict or '아이템', 'title')]
     if comparing:
-        rows.append(('PoB2로 비교 중...', 'dim'))
-    rows.append(('sep', 'sep'))
-    for label, ko, _en, note in ev.lines[:8]:
-        if label in ('고정', '룬', '인챈트'):
-            continue
-        rows.append((f'{ko}' + (f'  · {note}' if note else ''), SIDE_STYLE.get(label, 'body')))
+        act = '내 장비와 비교 중 (PoB2)...'
+    elif it.rarity in ('Unique', 'Currency'):
+        act = '시세 확인 중...'
+    elif ev.slots:
+        act = '비교 가능: 앱 아이템 평가 탭에서 내 빌드와 비교'
+    else:
+        act = '시세는 앱의 거래소 버튼으로 확인'
+    rows = [(ev.verdict or '아이템', 'title'), (act, 'gold')]
     if ev.unknown:
-        rows.append((f'읽지 못한 줄 {len(ev.unknown)}개', 'warn'))
+        rows.append((f'못 읽은 줄 {len(ev.unknown)}개: 판단 보류 (Ctrl+Alt+C로 다시 복사)', 'warn'))
+    rows.append(('sep', 'sep'))
+    lines = [(label, ko, note) for label, ko, _en, note in ev.lines if label not in ('고정', '룬', '인챈트')]
+    for label, ko, note in lines[:4]:
+        rows.append((f'{ko}' + (f'  · {note}' if note else ''), SIDE_STYLE.get(label, 'body')))
+    if len(lines) > 4:
+        rows.append((f'옵션 {len(lines) - 4}줄 더 (앱에서 보기)', 'dim'))
     if ev.craft_note:
-        rows.append(('sep', 'sep'))
         rows.append(('제작: ' + ev.craft_note, 'dim'))
     return rows
 
 
-def compare_rows(res):
+def compare_rows(res, unread=0):
     dps = next((r for r in res.get('rows', []) if r['key'] == 'CombinedDPS'), None)
     ehp = next((r for r in res.get('rows', []) if r['key'] == 'TotalEHP'), None)
     if not dps:
@@ -530,10 +641,12 @@ def compare_rows(res):
         head, style = '지금 장비가 더 좋아요', 'bad'
     else:
         head, style = '장단점 있음', 'warn'
+    if unread:
+        return [(f'확정 보류: 못 읽은 줄 {unread}개 (참고: DPS {a:+.1f}% · 생존 {b:+.1f}%)', 'warn')]
     return [(f'{head}  ·  DPS {a:+.1f}%  ·  생존 {b:+.1f}%', style)]
 
 
-def craft_card_rows(plan, a):
+def craft_card_rows(plan, a, key='F7'):
     rows = [(('지금: ' if a['uses'] else '') + a['now'], 'title')]
     if a['uses']:
         rows.append(('준비물: ' + ', '.join(a['uses']), 'blue'))
@@ -548,7 +661,7 @@ def craft_card_rows(plan, a):
         rows.append((a['why'], 'body'))
     if a['left']:
         rows.append(('남은 목표: ' + ', '.join(a['left'][:4]), 'dim'))
-    rows.append(('오브를 쓴 뒤 다시 Ctrl+Alt+C → Ctrl+Alt+K', 'dim'))
+    rows.append((f'오브를 쓴 뒤 아이템에 마우스 올리고 다시 {key}', 'dim'))
     return rows
 
 

@@ -171,3 +171,43 @@ class LordMods(unittest.TestCase):
         keys = [o.key for o in plan.options]
         self.assertTrue(any(k.endswith('+blackblooded') for k in keys), keys)
         self.assertNotEqual(plan.verdict, '베이스 교체')
+
+
+class Regression(unittest.TestCase):
+    """Cases from the user's real items and the 1.0 crafting handoff (2026-12-16)."""
+
+    def test_full_ilvl29_quiver_never_exalt_first(self):
+        it = reader.read((Path(__file__).parent / 'fixtures' / 'poe2-quiver-ko-1-0-detailed.txt').read_text(encoding='utf-8'))
+        self.assertEqual(it.item_level, 29)
+        rows = {r['group']: r for r in coach.possible_targets(it.base, it.item_level)}
+        targets = [coach.Target(g, rows[g]['side'], None, rows[g]['text']) for g in ('ProjectileSpeed', 'IncreasedAttackSpeed')]
+        plan = coach.plan(coach.analyze(it, targets))
+        first = plan.best
+        self.assertIsNotNone(first)
+        self.assertFalse(set(first.keys or ()) & {'exalt', 'greater_exalt', 'perfect_exalt'} and not
+                         any(k in ('annul', 'chaos') or k.startswith('bone') for k in first.keys or ()),
+                         first.title)
+        stop = coach.stop_check(plan)
+        self.assertIn('꽉 참', stop[0][1])
+
+    def test_fracture_refused_with_three_normal_and_one_desecrated(self):
+        it = ring([LIFE, COLD, LIGHT, '{ Desecrated Suffix Modifier "of the Lynx" (Tier: 7) }\n+10(9-12) to Dexterity'])
+        plan = coach.plan(coach.analyze(it, [tgt('IncreasedLife'), tgt('ColdResistance')]))
+        self.assertFalse(any(o.key == 'fracture' for o in plan.options))
+
+    def test_no_forgemark_on_fractured_item(self):
+        it = ring(['{ Prefix Modifier "Hale" (Tier: 6) }\n+62(60-69) to maximum Life (fractured)', ACC, COLD, LIGHT, DEX])
+        st = coach.analyze(it, [tgt('IncreasedLife'), tgt('ColdResistance'), tgt('LightningResistance'),
+                                tgt('ChaosResistance')])
+        if any(s.fractured for s in st.slots):
+            plan = coach.plan(st)
+            self.assertFalse(any(o.key.startswith('forgemark_') for o in plan.options))
+
+    def test_odds_shown_only_with_real_weights(self):
+        from poe2coach.craft import moddb
+        self.assertTrue(moddb.has_real_weights('Ruby Ring'))
+        o = coach.Option('exalt', 't', 'h', 0.18, 0.0, 0.0, True, '', '', [], counts=(4, 21, 400, 2000, False))
+        self.assertIn('확률 미검증', coach.odds_line(o))
+        self.assertNotIn('%', coach.odds_line(o).split('·')[0])
+        o2 = coach.Option('exalt', 't', 'h', 0.2, 0.0, 0.0, True, '', '', [], counts=(4, 21, 400, 2000, True))
+        self.assertIn('20%', coach.odds_line(o2))

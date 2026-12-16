@@ -16,6 +16,7 @@ from ..passive import overlay_math, snap
 from . import winapi
 
 KEY = '#010203'
+GREY = '#8a8a8a'
 GOLD = '#ffc653'
 AQUA = '#72ebf5'
 GREEN = '#7dff8a'
@@ -40,6 +41,8 @@ class Scene:
 
 # key names shown on the overlay (the app fills these in from the settings)
 KEYS = {'toggle': 'F8', 'mark': 'F6'}
+# what the arrows show (the app fills these in from the settings)
+VIEW = {'steps': 3, 'diff': False}
 
 PORTRAIT_R = 1500.0          # world units: the class portrait circle drawn over the tree centre
 DOT_COLORS = {'taken': GOLD, 'start': GREEN, 'notable': '#d8d0ff', 'node': AQUA}
@@ -57,7 +60,8 @@ class RouteOverlay:
                  rebuild=None, tree=None, class_name=None, follow=True):
         self.root, self.scene, self.seconds = root, scene, seconds
         self.on_done, self.on_error = on_done, on_error
-        self.on_confirm = on_confirm      # set = "read the tree" mode: Enter takes one screenshot for it
+        self.on_confirm = on_confirm      # set = "read the tree" mode: Enter, then F6 in the game gives the shot
+        self.on_wait = None               # called when Enter was pressed and the overlay waits for F6
         self.rebuild = rebuild            # passive route: (taken keys read from the screen) -> new Scene
         self.tree, self.class_name = tree, class_name
         self.follow = False               # 1.0.13: never re-read the screen on a timer (one key press = one read)
@@ -258,58 +262,16 @@ class RouteOverlay:
         self.canvas.configure(cursor='fleur')
         self.note = ''
         if auto and (self.scene.path_samples or self.tree is not None):
-            self.note = '점을 노드 위에 맞추고 Enter (A = 화면을 한 번 보고 자동으로 맞추기)'
+            self.note = '점을 노드 위에 대충 맞추고 Enter → 게임에서 F6 한 번이면 정확히 맞춰요'
         self._draw_tune()
 
     def _auto(self):
-        """Look at the screen once and slide the drawing onto the game's lit path (our window hidden meanwhile)."""
+        """A in the manual align screen. It never reads the screen itself (GGG policy: reads only from the F6 key,
+        which checks the game is in front). It tells the player to confirm and press F6 in the game instead."""
         if self.mode != 'tune' or self.win is None:
             return
-        self.note = '화면을 보고 자동으로 맞추는 중...'
-        self._draw_tune()
-        self.win.update_idletasks()
-        self.win.withdraw()
-        if self.preview is not None:
-            self.preview.withdraw()
-        self.win.after(220, self._auto_capture)
-
-    def _auto_capture(self):
-        if self.win is None:
-            return
-        sw, sh = self.root.winfo_screenwidth(), self.root.winfo_screenheight()
-        result = None
-        try:
-            shot = winapi.capture_screen(0, 0, sw, sh)
-        except Exception:
-            shot = None
-        if self.win is None:
-            return
-        self.win.deiconify()
-        self.win.lift()
-        if self.preview is not None:
-            self.preview.deiconify()
-            self.preview.lift()
-        self.win.focus_force()
-        if shot and self.tree is not None:
-            try:                                   # whatever gold path is on screen, build or not
-                result = snap.auto_fit(self.tree, self.fit, shot)
-            except Exception:
-                result = None
-        if shot and result is None and self.scene.path_samples:
-            pts = [self.fit.to_screen(p) for p in self.scene.path_samples]
-            xs, ys = [p[0] for p in pts], [p[1] for p in pts]
-            box = (min(xs) - 140, min(ys) - 140, max(xs) + 140, max(ys) + 140)
-            try:
-                mask = snap.PathMask(shot[0], shot[1], shot[2], box)
-                result = snap.snap(self.fit, self.scene.path_samples, mask)
-            except Exception:
-                result = None
-        if result is not None:
-            self.fit = result
-            self.note = '자동으로 맞췄어요 ✔ 점이 노드 위에 있으면 Enter. 살짝 어긋나면 끌어서 고쳐 주세요.'
-        else:
-            self.note = ('자동 맞추기는 못 했어요 (찍은 길이 화면에 잘 안 보이거나 처음 두 점이 많이 어긋남). '
-                         '점을 끌어서 대충 겹치게 한 뒤 A를 누르면 다시 해 봐요.')
+        self.note = ('자동 맞추기는 Enter로 확정한 다음 게임에서 F6을 누르면 돼요 '
+                     '(그때 화면을 한 번 보고 정확히 맞춰요).')
         self._draw_tune()
 
     def _draw_tune(self):
@@ -342,7 +304,7 @@ class RouteOverlay:
         lines = ['거의 다 됐어요! 점들이 게임 노드 위에 딱 겹치게 맞춰 주세요',
                  '마우스로 끌기 또는 방향키(Shift = 크게): 옮기기 · 휠 또는 +/- : 크기',
                  '금색 = 내가 찍은 노드, 초록 = 직업 초상화·시작 노드, 하늘색 = 다른 노드',
-                 '다 맞으면 Enter (또는 더블클릭) · A = 화면 보고 자동 맞추기 · R = 처음부터 · Esc = 닫기']
+                 '다 맞으면 Enter (또는 더블클릭) → 게임에서 F6 = 화면 한 번 보고 정확히 · R = 처음부터 · Esc = 닫기']
         if self.note:
             lines.append(self.note)
         self._panel(lines, GOLD, big=4 if self.note else None)
@@ -377,14 +339,15 @@ class RouteOverlay:
         self._redraw()
 
     def _confirm(self):
+        """Enter / double-click in the manual align screen. Takes NO screenshot: the read happens on the next F6
+        press in the game (app.smart_read -> use_shot / realign), which is the only capture path."""
         if self.mode != 'tune':
             return
-        if self.on_confirm is not None or (self.rebuild and self.tree is not None):
-            self.mode = 'reading'
-            self.win.withdraw()
-            if self.preview is not None:
-                self.preview.withdraw()
-            self.win.after(220, self._read_capture)
+        if self.on_confirm is not None:            # "read my tree": wait for F6 in the game
+            self.close()
+            self.mode = 'waiting'
+            if self.on_wait is not None:
+                self.on_wait()
             return
         try:
             self.show()
@@ -392,6 +355,13 @@ class RouteOverlay:
             self.close()
             if self.on_error:
                 self.on_error(str(exc))
+
+    def use_shot(self, shot):
+        """The F6 press's one screenshot, while waiting after Enter. Returns True if it was used."""
+        if self.mode != 'waiting':
+            return False
+        self._read_capture(shot)
+        return True
 
     def _show_preview(self, i):
         """Close the instruction box (i is ignored, kept for callers)."""
@@ -402,14 +372,8 @@ class RouteOverlay:
                 pass
             self.preview = None
 
-    def _read_capture(self, shot=None):
-        """Enter in the tune step (one screenshot now), or shot = the screenshot the key press already took."""
-        if shot is None:
-            sw, sh = self.root.winfo_screenwidth(), self.root.winfo_screenheight()
-            try:
-                shot = winapi.capture_screen(0, 0, sw, sh)
-            except Exception:
-                shot = None
+    def _read_capture(self, shot):
+        """shot = the screenshot the F6 press already took (this class never captures by itself)."""
         fit_ = self.fit
         if self.on_confirm is not None:
             self.close()
@@ -473,19 +437,19 @@ class RouteOverlay:
         w, h = c.winfo_width(), c.winfo_height()
         off = 0
         r = max(10, min(26, f.scale * self.scene.marker_world)) if self.scene.marker_world else 13
-        for label, p in self.scene.extras:
-            x, y = f.to_screen(p)
-            if 0 <= x <= w and 0 <= y <= h:
-                c.create_oval(x - r, y - r, x + r, y + r, outline=RED, width=4)
-                c.create_line(x - r * 0.6, y - r * 0.6, x + r * 0.6, y + r * 0.6, fill=RED, width=3)
-                if len(self.scene.extras) <= 6:
-                    c.create_text(x, y - r - 12, text='가이드와 다름', fill=RED, font=(FONT, 10, 'bold'))
+        if VIEW.get('diff'):                       # off by default: the gold route comes first
+            for label, p in self.scene.extras:
+                x, y = f.to_screen(p)
+                if 0 <= x <= w and 0 <= y <= h:
+                    rr = r * 0.7
+                    c.create_line(x - rr, y - rr, x + rr, y + rr, fill=GREY, width=2)
+                    c.create_line(x - rr, y + rr, x + rr, y - rr, fill=GREY, width=2)
         for label, p in self.scene.highlights:
             x, y = f.to_screen(p)
             if 0 <= x <= w and 0 <= y <= h:
                 c.create_oval(x - r - 8, y - r - 8, x + r + 8, y + r + 8, outline=GREEN, width=3, dash=(6, 4))
                 c.create_text(x, y + r + 20, text=label, fill=GREEN, font=(FONT, 10, 'bold'))
-        for i, (label, a, b) in enumerate(self.scene.steps, 1):
+        for i, (label, a, b) in enumerate(self.scene.steps[:max(1, int(VIEW.get('steps') or 3))], 1):
             bx, by = f.to_screen(b)
             if not (0 <= bx <= w and 0 <= by <= h):
                 off += 1
@@ -497,12 +461,11 @@ class RouteOverlay:
             c.create_oval(bx - r, by - r, bx + r, by + r, outline=GOLD, width=4, fill='#221b26')
             c.create_text(bx, by, text=str(i), fill='white', font=('Segoe UI', 10, 'bold'))
         k = KEYS
-        note = (f'{self.scene.title} · {self.seconds}초 뒤 숨김 · 끄기/다시 보기 {k["toggle"]} · '
-                f'트리를 옮기거나 확대했으면 {k["mark"]} 한 번 = 다시 맞추기')
-        if self.scene.extras:
-            note += f' · 빨간 X = 가이드와 다른 노드 {len(self.scene.extras)}개'
-        if off:
-            note += f' · 화면 밖 {off}개'
+        nxt = self.scene.steps[0][0] if self.scene.steps else ''
+        note = (f'다음 노드: {nxt}' if nxt else self.scene.title) + (f' (화면 밖 {off}개)' if off else '')
+        note += f'\n트리를 옮겼으면 {k["mark"]} 다시 맞추기 · {k["toggle"]} 끄기'
+        if VIEW.get('diff') and self.scene.extras:
+            note += f' · 회색 X = 가이드와 다름 {len(self.scene.extras)}개'
         c.create_text(30, 24, anchor='nw', fill=AQUA, text=note, font=(FONT, 13, 'bold'))
 
     # ---------------------------------------------------------- lining up again after the tree moved

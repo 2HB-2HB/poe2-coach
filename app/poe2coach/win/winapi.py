@@ -38,6 +38,7 @@ if IS_WIN:
     user.GetWindowRect.argtypes = [w.HWND, ctypes.POINTER(w.RECT)]
     user.GetCursorPos.argtypes = [ctypes.POINTER(w.POINT)]
     user.RegisterHotKey.argtypes = [w.HWND, ctypes.c_int, w.UINT, w.UINT]
+    user.keybd_event.argtypes = [w.BYTE, w.BYTE, w.DWORD, ctypes.c_size_t]
     user.UnregisterHotKey.argtypes = [w.HWND, ctypes.c_int]
     user.GetMessageW.argtypes = [ctypes.POINTER(w.MSG), w.HWND, w.UINT, w.UINT]
     user.PostThreadMessageW.argtypes = [w.DWORD, w.UINT, w.WPARAM, w.LPARAM]
@@ -211,6 +212,23 @@ def game_window():
     if not user.GetCursorPos(ctypes.byref(pt)) or not user.GetWindowRect(hwnd, ctypes.byref(rect)):
         return None
     return pt.x, pt.y, rect.left, rect.top, rect.right, rect.bottom, hwnd
+
+
+VK_CONTROL, VK_MENU, VK_C = 0x11, 0x12, 0x43
+
+
+def send_copy(ctx, advanced=True) -> bool:
+    """The ONE game action of a copy-key press: Ctrl(+Alt)+C to the game in front, like Awakened PoE Trade.
+    Sent only when POE2 is the foreground window; nothing else is ever sent."""
+    if not IS_WIN or not ctx or user.GetForegroundWindow() != ctx[6]:
+        return False
+    keys = [VK_CONTROL] + ([VK_MENU] if advanced else []) + [VK_C]
+    for k in keys:
+        user.keybd_event(k, 0, 0, 0)
+    for k in reversed(keys):
+        user.keybd_event(k, 0, 2, 0)                    # KEYEVENTF_KEYUP
+    note_read('send Ctrl+C')
+    return True
 
 
 _front_cache = {}
