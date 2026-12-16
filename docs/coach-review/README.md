@@ -105,5 +105,10 @@
 - **수동 징표는 기본 상시 효과가 아님.** [기본 분류](https://github.com/2HB-2HB/poe2-coach/blob/b39cbedb6c4344274c8c4fdef80a510835d80f4e/app/poe2coach/design.py#L116-L138)는 이름만으로 저격수의 징표를 ‘상시’로 분류합니다. 직접 쓰는 징표는 버튼으로 세고, 자동 발동 설정이 확인된 경우만 별도로 분류해 주세요. [저격수의 징표](https://poe2db.tw/us/Snipers_Mark) → 별도 치명타 → [공명](https://poe2db.tw/us/Resonance) → [점멸 타격](https://poe2db.tw/us/Flicker_Strike)처럼 준비·충전 회복까지 필요한 회전은 젬 그룹 수와 실제 조작 수/회전 시간을 분리합니다.
 - [v1.0.21 설치 파일 목록](https://github.com/2HB-2HB/poe2-coach/releases/expanded_assets/v1.0.21) 확인. 현재는 가져온 빌드를 조건별로 확인하는 기능이며, AI가 새 빌드를 자동 생성했다거나 T15 실게임을 통과했다는 뜻은 아닙니다.
 
+## 2026-12-16 KST · v1.0.20 아틀라스 1단계 확인
+
+- 앱에서 진행 상태와 보상 이력을 수동으로 따로 저장하며, 반복 보상을 보스 이름으로 합치지 않습니다. 리그·모드·진행 프로필 분리와 재시작 복원 테스트가 추가됐습니다. 기존 패시브 화살표는 유지됐지만, **세계 지도 F6 후보 오버레이는 미구현**입니다. [앱 변경·테스트](https://github.com/2HB-2HB/poe2-coach/commit/1b3c39beebd31c1fa468ebf04ff909bfe0fcbdac) · [Issue #1](https://github.com/2HB-2HB/poe2-coach/issues/1#issuecomment-7760441101)
+- **2·3단계 체크:** 현재 수동 등록은 항목마다 새 ID를 발급합니다. 화면 판독을 연결할 때 스캔을 수령 처리로 바꾸지 않고, 같은 수령 건 중복 입력만 확인하며 별도 클리어의 정상 보상은 유지해 주세요. 화면 좌표는 재실행 때 복원하지 않습니다. [저장 함수](https://github.com/2HB-2HB/poe2-coach/blob/1b3c39beebd31c1fa468ebf04ff909bfe0fcbdac/app/poe2coach/atlas_progress.py#L109-L130)
+
 ## 기록 원칙
 유의미한 변경에 한해 버전/커밋, 확인한 근거, 남은 테스트를 추가합니다. 개인 캐릭터 정보, 로컬 경로, 비공개 로그 및 비밀정보는 게시하지 않습니다.
