@@ -107,6 +107,7 @@ class Settings:
     restore_clipboard: bool = False     # read my old clipboard before F7's copy and put it back (= a 2nd read)
     hotkey_layout: int = 2               # 2 = toggle moved off F8 (POE2 screenshot key); older files start at 0
     fkeys_always: bool = False          # take bare F-keys all the time (if the game is never detected)
+    update_silently: bool = False       # install a found update by itself (only while the game is not in front)
     close_to_tray: bool = True          # the window's X hides the coach to the tray (hotkeys keep working)
     minimize_to_tray: bool = True       # minimising also goes to the tray instead of the taskbar
     start_in_tray: bool = False         # start hidden in the tray

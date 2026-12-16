@@ -160,8 +160,11 @@ class SettingsPage(ttk.Frame):
         u = ttk.LabelFrame(self, text=f'업데이트 (지금 {VERSION})', padding=6)
         u.pack(fill='x', pady=(6, 0))
         self.auto_update = tk.BooleanVar(value=s.auto_update)
-        ttk.Checkbutton(u, text='켤 때마다 새 버전 확인하기 (받기 전에 먼저 물어봐요)',
+        ttk.Checkbutton(u, text='새 버전 확인하기 (켤 때 + 켜져 있는 동안 15분마다)',
                         variable=self.auto_update).pack(side='left')
+        self.update_silently = tk.BooleanVar(value=s.update_silently)
+        ttk.Checkbutton(u, text='새 버전은 묻지 않고 알아서 설치 (게임이 앞에 없을 때만)',
+                        variable=self.update_silently).pack(side='left', padx=12)
         button(u, '지금 확인', self.check_update).pack(side='left', padx=12)
         button(self, '저장', self.save).pack(anchor='w', pady=6)
         ttk.Label(self, text=f'설정·기록 폴더: {paths.user_dir()}', foreground='#9a978f').pack(anchor='w')
@@ -240,6 +243,7 @@ class SettingsPage(ttk.Frame):
         s.minimize_to_tray = bool(self.min_tray.get())
         s.start_in_tray = bool(self.start_tray.get())
         s.auto_update = bool(self.auto_update.get())
+        s.update_silently = bool(self.update_silently.get())
         if s.auto_update:
             s.skip_version = ''
         s.save()

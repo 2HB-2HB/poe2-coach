@@ -168,3 +168,52 @@ class CopyLogHasNoClipboardText(unittest.TestCase):
             self.assertNotIn('Rings', out)
             self.assertIn('chars', out)
         app.copied_item.assert_called_once()              # the real item still goes on to the item page
+
+
+class UpdateWhileRunning(unittest.TestCase):
+    """A release found while the coach runs never pops up over the game: tray note + pending, asked on open."""
+
+    def _app(self, shown, playing, silently=False):
+        from poe2coach.ui import updater as U
+        app = mock.Mock()
+        app.pending_update = None
+        app._update_told = None
+        app._asking = False
+        app.state.settings.update_silently = silently
+        p1 = mock.patch.object(U, '_window_shown', return_value=shown)
+        p2 = mock.patch.object(U, '_busy_playing', return_value=playing)
+        p3 = mock.patch.object(U, 'ask')
+        return app, U, [p1, p2, p3]
+
+    def test_hidden_in_tray(self):
+        app, U, ps = self._app(False, False)
+        offer = mock.Mock(version='9.9.9')
+        with ps[0], ps[1], ps[2] as ask:
+            U.deliver(app, offer)
+            U.deliver(app, offer)                          # 15 minutes later: same version, no second note
+            ask.assert_not_called()
+        self.assertIs(app.pending_update, offer)
+        app.tray.notify.assert_called_once()
+
+    def test_window_up_not_playing_asks(self):
+        app, U, ps = self._app(True, False)
+        with ps[0], ps[1], ps[2] as ask:
+            U.deliver(app, mock.Mock(version='9.9.9'))
+            ask.assert_called_once()
+
+    def test_playing_never_asks(self):
+        app, U, ps = self._app(True, True)
+        with ps[0], ps[1], ps[2] as ask:
+            U.deliver(app, mock.Mock(version='9.9.9'))
+            ask.assert_not_called()
+
+    def test_silent_waits_for_game(self):
+        app, U, ps = self._app(False, True, silently=True)
+        offer = mock.Mock(version='9.9.9')
+        with ps[0], ps[1], ps[2] as ask:
+            U.deliver(app, offer)
+            ask.assert_not_called()
+            app.root.after.assert_called()                  # tries again in a minute
+        with mock.patch.object(U, '_busy_playing', return_value=False), mock.patch.object(U, 'ask') as ask2:
+            U._install_when_free(app, offer)
+            ask2.assert_called_once_with(app, offer, auto=True)

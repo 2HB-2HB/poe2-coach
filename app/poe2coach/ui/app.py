@@ -198,6 +198,9 @@ class App:
         self.root.state('normal')
         self.root.lift()
         self.root.focus_force()
+        if getattr(self, 'pending_update', None) is not None:
+            from .updater import ask_pending
+            self.root.after(300, lambda: ask_pending(self))
 
     def on_tray(self, ev):
         if isinstance(ev, tuple) and ev[0] == 'menu':
@@ -205,10 +208,14 @@ class App:
             if self.tray_menu is not None and self.tray_menu.alive:
                 self.tray_menu.close()
             keys = '·'.join(k for k in (self.state.settings.hotkeys.get(n) for n in ('smart', 'copied', 'toggle')) if k)
-            self.tray_menu = TrayMenu(self.root, ev[1], ev[2], self.on_tray,
-                                      default_items(self.state.settings.hotkeys.get('toggle', '')),
+            items = default_items(self.state.settings.hotkeys.get('toggle', ''))
+            up = getattr(self, 'pending_update', None)
+            if up is not None:
+                items.insert(0, ('update', 'check-24', f'새 버전 {up.version} 받기', '눌러서 업데이트 (설정·기록은 그대로)',
+                                 '#6fd08c'))
+            self.tray_menu = TrayMenu(self.root, ev[1], ev[2], self.on_tray, items,
                                       f'{APP_NAME} {VERSION}', f'단축키 {keys} 작동 중' if keys else '')
-        elif ev == 'open':
+        elif ev in ('open', 'update'):
             self.show_window()
         elif ev == 'toggle':
             self.toggle_shown()
