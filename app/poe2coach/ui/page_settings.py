@@ -97,6 +97,10 @@ class SettingsPage(ttk.Frame):
         super().__init__(parent, padding=10)
         self.state = state
         s = state.settings
+        top = ttk.Frame(self)
+        top.pack(fill='x', pady=(0, 6))
+        ttk.Label(top, text=f'POE2 코치 {VERSION}', font=FONT_B).pack(side='left')
+        button(top, '🔄 업데이트 확인', self.check_update).pack(side='left', padx=10)
         f = ttk.LabelFrame(self, text='PoB2 계산 엔진', padding=6)
         f.pack(fill='x')
         self.pob = tk.StringVar(value=s.pob_dir)
@@ -165,7 +169,7 @@ class SettingsPage(ttk.Frame):
         self.update_silently = tk.BooleanVar(value=s.update_silently)
         ttk.Checkbutton(u, text='새 버전은 묻지 않고 알아서 설치 (게임이 앞에 없을 때만)',
                         variable=self.update_silently).pack(side='left', padx=12)
-        button(u, '지금 확인', self.check_update).pack(side='left', padx=12)
+        button(u, '🔄 업데이트 확인', self.check_update).pack(side='left', padx=12)
         button(self, '저장', self.save).pack(anchor='w', pady=6)
         ttk.Label(self, text=f'설정·기록 폴더: {paths.user_dir()}', foreground='#9a978f').pack(anchor='w')
         ttk.Label(self, text='도움말', font=FONT_B).pack(anchor='w', pady=(8, 0))
