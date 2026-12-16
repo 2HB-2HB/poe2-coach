@@ -455,15 +455,20 @@ class App:
                 try:
                     t = trade_api.price_rare(it, prices.ninja_league(league), korean=korean)
                     r = {'value': t.get('median') if t.get('enough') else None, 'unit': t.get('unit', ''),
-                         'source': '거래소 호가',
+                         'source': '거래소 호가', 'league': t.get('league'),
                          'note': '', 'text': None, 'line': trade_api.card_line(t)}
                 except prices.MarketError as exc:
                     r = dict(r, note=f'거래소 확인 못 함: {exc}')
             return r
 
         def done(r):
-            if log:
-                loot_store.add_loot(name, it.rarity, r.get('value'), r.get('unit'), r.get('source'))
+            other = bool(r.get('league')) and r['league'] != league
+            if log:   # the loot log keeps values of the league set in the app only (review 14:20)
+                loot_store.add_loot(name, it.rarity, None if other else r.get('value'), r.get('unit'), r.get('source'))
+            if other:
+                r = dict(r, note=((r.get('note') or '') + f' · 설정 리그({league})가 아닌 {r["league"]} 참고값').strip(' ·'))
+                if r.get('line'):
+                    r['line'] += f' · 설정 리그({league})와 다름: 참고값'
             if r.get('line'):
                 row = (r['line'], 'gold' if r.get('value') is not None else 'dim')
             elif r.get('value') is not None:

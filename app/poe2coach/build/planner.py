@@ -74,33 +74,66 @@ def make(name, tree, allocated, next_steps, groups=(), level_range=None, ascenda
 
 
 OLD_AUTHOR = 'POE2 코치'      # exports before 1.0.44: Korean name + 'Deadeye'-style ascendancy -> the game lists them as ???
+BACKUP = 'coach_old_exports'
 
 
-def remove_old_exports(folder: Path) -> list:
-    """Delete only our own broken exports from before 1.0.44 (author 'POE2 코치'). Never touches other files."""
-    gone = []
+def is_broken_old_export(d) -> bool:
+    """Our own pre-1.0.44 export in the old shape the game refuses: author 'POE2 코치', plain-string passives or an
+    ascendancy written as a display name (no class+number id like 'Ranger1'). Anything else is left alone."""
+    if not isinstance(d, dict) or d.get('author') != OLD_AUTHOR:
+        return False
+    asc = d.get('ascendancy')
+    bad_asc = bool(asc) and not re.match(r'^[A-Za-z]+\d+[a-z]?$', str(asc))
+    string_passives = any(isinstance(x, str) for x in d.get('passives') or [])
+    return bad_asc or string_passives
+
+
+def move_old_exports(folder: Path) -> list:
+    """Move (never delete) our broken old exports into a backup sub-folder, byte for byte."""
+    moved = []
     for p in folder.glob('*.build'):
         try:
             d = json.loads(p.read_text(encoding='utf-8-sig'))
         except (OSError, ValueError):
             continue
-        if isinstance(d, dict) and d.get('author') == OLD_AUTHOR:
-            try:
-                p.unlink()
-                gone.append(p.name)
-            except OSError:
-                pass
-    return gone
+        if not is_broken_old_export(d):
+            continue
+        dest_dir = folder / BACKUP
+        try:
+            dest_dir.mkdir(exist_ok=True)
+            dest = dest_dir / p.name
+            n = 1
+            while dest.exists():
+                dest = dest_dir / f'{p.stem} ({n}){p.suffix}'
+                n += 1
+            p.replace(dest)
+            moved.append(p.name)
+        except OSError:
+            pass
+    return moved
 
 
 def write(build: dict, folder: Path) -> Path:
     folder.mkdir(parents=True, exist_ok=True)
-    gone = remove_old_exports(folder)
-    if gone:
-        print(f'[export] removed {len(gone)} old coach export(s) the game could not read', flush=True)
     safe = re.sub(r'[^\w가-힣 -]', '_', build['name'])[:60] or 'poe2coach'
     path = folder / f'{safe}.build'
-    path.write_text(json.dumps(build, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
+    n = 1
+    while path.exists() and not _ours(path):
+        path = folder / f'{safe} ({n}).build'          # never overwrite someone else's file of the same name
+        n += 1
+    tmp = path.with_suffix('.build.tmp')
+    tmp.write_text(json.dumps(build, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
+    tmp.replace(path)                                   # written in full before anything else is touched
+    moved = move_old_exports(folder)
+    if moved:
+        print(f'[export] moved {len(moved)} old coach export(s) the game could not read to {BACKUP}/', flush=True)
     print(f'[export] wrote {path.name}: {len(build.get("passives") or [])} passives, '
           f'{len(build.get("skills") or [])} skills, ascendancy {build.get("ascendancy")}', flush=True)
     return path
+
+
+def _ours(path: Path) -> bool:
+    try:
+        return json.loads(path.read_text(encoding='utf-8-sig')).get('author') == 'POE2 Coach'
+    except (OSError, ValueError, AttributeError):
+        return False

@@ -317,18 +317,42 @@ class PlannerAsciiName(unittest.TestCase):
 
 class PlannerOldExports(unittest.TestCase):
     """Home PC 2026-12-16: the BuildPlanner folder held only our 1.0.36 export (Korean name, 'Deadeye'),
-    which the game shows as ???. A new export removes exactly those files and nothing else."""
+    which the game shows as ???. A new export MOVES only those broken files to a backup folder, byte for byte;
+    everything else stays untouched, and nothing moves if the new file could not be written."""
 
-    def test_cleanup(self):
+    def _folder(self, d):
         import json
+        old = (Path(__file__).parent / 'fixtures' / 'old_coach_export.build').read_bytes()
+        (d / 'POE2 코치 - Ranger 59.build').write_bytes(old)
+        fixed = {'name': 'mine', 'author': 'POE2 코치', 'ascendancy': 'Ranger1', 'passives': [{'id': 'a'}]}
+        (d / 'my edit.build').write_text(json.dumps(fixed), encoding='utf-8')
+        (d / 'POE2 Coach - Deadeye 59.build').write_text(json.dumps({'name': 'other', 'author': 'Fubgun'}),
+                                                         encoding='utf-8')
+        return old
+
+    def test_move_not_delete(self):
         import tempfile
         from poe2coach.build import planner
         with tempfile.TemporaryDirectory() as d:
             d = Path(d)
-            old = Path(__file__).parent / 'fixtures' / 'old_coach_export.build'
-            (d / 'POE2 코치 - Ranger 59.build').write_text(old.read_text(encoding='utf-8'), encoding='utf-8')
-            (d / 'Fubgun.build').write_text(json.dumps({'name': 'x', 'author': 'Fubgun', 'ascendancy': 'Ranger1'}),
-                                            encoding='utf-8')
+            old = self._folder(d)
+            other = (d / 'POE2 Coach - Deadeye 59.build').read_bytes()
+            mine = (d / 'my edit.build').read_bytes()
             p = planner.write({'name': 'POE2 Coach - Deadeye 59', 'author': 'POE2 Coach', 'ascendancy': 'Ranger1',
                                'passives': [{'id': 'projectiles15'}]}, d)
-            self.assertEqual(sorted(x.name for x in d.iterdir()), sorted([p.name, 'Fubgun.build']))
+            self.assertEqual(p.name, 'POE2 Coach - Deadeye 59 (1).build')        # someone else's name: not overwritten
+            self.assertEqual((d / 'POE2 Coach - Deadeye 59.build').read_bytes(), other)
+            self.assertEqual((d / 'my edit.build').read_bytes(), mine)           # valid shape: kept
+            self.assertFalse((d / 'POE2 코치 - Ranger 59.build').exists())
+            self.assertEqual((d / planner.BACKUP / 'POE2 코치 - Ranger 59.build').read_bytes(), old)
+
+    def test_failed_write_moves_nothing(self):
+        import tempfile
+        from poe2coach.build import planner
+        with tempfile.TemporaryDirectory() as d:
+            d = Path(d)
+            old = self._folder(d)
+            with mock.patch.object(Path, 'write_text', side_effect=OSError('disk full')):
+                with self.assertRaises(OSError):
+                    planner.write({'name': 'x', 'author': 'POE2 Coach'}, d)
+            self.assertEqual((d / 'POE2 코치 - Ranger 59.build').read_bytes(), old)

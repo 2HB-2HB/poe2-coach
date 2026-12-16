@@ -169,7 +169,7 @@ def unique_price(league: str, item: Item):
                 break
             return {'name': item.name, 'value': v * to_chaos if to_chaos else None, 'primary': v, 'unit': unit,
                     'text': say_price(v, unit, rates),
-                    'listings': row.get('listingCount') or row.get('count'), 'source': f'poe.ninja · {lg}',
+                    'listings': row.get('listingCount') or row.get('count'), 'source': f'poe.ninja · {lg}', 'league': lg,
                     'checked': datetime.now().strftime('%H:%M')}
     raise MarketError('공개 시세에 이 고유 아이템이 없어요.')
 
@@ -194,6 +194,7 @@ def loot_price(league: str, item: Item):
     if item.rarity == 'Unique':
         r = unique_price(league, item)
         return {'value': r['primary'], 'unit': r['unit'], 'source': r['source'], 'text': r['text'],
+                'league': r.get('league'),
                 'note': f'매물 {r.get("listings") or "?"}개'}
     stackable = (item.item_class or '').lower().startswith(('stackable', 'currency'))
     if item.rarity == 'Currency' or stackable:
@@ -206,6 +207,7 @@ def loot_price(league: str, item: Item):
         if stack > 1:
             note = f'{stack}개 = {say_price(one * stack, unit, hit["rates"])} · ' + note
         return {'value': one * stack, 'unit': unit, 'source': f'poe.ninja · {hit["league"]}', 'note': note,
+                'league': hit['league'],
                 'text': say_price(one * stack, unit, hit['rates'])}
     return {'value': None, 'unit': '', 'source': '', 'note': '희귀·마법 장비는 공개 시세가 없어요 (앱의 거래소 버튼으로 비슷한 매물 확인)'}
 
