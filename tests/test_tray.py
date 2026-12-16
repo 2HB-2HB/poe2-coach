@@ -144,3 +144,27 @@ class F8Moved(unittest.TestCase):
         from poe2coach.ui import common
         self.assertEqual(common.DEFAULT_HOTKEYS['toggle'], 'F9')
         self.assertFalse(common.Settings().fkeys_always)
+
+
+class CopyLogHasNoClipboardText(unittest.TestCase):
+    def test_no_text_in_log(self):
+        import io
+        from contextlib import redirect_stdout
+        from poe2coach.ui.app import App
+        app = App.__new__(App)
+        app.state = mock.Mock()
+        app.state.settings.advice_card = False
+        app.card = mock.Mock()
+        app.copied_item = mock.Mock()
+        app.price_loot = mock.Mock()
+        app._route_copied = mock.Mock(return_value='item')
+        item = 'Item Class: Rings\nRarity: Rare\nSYNTHETIC_RING_NAME\nRuby Ring\n--------\nItem Level: 80\n'
+        for text in ('SYNTHETIC_SECRET_NOT_ITEM', item):
+            buf = io.StringIO()
+            with redirect_stdout(buf):
+                App._got_copy(app, 'copied', text, None)
+            out = buf.getvalue()
+            self.assertNotIn('SYNTHETIC', out)
+            self.assertNotIn('Rings', out)
+            self.assertIn('chars', out)
+        app.copied_item.assert_called_once()              # the real item still goes on to the item page

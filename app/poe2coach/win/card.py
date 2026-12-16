@@ -79,7 +79,7 @@ class Card:
             return False
         self._ensure()
         self.ctx, self.rows = ctx, list(rows)
-        print(f'[card] show: {str(rows[0][0])[:40] if rows else ""}', flush=True)
+        print(f'[card] show: {len(rows)} rows', flush=True)
         mx, my, left, top, right, bottom = ctx[:6]
         scale = max(0.75, min(2.0, (bottom - top) / 1440))
         card_w = int(600 * scale)

@@ -379,9 +379,8 @@ class App:
         copy_item_once(self.root, ctx, self.state.settings.restore_clipboard, done)
 
     def _got_copy(self, name, text, ctx):
-        first = (text or '').strip().splitlines()[:2]
-        print(f'[hotkey] copied text: {len(text or "")} chars, item={looks_like_item(text)}, '
-              f'start={" / ".join(first)[:60]!r}', flush=True)
+        # never the text itself: the clipboard may hold something that is not an item
+        print(f'[hotkey] copied text: {len(text or "")} chars, item={looks_like_item(text)}', flush=True)
         if not text.strip() or not looks_like_item(text):
             self.state.status('아이템을 못 읽었어요. 아이템에 마우스를 올리고 다시 눌러 주세요.')
             if ctx and self.state.settings.advice_card:
