@@ -32,7 +32,11 @@ def make(name, tree, allocated, next_steps, groups=(), level_range=None, ascenda
     """allocated / next_steps: node keys of `tree`; groups: build.pob_code.SkillGroup list."""
     if not name or not name.strip():
         raise ValueError('빌드 이름을 입력하세요.')
-    out = {'name': name.strip()[:120], 'author': 'POE2 코치'}
+    # the game's planner list showed "???" for our Korean name (its list font may lack Hangul): keep the name
+    # and author in plain ASCII, like the game's own exports; Korean stays in the per-node hints only
+    ascii_name = re.sub(r'[^\x20-\x7e]+', ' ', name).strip()
+    ascii_name = re.sub(r'\s{2,}', ' ', ascii_name).strip(' -') or 'POE2 Coach plan'
+    out = {'name': ascii_name[:120], 'author': 'POE2 Coach'}
     asc = ascendancy_id(tree, ascendancy)
     if asc:
         out['ascendancy'] = asc
@@ -50,7 +54,7 @@ def make(name, tree, allocated, next_steps, groups=(), level_range=None, ascenda
                     entry['level_interval'] = list(level_range)
                 passives.append(entry)
             else:
-                passives.append(node.ident)
+                passives.append({'id': node.ident})     # same shape as the game's own export
     if passives:
         out['passives'] = passives
     skills = []

@@ -68,31 +68,45 @@ def copy_item_once(root, ctx, restore, then, wait_ms=80, tries=14):
     works (the counter moves even when the text is the same). Only with restore=True (setting, off by default)
     is the old clipboard read first and put back afterwards: that is a second read, so it is opt-in."""
     prev = winapi.read_clipboard(root) if restore else None
-    seq = winapi.clipboard_seq()
-    if not winapi.send_copy(ctx):
-        then('')                                    # game not in front: nothing sent, nothing more read
-        return
-    left = {'n': tries}
+    hold = {'n': 12}
 
-    def look():
-        moved = seq is None or winapi.clipboard_seq() != seq
-        if not moved and left['n'] > 0:
-            left['n'] -= 1
-            root.after(wait_ms, look)
+    def send():
+        # wait (max ~0.5 s) until F7/F10 is let go: with the F-key still held the game sees Ctrl+Alt+F7+C
+        # and sometimes copies nothing (home log 1.0.39: 3 of 6 presses left the clipboard unchanged)
+        if hold['n'] > 0 and winapi.fkeys_down():
+            hold['n'] -= 1
+            root.after(40, send)
             return
-        print(f'[hotkey] copy: clipboard {"changed" if moved else "unchanged"}', flush=True)
-        if not moved:
-            print('[hotkey] clipboard did not change after Ctrl+Alt+C (mouse not on an item, or the game runs as '
-                  'administrator and Windows blocks the key)', flush=True)
-        text = winapi.read_clipboard(root) if moved else ''
-        if restore and prev:
-            try:
-                root.clipboard_clear()
-                root.clipboard_append(prev)
-            except tk.TclError:
-                pass
-        then(text)
-    root.after(wait_ms, look)
+        seq = winapi.clipboard_seq()
+        if not winapi.send_copy(ctx):
+            then('')                                # game not in front: nothing sent, nothing more read
+            return
+        start(seq)
+
+    def start(seq):
+        left = {'n': tries}
+
+        def look():
+            moved = seq is None or winapi.clipboard_seq() != seq
+            if not moved and left['n'] > 0:
+                left['n'] -= 1
+                root.after(wait_ms, look)
+                return
+            print(f'[hotkey] copy: clipboard {"changed" if moved else "unchanged"}', flush=True)
+            if not moved:
+                print('[hotkey] clipboard did not change after Ctrl+Alt+C (mouse not on an item, or the game runs as '
+                      'administrator and Windows blocks the key)', flush=True)
+            text = winapi.read_clipboard(root) if moved else ''
+            if restore and prev:
+                try:
+                    root.clipboard_clear()
+                    root.clipboard_append(prev)
+                except tk.TclError:
+                    pass
+            then(text)
+        root.after(wait_ms, look)
+    send()
+
 
 class App:
     def __init__(self, root: tk.Tk):
@@ -346,6 +360,11 @@ class App:
             if self.card.same_spot(ctx):          # same hotkey again without moving the mouse = close
                 self.card.hide()
                 return
+            if not ctx and winapi.IS_WIN:
+                # the game is not in front (e.g. F-keys always on): read nothing at all, not even the clipboard
+                print('[hotkey] item key outside the game: nothing read', flush=True)
+                self.state.status('게임 창이 앞에 있을 때 아이템에 마우스를 올리고 눌러 주세요 (지금은 아무것도 안 읽었어요).')
+                return
             if self.state.settings.send_copy and ctx and winapi.IS_WIN:
                 self.copy_from_game(ctx, lambda text: self._got_copy(name, text, ctx))
                 return
@@ -422,14 +441,29 @@ class App:
         name = it.name or it.base or '?'
         league = self.state.settings.league
 
+        korean = self.state.settings.korean_trade
+
         def work():
-            return prices.loot_price(league, it)
+            r = prices.loot_price(league, it)
+            if r.get('value') is None and it.rarity in ('Rare', 'Magic') and self.state.settings.trade_lookup:
+                # rares have no public price list: ONE trade search + ONE fetch of the cheapest similar listings
+                from ..market import trade_api
+                try:
+                    t = trade_api.price_rare(it, prices.ninja_league(league), korean=korean)
+                    r = {'value': t.get('median'), 'unit': t.get('unit', ''), 'source': '거래소 호가',
+                         'note': '', 'text': None, 'line': trade_api.card_line(t)}
+                except prices.MarketError as exc:
+                    r = dict(r, note=f'거래소 확인 못 함: {exc}')
+            return r
 
         def done(r):
             if log:
                 loot_store.add_loot(name, it.rarity, r.get('value'), r.get('unit'), r.get('source'))
-            if r.get('value') is not None:
-                row = (f'시세 {fmt(r["value"])} ({r["source"]}{", " + r["note"] if r.get("note") else ""})', 'gold')
+            if r.get('line'):
+                row = (r['line'], 'gold' if r.get('value') is not None else 'dim')
+            elif r.get('value') is not None:
+                row = (f'시세 {r.get("text") or fmt(r["value"])} ({r["source"]}{", " + r["note"] if r.get("note") else ""})',
+                       'gold')
             else:
                 row = (r.get('note') or '공개 시세 없음', 'dim')
             if self.card.visible:
@@ -614,6 +648,8 @@ class App:
             from ..passive import triangulate as tri
             cands = tri.nodes_from_ocr(tree, text)
         aligned = pp.overlay is not None and pp.overlay.fit is not None and self.active_overlay is pp.overlay
+        print(f'[read] F6: ocr {len(text or "")} chars, node names found {len(cands)}, arrows lined up {aligned}, '
+              f'build {bool(self.state.build)}', flush=True)
         if aligned:
             # the tree was lined up before: the player moved/zoomed it and pressed the key once -> line up again
             if pp.overlay.realign(shot):

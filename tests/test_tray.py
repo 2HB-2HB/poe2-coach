@@ -255,3 +255,56 @@ class PlannerAscendancyId(unittest.TestCase):
         b = planner.make('테스트', t, [], path[:3], ascendancy='Deadeye')
         self.assertEqual(b['ascendancy'], 'Ranger1')
         self.assertNotIn('ascendancy', planner.make('테스트', t, [], path[:3], ascendancy='Nope'))
+
+
+class PriceSources(unittest.TestCase):
+    """poe.ninja 2025+ exchange format (ids in lines, names in items) and the trade-site summary."""
+
+    def test_exchange_names(self):
+        from poe2coach.market import prices
+        payload = {'core': {'primary': 'divine', 'rates': {'exalted': 195.5, 'chaos': 31.35}, 'items': []},
+                   'items': [{'id': 'regal', 'name': 'Regal Orb'}, {'id': 'aug', 'name': 'Orb of Augmentation'}],
+                   'lines': [{'id': 'regal', 'primaryValue': 0.003322}, {'id': 'aug', 'primaryValue': 0.000721}]}
+        with mock.patch.object(prices, '_get', return_value=payload):
+            t = prices.exchange('X', 'Currency')
+        self.assertAlmostEqual(t['Regal Orb'], 0.003322)
+        self.assertEqual(t['_unit'], 'divine')
+        self.assertIn('엑잘', prices.say_price(0.0399, 'divine', t['_rates']))
+
+    def test_currency_card_from_korean_copy(self):
+        from poe2coach.items import reader
+        from poe2coach.market import prices
+        text = ('아이템 종류: 중첩 가능 화폐\n아이템 희귀도: 화폐\n확장의 오브\n--------\n중첩 개수: 29/30\n--------\n'
+                '마법 아이템에 무작위로 새로운 속성을 부여합니다.\n')
+        it = reader.read(text)
+        self.assertEqual(it.name, 'Orb of Augmentation')
+        self.assertEqual(prices.stack_size(it), 29)
+        hit = {'value': 0.001, 'unit': 'divine', 'rates': {'exalted': 200}, 'league': 'L', 'kind': 'Currency'}
+        with mock.patch.object(prices, 'find_exchange_price', return_value=hit):
+            r = prices.loot_price('Standard', it)
+        self.assertAlmostEqual(r['value'], 0.029)
+        self.assertIn('29개', r['note'])
+
+    def test_trade_summary_and_limits(self):
+        from poe2coach.market import trade_api
+        rows = [{'listing': {'price': {'amount': a, 'currency': c}}} for a, c in
+                ((2, 'exalted'), (1, 'exalted'), (5, 'exalted'), (1, 'divine'))]
+        s = trade_api.summarise(rows)
+        self.assertEqual((s['count'], s['low'], s['median'], s['unit'], s['mixed']), (4, 1, 2, 'exalted', True))
+        h = {'X-Rate-Limit-Rules': 'Ip', 'X-Rate-Limit-Ip': '5:10:60', 'X-Rate-Limit-Ip-State': '4:10:0'}
+        self.assertEqual(trade_api._wait_state(h), 10.0)
+        h['X-Rate-Limit-Ip-State'] = '6:10:60'
+        self.assertEqual(trade_api._wait_state(h), 60.0)
+        self.assertIn('최저 1', trade_api.card_line(dict(s, total=30)))
+
+
+class PlannerAsciiName(unittest.TestCase):
+    def test_name(self):
+        from poe2coach.build import planner
+        t = mock.Mock()
+        t.nodes = {'1': mock.Mock(ident='projectiles15', label='x')}
+        t.raw_classes = []
+        b = planner.make('POE2 코치 - Deadeye 59', t, ['1'], [])
+        self.assertEqual(b['name'], 'POE2 - Deadeye 59')
+        self.assertEqual(b['passives'], [{'id': 'projectiles15'}])
+        self.assertTrue(all(ord(ch) < 128 for ch in b['author']))

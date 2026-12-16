@@ -172,6 +172,11 @@ class SettingsPage(ttk.Frame):
         self.restore_clip = tk.BooleanVar(value=s.restore_clipboard)
         ttk.Checkbutton(cp, text='복사 전 내 클립보드를 기억했다가 돌려놓기 (클립보드를 한 번 더 읽어서 기본은 꺼짐)',
                         variable=self.restore_clip).pack(side='left', padx=12)
+        tl = ttk.Frame(body)
+        tl.pack(fill='x', pady=(2, 0))
+        self.trade_lookup = tk.BooleanVar(value=s.trade_lookup)
+        ttk.Checkbutton(tl, text='F7 희귀·마법 아이템: 거래소에서 비슷한 매물 가격을 한 번 찾아 카드에 보여주기 '
+                                 '(누를 때 검색 1번, 5초에 한 번까지)', variable=self.trade_lookup).pack(side='left')
         tr = ttk.LabelFrame(body, text='트레이 (작업 표시줄 오른쪽 아래 아이콘)', padding=6)
         tr.pack(fill='x', pady=(6, 0))
         self.close_tray = tk.BooleanVar(value=s.close_to_tray)
@@ -280,6 +285,7 @@ class SettingsPage(ttk.Frame):
         s.show_guide_diff = bool(self.diff.get())
         s.send_copy = bool(self.send_copy.get())
         s.restore_clipboard = bool(self.restore_clip.get())
+        s.trade_lookup = bool(self.trade_lookup.get())
         s.fkeys_always = bool(self.fkeys_always.get())
         s.close_to_tray = bool(self.close_tray.get())
         s.minimize_to_tray = bool(self.min_tray.get())

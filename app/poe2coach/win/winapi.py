@@ -271,6 +271,13 @@ def game_window():
 VK_CONTROL, VK_MENU, VK_C = 0x11, 0x12, 0x43
 
 
+def fkeys_down() -> bool:
+    """Is any F1-F12 key still physically held (the hotkey that was just pressed)? Looks at key state only."""
+    if not IS_WIN:
+        return False
+    return any(user.GetAsyncKeyState(vk) & 0x8000 for vk in range(0x70, 0x7C))
+
+
 def send_copy(ctx, advanced=True) -> bool:
     """The ONE game action of a copy-key press: Ctrl(+Alt)+C to the game in front, like Awakened PoE Trade.
     Sent only when POE2 is the foreground window; nothing else is ever sent."""

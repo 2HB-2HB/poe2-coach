@@ -72,33 +72,120 @@ def _lines(payload):
     return []
 
 
-def currency_rates(league: str) -> dict:
-    """{'Divine Orb': chaos_value, ...} from poe.ninja (exalted/chaos based, whatever the API reports)."""
-    q = urllib.parse.urlencode({'league': league, 'type': 'Currency'})
+EXCHANGE_TYPES = ('Currency', 'Fragments', 'Ritual', 'Essences', 'Abyss', 'Breach', 'Delirium', 'Expedition',
+                  'Runes', 'SoulCores', 'Idols', 'UncutGems', 'LineageSupportGems', 'Verisium')
+UNIT_KO = {'divine': '디바인', 'exalted': '엑잘', 'chaos': '카오스'}
+
+
+def ninja_league(league: str) -> str:
+    """The league to ask poe.ninja for: the chosen one if poe.ninja indexes it, else the current trade league
+    (the default 'Standard' is not indexed, so prices came back empty)."""
+    try:
+        data = _get(f'{NINJA}/poe2/api/data/index-state')
+        leagues = [x for x in data.get('economyLeagues') or [] if isinstance(x, dict)]
+    except MarketError:
+        return league
+    for x in leagues:
+        if league and league.lower() in (str(x.get('name', '')).lower(), str(x.get('url', '')).lower()) and x.get('indexed'):
+            return x['name']
+    for x in leagues:
+        if x.get('indexed') and not x.get('hardcore'):
+            return x['name']
+    return league
+
+
+def exchange(league: str, kind: str = 'Currency') -> dict:
+    """{'Regal Orb': value, ...} in the primary unit (poe.ninja 2025+ format: lines carry ids, items carry names),
+    plus '_unit' (e.g. 'divine') and '_rates' ({'exalted': 195.5, ...} = how many of each per 1 primary)."""
+    q = urllib.parse.urlencode({'league': league, 'type': kind})
     data = _get(f'{NINJA}/poe2/api/economy/exchange/current/overview?{q}')
+    names = {i.get('id'): i.get('name') for i in (data.get('items') or []) if isinstance(i, dict)}
+    core = data.get('core') or {}
+    for i in core.get('items') or []:
+        names.setdefault(i.get('id'), i.get('name'))
     out = {}
-    for row in _lines(data):
-        name = row.get('currencyTypeName') or row.get('name') or row.get('id')
-        value = row.get('chaosEquivalent') or row.get('chaosValue') or row.get('primaryValue')
+    for row in data.get('lines') or []:
+        name = names.get(row.get('id')) or row.get('currencyTypeName') or row.get('name')
+        value = row.get('primaryValue') or row.get('chaosEquivalent') or row.get('chaosValue')
         if isinstance(name, str) and isinstance(value, (int, float)):
             out[name] = float(value)
+    out['_unit'] = core.get('primary') or 'chaos'
+    out['_rates'] = dict(core.get('rates') or {})
+    return out
+
+
+def currency_rates(league: str) -> dict:
+    """{'Divine Orb': chaos value, ...} for the Currency tab and the build designer."""
+    table = exchange(ninja_league(league), 'Currency')
+    to_chaos = 1.0 if table['_unit'] == 'chaos' else table['_rates'].get('chaos')
+    if not to_chaos:
+        raise MarketError('환율 데이터를 읽지 못했어요. (poe.ninja 형식이 바뀌었을 수 있어요)')
+    # kept in chaos for the older screens (Divine Orb = chaos per divine)
+    out = {k: v * to_chaos for k, v in table.items() if not k.startswith('_')}
     if not out:
         raise MarketError('환율 데이터를 읽지 못했어요. (poe.ninja 형식이 바뀌었을 수 있어요)')
     return out
+
+
+def find_exchange_price(league: str, names) -> dict | None:
+    """Look the item up in every poe.ninja exchange tab (cached 10 min each). None when nowhere."""
+    lg = ninja_league(league)
+    names = [n for n in names if n]
+    for kind in EXCHANGE_TYPES:
+        try:
+            table = exchange(lg, kind)
+        except MarketError:
+            continue
+        for n in names:
+            if n in table:
+                return {'value': table[n], 'unit': table['_unit'], 'rates': table['_rates'], 'league': lg,
+                        'kind': kind}
+    return None
+
+
+def say_price(value: float, unit: str, rates: dict) -> str:
+    """'0.04 디바인 (≈ 7.8 엑잘)': small amounts also in exalted, which is what players trade small things in."""
+    main = f'{value:.3g} {UNIT_KO.get(unit, unit)}'
+    ex = rates.get('exalted') if unit != 'exalted' else None
+    if ex and value * ex >= 0.1:
+        return main + f' (≈ {value * ex:.3g} 엑잘)'
+    return main
 
 
 def unique_price(league: str, item: Item):
     kind = UNIQUE_TYPES.get(item.item_class)
     if not kind:
         raise MarketError('이 종류의 고유 아이템은 공개 시세를 찾지 않아요.')
-    q = urllib.parse.urlencode({'league': league, 'type': kind})
+    lg = ninja_league(league)
+    q = urllib.parse.urlencode({'league': lg, 'type': kind})
     data = _get(f'{NINJA}/poe2/api/economy/stash/current/item/overview?{q}')
+    core = data.get('core') or {}
+    unit, rates = core.get('primary') or 'chaos', dict(core.get('rates') or {})
+    to_chaos = 1.0 if unit == 'chaos' else rates.get('chaos')
     for row in _lines(data):
         if row.get('name') == item.name:
-            return {'name': item.name, 'value': row.get('chaosValue') or row.get('primaryValue'),
-                    'listings': row.get('listingCount') or row.get('count'), 'source': 'poe.ninja',
+            v = row.get('primaryValue') or row.get('chaosValue')
+            if not isinstance(v, (int, float)):
+                break
+            return {'name': item.name, 'value': v * to_chaos if to_chaos else None, 'primary': v, 'unit': unit,
+                    'text': say_price(v, unit, rates),
+                    'listings': row.get('listingCount') or row.get('count'), 'source': f'poe.ninja · {lg}',
                     'checked': datetime.now().strftime('%H:%M')}
     raise MarketError('공개 시세에 이 고유 아이템이 없어요.')
+
+
+STACK = re.compile(r'(?:Stack Size|중첩 개수)\s*:\s*([\d,.]+)')
+
+
+def stack_size(item: Item) -> int:
+    """How many are in the copied stack ('Stack Size: 12/20'); 1 when the text has no stack line."""
+    m = STACK.search(item.raw or '')
+    if not m:
+        return 1
+    try:
+        return max(1, int(re.sub(r'[,.]', '', m.group(1))))
+    except ValueError:
+        return 1
 
 
 def loot_price(league: str, item: Item):
@@ -106,15 +193,20 @@ def loot_price(league: str, item: Item):
     Returns {'value', 'unit', 'source', 'note'}; value None when there is no public price (rares: trade site)."""
     if item.rarity == 'Unique':
         r = unique_price(league, item)
-        return {'value': r['value'], 'unit': 'ninja', 'source': 'poe.ninja 고유', 'note': f'매물 {r.get("listings") or "?"}개'}
-    if item.rarity == 'Currency' or (item.item_class or '').lower().startswith(('stackable', 'currency')):
-        rates = currency_rates(league)
-        for key in (item.name, item.base):
-            if key and key in rates:
-                stack = getattr(item, 'stack', None) or 1
-                return {'value': rates[key] * stack, 'unit': 'ninja', 'source': 'poe.ninja 화폐',
-                        'note': f'{stack}개' if stack > 1 else ''}
-        raise MarketError('공개 시세에 없는 화폐예요.')
+        return {'value': r['primary'], 'unit': r['unit'], 'source': r['source'], 'text': r['text'],
+                'note': f'매물 {r.get("listings") or "?"}개'}
+    stackable = (item.item_class or '').lower().startswith(('stackable', 'currency'))
+    if item.rarity == 'Currency' or stackable:
+        hit = find_exchange_price(league, (item.name, item.base))
+        if not hit:
+            raise MarketError('poe.ninja 공개 시세에 없는 물건이에요.')
+        stack = stack_size(item)
+        one, unit = hit['value'], hit['unit']
+        note = f'1개 {say_price(one, unit, hit["rates"])}'
+        if stack > 1:
+            note = f'{stack}개 = {say_price(one * stack, unit, hit["rates"])} · ' + note
+        return {'value': one * stack, 'unit': unit, 'source': f'poe.ninja · {hit["league"]}', 'note': note,
+                'text': say_price(one * stack, unit, hit['rates'])}
     return {'value': None, 'unit': '', 'source': '', 'note': '희귀·마법 장비는 공개 시세가 없어요 (앱의 거래소 버튼으로 비슷한 매물 확인)'}
 
 

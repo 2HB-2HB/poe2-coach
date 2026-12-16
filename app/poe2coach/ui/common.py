@@ -86,6 +86,7 @@ def hotkey_sheet(settings) -> list:
 class Settings:
     league: str = 'Standard'
     korean_trade: bool = True
+    trade_lookup: bool = True           # F7 on a rare/magic: one trade search + one fetch (asking prices)
     pob_dir: str = ''
     luajit: str = ''
     hotkeys: dict = field(default_factory=lambda: dict(DEFAULT_HOTKEYS))

@@ -645,7 +645,7 @@ class PassivePage(ttk.Frame):
             return
         b = self.state.build
         try:
-            data = planner.make(f'POE2 코치 - {b.class_name} {b.level}', t, b.nodes + b.weapon_nodes, self.steps,
+            data = planner.make(f'POE2 Coach - {b.ascendancy or b.class_name} {b.level}', t, b.nodes + b.weapon_nodes, self.steps,
                                 b.groups, ascendancy=b.ascendancy or None)
             path = planner.write(data, paths.build_planner_dir())
         except Exception as exc:
