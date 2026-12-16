@@ -138,6 +138,10 @@ class App:
         self.hk_label.pack(side='right')
         from ..win.card import Card
         self.card = Card(root)
+        try:
+            self.card._ensure()      # map the card window now, while the coach is in front: mapping it the first
+        except Exception:            # time during a game key press would pull focus away from the game
+            pass
         self.hotkeys = None
         self.apply_hotkeys()
         self.state.on_build(lambda: self.head_var.set(self.state.header()))
@@ -262,6 +266,9 @@ class App:
         if self.hotkeys and self._ticks % 4 == 0:            # ~3x a second: bare F-keys only while the game is in front
             try:
                 front = winapi.game_in_front()
+                if not front and getattr(self, '_game_seen', False) and getattr(self, '_badge_front', False):
+                    # our own card / arrows / guide got focus while playing: keep the F-keys on
+                    front = winapi.own_popup_in_front(winapi.toplevel_hwnd(self.root))
                 if front != getattr(self, '_badge_front', None):
                     self._badge_front = front
                     if front:
@@ -372,6 +379,9 @@ class App:
         copy_item_once(self.root, ctx, self.state.settings.restore_clipboard, done)
 
     def _got_copy(self, name, text, ctx):
+        first = (text or '').strip().splitlines()[:2]
+        print(f'[hotkey] copied text: {len(text or "")} chars, item={looks_like_item(text)}, '
+              f'start={" / ".join(first)[:60]!r}', flush=True)
         if not text.strip() or not looks_like_item(text):
             self.state.status('아이템을 못 읽었어요. 아이템에 마우스를 올리고 다시 눌러 주세요.')
             if ctx and self.state.settings.advice_card:

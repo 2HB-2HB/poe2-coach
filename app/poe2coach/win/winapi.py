@@ -314,6 +314,31 @@ def game_in_front() -> bool:
     return ok
 
 
+def own_popup_in_front(main_hwnd=None) -> bool:
+    """The window in front is one of the coach's own small windows (card, arrows, marking guide), not the main
+    window. Clicking or showing one of those must not switch the F-keys off while playing."""
+    if not IS_WIN:
+        return False
+    hwnd = user.GetForegroundWindow()
+    if not hwnd:
+        return False
+    pid = w.DWORD()
+    user.GetWindowThreadProcessId(hwnd, ctypes.byref(pid))
+    if pid.value != os.getpid():
+        return False
+    return not main_hwnd or int(hwnd) != int(main_hwnd)
+
+
+def toplevel_hwnd(tk_window):
+    """Windows handle of a Tk toplevel (the frame Windows sees)."""
+    if not IS_WIN:
+        return None
+    try:
+        return user.GetAncestor(tk_window.winfo_id(), 2)       # GA_ROOT
+    except Exception:
+        return None
+
+
 def cursor_pos():
     if not IS_WIN:
         return None
