@@ -794,11 +794,11 @@ class App:
             return
         self._admin_warned = True
         print('[hotkey] game runs as administrator, coach does not: F-keys are blocked by Windows', flush=True)
-        self.game_badge.configure(text='⚠ 게임이 관리자 권한이라 F키가 막혀요 → 설정 탭 "관리자 권한으로 다시 켜기"',
+        self.game_badge.configure(text='⚠ 게임이 관리자 권한인 것 같아요 (F키가 막힐 수 있음) → 설정 탭 "관리자 권한으로 다시 켜기"',
                                   foreground=COLORS['bad'])
-        self.state.status('게임이 관리자 권한으로 켜져 있어서 Windows가 코치의 F키를 막아요. 코치도 관리자 권한으로 켜 주세요.')
+        self.state.status('게임이 관리자 권한으로 켜진 것 같아요 (실행 파일을 못 읽음). F키가 안 먹으면 코치도 관리자 권한으로 켜 주세요.')
         if self.tray:
-            self.tray.notify('F키가 막혀 있어요', '게임이 관리자 권한이에요. 코치도 관리자 권한으로 켜야 해요 (설정 탭 맨 위 버튼).')
+            self.tray.notify('F키가 막힐 수 있어요', '게임이 관리자 권한인 것 같아요. F키가 안 먹으면 코치도 관리자 권한으로 (설정 탭 맨 위 버튼).')
 
     def quit(self):
         try:

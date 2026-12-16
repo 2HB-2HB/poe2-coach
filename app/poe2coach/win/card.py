@@ -79,8 +79,7 @@ class Card:
             return False
         self._ensure()
         self.ctx, self.rows = ctx, list(rows)
-        title = next((t for t, st in rows if st != 'sep'), '') if rows else ''
-        print(f'[card] show: {len(rows)} rows · {str(title)[:40]}', flush=True)     # our own text, never the clipboard
+        print(f'[card] show: {len(rows)} rows', flush=True)      # no card text: titles can hold item names (1.0.34 rule)
         mx, my, left, top, right, bottom = ctx[:6]
         scale = max(0.75, min(2.0, (bottom - top) / 1440))
         card_w = int(600 * scale)
