@@ -358,6 +358,38 @@ class PlannerOldExports(unittest.TestCase):
             self.assertEqual((d / planner.BACKUP / 'POE2 Coach - X.build').read_text(encoding='utf-8'), mine)
             self.assertIn('passives', (d / 'POE2 Coach - X.build').read_text(encoding='utf-8'))
 
+    def test_backup_failure_keeps_old_bytes(self):
+        import json
+        import tempfile
+        from poe2coach.build import planner
+        with tempfile.TemporaryDirectory() as d:
+            d = Path(d)
+            mine = json.dumps({'name': 'POE2 Coach - X', 'author': 'POE2 Coach', 'note': 'edited by hand'})
+            (d / 'POE2 Coach - X.build').write_text(mine, encoding='utf-8')
+            with mock.patch.object(planner, '_backup', return_value=None):
+                p = planner.write({'name': 'POE2 Coach - X', 'author': 'POE2 Coach', 'passives': [{'id': 'a'}]}, d)
+            self.assertEqual((d / 'POE2 Coach - X.build').read_text(encoding='utf-8'), mine)
+            self.assertEqual(p.name, 'POE2 Coach - X (1).build')
+
+    def test_final_replace_failure_restores_old(self):
+        import json
+        import tempfile
+        from poe2coach.build import planner
+        with tempfile.TemporaryDirectory() as d:
+            d = Path(d)
+            mine = json.dumps({'name': 'POE2 Coach - X', 'author': 'POE2 Coach', 'note': 'edited by hand'})
+            (d / 'POE2 Coach - X.build').write_text(mine, encoding='utf-8')
+            real = Path.replace
+
+            def flaky(self, target):
+                if str(self).endswith('.build.tmp'):
+                    raise OSError('locked')
+                return real(self, target)
+            with mock.patch.object(Path, 'replace', flaky):
+                with self.assertRaises(OSError):
+                    planner.write({'name': 'POE2 Coach - X', 'author': 'POE2 Coach'}, d)
+            self.assertEqual((d / 'POE2 Coach - X.build').read_text(encoding='utf-8'), mine)
+
     def test_failed_write_moves_nothing(self):
         import tempfile
         from poe2coach.build import planner

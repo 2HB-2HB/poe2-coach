@@ -98,13 +98,13 @@ def move_old_exports(folder: Path) -> list:
             continue
         if not is_broken_old_export(d):
             continue
-        if _backup(folder, p):
+        if _backup(folder, p) is not None:
             moved.append(p.name)
     return moved
 
 
-def _backup(folder: Path, p: Path) -> bool:
-    """Move p into the backup sub-folder byte for byte, never over another backup."""
+def _backup(folder: Path, p: Path):
+    """Move p into the backup sub-folder byte for byte, never over another backup. Returns the new path or None."""
     dest_dir = folder / BACKUP
     try:
         dest_dir.mkdir(exist_ok=True)
@@ -114,9 +114,9 @@ def _backup(folder: Path, p: Path) -> bool:
             dest = dest_dir / f'{p.stem} ({n}){p.suffix}'
             n += 1
         p.replace(dest)
-        return True
+        return dest
     except OSError:
-        return False
+        return None
 
 
 def write(build: dict, folder: Path) -> Path:
@@ -129,9 +129,23 @@ def write(build: dict, folder: Path) -> Path:
         n += 1
     tmp = path.with_suffix('.build.tmp')
     tmp.write_text(json.dumps(build, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
+    backup = None
     if path.exists():                                   # our own earlier export of the same name: keep a copy
-        _backup(folder, path)                           # (the player may have edited it) before replacing it
-    tmp.replace(path)                                   # written in full before anything else is touched
+        backup = _backup(folder, path)                  # (the player may have edited it) before replacing it
+        if backup is None:                              # could not back it up: leave it and save next to it
+            n = 1
+            while path.exists():
+                path = folder / f'{safe} ({n}).build'
+                n += 1
+    try:
+        tmp.replace(path)                               # written in full before anything else is touched
+    except OSError:
+        if backup is not None:
+            try:
+                backup.replace(path)                    # put the old file back where it was
+            except OSError:
+                print(f'[export] could not restore {path.name}; the old file is in {BACKUP}/', flush=True)
+        raise
     moved = move_old_exports(folder)
     if moved:
         print(f'[export] moved {len(moved)} old coach export(s) the game could not read to {BACKUP}/', flush=True)
