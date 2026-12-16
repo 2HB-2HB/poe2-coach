@@ -238,3 +238,43 @@ class PinnedKey(unittest.TestCase):
         Stub.key = 'bbbbbbbbbbbb:Ranger'                     # build switched while aligning
         self.assertFalse(cls._pinned_ok(s))
         self.assertTrue(msgs)
+
+
+class SwitchMidRead(unittest.TestCase):
+    def test_read_after_switch_changes_nothing(self):
+        t = load_tree()
+        if not t:
+            self.skipTest('tree data missing')
+        from poe2coach.ui.page_passive import PassivePage as PP
+        msgs = []
+
+        class B:
+            class_name = 'Ranger'
+            nodes = []
+            weapon_nodes = []
+
+        class Stub:
+            key = 'aaaaaaaaaaaa:Ranger'
+            state = type('S', (), {'status': staticmethod(msgs.append), 'build': B(), 'app': None})()
+            read_nodes = {'1'}
+            overlay = reader = tree_view = None
+            plan_goal = None
+            _saved_cls = 'aaaaaaaaaaaa:Ranger'
+
+            def tree_key(self):
+                return Stub.key
+
+            def tree(self):
+                return t
+        s = Stub()
+        s._pinned_ok = lambda: PP._pinned_ok(s)
+        PP.pin_key(s)
+        Stub.key = 'bbbbbbbbbbbb:Ranger'
+        goal = t.find('Heavy Buffer')[0].key
+        with tempfile.TemporaryDirectory() as tmp, mock.patch.dict(os.environ, {'LOCALAPPDATA': tmp}):
+            self.assertIsNone(PP.scene_for_taken(s, set(t.path_to('Ranger', [], goal)), visible=set()))
+            self.assertEqual(s.read_nodes, {'1'})                        # memory untouched
+            self.assertEqual(my_tree_store.load('bbbbbbbbbbbb:Ranger'), set())   # disk untouched
+            self.assertEqual(my_tree_store.load('aaaaaaaaaaaa:Ranger'), set())
+        PP._end_read_session(s)
+        self.assertIsNone(s._read_key)

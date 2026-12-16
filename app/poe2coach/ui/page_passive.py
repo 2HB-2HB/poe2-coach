@@ -101,6 +101,24 @@ class PassivePage(ttk.Frame):
         """Fix where this alignment's reads get saved (the build in use when it started)."""
         self._read_key = self.tree_key()
 
+    def _end_read_session(self):
+        """Close the arrows / tree reader that were lined up for the previous build."""
+        for ov_ in (self.overlay, self.reader):
+            if ov_ is not None:
+                try:
+                    ov_.close()
+                except Exception:
+                    pass
+        app = self.state.app
+        if app is not None and getattr(app, 'active_overlay', None) in (self.overlay, self.reader):
+            app.active_overlay = None
+        self.overlay = self.reader = None
+        self.marking = False
+        self.marks = []
+        self.plan_goal = None
+        self._read_key = None
+        self.read_fit = None
+
     def _pinned_ok(self):
         """The build changed since the alignment started: don't save that read into the other build's tree."""
         if getattr(self, '_read_key', None) in (None, self.tree_key()):
@@ -112,6 +130,8 @@ class PassivePage(ttk.Frame):
         """The real tree read earlier (F6) for this build profile, from disk."""
         key = self.tree_key()
         if key != self._saved_cls:
+            if self._saved_cls is not None:
+                self._end_read_session()           # build switched: the old alignment's reads must not leak over
             self._saved_cls = key
             self.read_nodes = my_tree_store.load(key) if key else set()
         self._saved_label()
@@ -427,7 +447,9 @@ class PassivePage(ttk.Frame):
         b = self.state.build
         if not t or not b:
             return None
-        if visible is not None and self._pinned_ok():   # a fresh F6 read: merge into the saved tree and keep it
+        if visible is not None:                    # a fresh F6 read: merge into the saved tree and keep it
+            if not self._pinned_ok():
+                return None                        # other build now: change nothing (disk, memory, arrows)
             self._saved_cls = self.tree_key()
             taken = my_tree_store.add_read(self._saved_cls, taken, visible)
         taken = set(taken)
@@ -586,8 +608,16 @@ class PassivePage(ttk.Frame):
         t = self.tree()
         if not t:
             return
+        b = self.state.build
+        only_build = [k for k in b.nodes if k in t.normal and k not in self.read_nodes]
+        if only_build and not messagebox.askyesno(
+                '내 트리 읽기',
+                f'읽은 트리에 없는 노드 {len(only_build)}개가 빌드에서 빠져요.\n'
+                '화면에서 일부만 읽었다면(트리 끝까지 다 안 봤다면) 실제로 찍은 노드도 빠질 수 있어요.\n'
+                '트리를 옮겨 가며 F6으로 다 읽었을 때만 적용하세요. 그래도 적용할까요?', parent=self):
+            return
         xml = pob_code.with_node_set(self.state.build_xml,
-                                     tplan.full_nodes(t, self.state.build.nodes, self.read_nodes))
+                                     tplan.full_nodes(t, b.nodes, self.read_nodes))
         self.state.set_build(xml, pob_code.summary(xml), from_screen=True)
         self.state.status(f'게임에서 읽은 트리(노드 {len(self.read_nodes)}개)로 바꿨어요.')
         page = self.state.app.pages.get('빌드') if self.state.app else None
