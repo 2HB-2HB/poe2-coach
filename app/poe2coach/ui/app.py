@@ -62,8 +62,9 @@ def _theme(root):
 
 
 
-def copy_item_once(root, ctx, restore, then, wait_ms=80, tries=14):
-    """One F7 press: send ONE Ctrl+Alt+C to the game, wait until Windows' clipboard change counter moves
+def copy_item_once(root, ctx, restore, then, wait_ms=80, tries=14, advanced=True):
+    """One F7/F10 press: send ONE copy key to the game (F7 price: Ctrl+C, which the 1.0 client also does for
+    stackable currency; F10 craft: Ctrl+Alt+C for the mod tiers; never both, never a retry), wait until Windows' clipboard change counter moves
     (looking at the counter reads no content), then read the clipboard ONCE. Copying the same item twice still
     works (the counter moves even when the text is the same). Only with restore=True (setting, off by default)
     is the old clipboard read first and put back afterwards: that is a second read, so it is opt-in."""
@@ -78,13 +79,13 @@ def copy_item_once(root, ctx, restore, then, wait_ms=80, tries=14):
             root.after(40, send)
             return
         seq = winapi.clipboard_seq()
-        if not winapi.send_copy(ctx):
+        if not winapi.send_copy(ctx, advanced=advanced):
             then('')                                # game not in front: nothing sent, nothing more read
             return
         start(seq)
 
-    def start(seq, plain=False):
-        left = {'n': tries if not plain else tries // 2}
+    def start(seq):
+        left = {'n': tries}
 
         def look():
             moved = seq is None or winapi.clipboard_seq() != seq
@@ -92,14 +93,6 @@ def copy_item_once(root, ctx, restore, then, wait_ms=80, tries=14):
                 left['n'] -= 1
                 root.after(wait_ms, look)
                 return
-            if not moved and not plain:
-                # stackable currency (Regal Orb, 진홍철...) is not copied by Ctrl+Alt+C in the 1.0 client, only by
-                # Ctrl+C (home test 1.0.41). The first copy did nothing at all, so one plain Ctrl+C replaces it.
-                seq2 = winapi.clipboard_seq()
-                if winapi.send_copy(ctx, advanced=False):
-                    print('[hotkey] Ctrl+Alt+C copied nothing: sent plain Ctrl+C instead', flush=True)
-                    start(seq2, plain=True)
-                    return
             print(f'[hotkey] copy: clipboard {"changed" if moved else "unchanged"}', flush=True)
             if not moved:
                 print('[hotkey] clipboard did not change after Ctrl+Alt+C (mouse not on an item, or the game runs as '
@@ -374,7 +367,9 @@ class App:
                 self.state.status('게임 창이 앞에 있을 때 아이템에 마우스를 올리고 눌러 주세요 (지금은 아무것도 안 읽었어요).')
                 return
             if self.state.settings.send_copy and ctx and winapi.IS_WIN:
-                self.copy_from_game(ctx, lambda text: self._got_copy(name, text, ctx))
+                # F7 price: plain Ctrl+C (the 1.0 client copies stackable currency only with it); craft keys:
+                # Ctrl+Alt+C for the mod tiers. One key combination per press either way.
+                self.copy_from_game(ctx, lambda text: self._got_copy(name, text, ctx), advanced=(name != 'item'))
                 return
             text = winapi.read_clipboard(self.root)          # the one read of this press: the copied text
             self._got_copy(name, text, ctx)
@@ -410,8 +405,8 @@ class App:
             elif self.active_overlay:
                 self.active_overlay.calibrate(reuse=True)       # atlas: fine tuning from the last alignment
 
-    def copy_from_game(self, ctx, then):
-        """F7: ONE Ctrl+Alt+C to the game, then ONE read of the copied text (see copy_item_once)."""
+    def copy_from_game(self, ctx, then, advanced=True):
+        """F7/F10: ONE copy key to the game, then ONE read of the copied text (see copy_item_once)."""
         if getattr(self, '_copying', False):
             return                                  # still finishing the last press
         self._copying = True
@@ -419,7 +414,7 @@ class App:
         def done(text):
             self._copying = False
             then(text)
-        copy_item_once(self.root, ctx, self.state.settings.restore_clipboard, done)
+        copy_item_once(self.root, ctx, self.state.settings.restore_clipboard, done, advanced=advanced)
 
     def _got_copy(self, name, text, ctx):
         # never the text itself: the clipboard may hold something that is not an item
@@ -458,7 +453,8 @@ class App:
                 from ..market import trade_api
                 try:
                     t = trade_api.price_rare(it, prices.ninja_league(league), korean=korean)
-                    r = {'value': t.get('median'), 'unit': t.get('unit', ''), 'source': '거래소 호가',
+                    r = {'value': t.get('median') if t.get('enough') else None, 'unit': t.get('unit', ''),
+                         'source': '거래소 호가',
                          'note': '', 'text': None, 'line': trade_api.card_line(t)}
                 except prices.MarketError as exc:
                     r = dict(r, note=f'거래소 확인 못 함: {exc}')

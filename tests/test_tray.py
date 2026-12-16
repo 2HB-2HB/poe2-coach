@@ -290,7 +290,12 @@ class PriceSources(unittest.TestCase):
         rows = [{'listing': {'price': {'amount': a, 'currency': c}}} for a, c in
                 ((2, 'exalted'), (1, 'exalted'), (5, 'exalted'), (1, 'divine'))]
         s = trade_api.summarise(rows)
-        self.assertEqual((s['count'], s['low'], s['median'], s['unit'], s['mixed']), (4, 1, 2, 'exalted', True))
+        self.assertEqual((s['count'], s['same'], s['low'], s['median'], s['unit'], s['mixed']),
+                         (4, 3, 1, 2, 'exalted', True))
+        self.assertIn('같은 화폐 3개/가져온 4개', trade_api.card_line(dict(s, total=30, league='L')))
+        few = trade_api.summarise(rows[:2] + rows[3:])
+        self.assertFalse(few['enough'])
+        self.assertIn('보류', trade_api.card_line(dict(few, total=3, league='L')))
         h = {'X-Rate-Limit-Rules': 'Ip', 'X-Rate-Limit-Ip': '5:10:60', 'X-Rate-Limit-Ip-State': '4:10:0'}
         self.assertEqual(trade_api._wait_state(h), 10.0)
         h['X-Rate-Limit-Ip-State'] = '6:10:60'

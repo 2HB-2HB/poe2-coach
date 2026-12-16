@@ -199,11 +199,10 @@ class CopyOnce(unittest.TestCase):
         self.sends = Root.sends
         return out[0], Root.gets, Root.clip
 
-    def test_currency_falls_back_to_plain_copy(self):
-        # Ctrl+Alt+C moves nothing (stackable currency), then ONE plain Ctrl+C, then ONE read
-        got, reads, _ = self.run_press([7] * 16 + [7, 7, 9], plain_only=True, text='Rarity: Currency')
-        self.assertEqual(self.sends, [True, False])
-        self.assertEqual((got, reads), ('Rarity: Currency', 1))
+    def test_no_second_send_when_nothing_moved(self):
+        got, reads, _ = self.run_press([7] * 40, plain_only=True)
+        self.assertEqual(self.sends, [True])              # one key combination per press, no retry
+        self.assertEqual((got, reads), ('', 0))
 
     def test_one_read_even_for_the_same_text(self):
         got, reads, _ = self.run_press([7, 7, 7, 8], text='old text')     # same text as before still counts

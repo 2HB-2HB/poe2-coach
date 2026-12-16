@@ -22,6 +22,7 @@ HOSTS = {True: 'https://poe.kakaogames.com', False: 'https://www.pathofexile.com
 UA = 'POE2-Coach/1.0 (personal price check, one search per key press)'
 _blocked_until = {'t': 0.0}
 _last = {'t': 0.0}
+MIN_SAME = 3           # fewer comparable listings in one currency than this: no price judgement
 MIN_GAP = 5.0          # seconds between searches even when the site allows more (same default as EE2)
 
 
@@ -93,8 +94,8 @@ def summarise(listings) -> dict:
         units[c] = units.get(c, 0) + 1
     unit = max(units, key=units.get)
     same = sorted(a for a, c in prices if c == unit)
-    return {'count': len(prices), 'low': same[0], 'median': statistics.median(same), 'unit': unit,
-            'mixed': len(units) > 1}
+    return {'count': len(prices), 'same': len(same), 'low': same[0], 'median': statistics.median(same),
+            'unit': unit, 'mixed': len(units) > 1, 'enough': len(same) >= MIN_SAME}
 
 
 def price_rare(item, league: str, korean=True, keep=0.9, show=10) -> dict:
@@ -113,7 +114,7 @@ def price_rare(item, league: str, korean=True, keep=0.9, show=10) -> dict:
         return {'count': 0, 'total': total, 'query_id': found.get('id'), 'host': host}
     got = _call(f'{host}/api/trade2/fetch/{",".join(ids)}?query={urllib.parse.quote(str(found.get("id")))}')
     s = summarise(got.get('result'))
-    s.update(total=total, query_id=found.get('id'), host=host)
+    s.update(total=total, query_id=found.get('id'), host=host, league=league, checked=time.strftime('%H:%M'))
     return s
 
 
@@ -122,8 +123,13 @@ UNIT_KO = {'divine': '디바인', 'exalted': '엑잘', 'chaos': '카오스', 're
 
 
 def card_line(r) -> str:
+    """Asking prices, with how many listings in the same currency they come from, the league and the time."""
+    where = f'{r.get("league", "?")} · {r.get("checked", "")}'.strip(' ·')
     if not r.get('count'):
-        return f'거래소: 비슷한 매물 {r.get("total", 0)}개 · 가격 붙은 매물 없음 (조건이 너무 빡빡할 수 있어요)'
+        return f'거래소({where}): 비슷한 매물 {r.get("total", 0)}개 · 가격 붙은 매물 없음 (조건이 너무 빡빡할 수 있어요)'
     u = UNIT_KO.get(r['unit'], r['unit'])
-    return (f'거래소 호가(판매자가 부른 값): 최저 {r["low"]:.3g} {u} · 싼 {r["count"]}개 중간값 {r["median"]:.3g} {u}'
-            f' · 비슷한 매물 {r.get("total", 0)}개' + (' · 다른 화폐 매물도 있음' if r.get('mixed') else ''))
+    if not r.get('enough'):
+        return (f'거래소({where}): 같은 화폐로 비교할 매물이 {r.get("same", 0)}개뿐이라 가격 판단 보류 '
+                f'(가져온 {r["count"]}개 · 검색 {r.get("total", 0)}개)')
+    return (f'거래소 호가({where}, 판매자가 부른 값): 최저 {r["low"]:.3g} {u} · 중간 {r["median"]:.3g} {u} '
+            f'(같은 화폐 {r["same"]}개/가져온 {r["count"]}개 · 검색 {r.get("total", 0)}개)')
