@@ -19,7 +19,7 @@ class ItemPage(ttk.Frame):
         self.state = state
         self.ev = None
         ttk.Label(self, text='게임에서 아이템에 마우스를 올리고 Ctrl+Alt+C(옵션 등급까지) 또는 Ctrl+C로 복사한 뒤 '
-                             '붙여 넣으세요. 단축키(기본 Ctrl+Alt+I)를 쓰면 자동으로 여기로 와요.',
+                             '붙여 넣으세요. 게임에서 Ctrl+C로 복사한 뒤 F7(복사한 아이템)을 누르면 자동으로 여기로 와요.',
                   wraplength=900).pack(anchor='w')
         self.inp = TextBox(self, height=8, readonly=False)
         self.inp.pack(fill='x', pady=4)

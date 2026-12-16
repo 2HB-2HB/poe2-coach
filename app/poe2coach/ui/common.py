@@ -20,15 +20,65 @@ COLORS = {'bg': '#1b1b22', 'panel': '#24242d', 'fg': '#e8e6e3', 'dim': '#9a978f'
           'good': '#6fd08c', 'bad': '#ef6b6b', 'warn': '#f0c060', 'blue': '#7fb8ff', 'input': '#2d2d38'}
 
 DEFAULT_HOTKEYS = {
-    'item': 'Ctrl+Alt+I',        # read the item the player just copied (Ctrl+C) and evaluate it
-    'craft': 'Ctrl+Alt+K',       # read the copied item and send it to the crafting coach
-    'ocr': 'Ctrl+Alt+P',         # OCR fallback: read the screen around the mouse once
-    'overlay': 'Ctrl+Alt+O',     # show the route overlay again (same alignment)
-    'realign': 'Ctrl+Alt+L',     # line the overlay up again (after moving/zooming the tree)
-    'card_close': 'Ctrl+Alt+X',  # close the in-game card / arrows right away
-    'level': 'Ctrl+Alt+J',       # read the character level from the screen (character panel / select screen)
-    'tree_read': 'Ctrl+Alt+T',   # read the allocated passive nodes from the open tree (screen picture)
+    # the three everyday keys (bare F-keys are only taken while POE2 is the window in front)
+    'smart': 'F6',               # one screenshot: passive node under the mouse / re-line the arrows / level
+    'copied': 'F7',              # the copied item (Ctrl+C): crafting coach when it is being crafted, else evaluation
+    'toggle': 'F8',              # close the in-game card/arrows, or show the arrows again when nothing is up
+    # extra actions: not bound by default, can be given a key in Settings
+    'item': '',                  # read the item the player just copied (Ctrl+C) and evaluate it
+    'craft': '',                 # read the copied item and send it to the crafting coach
+    'ocr': '',                   # OCR fallback: read the screen around the mouse once
+    'overlay': '',               # show the route overlay again (same alignment)
+    'realign': '',               # mark the hovered passive node / line the arrows up again
+    'card_close': '',            # close the in-game card / arrows right away
+    'level': '',                 # read the character level from the screen (character panel / select screen)
+    'tree_read': '',             # read the allocated passive nodes from the open tree (screen picture)
 }
+
+# Defaults before 1.0.13. A saved key equal to its old default is moved to the new default on load;
+# a key the player changed themselves is kept.
+OLD_DEFAULT_HOTKEYS = {
+    'item': 'Ctrl+Alt+I', 'craft': 'Ctrl+Alt+K', 'ocr': 'Ctrl+Alt+P', 'overlay': 'Ctrl+Alt+O',
+    'realign': 'Ctrl+Alt+L', 'card_close': 'Ctrl+Alt+X', 'level': 'Ctrl+Alt+J', 'tree_read': 'Ctrl+Alt+T',
+}
+
+HOTKEY_SHORT = {'smart': '화면 읽기', 'copied': '복사한 아이템', 'toggle': '닫기/화살표', 'item': '아이템 평가',
+                'craft': '제작 코치', 'ocr': '글자 읽기',
+                'overlay': '화살표', 'realign': '노드 표시', 'card_close': '닫기', 'level': '레벨',
+                'tree_read': '트리 읽기'}
+
+
+def migrate_hotkeys(saved: dict | None) -> dict:
+    """Saved hotkeys -> full dict with the current defaults; old untouched defaults become the new ones."""
+    hk = dict(DEFAULT_HOTKEYS)
+    saved = dict(saved or {})
+    old_layout = saved and 'smart' not in saved
+    for k, v in saved.items():
+        if k not in hk:
+            continue
+        if old_layout and OLD_DEFAULT_HOTKEYS.get(k) == v:
+            continue                       # never changed by the player: take the new default
+        hk[k] = v or ''
+    # a key the player chose themselves wins over a new default that happens to be the same key
+    mine = {v for k, v in saved.items() if v and hk.get(k) == v and not (old_layout and OLD_DEFAULT_HOTKEYS.get(k) == v)}
+    for k, v in hk.items():
+        if v in mine and saved.get(k) != v:
+            hk[k] = ''
+    return hk
+
+
+def hotkey_for(settings, *names) -> str:
+    """First bound key among names ('' if none), e.g. hotkey_for(s, 'smart', 'realign')."""
+    for n in names:
+        v = (settings.hotkeys or {}).get(n, '')
+        if v:
+            return v
+    return ''
+
+
+def hotkey_sheet(settings) -> list:
+    """[(key, what)] for every bound key, everyday keys first."""
+    return [(v, HOTKEY_SHORT.get(k, k)) for k, v in (settings.hotkeys or {}).items() if v]
 
 
 @dataclass
@@ -56,9 +106,7 @@ class Settings:
         try:
             data = json.loads(p.read_text(encoding='utf-8'))
             s = cls(**{k: v for k, v in data.items() if k in cls.__dataclass_fields__})
-            hk = dict(DEFAULT_HOTKEYS)
-            hk.update(s.hotkeys or {})
-            s.hotkeys = hk
+            s.hotkeys = migrate_hotkeys(s.hotkeys)
             return s
         except (OSError, ValueError, TypeError):
             return cls()

@@ -4,9 +4,11 @@
   we never watch other keys and never press keys ourselves).
 * game_window(): is the foreground window Path of Exile 2? Only the exe *name* is read.
 * read_clipboard(): the text the user copied with Ctrl+C in the game, read once per hotkey press.
-* ocr(): one screen picture around the mouse, read by Windows' own OCR, once per hotkey press.
+* grab(): THE one screen picture of a key press (only while the game is in front). Everything that press needs
+  (OCR text near the mouse or of the window, lining up the tree arrows) is read from that same picture.
+  Nothing reads the screen on a timer (GGG policy: one read per manual key press).
+* ocr_shot(): Windows' own OCR on part of that picture (no second capture).
 * AdviceCard: a small window that never takes focus, shown next to the mouse.
-* capture_screen(): one screen picture, only when the player presses "auto align" for the tree arrows.
 """
 from __future__ import annotations
 
@@ -24,6 +26,7 @@ GAME_EXES = {'pathofexile.exe', 'pathofexilesteam.exe', 'pathofexileeg.exe', 'pa
 
 MOD_ALT, MOD_CONTROL, MOD_SHIFT, MOD_NOREPEAT = 0x1, 0x2, 0x4, 0x4000
 WM_HOTKEY, WM_QUIT = 0x0312, 0x0012
+WM_APP_GAME = 0x8000 + 7          # our own message: game came to the front (wParam 1) / went away (0)
 
 if IS_WIN:
     from ctypes import wintypes as w
@@ -91,21 +94,36 @@ def parse_combo(text: str):
             vk = 0x6F + int(p[1:])
         else:
             raise ValueError(f'단축키를 읽지 못했어요: {text}')
-    if vk is None or mods == MOD_NOREPEAT:
-        raise ValueError(f'단축키에는 Ctrl/Alt/Shift 중 하나와 글자 키가 필요해요: {text}')
+    if vk is None:
+        raise ValueError(f'단축키를 읽지 못했어요: {text}')
+    if mods == MOD_NOREPEAT and not 0x70 <= vk <= 0x7B:
+        raise ValueError(f'글자·숫자 키는 Ctrl/Alt/Shift와 같이 써야 해요 (F1~F12는 혼자 써도 돼요): {text}')
     return mods, vk
 
 
+def game_only(text: str) -> bool:
+    """A bare F-key: only taken while POE2 is the window in front, so other programs keep their F-keys."""
+    try:
+        mods, _ = parse_combo(text)
+    except ValueError:
+        return False
+    return mods == MOD_NOREPEAT
+
+
 class Hotkeys:
-    """Registers combos with Windows. Pressed names arrive in `self.events` (a queue the UI polls)."""
+    """Registers combos with Windows. Pressed names arrive in `self.events` (a queue the UI polls).
+
+    Combos with Ctrl/Alt/Shift are registered all the time. A bare F-key is registered only while the game is
+    the window in front (set_game_front), so F6 still works as usual in a browser or Explorer."""
 
     def __init__(self, combos: dict):
-        self.combos = combos              # name -> 'Ctrl+Alt+I'
+        self.combos = {k: v for k, v in combos.items() if v}   # name -> 'Ctrl+Alt+I' / 'F6' ('' = not used)
         self.events = queue.Queue()
         self.failed = []
         self._thread = None
         self._tid = None
         self._ready = threading.Event()
+        self.game_front = False
 
     def start(self):
         if not IS_WIN:
@@ -115,14 +133,26 @@ class Hotkeys:
         self._ready.wait(3)
         return True
 
+    def set_game_front(self, front: bool):
+        """Called from the UI poll when the game comes to the front or goes away."""
+        front = bool(front)
+        if front == self.game_front:
+            return
+        self.game_front = front
+        if IS_WIN and self._tid:
+            user.PostThreadMessageW(self._tid, WM_APP_GAME, 1 if front else 0, 0)
+
     def _loop(self):
         self._tid = kernel.GetCurrentThreadId()
-        ids = {}
+        ids, bare, bare_on = {}, {}, set()
         for i, (name, combo) in enumerate(self.combos.items(), 1):
             try:
                 mods, vk = parse_combo(combo)
             except ValueError:
                 self.failed.append(combo)
+                continue
+            if mods == MOD_NOREPEAT:
+                bare[i] = (name, mods, vk)
                 continue
             if user.RegisterHotKey(None, i, mods, vk):
                 ids[i] = name
@@ -134,6 +164,16 @@ class Hotkeys:
             while user.GetMessageW(ctypes.byref(msg), None, 0, 0) > 0:
                 if msg.message == WM_HOTKEY and msg.wParam in ids:
                     self.events.put(ids[msg.wParam])
+                elif msg.message == WM_APP_GAME:
+                    for i, (name, mods, vk) in bare.items():
+                        if msg.wParam and i not in bare_on:
+                            if user.RegisterHotKey(None, i, mods, vk):
+                                ids[i] = name
+                                bare_on.add(i)
+                        elif not msg.wParam and i in bare_on:
+                            user.UnregisterHotKey(None, i)
+                            ids.pop(i, None)
+                            bare_on.discard(i)
         finally:
             for i in ids:
                 user.UnregisterHotKey(None, i)
@@ -173,6 +213,36 @@ def game_window():
     return pt.x, pt.y, rect.left, rect.top, rect.right, rect.bottom, hwnd
 
 
+_front_cache = {}
+
+
+def game_in_front() -> bool:
+    """POE2 is the window in front (checked by exe name; cached per window handle)."""
+    if not IS_WIN:
+        return False
+    hwnd = user.GetForegroundWindow()
+    if not hwnd:
+        return False
+    if hwnd in _front_cache:
+        return _front_cache[hwnd]
+    pid = w.DWORD()
+    user.GetWindowThreadProcessId(hwnd, ctypes.byref(pid))
+    proc = kernel.OpenProcess(0x1000, False, pid)
+    ok = False
+    if proc:
+        try:
+            size = w.DWORD(1024)
+            buf = ctypes.create_unicode_buffer(size.value)
+            if kernel.QueryFullProcessImageNameW(proc, 0, buf, ctypes.byref(size)):
+                ok = Path(buf.value).name.casefold() in GAME_EXES
+        finally:
+            kernel.CloseHandle(proc)
+    if len(_front_cache) > 200:
+        _front_cache.clear()
+    _front_cache[hwnd] = ok
+    return ok
+
+
 def cursor_pos():
     if not IS_WIN:
         return None
@@ -180,7 +250,19 @@ def cursor_pos():
     return (pt.x, pt.y) if user.GetCursorPos(ctypes.byref(pt)) else None
 
 
+READS = {'screen': 0, 'clipboard': 0}
+
+
+def note_read(kind):
+    """Every screen/clipboard read leaves a line in log.txt, so a home test can check 0 reads without a key press
+    and at most 1 per press."""
+    import time
+    READS[kind] = READS.get(kind, 0) + 1
+    print(f'[read] {time.strftime("%H:%M:%S")} {kind} #{READS[kind]}', flush=True)
+
+
 def read_clipboard(tk_root) -> str:
+    note_read('clipboard')
     try:
         return tk_root.clipboard_get()
     except Exception:
@@ -190,18 +272,73 @@ def read_clipboard(tk_root) -> str:
 # ------------------------------------------------------------------ OCR (fallback, once per press)
 
 def ocr(ctx, language='ko-KR', whole=False) -> str:
-    """Read text once: around the mouse, or (whole=True) the whole game window."""
-    x, y, l, t, r, b, hwnd = ctx
+    """One key press = one screenshot: grab the screen once, then read text around the mouse (or the whole window)."""
+    shot = grab(ctx)
+    if not shot:
+        raise RuntimeError('화면을 읽지 못했어요 (게임 창이 앞에 있어야 해요).')
+    return ocr_shot(shot, ctx, language, whole)
+
+
+def grab(ctx):
+    """THE one screen read of a key press: the whole screen as (width, height, BGRA), only while POE2 is in front."""
+    if not ctx or not IS_WIN:
+        return None
+    if user.GetForegroundWindow() != ctx[6]:
+        return None
+    sw, sh = user.GetSystemMetrics(0), user.GetSystemMetrics(1)
+    return capture_screen(0, 0, sw, sh)
+
+
+def ocr_box(ctx, whole=False, shot=None):
+    x, y, l, t, r, b = ctx[:6]
     if whole:
-        left, top, right, bottom = l, t, r, b
+        box = (l, t, r, b)
     else:
-        left, top = max(l, x - 500), max(t, y - 400)
-        right, bottom = min(r, x + 500), min(b, y + 370)
-    script = Path(__file__).with_name('ocr.ps1')
-    cmd = ['powershell.exe', '-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-File', str(script),
-           '-X', str(left), '-Y', str(top), '-W', str(right - left), '-H', str(bottom - top),
-           '-Language', language, '-GameHandle', str(int(hwnd or 0))]
-    res = subprocess.run(cmd, capture_output=True, timeout=20, creationflags=getattr(subprocess, 'CREATE_NO_WINDOW', 0))
+        box = (max(l, x - 500), max(t, y - 400), min(r, x + 500), min(b, y + 370))
+    if shot:
+        box = (max(0, box[0]), max(0, box[1]), min(shot[0], box[2]), min(shot[1], box[3]))
+    return box
+
+
+def bmp_bytes(shot, box) -> bytes:
+    """24-bit BMP of part of a (width, height, BGRA) screenshot (no extra screen read)."""
+    import struct
+    W, H, data = shot
+    x0, y0, x1, y1 = box
+    w, h = max(0, x1 - x0), max(0, y1 - y0)
+    if not w or not h:
+        raise ValueError('빈 영역')
+    pad = (-w * 3) % 4
+    rows = []
+    for yy in range(y1 - 1, y0 - 1, -1):            # bottom-up rows
+        row = bytearray(data[(yy * W + x0) * 4:(yy * W + x1) * 4])
+        del row[3::4]
+        rows.append(bytes(row) + b'\0' * pad)
+    pixels = b''.join(rows)
+    head = struct.pack('<2sIHHI', b'BM', 54 + len(pixels), 0, 0, 54)
+    info = struct.pack('<IiiHHIIiiII', 40, w, h, 1, 24, 0, len(pixels), 2835, 2835, 0, 0)
+    return head + info + pixels
+
+
+def ocr_shot(shot, ctx, language='ko-KR', whole=False) -> str:
+    """Text from an already taken screenshot (Windows OCR on a temp picture; the screen is not read again)."""
+    import tempfile
+    import os
+    box = ocr_box(ctx, whole, shot)
+    fd, path = tempfile.mkstemp(prefix='poe2-shot-', suffix='.bmp')
+    try:
+        with os.fdopen(fd, 'wb') as f:
+            f.write(bmp_bytes(shot, box))
+        script = Path(__file__).with_name('ocr.ps1')
+        cmd = ['powershell.exe', '-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-File', str(script),
+               '-X', '0', '-Y', '0', '-W', '1', '-H', '1', '-Language', language, '-ImagePath', path]
+        res = subprocess.run(cmd, capture_output=True, timeout=20,
+                             creationflags=getattr(subprocess, 'CREATE_NO_WINDOW', 0))
+    finally:
+        try:
+            os.remove(path)
+        except OSError:
+            pass
     if res.returncode:
         raise RuntimeError('Windows 글자 인식(OCR)에 실패했어요. 설정 > 시간 및 언어 > 언어에서 한국어 "광학 문자 인식"이 '
                            '설치돼 있는지 확인하세요.\n' + res.stderr.decode('utf-8', 'replace')[:200])
@@ -256,6 +393,7 @@ def capture_screen(left, top, width, height):
     """(width, height, BGRA bytes) of the screen area, read once with GDI. None if it failed / not Windows."""
     if not IS_WIN or width <= 0 or height <= 0:
         return None
+    note_read('screen')
 
     class BITMAPINFOHEADER(ctypes.Structure):
         _fields_ = [('biSize', w.DWORD), ('biWidth', w.LONG), ('biHeight', w.LONG), ('biPlanes', w.WORD),

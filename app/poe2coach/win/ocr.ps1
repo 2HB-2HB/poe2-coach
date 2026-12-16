@@ -1,4 +1,4 @@
-param([int]$X,[int]$Y,[int]$W,[int]$H,[string]$Language='ko-KR',[long]$GameHandle=0)
+param([int]$X,[int]$Y,[int]$W,[int]$H,[string]$Language='ko-KR',[long]$GameHandle=0,[string]$ImagePath='')
 $ErrorActionPreference='Stop'
 [Console]::OutputEncoding=[System.Text.UTF8Encoding]::new($false)
 Add-Type -AssemblyName System.Drawing,System.Runtime.WindowsRuntime
@@ -25,14 +25,18 @@ function Await-WinRT($Operation,[Type]$Type) {
 }
 $engine=[Windows.Media.Ocr.OcrEngine]::TryCreateFromLanguage([Windows.Globalization.Language]::new($Language))
 if (!$engine) { throw 'Windows OCR language unavailable. Install the selected language OCR capability.' }
-$path=Join-Path ([IO.Path]::GetTempPath()) ('poe2-local-'+[guid]::NewGuid()+'.png')
+# With -ImagePath the app already took its one screenshot for this key press: read text from that picture only.
+$own=($ImagePath -eq '')
+$path=if($own){Join-Path ([IO.Path]::GetTempPath()) ('poe2-local-'+[guid]::NewGuid()+'.png')}else{$ImagePath}
 $bmp=$null;$gfx=$null;$software=$null;$stream=$null
 try {
- $bmp=[System.Drawing.Bitmap]::new($W,$H)
- $gfx=[System.Drawing.Graphics]::FromImage($bmp)
- if ($GameHandle -eq 0 -or [Poe2Guard]::GetForegroundWindow().ToInt64() -ne $GameHandle) { throw 'Game window lost focus before capture. No screen read.' }
- $gfx.CopyFromScreen($X,$Y,0,0,$bmp.Size)
- $bmp.Save($path,[System.Drawing.Imaging.ImageFormat]::Png)
+ if ($own) {
+  $bmp=[System.Drawing.Bitmap]::new($W,$H)
+  $gfx=[System.Drawing.Graphics]::FromImage($bmp)
+  if ($GameHandle -eq 0 -or [Poe2Guard]::GetForegroundWindow().ToInt64() -ne $GameHandle) { throw 'Game window lost focus before capture. No screen read.' }
+  $gfx.CopyFromScreen($X,$Y,0,0,$bmp.Size)
+  $bmp.Save($path,[System.Drawing.Imaging.ImageFormat]::Png)
+ }
  $file=Await-WinRT ([Windows.Storage.StorageFile]::GetFileFromPathAsync($path)) ([Windows.Storage.StorageFile])
  $stream=Await-WinRT ($file.OpenAsync([Windows.Storage.FileAccessMode,Windows.Storage,ContentType=WindowsRuntime]::Read)) ([Windows.Storage.Streams.IRandomAccessStream])
  $decoder=Await-WinRT ([Windows.Graphics.Imaging.BitmapDecoder]::CreateAsync($stream)) ([Windows.Graphics.Imaging.BitmapDecoder])
@@ -41,5 +45,5 @@ try {
  [string]::Join("`n",@($result.Lines | ForEach-Object {$_.Text}))
 } finally {
  foreach($obj in @($software,$stream,$gfx,$bmp)) {if($obj -is [IDisposable]) { $obj.Dispose() }}
- if(Test-Path -LiteralPath $path) { Remove-Item -LiteralPath $path -Force }
+ if($own -and (Test-Path -LiteralPath $path)) { Remove-Item -LiteralPath $path -Force }
 }

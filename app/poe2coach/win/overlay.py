@@ -9,8 +9,6 @@ with the same alignment; after moving/zooming the tree, "다시 맞추기" reope
 """
 from __future__ import annotations
 
-import queue
-import threading
 import tkinter as tk
 from dataclasses import dataclass, field
 
@@ -40,6 +38,9 @@ class Scene:
     extras: list = field(default_factory=list)      # [(label, (wx, wy))] taken nodes the guide does not have
 
 
+# key names shown on the overlay (the app fills these in from the settings)
+KEYS = {'toggle': 'F8', 'mark': 'F6'}
+
 PORTRAIT_R = 1500.0          # world units: the class portrait circle drawn over the tree centre
 DOT_COLORS = {'taken': GOLD, 'start': GREEN, 'notable': '#d8d0ff', 'node': AQUA}
 
@@ -59,14 +60,9 @@ class RouteOverlay:
         self.on_confirm = on_confirm      # set = "read the tree" mode: Enter takes one screenshot for it
         self.rebuild = rebuild            # passive route: (taken keys read from the screen) -> new Scene
         self.tree, self.class_name = tree, class_name
-        self.follow = follow
+        self.follow = False               # 1.0.13: never re-read the screen on a timer (one key press = one read)
         self.track_samples = []
         self.taken = set()
-        self._following = False
-        self._follow_job = None
-        self._busy = False
-        self._lost = 0
-        self._results = queue.Queue()
         self.fit = None
         self.win = None
         self.preview = None
@@ -261,9 +257,9 @@ class RouteOverlay:
         self._dim(0.55)
         self.canvas.configure(cursor='fleur')
         self.note = ''
-        self._draw_tune()
         if auto and (self.scene.path_samples or self.tree is not None):
-            self.win.after(150, self._auto)
+            self.note = '점을 노드 위에 맞추고 Enter (A = 화면을 한 번 보고 자동으로 맞추기)'
+        self._draw_tune()
 
     def _auto(self):
         """Look at the screen once and slide the drawing onto the game's lit path (our window hidden meanwhile)."""
@@ -406,36 +402,29 @@ class RouteOverlay:
                 pass
             self.preview = None
 
-    def _read_capture(self):
-        sw, sh = self.root.winfo_screenwidth(), self.root.winfo_screenheight()
-        try:
-            shot = winapi.capture_screen(0, 0, sw, sh)
-        except Exception:
-            shot = None
+    def _read_capture(self, shot=None):
+        """Enter in the tune step (one screenshot now), or shot = the screenshot the key press already took."""
+        if shot is None:
+            sw, sh = self.root.winfo_screenwidth(), self.root.winfo_screenheight()
+            try:
+                shot = winapi.capture_screen(0, 0, sw, sh)
+            except Exception:
+                shot = None
         fit_ = self.fit
         if self.on_confirm is not None:
             self.close()
             self.mode = 'shown'
             self.on_confirm(fit_, shot)
             return
-        # passive route: read what is really taken on screen, rebuild the arrows from it, then follow the tree
-        if shot:
+        # passive route: read what is really taken on this one screenshot and rebuild the arrows from it
+        if shot and self.tree is not None:
             try:                                   # polish the alignment on the drawn lines first (small search)
                 polished = snap.auto_fit(self.tree, fit_, shot, zoom_range=0.04, radius=40)
                 if polished is not None:
-                    fit_ = self.fit = polished
+                    self.fit = polished
             except Exception:
                 pass
-            try:
-                taken, better = snap.read_tree(self.tree, self.class_name, fit_, shot, known=self.taken, rounds=4)
-                if taken:
-                    self.fit, self.taken = better, taken
-                    self.scene = self.rebuild(taken) or self.scene
-            except Exception:
-                pass
-        have = set(self.taken) | {self.tree.start_of(self.class_name)}
-        self.track_samples = snap.straight_edge_samples(self.tree, have) if self.taken else \
-            list(self.scene.path_samples)
+        self._apply_read(shot)
         try:
             self.show()
         except (RuntimeError, tk.TclError) as exc:
@@ -446,7 +435,7 @@ class RouteOverlay:
     # ---------------------------------------------------------- drawing
     def show(self):
         """Draw (or re-draw) with the last alignment. Returns False if not aligned yet.
-        With follow on, the drawing stays while the tree is open and moves with it (screen tracking)."""
+        Nothing is read from the screen here: after moving the tree the player presses the key once to realign."""
         if self.fit is None:
             return False
         if self.win is None or not self.win.winfo_exists():
@@ -469,15 +458,11 @@ class RouteOverlay:
         if not winapi.make_click_through(self.win):
             self.close()
             raise RuntimeError('클릭 통과 설정을 Windows가 거부해서 표시를 멈췄어요.')
-        self._lost = 0
         self._draw_shown()
         if self._hide_job:
             self.win.after_cancel(self._hide_job)
             self._hide_job = None
-        if self.follow and self.track_samples:
-            self._start_follow()
-        else:
-            self._hide_job = self.win.after(self.seconds * 1000, self.hide)
+        self._hide_job = self.win.after(self.seconds * 1000, self.hide)
         if self.on_done:
             self.on_done(self.fit)
         return True
@@ -494,7 +479,7 @@ class RouteOverlay:
                 c.create_oval(x - r, y - r, x + r, y + r, outline=RED, width=4)
                 c.create_line(x - r * 0.6, y - r * 0.6, x + r * 0.6, y + r * 0.6, fill=RED, width=3)
                 if len(self.scene.extras) <= 6:
-                    c.create_text(x, y - r - 12, text='가이드에 없음', fill=RED, font=(FONT, 10, 'bold'))
+                    c.create_text(x, y - r - 12, text='가이드와 다름', fill=RED, font=(FONT, 10, 'bold'))
         for label, p in self.scene.highlights:
             x, y = f.to_screen(p)
             if 0 <= x <= w and 0 <= y <= h:
@@ -511,87 +496,54 @@ class RouteOverlay:
                 c.create_line(ax, ay, bx, by, fill=GOLD, width=4, arrow='last', arrowshape=(12, 16, 6))
             c.create_oval(bx - r, by - r, bx + r, by + r, outline=GOLD, width=4, fill='#221b26')
             c.create_text(bx, by, text=str(i), fill='white', font=('Segoe UI', 10, 'bold'))
-        if self.follow and self.track_samples:
-            note = f'{self.scene.title} · 트리를 움직이면 따라가요 · 끄기 Ctrl+Alt+X'
-        else:
-            note = (f'{self.scene.title} · {self.seconds}초 뒤 숨김 · 다시 보기 Ctrl+Alt+O · '
-                    '트리를 움직였으면 Ctrl+Alt+L로 다시 맞추기')
+        k = KEYS
+        note = (f'{self.scene.title} · {self.seconds}초 뒤 숨김 · 끄기/다시 보기 {k["toggle"]} · '
+                f'트리를 옮기거나 확대했으면 {k["mark"]} 한 번 = 다시 맞추기')
         if self.scene.extras:
-            note += f' · 빨간 X = 가이드에 없는 노드 {len(self.scene.extras)}개 (환불 고려)'
+            note += f' · 빨간 X = 가이드와 다른 노드 {len(self.scene.extras)}개'
         if off:
             note += f' · 화면 밖 {off}개'
         c.create_text(30, 24, anchor='nw', fill=AQUA, text=note, font=(FONT, 13, 'bold'))
 
-    # ---------------------------------------------------------- following the tree (screen tracking)
-    def _start_follow(self):
-        self._stop_follow()
-        self._following = True
-        self._tick()
+    # ---------------------------------------------------------- lining up again after the tree moved
+    def realign(self, shot):
+        """The player moved/zoomed the tree and pressed the key once: `shot` is that press's one screenshot
+        (taken by the caller with this overlay hidden). Find the tree again from the last alignment, re-read what
+        is taken, redraw. Returns True, or False when it is not sure (the caller then asks to mark nodes again)."""
+        if self.fit is None or self.tree is None or not shot:
+            return False
+        samples = list(self.track_samples) or list(self.scene.path_samples)
+        fit_ = snap.relocate(self.tree, self.fit, samples, shot)
+        if fit_ is None:
+            return False
+        self.fit = fit_
+        self._apply_read(shot)
+        return self.show()
 
-    def _stop_follow(self):
-        self._following = False
-        if self._follow_job and self.win is not None:
-            try:
-                self.win.after_cancel(self._follow_job)
-            except tk.TclError:
-                pass
-        self._follow_job = None
-
-    def _tick(self):
-        """One look at the screen per ~second on a worker thread; the result is applied on the Tk thread."""
-        if not self._following or self.win is None:
-            return
-        if self._busy:
-            self._follow_job = self.win.after(300, self._tick)
-            return
-        self._busy = True
-        fit0, samples, lost = self.fit, list(self.track_samples), self._lost
-        sw, sh = self.root.winfo_screenwidth(), self.root.winfo_screenheight()
-
-        def work():
-            res = (None, 0.0)
-            try:
-                shot = winapi.capture_screen(0, 0, sw, sh)
-                if shot:
-                    res = snap.track(fit0, samples, shot)
-                    if res[0] is None:
-                        res = snap.track(fit0, samples, shot, radius=1100, zooms=(-0.03, 0.0, 0.03))
-            except Exception:
-                res = (None, 0.0)
-            self._results.put(res)
-
-        threading.Thread(target=work, daemon=True).start()
-        self._follow_job = self.win.after(120, self._collect)
-
-    def _collect(self):
-        if not self._following or self.win is None:
-            self._busy = False
+    def _apply_read(self, shot):
+        """Taken nodes from this screenshot -> rebuild the arrows (no new screen read)."""
+        if not (shot and self.rebuild and self.tree is not None):
             return
         try:
-            fit_, _share = self._results.get_nowait()
-        except queue.Empty:
-            self._follow_job = self.win.after(120, self._collect)
-            return
-        self._busy = False
-        if fit_ is None:
-            self._lost += 1
-            if self._lost >= 2:                     # tree closed or moved far away: hide until it is back
-                winapi.hide_window(self.win)
-            self._follow_job = self.win.after(1500, self._tick)
-            return
-        moved = (abs(fit_.dx - self.fit.dx) > 1 or abs(fit_.dy - self.fit.dy) > 1
-                 or abs(fit_.scale / self.fit.scale - 1) > 0.003)
-        self.fit = fit_
-        if self._lost >= 2:
-            winapi.show_no_activate(self.win)
-        self._lost = 0
-        if moved:
-            self._draw_shown()
-        self._follow_job = self.win.after(700, self._tick)
+            taken, better = snap.read_tree(self.tree, self.class_name, self.fit, shot, known=self.taken, rounds=4)
+            if taken:
+                self.fit, self.taken = better, taken
+                self.scene = self.rebuild(taken) or self.scene
+        except Exception:
+            pass
+        have = set(self.taken) | {self.tree.start_of(self.class_name)}
+        self.track_samples = snap.straight_edge_samples(self.tree, have) if self.taken else \
+            list(self.scene.path_samples)
+
+    def is_up(self):
+        """Something of this overlay is on screen right now (arrows, or the alignment screens)."""
+        try:
+            return self.win is not None and self.win.winfo_exists() and self.win.state() == 'normal'
+        except tk.TclError:
+            return False
 
     def hide(self):
         self._hide_job = None
-        self._stop_follow()
         if self.win is not None:
             try:
                 self.win.withdraw()
@@ -599,7 +551,6 @@ class RouteOverlay:
                 pass
 
     def close(self):
-        self._stop_follow()
         self._show_preview(None)
         if self.win is not None:
             try:

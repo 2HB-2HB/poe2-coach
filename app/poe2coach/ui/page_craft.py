@@ -44,7 +44,7 @@ class CraftPage(ttk.Frame):
 
         top = ttk.Frame(self)
         top.pack(fill='x')
-        ttk.Label(top, text='① 만들 아이템을 게임에서 Ctrl+Alt+C로 복사해 붙여 넣으세요 (단축키 Ctrl+Alt+K면 자동).',
+        ttk.Label(top, text='① 만들 아이템을 게임에서 Ctrl+Alt+C로 복사해 붙여 넣으세요 (게임에서 복사 후 F7이면 자동).',
                   font=FONT_B).pack(anchor='w')
         self.inp = TextBox(top, height=5, readonly=False)
         self.inp.pack(fill='x', pady=3)

@@ -10,31 +10,42 @@ from .. import VERSION, paths
 from ..win import winapi
 from .common import TextBox, button, DEFAULT_HOTKEYS, FONT_B
 
-HOTKEY_KO = {'item': '복사한 아이템 평가', 'craft': '복사한 아이템을 제작 코치로', 'ocr': '화면 글자 읽기(OCR, 예비용)',
-             'overlay': '화살표 다시 보이기', 'realign': '화살표 맞추기: 마우스 올린 노드 표시',
-             'card_close': '게임 위 카드·화살표 닫기', 'level': '캐릭터 레벨 읽기(화면)',
+HOTKEY_KO = {'smart': '★ 화면 읽기 (노드·다시 맞추기·레벨)', 'copied': '★ 복사한 아이템 (평가 / 제작 중이면 제작 코치)',
+             'toggle': '★ 닫기 / 화살표 다시 보기',
+             'item': '복사한 아이템 평가만', 'craft': '복사한 아이템을 제작 코치로만', 'ocr': '화면 글자 읽기만(OCR)',
+             'overlay': '화살표 다시 보이기만', 'realign': '노드 표시·다시 맞추기만',
+             'card_close': '카드·화살표 닫기만', 'level': '캐릭터 레벨 읽기만',
              'tree_read': '내 패시브 트리 읽기(화면)'}
+EXTRA_NOTE = '아래는 따로 쓰고 싶을 때만 키를 넣으세요 (비워 두면 안 씀). 위 3개로 다 돼요.'
 
 HELP = f"""POE2 코치 {VERSION} 사용법
 
-1) 빌드 탭: PoB2에서 빌드 코드를 복사해 붙여 넣고 "빌드 불러오기".
-2) 게임에서 아이템에 마우스를 올리고 Ctrl+Alt+C(옵션 등급 포함 복사) → Ctrl+Alt+I를 누르면
-   아이템 평가 탭에 바로 나와요. 제작 중이면 Ctrl+Alt+K로 제작 코치로 보내요.
+게임에서 쓰는 키는 딱 3개예요 (기본값, 위에서 바꿀 수 있어요)
+  F6 화면 읽기 : 누를 때 화면을 딱 한 번 읽어요 (키를 안 누르면 절대 안 읽어요).
+             · 패시브 트리: 노드에 마우스 올리고 F6 (노드 3개) = 화살표 맞추기
+             · 트리를 옮기거나 확대했으면 F6 한 번 = 화살표 다시 맞추기 (못 맞추면 노드 3개 다시)
+             · 캐릭터 창(C)·캐릭터 선택 화면: 레벨 숫자에 마우스 올리고 F6 = 레벨 읽기
+  F7 복사한 아이템 : 아이템에 마우스 올리고 Ctrl+C(옵션 등급까지는 Ctrl+Alt+C) → F7
+             = 아이템 평가. 제작 목표를 정해 둔 아이템이거나 제작 코치 탭이 열려 있으면 "지금 할 일".
+  F8 닫기  : 게임 위 카드·화살표 닫기. 아무것도 안 떠 있으면 화살표 다시 보기(화면은 안 읽어요).
+  ※ 같은 자리에서 같은 키를 한 번 더 누르면 카드가 닫혀요.
+  ※ F키는 게임 창이 앞에 있을 때만 앱이 가져가요 (다른 프로그램에서는 원래대로 동작).
+  ※ 읽을 게 없을 때 F6을 누르면 게임 위에 단축키 목록이 떠요. 앱 아래 상태줄에도 늘 보여요.
+
+1) 빌드 탭: PoB2 빌드 코드나 게임 빌드 플래너 파일을 불러와요. 한 번 불러오면 저장돼서 켤 때 자동으로 열려요.
+2) 아이템 평가: 위 F7 방법. "등록 모드"를 켜고 장비창 아이템을 복사+F7 하면 내 장비로 저장돼요.
 3) 제작 코치: 원하는 옵션을 고르면 "지금 할 일"(어떤 오브·에센스·징조를 쓸지)과 확률이 나와요.
-   오브를 쓴 뒤 다시 복사하고 Ctrl+Alt+K를 누르면 다음 할 일이 바로 나와요.
-4) 패시브 길: 목표 노드를 고르고 "게임 위에 화살표 표시" → 직업 초상화 한가운데, 테두리의 ✕ 시작 노드를 차례로 클릭
-   → 앱이 화면을 보고 자동으로 맞춰요 (어긋나면 끌기/방향키/휠로 고치고 Enter).
-   그 뒤에는 화살표가 클릭을 통과시키니 그대로 게임에서 찍으면 돼요. Ctrl+Alt+O로 다시 보이기,
-   트리를 움직였으면 Ctrl+Alt+L로 다시 맞추기. 게임 위 카드·화살표는 Ctrl+Alt+X로 바로 닫혀요.
-   ※ 단축키는 모두 이 탭 위쪽에서 바꿀 수 있어요 (저장하면 바로 적용).
-※ 빌드는 저장돼서 켤 때 자동으로 불러와요. Ctrl+Alt+J = 화면에서 캐릭터 레벨 읽기, Ctrl+Alt+T = 내 트리 읽기,
-   아이템 평가 탭 "등록 모드" = 장비창에서 복사한 아이템을 내 장비로 저장.
+   오브를 쓴 뒤 다시 복사하고 F7을 누르면 다음 할 일이 바로 나와요.
+4) 패시브 길: 목표 노드를 고르고 "게임 위에 화살표 표시" → 게임 트리에서 노드 3개에 마우스 올리고 F6씩
+   → 화살표가 떠요. 트리를 옮기거나 확대하면 F6 한 번으로 다시 맞춰요 (저절로 따라가지는 않아요: 계정 보호).
+   빨간 X = 가이드와 다른 노드. 내 트리 읽기는 "게임 트리 읽기 시작" 버튼.
 5) 아틀라스: 한 번 찍어서 저장해 두면 다음부터 기준 2곳만 찍으면 화살표가 나와요.
 
 안전 원칙 (계정 보호)
 - 게임에 키보드/마우스 입력을 절대 보내지 않아요. 노드를 대신 찍거나 오브를 대신 쓰지 않아요.
 - 게임 메모리, 게임 파일, 네트워크 패킷을 읽지 않아요.
-- 클립보드/화면은 내가 단축키를 누른 그 순간 한 번만 읽어요.
+- 클립보드/화면은 내가 단축키를 누른 그 순간 한 번만 읽어요 (GGG 정책: 키 한 번 = 읽기 한 번).
+  키를 안 누르면 화면을 절대 다시 읽지 않아요. 화면 읽기 한 번에 찍은 사진 한 장으로 글자 읽기와 트리 맞추기를 같이 해요.
 - 인터넷은 버튼을 누를 때만 써요 (PoB2 받기, 트리 받기, 시세). 예외: 켤 때 GitHub에서 새 버전이 있는지만 확인해요
   (설정에서 끌 수 있고, 받는 건 내가 "지금 업데이트"를 눌렀을 때만).
 
@@ -90,10 +101,13 @@ class SettingsPage(ttk.Frame):
         button(r, '찾아보기', self.pick_pob).pack(side='left', padx=4)
         h = ttk.LabelFrame(self, text='단축키 (저장하면 바로 적용돼요)', padding=6)
         h.pack(fill='x', pady=6)
-        ttk.Label(h, text='"키 누르기"를 누르고 원하는 조합(예: Ctrl+Alt+K)을 누르거나, 칸에 직접 적으세요. '
-                          'Ctrl/Alt/Shift 중 하나 이상 + 글자·숫자·F1~F12.', foreground='#9a978f').pack(anchor='w')
+        ttk.Label(h, text='"키 누르기"를 누르고 원하는 키를 누르거나 칸에 직접 적으세요. F1~F12는 혼자 써도 되고, '
+                          '글자·숫자는 Ctrl/Alt/Shift와 같이 (예: Ctrl+Alt+K). 칸을 비우면 그 기능은 키 없이 써요.',
+                  foreground='#9a978f').pack(anchor='w')
         self.hk = {}
         for k in DEFAULT_HOTKEYS:
+            if k == 'item':
+                ttk.Label(h, text=EXTRA_NOTE, foreground='#9a978f').pack(anchor='w', pady=(6, 0))
             row = ttk.Frame(h)
             row.pack(fill='x', pady=1)
             ttk.Label(row, text=HOTKEY_KO[k], width=28).pack(side='left')
@@ -158,14 +172,21 @@ class SettingsPage(ttk.Frame):
 
     def save(self):
         s = self.state.settings
-        combos = {k: normalize_combo(v.get()) for k, v in self.hk.items()}
-        bad = [HOTKEY_KO[k] for k, c in combos.items() if not c]
+        combos = {k: normalize_combo(v.get()) if v.get().strip() else '' for k, v in self.hk.items()}
+        bad = [HOTKEY_KO[k] for k, c in combos.items() if not c and self.hk[k].get().strip()]
         if bad:
             messagebox.showwarning('설정', '단축키를 읽지 못했어요: ' + ', '.join(bad) +
-                                   '\nCtrl/Alt/Shift 중 하나 이상과 글자·숫자·F키를 같이 써 주세요. (예: Ctrl+Alt+K)', parent=self)
+                                   '\nF1~F12는 혼자, 글자·숫자는 Ctrl/Alt/Shift와 같이 써 주세요. (예: F6, Ctrl+Alt+K)\n'
+                                   '안 쓰려면 칸을 비워 두세요.', parent=self)
             return
+        if not combos.get('smart') and not combos.get('item'):
+            if not messagebox.askyesno('설정', '"읽기" 키가 비어 있어요. 게임에서 아이템·노드·레벨을 읽을 키가 없어져요.\n'
+                                       '그래도 저장할까요?', parent=self):
+                return
         seen = {}
         for k, c in combos.items():
+            if not c:
+                continue
             if c in seen:
                 messagebox.showwarning('설정', f'"{HOTKEY_KO[seen[c]]}"와 "{HOTKEY_KO[k]}"가 같은 단축키({c})예요.',
                                        parent=self)

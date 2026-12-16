@@ -257,6 +257,57 @@ class Windows(unittest.TestCase):
         self.assertTrue(mods & winapi.MOD_CONTROL and mods & winapi.MOD_ALT)
         with self.assertRaises(ValueError):
             winapi.parse_combo('I')
+        mods, vk = winapi.parse_combo('F6')              # bare F-keys are allowed (taken only while the game is in front)
+        self.assertEqual((mods, vk), (winapi.MOD_NOREPEAT, 0x75))
+        self.assertTrue(winapi.game_only('F6'))
+        self.assertFalse(winapi.game_only('Ctrl+F6'))
+        hk = winapi.Hotkeys({'smart': 'F6', 'item': ''})
+        self.assertEqual(hk.combos, {'smart': 'F6'})     # empty = not used, never registered
+
+    def test_one_screenshot_to_bmp(self):
+        W, H = 7, 5
+        data = bytes(v for y in range(H) for x in range(W) for v in (x * 10, y * 20, 200, 255))
+        b = winapi.bmp_bytes((W, H, data), (1, 1, 6, 4))
+        self.assertEqual(b[:2], b'BM')
+        import struct
+        w, h = struct.unpack('<ii', b[18:26])
+        self.assertEqual((w, h), (5, 3))
+        row = 5 * 3 + 1                                  # padded to 4 bytes
+        self.assertEqual(len(b), 54 + row * 3)
+        self.assertEqual(b[54 + row * 2:54 + row * 2 + 3], bytes((10, 20, 200)))   # top-left (bottom-up rows)
+
+    def test_hotkey_migration_keeps_my_keys(self):
+        from poe2coach.ui.common import migrate_hotkeys, OLD_DEFAULT_HOTKEYS, DEFAULT_HOTKEYS
+        new = migrate_hotkeys(dict(OLD_DEFAULT_HOTKEYS))
+        self.assertEqual(new, DEFAULT_HOTKEYS)            # untouched old defaults -> F6/F7/F8
+        mine = dict(OLD_DEFAULT_HOTKEYS, craft='Ctrl+Q')
+        self.assertEqual(migrate_hotkeys(mine)['craft'], 'Ctrl+Q')
+        clash = dict(OLD_DEFAULT_HOTKEYS, item='F7')      # my own F7 wins over the new default
+        got = migrate_hotkeys(clash)
+        self.assertEqual(got['item'], 'F7')
+        self.assertEqual(got['copied'], '')
+        later = dict(DEFAULT_HOTKEYS, smart='F9', toggle='')
+        self.assertEqual(migrate_hotkeys(later)['smart'], 'F9')
+        self.assertEqual(migrate_hotkeys(later)['toggle'], '')
+
+    def test_no_screen_reading_on_a_timer(self):
+        """GGG policy: one screen/clipboard read per manual key press. The overlay has no follow loop left and
+        nothing but the key handlers (and the Enter/A keys of the manual align screen) takes a screenshot."""
+        import re
+        src = ROOT / 'app' / 'poe2coach'
+        ov = (src / 'win' / 'overlay.py').read_text(encoding='utf-8')
+        for name in ('_tick', '_collect', '_start_follow'):
+            self.assertNotIn(f'def {name}', ov)
+        callers = []
+        for f in src.rglob('*.py'):
+            text = f.read_text(encoding='utf-8')
+            for m in re.finditer(r'(capture_screen|winapi\.grab|read_clipboard)\(', text):
+                callers.append(f'{f.name}:{text[:m.start()].count(chr(10)) + 1}')
+        allowed = {'winapi.py', 'overlay.py', 'app.py', 'page_passive.py', 'page_item.py', 'page_craft.py'}
+        self.assertTrue(all(c.split(':')[0] in allowed for c in callers), callers)
+        app = (src / 'ui' / 'app.py').read_text(encoding='utf-8')
+        init = app[app.index('def __init__'):app.index('def apply_hotkeys')]
+        self.assertNotIn('read_clipboard', init)          # nothing read at start-up
 
     def test_settings_combo_normalize(self):
         from poe2coach.ui.page_settings import normalize_combo

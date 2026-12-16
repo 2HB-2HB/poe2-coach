@@ -375,3 +375,21 @@ def track(fit_, samples, shot, bgra=True, radius=420, zooms=(-0.04, -0.02, 0.0, 
     on = sum(1 for p in samples if mask.on(*fine.to_screen(p)))
     share = on / len(samples)
     return (fine, share) if share >= 0.45 else (None, share)
+
+
+def relocate(tree, fit_, samples, shot, bgra=True):
+    """After the player moved/zoomed the tree: find it again in ONE screenshot, starting from the last alignment.
+    Wide shift + zoom vote on the taken path first, then a small polish on all gold lines. Returns a Fit or None
+    (None = not sure; the app then asks to mark nodes again instead of guessing)."""
+    got = None
+    if len(samples) >= 6:
+        zooms = tuple(z / 100 for z in range(-45, 50, 5))
+        got, share = track(fit_, samples, shot, bgra=bgra, radius=1300, zooms=zooms)
+        if got is not None and share < 0.35:
+            got = None
+    try:
+        polished = auto_fit(tree, got or fit_, shot, bgra=bgra,
+                            zoom_range=0.04 if got else 0.16, radius=40 if got else 90)
+    except Exception:
+        polished = None
+    return polished or got

@@ -159,6 +159,25 @@ class Align(unittest.TestCase):
         self.assertIsNotNone(moved)
         self.assertLess(abs(moved.dx - 600), 4)
 
+    def test_one_press_realign_after_pan_and_zoom(self):
+        """1.0.13: no following on a timer. The player moves/zooms the tree and presses the key once; that one
+        screenshot is enough to find the tree again (or to say 'not sure' when it is not there)."""
+        if not self.tree:
+            self.skipTest('tree data missing')
+        t = self.tree
+        taken = t.reachable_allocated('Ranger', self.sample_build())
+        samples = snap.straight_edge_samples(t, taken)
+        last = Fit(0.145, 600, 900, 0)
+        for true in (Fit(0.145, 850, 760, 0), Fit(0.145 * 1.2, 560, 950, 0), Fit(0.145 * 0.8, 700, 800, 0)):
+            shot = self._draw(taken, true)
+            f = snap.relocate(t, last, samples, shot, bgra=False)
+            self.assertIsNotNone(f)
+            p = samples[len(samples) // 2]
+            a, b = f.to_screen(p), true.to_screen(p)
+            self.assertLess(math.hypot(a[0] - b[0], a[1] - b[1]), 5)
+        blank = (1600, 1100, bytes(b'\x0e\x10\x17' * (1600 * 1100)))
+        self.assertIsNone(snap.relocate(t, last, samples, blank, bgra=False))
+
     def test_three_hovered_nodes_with_ocr_names(self):
         """Hover 3 nodes near the start, OCR gives their (often repeated) names: geometry picks the right ones."""
         if not self.tree:

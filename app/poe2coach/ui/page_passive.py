@@ -59,7 +59,7 @@ class PassivePage(ttk.Frame):
         button(lf, '게임 위에 화살표 표시', self.show_overlay).pack(fill='x', pady=2)
         button(lf, '화면에서 직접 맞추기(예전 방식)', self.calibrate_by_clicks).pack(fill='x', pady=2)
         button(lf, '게임 빌드 플래너로 내보내기', self.export).pack(fill='x', pady=2)
-        ttk.Label(lf, text='내 트리 화면에서 읽기 (Ctrl+Alt+T)', font=FONT_B).pack(anchor='w', pady=(10, 0))
+        ttk.Label(lf, text='내 트리 화면에서 읽기', font=FONT_B).pack(anchor='w', pady=(10, 0))
         button(lf, '게임 트리 읽기 시작', self.read_tree_from_screen).pack(fill='x', pady=2)
         button(lf, '읽은 트리를 내 빌드에 적용', self.apply_read_tree).pack(fill='x', pady=2)
         button(lf, '읽은 것 지우기', self.clear_read_tree).pack(fill='x', pady=2)
@@ -228,7 +228,7 @@ class PassivePage(ttk.Frame):
                        + (f' · 점당 DPS {d / cost:+.2f}%' if d is not None and cost else ''))
         run_bg(self, lambda: eng.evaluate([xml] + variants), done, state=self.state, busy='PoB2로 노드 효과 계산 중...')
 
-    def show_overlay(self):
+    def show_overlay(self, quiet=False):
         t = self._need()
         if not t:
             return
@@ -246,7 +246,7 @@ class PassivePage(ttk.Frame):
                                        on_error=lambda m: messagebox.showwarning('게임 위 표시', m, parent=self),
                                        rebuild=self.scene_for_taken, tree=t, class_name=b.class_name, follow=True)
         self.state.app.active_overlay = self.overlay
-        self.start_marking()
+        self.start_marking(quiet=quiet)
 
     def calibrate_by_clicks(self):
         """The older way: click 2 points on a dimmed screen, then fine tune."""
@@ -262,7 +262,10 @@ class PassivePage(ttk.Frame):
 
     # ------------------------------------------------------------ marking 3 nodes (hover + hotkey, name by OCR)
     def _hk(self, name):
-        return self.state.settings.hotkeys.get(name, '')
+        from .common import hotkey_for
+        if name == 'realign':
+            return hotkey_for(self.state.settings, 'smart', 'realign') or '(설정에서 "읽기" 키 지정)'
+        return hotkey_for(self.state.settings, name)
 
     def _card(self, rows, seconds=60):
         card = self.state.app.card if self.state.app else None
@@ -271,36 +274,29 @@ class PassivePage(ttk.Frame):
         sw, sh = self.winfo_screenwidth(), self.winfo_screenheight()
         card.show((sw // 4, sh // 5, 0, 0, sw, sh, 0), rows, seconds, sticky=True)
 
-    def start_marking(self):
+    def start_marking(self, quiet=False, why=None):
         self.marks = []
         self.marking = True
         key = self._hk('realign')
-        self._card([('패시브 화살표 맞추기', 'title'),
-                    (f'게임 트리에서 직업 초상화 근처 노드 3개에 하나씩 마우스를 올리고 {key}를 눌러요.', 'body'),
-                    ('설명창에 나온 노드 이름을 읽어서 어떤 노드인지 알아내요. 이름이 서로 다른 노드면 더 정확해요.', 'dim'),
-                    ('0/3', 'gold')], 90)
+        if not quiet:
+            rows = [('패시브 화살표 맞추기', 'title')]
+            if why:
+                rows.append((why, 'warn'))
+            rows += [(f'게임 트리에서 직업 초상화 근처 노드 3개에 하나씩 마우스를 올리고 {key} 키를 눌러요.', 'body'),
+                     ('누를 때마다 화면을 한 번만 읽어서 설명창의 노드 이름을 알아내요. 이름이 서로 다른 노드면 더 정확해요.', 'dim'),
+                     ('0/3', 'gold')]
+            self._card(rows, 90)
         self.out.line()
-        self.out.line(f'게임 트리에서 노드 3개에 마우스를 올리고 {key}를 하나씩 눌러 주세요 (초상화 근처 추천).', 'gold')
+        self.out.line(f'게임 트리에서 노드 3개에 마우스를 올리고 {key} 키를 하나씩 눌러 주세요 (초상화 근처 추천).', 'gold')
         self.out.line('잘 안 되면 "화면에서 직접 맞추기(예전 방식)"를 써도 돼요.', 'dim')
 
     def mark_point(self):
-        from ..win import winapi
-        from .common import run_bg
-        ctx = winapi.game_window()
-        if not ctx:
-            self.state.status('게임 창이 앞에 있고 마우스가 게임 위에 있을 때 눌러 주세요.')
-            return
-        lang = self.state.settings.ocr_language
-        sw, sh = self.winfo_screenwidth(), self.winfo_screenheight()
+        """Hotkey while marking: the app's screen key does the one screenshot + OCR, then add_mark()."""
+        if self.state.app:
+            self.state.app.smart_read()
 
-        def work():
-            shot = winapi.capture_screen(0, 0, sw, sh)
-            try:
-                text = winapi.ocr(ctx, lang)
-            except Exception:
-                text = ''
-            return text, shot
-        run_bg(self, work, lambda r: self._marked(ctx, *r), state=self.state, busy='노드 이름 읽는 중...')
+    def add_mark(self, ctx, text, shot):
+        self._marked(ctx, text, shot)
 
     def _marked(self, ctx, text, shot):
         from ..passive import triangulate as tri, snap
@@ -329,12 +325,12 @@ class PassivePage(ttk.Frame):
             return
         self._card([(f'맞췄어요 ✔ (오차 {res:.0f}px)', 'title'),
                     ('노드: ' + ', '.join(n.label for n in chosen), 'gold'),
-                    ('화살표가 곧 나와요. 트리를 움직이면 따라가요.', 'body')], 6)
+                    (f'트리를 옮기거나 확대하면 {self._hk("realign")} 한 번 = 다시 맞추기', 'body')], 6)
         if not self.overlay:
             return
         self.overlay.fit = fit_
         self.overlay.class_name = b.class_name if b else self.overlay.class_name
-        self.overlay._read_capture()
+        self.overlay._read_capture(shot)            # same screenshot as this press: no second read
 
     def start_marking_silent(self):
         self.marks = []
@@ -370,13 +366,14 @@ class PassivePage(ttk.Frame):
         o.clear()
         o.line(f'게임 화면에서 읽은 내 트리: 노드 {len(taken)}개', 'big', 'gold')
         if extras:
-            o.line(f'가이드(지금 빌드 단계)에 없는 노드 {len(extras)}개 → 게임 위에 빨간 X. 환불 고려:', 'warn')
+            o.line(f'가이드(지금 빌드 단계)와 다른 노드 {len(extras)}개 → 게임 위에 빨간 X "가이드와 다름". '
+                   '잘못 찍었다는 뜻은 아니에요 (내 선택일 수도 있어요):', 'warn')
             for k in extras:
                 nd = t.nodes[k]
                 o.line(f'  ✕ {nd.label}' + (' [특출]' if nd.notable else ''), 'warn')
-            o.line('  (환불은 골드가 들어요. 비용은 레벨에 따라 달라서 게임 안에서 확인해 주세요)', 'dim')
+            o.line('  (가이드대로 바꾸려면 환불이 필요해요. 골드 비용은 게임 안에서 확인해 주세요)', 'dim')
         else:
-            o.line('가이드에 없는 노드는 없어요 👍', 'good')
+            o.line('가이드와 다른 노드는 없어요 👍', 'good')
         o.line(f'가이드에서 아직 안 찍은 노드 {len(missing)}개 · 다음 {len(steps)}개를 화살표로 보여줘요:', 'bold')
         for i, k in enumerate(steps, 1):
             nd = t.nodes[k]
@@ -439,7 +436,7 @@ class PassivePage(ttk.Frame):
             sw, sh = self.winfo_screenwidth(), self.winfo_screenheight()
             card.show((sw * 3 // 4, sh // 3, 0, 0, sw, sh, 0),
                       [(f'찍힌 노드 {len(self.read_nodes)}개 읽음 (새로 {new}개)', 'title'),
-                       ('화면 밖에도 찍은 게 있으면 트리를 옮기고 Ctrl+Alt+T를 한 번 더 눌러요.', 'body'),
+                       ('화면 밖에도 찍은 게 있으면 트리를 옮기고 앱의 "게임 트리 읽기"를 한 번 더 눌러요.', 'body'),
                        ('다 읽었으면 앱의 패시브 길 탭에서 "읽은 트리를 내 빌드에 적용"', 'gold')], 10)
 
     def show_read(self, new=0):
@@ -461,11 +458,11 @@ class PassivePage(ttk.Frame):
             o.line(f'  · {n.label}', 'gold')
         o.line()
         o.line('맞으면 "읽은 트리를 내 빌드에 적용"을 누르세요. 그러면 길 안내와 PoB2 계산이 이 트리로 돼요.', 'dim')
-        o.line('트리가 한 화면에 다 안 보이면, 게임에서 트리를 옮기고 Ctrl+Alt+T를 다시 누르면 이어서 읽어요.', 'dim')
+        o.line('트리가 한 화면에 다 안 보이면, 게임에서 트리를 옮기고 "게임 트리 읽기"를 다시 누르면 이어서 읽어요.', 'dim')
 
     def apply_read_tree(self):
         if not self.read_nodes:
-            messagebox.showinfo('내 트리 읽기', '먼저 게임 트리를 읽어 주세요 (Ctrl+Alt+T).', parent=self)
+            messagebox.showinfo('내 트리 읽기', '먼저 게임 트리를 읽어 주세요.', parent=self)
             return
         if not self.state.build_xml:
             messagebox.showinfo('내 트리 읽기', '빌드 탭에서 빌드를 먼저 불러와 주세요.', parent=self)

@@ -57,7 +57,7 @@ class BuildPage(ttk.Frame):
                          command=lambda: self.set_char_level(self.char_level.get(), source='직접'))
         sp.pack(side='left', padx=4)
         sp.bind('<Return>', lambda _e: self.set_char_level(self.char_level.get(), source='직접'))
-        ttk.Label(brow, text='(0 = 모름 · 게임에서 Ctrl+Alt+J로 읽기)', foreground='#9a978f').pack(side='left')
+        ttk.Label(brow, text='(0 = 모름 · 게임 캐릭터 창 레벨 숫자에 마우스 올리고 F6(화면 읽기))', foreground='#9a978f').pack(side='left')
         self.saved_ids = []
         self.current_id = None
         self.base_xml = None
