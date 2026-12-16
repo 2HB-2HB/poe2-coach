@@ -184,12 +184,19 @@ def _get(url, timeout=15) -> str:
 def fetch(limit=4, get=_get) -> list:
     """Button press: the newest `limit` versions from poe2db (network). Returns [Note] newest first and caches."""
     slugs = versions_from_index(get(INDEX))[:limit]
-    notes = []
+    if not slugs:
+        raise RuntimeError('poe2db 첫 페이지에서 패치 버전 링크를 못 찾았어요 (사이트가 바뀌었을 수 있어요). 전에 받은 자료를 그대로 둘게요.')
+    notes, pages = [], {}
     for slug in slugs:
         url = f'{BASE}/us/{slug}'
         page = get(url)
+        got = parse(page, label(slug), f'{BASE}/kr/{slug}')
+        if not got:
+            raise RuntimeError(f'{label(slug)} 페이지에서 패치 내용을 한 줄도 못 읽었어요. 전에 받은 자료를 그대로 둘게요.')
+        pages[slug] = page
+        notes += got
+    for slug, page in pages.items():            # only now, after every page parsed fine
         (_cache_dir() / f'{slug}.html').write_text(page, encoding='utf-8')
-        notes += parse(page, label(slug), f'{BASE}/kr/{slug}')
     (_cache_dir() / 'index.json').write_text(json.dumps({'versions': slugs, 'fetched': int(time.time())}),
                                              encoding='utf-8')
     return notes

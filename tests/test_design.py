@@ -133,3 +133,19 @@ class Tab(unittest.TestCase):
 
 if __name__ == '__main__':
     unittest.main()
+
+
+class Review1021(unittest.TestCase):
+    def test_failed_two_button_set_is_not_replaced_by_four(self):
+        r = D.Rules(tier=15, rare_mult=5.0, boss_mult=300.0)
+        res = {c.kind: c for c in D.checks(r, {1: {'AverageHit': 30000}, 4: {'CombinedDPS': 200000}},
+                                           errors={2: 'PoB 오류'})}
+        self.assertIsNone(res['rare'].ok)
+        self.assertIn('2버튼 계산 실패', res['rare'].value)
+        self.assertIn('PoB 오류', res['rare'].note)
+        self.assertIsNotNone(res['boss'].ok)                       # 4-button line still judged on its own
+
+    def test_marks_are_buttons(self):
+        self.assertIsNone(D.ALWAYS_ON.search("Sniper's Mark"))
+        self.assertIsNone(D.ALWAYS_ON.search('Resonance'))
+        self.assertIsNotNone(D.ALWAYS_ON.search('Herald of Ice'))

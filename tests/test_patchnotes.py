@@ -126,3 +126,18 @@ class CommonWordGem(unittest.TestCase):
         hit = P.match(ns, [('보조 젬', 'Pierce', 'Pierce')])
         self.assertEqual([n.text for n in hit], ['Pierce: Now grants more', 'Pierce Support now costs less',
                                                   'whatever'])
+
+
+class FailedRefresh(unittest.TestCase):
+    def test_empty_index_or_page_keeps_old_cache(self):
+        pages = {P.INDEX: '<a href="/us/Version_9.9.9">x</a>', P.BASE + '/us/Version_9.9.9': PAGE}
+        with tempfile.TemporaryDirectory() as tmp, mock.patch.dict(os.environ, {'LOCALAPPDATA': tmp}):
+            P.fetch(get=pages.__getitem__)
+            before, when = P.cached()
+            with self.assertRaises(RuntimeError):
+                P.fetch(get={P.INDEX: '<html>no links</html>'}.__getitem__)
+            with self.assertRaises(RuntimeError):
+                P.fetch(get={P.INDEX: pages[P.INDEX], P.BASE + '/us/Version_9.9.9': '<html></html>'}.__getitem__)
+            after, when2 = P.cached()
+            self.assertEqual(len(after), len(before))
+            self.assertEqual(when, when2)

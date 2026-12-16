@@ -80,8 +80,10 @@ class Check:
     note: str = ''
 
 
-def checks(rules: Rules, stats_by_buttons: dict) -> list:
-    """stats_by_buttons = {1: stats, 2: stats, 4: stats} from PoB2 (missing key = not calculated)."""
+def checks(rules: Rules, stats_by_buttons: dict, errors=None) -> list:
+    """stats_by_buttons = {1: stats, 2: stats, 4: stats} from PoB2. A missing button set is never replaced by
+    another one (a 4-button DPS must not pass a 2-button line): that line is withheld with the reason."""
+    errors = errors or {}
     out = []
     s1 = stats_by_buttons.get(1) or {}
     life = rules.life('normal')
@@ -91,12 +93,16 @@ def checks(rules: Rules, stats_by_buttons: dict) -> list:
         out.append(Check('normal', '일반 몬스터 (1버튼)', 1, hits <= rules.normal_hits + 1e-9,
                          f'한 방 {float(hit):,.0f} · {hits:.1f}방에 죽음', f'{rules.normal_hits:g}방 이하 (생명력 {life:,.0f})'))
     else:
+        why = f'1버튼 계산 실패: {errors[1]}' if 1 in errors else '계산 엔진 미연결이거나 주 스킬이 없어요'
         out.append(Check('normal', '일반 몬스터 (1버튼)', 1, None, 'PoB2 한 방 피해 없음',
-                         f'생명력 {life:,.0f}', '계산 엔진 미연결이거나 주 스킬이 없어요'))
+                         f'생명력 {life:,.0f}', why))
     for kind, label, n, limit in (('rare', '정예 (최대 2버튼)', 2, rules.rare_seconds),
                                   ('boss', '보스 (최대 4버튼)', 4, rules.boss_seconds)):
-        st = stats_by_buttons.get(n) or stats_by_buttons.get(max(k for k in stats_by_buttons) if stats_by_buttons
-                                                              else 0) or {}
+        st = stats_by_buttons.get(n) or {}
+        if n in errors or (stats_by_buttons and n not in stats_by_buttons):
+            out.append(Check(kind, label, n, None, f'{n}버튼 계산 실패', f'{limit:g}초 이내',
+                             f'보류: {errors.get(n, "결과 없음")} (다른 버튼 수 결과로 대신 판정하지 않아요)'))
+            continue
         life = rules.life(kind)
         dps = st.get('CombinedDPS') or st.get('TotalDPS')
         if life is None:
@@ -118,8 +124,8 @@ def checks(rules: Rules, stats_by_buttons: dict) -> list:
 
 ALWAYS_ON = re.compile(r'herald|aura|grace|determination|discipline|purity|clarity|vitality|haste|precision|'
                        r'wind dancer|combat frenzy|berserk|archmage|attrition|ghost dance|charge infusion|'
-                       r'cast on|trinity|mana remnants|iron reflexes|elemental conflux|sniper.?s mark|'
-                       r'blood magic|life remnants|scavenged plating|shield wall|resonance|lingering illusion',
+                       r'cast on|trinity|mana remnants|iron reflexes|elemental conflux|'
+                       r'blood magic|life remnants|scavenged plating|shield wall|lingering illusion',
                        re.I)
 
 

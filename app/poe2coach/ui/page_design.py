@@ -146,18 +146,21 @@ class DesignPage(ttk.Frame):
         eng = self.state.engine()
 
         def done(res):
+            res = list(res) + [None] * (3 - len(res))
             stats = {n: (r.get('stats') or {}) for n, r in zip((1, 2, 4), res) if r and not r.get('error')}
+            errors = {n: str((r or {}).get('error') or '결과 없음')[:80] for n, r in zip((1, 2, 4), res)
+                      if not r or r.get('error')}
             o.clear()
-            self._show(rules, stats)
+            self._show(rules, stats, errors)
 
         run_bg(self, lambda: eng.evaluate(xmls), done, state=self.state, busy='PoB2로 버튼 1·2·4개 딜 계산 중...')
 
-    def _show(self, rules, stats):
+    def _show(self, rules, stats, errors=None):
         o = self.out
         lvl = D.area_level(rules.tier)
         o.line(f'목표: T{rules.tier} (지역 레벨 {lvl}) · 일반 몬스터 기준 생명력 {D.monster_life(lvl):,} '
                f'(PoB2 몬스터 표, 경로석 생명력 +{rules.more_life_pct:g}%)', 'big', 'gold')
-        for c in D.checks(rules, stats):
+        for c in D.checks(rules, stats, errors):
             mark = {True: ('통과', 'good'), False: ('부족', 'bad'), None: ('보류', 'warn')}[c.ok]
             o.write(f'  [{mark[0]}] ', mark[1])
             o.line(f'{c.label}: {c.value} · 기준 {c.need}')
@@ -168,6 +171,7 @@ class DesignPage(ttk.Frame):
             names = [t for gi, t, k, order in self.plan if gi in D.groups_for(self.plan, n) and k == 'button']
             o.line(f'  버튼 {n}개까지: ' + (', '.join(names) or '-'), 'dim')
         o.line('  광역(무리 한 번에 쓸기)은 아직 계산에 없어요: 한 방 피해가 몬스터 생명력보다 큰지만 봐요.', 'dim')
+        o.line('  징표·장전/탄 바꾸기·기폭처럼 직접 누르는 건 버튼으로 세 주세요 (스킬 묶음 두 번 클릭).', 'dim')
         o.line('  ' + self.state.input_summary() if hasattr(self.state, 'input_summary') else '', 'dim')
 
     # ------------------------------------------------------------------ budget
