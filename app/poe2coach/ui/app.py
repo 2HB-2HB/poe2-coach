@@ -616,6 +616,15 @@ class App:
             self.state.status('화면을 읽지 못했어요 (게임 창이 앞에 있어야 해요).')
             return
         if pp.marking:                             # in the middle of "hover 3 nodes"
+            from ..passive import triangulate as tri
+            words = list(CLASS_KO.values()) + list(CLASS_KO.keys())
+            lv = builds_store.level_from_text(text, words)
+            has_node = tree is not None and bool(tri.nodes_from_ocr(tree, text))
+            if lv and not has_node:
+                # the character sheet, not the tree (home test 1.0.41): read the level, keep the marks so far
+                print('[read] F6 while marking: level text, no node name -> level', flush=True)
+                self._level_found(ctx, lv)
+                return
             pp.add_mark(ctx, text, shot)
             return
         if pp.reader is not None and pp.reader.use_shot(shot):
