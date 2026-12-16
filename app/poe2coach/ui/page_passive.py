@@ -61,6 +61,7 @@ class PassivePage(ttk.Frame):
         button(lf, '게임 위에 화살표 표시', self.show_overlay).pack(fill='x', pady=2)
         button(lf, '화면에서 직접 맞추기(예전 방식)', self.calibrate_by_clicks).pack(fill='x', pady=2)
         button(lf, '게임 빌드 플래너로 내보내기', self.export).pack(fill='x', pady=2)
+        button(lf, '게임 위 표시 테스트 (A·B·C)', self.display_test).pack(fill='x', pady=2)
         ttk.Label(lf, text='내 트리 화면에서 읽기', font=FONT_B).pack(anchor='w', pady=(10, 0))
         button(lf, '게임 트리 읽기 시작', self.read_tree_from_screen).pack(fill='x', pady=2)
         button(lf, '읽은 트리를 내 빌드에 적용', self.apply_read_tree).pack(fill='x', pady=2)
@@ -638,6 +639,17 @@ class PassivePage(ttk.Frame):
         self._saved_label()
         self.read_fit = None
         self.show_read()
+
+    def display_test(self):
+        """Which on-top window kind shows over the game (arrows are invisible on the home PC, cards are not).
+        5 s to click into the game, then A, B, C for 4 s each. Nothing is read from the screen."""
+        from ..win import overlay as ov
+        self.out.line()
+        self.out.line('5초 안에 게임 창을 눌러 앞으로 가져오세요. 그다음 A, B, C 글자가 4초씩 차례로 떠요. '
+                      '게임 위에서 보인 글자를 알려 주세요 (화면은 안 읽어요).', 'gold')
+        print('[overlay] display test started', flush=True)
+        self.after(5000, lambda: ov.display_test(self.winfo_toplevel(),
+                                                 lambda: self.out.line('테스트 끝: 보인 글자(A/B/C)를 알려 주세요.', 'gold')))
 
     def export(self):
         t = self._need()

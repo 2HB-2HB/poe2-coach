@@ -68,6 +68,7 @@ if IS_WIN:
     _getlp.argtypes = [w.HWND, ctypes.c_int]
     _getlp.restype = ctypes.c_ssize_t
     user.IsWindowVisible.argtypes = [w.HWND]
+    user.GetOpenClipboardWindow.restype = w.HWND
     user.IsIconic.argtypes = [w.HWND]
     gdi.GetStockObject.argtypes = [ctypes.c_int]
     gdi.GetStockObject.restype = w.HANDLE
@@ -278,6 +279,21 @@ def fkeys_down() -> bool:
     return any(user.GetAsyncKeyState(vk) & 0x8000 for vk in range(0x70, 0x7C))
 
 
+def copy_diag() -> str:
+    """Why a copy may have done nothing, without reading the clipboard: which window holds it open right now,
+    which modifier keys are physically down, and which window is in front."""
+    if not IS_WIN:
+        return 'not windows'
+    try:
+        held = user.GetOpenClipboardWindow()
+        mods = [n for n, vk in (('Shift', 0x10), ('Ctrl', 0x11), ('Alt', 0x12)) if user.GetAsyncKeyState(vk) & 0x8000]
+        fg = user.GetForegroundWindow()
+        return (f'clipboard held by {window_class(held) if held else "nobody"} · keys down {mods or "none"} · '
+                f'front {window_class(fg) if fg else "?"}')
+    except Exception as exc:
+        return f'diag failed: {exc}'
+
+
 def send_copy(ctx, advanced=True) -> bool:
     """The ONE game action of a copy-key press: Ctrl(+Alt)+C to the game in front, like Awakened PoE Trade.
     Sent only when POE2 is the foreground window; nothing else is ever sent."""
@@ -294,7 +310,7 @@ def send_copy(ctx, advanced=True) -> bool:
     for k in reversed(keys):
         user.keybd_event(k, user.MapVirtualKeyW(k, 0) & 0xFF, 2, 0)      # KEYEVENTF_KEYUP
         time.sleep(0.01)
-    note_read('send Ctrl+C')
+    note_read('send Ctrl+Alt+C' if advanced else 'send Ctrl+C')
     return True
 
 

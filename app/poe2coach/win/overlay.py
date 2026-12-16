@@ -439,6 +439,10 @@ class RouteOverlay:
         c, f = self.canvas, self.fit
         c.delete('all')
         w, h = c.winfo_width(), c.winfo_height()
+        if w < 50 or h < 50:                       # not laid out yet: use the window's own size
+            w, h = self.win.winfo_screenwidth(), self.win.winfo_screenheight()
+        print(f'[overlay] draw: canvas {c.winfo_width()}x{c.winfo_height()} (using {w}x{h}), '
+              f'{len(self.scene.steps)} steps', flush=True)
         off = 0
         r = max(10, min(26, f.scale * self.scene.marker_world)) if self.scene.marker_world else 13
         if VIEW.get('diff'):                       # off by default: the gold route comes first
@@ -703,3 +707,51 @@ def read_scene(tree, class_name, known=(), title='내 트리 읽기'):
     have = set(known) | {tree.start_of(class_name)}
     return Scene(title, [(r['label'], r['xy']) for r in refs], [], [], hints=[r['hint'] for r in refs], dots=dots,
                  edges=tree.taken_edges(have), path_samples=snap.straight_edge_samples(tree, have) if known else [])
+
+
+def display_test(root, on_done=None):
+    """Which kind of on-top window does Windows show over the game? Three test windows, 4 s each, no screen read:
+    A = full-screen colour-key window (how the arrows are drawn), B = small colour-key window,
+    C = small solid window made the same way as the cards (which are known to show). The player says what they saw."""
+    sw, sh = root.winfo_screenwidth(), root.winfo_screenheight()
+    plan = [('A', True, (0, 0, sw, sh)), ('B', True, (sw // 2 - 450, sh // 2 - 220, 900, 440)),
+            ('C', False, (sw // 2 - 450, sh // 2 - 220, 900, 440))]
+
+    def run(i):
+        if i >= len(plan):
+            if on_done:
+                on_done()
+            return
+        name, colour_key, (x, y, w, h) = plan[i]
+        win = tk.Toplevel(root)
+        win.withdraw()
+        win.overrideredirect(True)
+        win.attributes('-topmost', True)
+        win.geometry(f'{w}x{h}+{x}+{y}')
+        c = tk.Canvas(win, highlightthickness=0, bg=KEY if colour_key else '#141820')
+        c.pack(fill='both', expand=True)
+        cx, cy = (sw // 2 - x, sh // 2 - y)
+        c.create_rectangle(cx - 420, cy - 200, cx + 420, cy + 200, outline='#ff4040', width=8)
+        c.create_text(cx, cy - 40, text=name, fill=GOLD, font=(FONT, 120, 'bold'))
+        c.create_text(cx, cy + 120, text=f'게임 위 표시 테스트 {name} ({i + 1}/3) · 보이면 글자를 알려 주세요',
+                      fill=AQUA, font=(FONT, 18, 'bold'))
+        if colour_key:
+            win.attributes('-alpha', 1.0)
+            try:
+                win.attributes('-transparentcolor', KEY)
+            except tk.TclError:
+                pass
+        win.deiconify()
+        win.update_idletasks()
+        winapi.make_click_through(win)
+        diag = winapi.float_on_top(win, x, y, w, h, alpha=None if colour_key else 0.94)
+        print(f'[overlay] test {name}: {diag}', flush=True)
+
+        def next_one():
+            try:
+                win.destroy()
+            except tk.TclError:
+                pass
+            run(i + 1)
+        root.after(4000, next_one)
+    run(0)

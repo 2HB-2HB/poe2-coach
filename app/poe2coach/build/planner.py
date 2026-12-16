@@ -73,9 +73,34 @@ def make(name, tree, allocated, next_steps, groups=(), level_range=None, ascenda
     return out
 
 
+OLD_AUTHOR = 'POE2 코치'      # exports before 1.0.44: Korean name + 'Deadeye'-style ascendancy -> the game lists them as ???
+
+
+def remove_old_exports(folder: Path) -> list:
+    """Delete only our own broken exports from before 1.0.44 (author 'POE2 코치'). Never touches other files."""
+    gone = []
+    for p in folder.glob('*.build'):
+        try:
+            d = json.loads(p.read_text(encoding='utf-8-sig'))
+        except (OSError, ValueError):
+            continue
+        if isinstance(d, dict) and d.get('author') == OLD_AUTHOR:
+            try:
+                p.unlink()
+                gone.append(p.name)
+            except OSError:
+                pass
+    return gone
+
+
 def write(build: dict, folder: Path) -> Path:
     folder.mkdir(parents=True, exist_ok=True)
+    gone = remove_old_exports(folder)
+    if gone:
+        print(f'[export] removed {len(gone)} old coach export(s) the game could not read', flush=True)
     safe = re.sub(r'[^\w가-힣 -]', '_', build['name'])[:60] or 'poe2coach'
     path = folder / f'{safe}.build'
     path.write_text(json.dumps(build, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
+    print(f'[export] wrote {path.name}: {len(build.get("passives") or [])} passives, '
+          f'{len(build.get("skills") or [])} skills, ascendancy {build.get("ascendancy")}', flush=True)
     return path

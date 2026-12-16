@@ -1,0 +1,10 @@
+{
+  "name": "POE2 코치 - Ranger 59",
+  "author": "POE2 코치",
+  "ascendancy": "Deadeye",
+  "passives": [
+    "projectiles15",
+    "projectiles22",
+    "projectiles8"
+  ]
+}

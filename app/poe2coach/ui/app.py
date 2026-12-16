@@ -95,7 +95,8 @@ def copy_item_once(root, ctx, restore, then, wait_ms=80, tries=14, advanced=True
                 return
             print(f'[hotkey] copy: clipboard {"changed" if moved else "unchanged"}', flush=True)
             if not moved:
-                print('[hotkey] clipboard did not change after Ctrl+Alt+C (mouse not on an item, or the game runs as '
+                print(f'[hotkey] copy did nothing: {winapi.copy_diag()}', flush=True)
+                print('[hotkey] clipboard did not change after the copy key (mouse not on an item, or the game runs as '
                       'administrator and Windows blocks the key)', flush=True)
             text = winapi.read_clipboard(root) if moved else ''
             if restore and prev:

@@ -313,3 +313,22 @@ class PlannerAsciiName(unittest.TestCase):
         self.assertEqual(b['name'], 'POE2 - Deadeye 59')
         self.assertEqual(b['passives'], [{'id': 'projectiles15'}])
         self.assertTrue(all(ord(ch) < 128 for ch in b['author']))
+
+
+class PlannerOldExports(unittest.TestCase):
+    """Home PC 2026-12-16: the BuildPlanner folder held only our 1.0.36 export (Korean name, 'Deadeye'),
+    which the game shows as ???. A new export removes exactly those files and nothing else."""
+
+    def test_cleanup(self):
+        import json
+        import tempfile
+        from poe2coach.build import planner
+        with tempfile.TemporaryDirectory() as d:
+            d = Path(d)
+            old = Path(__file__).parent / 'fixtures' / 'old_coach_export.build'
+            (d / 'POE2 코치 - Ranger 59.build').write_text(old.read_text(encoding='utf-8'), encoding='utf-8')
+            (d / 'Fubgun.build').write_text(json.dumps({'name': 'x', 'author': 'Fubgun', 'ascendancy': 'Ranger1'}),
+                                            encoding='utf-8')
+            p = planner.write({'name': 'POE2 Coach - Deadeye 59', 'author': 'POE2 Coach', 'ascendancy': 'Ranger1',
+                               'passives': [{'id': 'projectiles15'}]}, d)
+            self.assertEqual(sorted(x.name for x in d.iterdir()), sorted([p.name, 'Fubgun.build']))
