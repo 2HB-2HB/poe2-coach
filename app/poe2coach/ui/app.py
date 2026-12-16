@@ -83,8 +83,8 @@ def copy_item_once(root, ctx, restore, then, wait_ms=80, tries=14):
             return
         start(seq)
 
-    def start(seq):
-        left = {'n': tries}
+    def start(seq, plain=False):
+        left = {'n': tries if not plain else tries // 2}
 
         def look():
             moved = seq is None or winapi.clipboard_seq() != seq
@@ -92,6 +92,14 @@ def copy_item_once(root, ctx, restore, then, wait_ms=80, tries=14):
                 left['n'] -= 1
                 root.after(wait_ms, look)
                 return
+            if not moved and not plain:
+                # stackable currency (Regal Orb, 진홍철...) is not copied by Ctrl+Alt+C in the 1.0 client, only by
+                # Ctrl+C (home test 1.0.41). The first copy did nothing at all, so one plain Ctrl+C replaces it.
+                seq2 = winapi.clipboard_seq()
+                if winapi.send_copy(ctx, advanced=False):
+                    print('[hotkey] Ctrl+Alt+C copied nothing: sent plain Ctrl+C instead', flush=True)
+                    start(seq2, plain=True)
+                    return
             print(f'[hotkey] copy: clipboard {"changed" if moved else "unchanged"}', flush=True)
             if not moved:
                 print('[hotkey] clipboard did not change after Ctrl+Alt+C (mouse not on an item, or the game runs as '

@@ -163,13 +163,14 @@ if __name__ == '__main__':
 class CopyOnce(unittest.TestCase):
     """F7 = one Ctrl+Alt+C + ONE clipboard content read (counted at the real clipboard_get)."""
 
-    def run_press(self, seqs, restore=False, sent=True, text='Item Class: Quivers\nRarity: Rare'):
+    def run_press(self, seqs, restore=False, sent=True, text='Item Class: Quivers\nRarity: Rare', plain_only=False):
         from poe2coach.ui import app as A
         from poe2coach.win import winapi
 
         class Root:
             gets = 0
             clip = 'old text'
+            sends = []
 
             def clipboard_get(self):
                 Root.gets += 1
@@ -186,15 +187,23 @@ class CopyOnce(unittest.TestCase):
         root = Root()
         seq = iter(seqs)
 
-        def send(_ctx):
-            if sent:
+        def send(_ctx, advanced=True):
+            Root.sends.append(advanced)
+            if sent and (advanced or not plain_only):
                 Root.clip = text
             return sent
         out = []
         with mock.patch.object(winapi, 'clipboard_seq', lambda: next(seq)), \
                 mock.patch.object(winapi, 'send_copy', send), mock.patch.object(winapi, 'note_read', lambda k: None):
             A.copy_item_once(root, (1, 1, 0, 0, 10, 10, 5), restore, out.append, wait_ms=0)
+        self.sends = Root.sends
         return out[0], Root.gets, Root.clip
+
+    def test_currency_falls_back_to_plain_copy(self):
+        # Ctrl+Alt+C moves nothing (stackable currency), then ONE plain Ctrl+C, then ONE read
+        got, reads, _ = self.run_press([7] * 16 + [7, 7, 9], plain_only=True, text='Rarity: Currency')
+        self.assertEqual(self.sends, [True, False])
+        self.assertEqual((got, reads), ('Rarity: Currency', 1))
 
     def test_one_read_even_for_the_same_text(self):
         got, reads, _ = self.run_press([7, 7, 7, 8], text='old text')     # same text as before still counts
@@ -202,7 +211,7 @@ class CopyOnce(unittest.TestCase):
         self.assertEqual(reads, 1)
 
     def test_nothing_copied_no_read(self):
-        got, reads, _ = self.run_press([7] * 20)
+        got, reads, _ = self.run_press([7] * 40)
         self.assertEqual((got, reads), ('', 0))
 
     def test_game_not_in_front_no_read(self):
