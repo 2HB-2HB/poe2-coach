@@ -47,6 +47,7 @@ class Rules:
     boss_mult: float | None = None
     more_life_pct: float = 0.0            # waystone "monsters have X% more life" (player enters what they roll)
     source: str = ''                       # where the multipliers came from
+    estimated: tuple = ()                  # multiplier keys that are assumptions, not game data (e.g. boss_mult)
 
     def life(self, kind):
         base = monster_life(area_level(self.tier)) * (1 + self.more_life_pct / 100.0)
@@ -65,6 +66,8 @@ def load_rules() -> Rules:
         v = (d.get(k) or {}).get('value') if isinstance(d.get(k), dict) else d.get(k)
         if isinstance(v, (int, float)):
             setattr(r, k, float(v))
+            if isinstance(d.get(k), dict) and d[k].get('status') != 'confirmed':
+                r.estimated += (k,)
     r.source = d.get('source', '')
     return r
 
@@ -78,6 +81,12 @@ class Check:
     value: str
     need: str
     note: str = ''
+    assumed: bool = False      # verdict rests on an estimated multiplier: shown as '가정상', never a plain pass
+
+
+# A tougher-boss scenario, not a measured T15 value: Gressor-Kul (poe2db Augury) 475,238 HP at area level 65
+# = 475,238 / 6,555 / 29 ~ 2.5x the plain unique multiplier.
+BOSS_HARD_SCENARIO = 2.5
 
 
 def checks(rules: Rules, stats_by_buttons: dict, errors=None) -> list:
@@ -115,8 +124,16 @@ def checks(rules: Rules, stats_by_buttons: dict, errors=None) -> list:
                              '계산 엔진 미연결'))
             continue
         sec = life / float(dps)
+        assumed = f'{kind}_mult' in rules.estimated
+        note = ''
+        if assumed and kind == 'boss':
+            hard = sec * BOSS_HARD_SCENARIO
+            note = (f'보스 미검증: 일반 고유 몬스터 ×{rules.boss_mult:g} 가정이에요. 단단한 보스(예: Gressor-Kul, '
+                    f'약 ×{BOSS_HARD_SCENARIO:g})면 {hard:.1f}초. 무적·이동 시간은 빠져 있어요.')
+        elif assumed:
+            note = '배수가 추정값이라 가정상 판정이에요.'
         out.append(Check(kind, label, n, sec <= limit, f'DPS {float(dps):,.0f} · {sec:.1f}초',
-                         f'{limit:g}초 이내 (생명력 {life:,.0f}, 필요 DPS {life / limit:,.0f})'))
+                         f'{limit:g}초 이내 (생명력 {life:,.0f}, 필요 DPS {life / limit:,.0f})', note, assumed))
     return out
 
 

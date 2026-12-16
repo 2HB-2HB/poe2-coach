@@ -72,6 +72,9 @@ class DesignPage(ttk.Frame):
     # ------------------------------------------------------------------ inputs
     def _rules(self):
         r = D.Rules(source=self.rules.source)
+        # an estimated multiplier stays 'estimated' unless the player typed a different number
+        r.estimated = tuple(k for k in self.rules.estimated
+                            if self.vars.get(k) is not None and self.vars[k].get().strip() == f'{getattr(self.rules, k):g}')
         for k, v in self.vars.items():
             txt = v.get().strip()
             if not txt:
@@ -162,6 +165,8 @@ class DesignPage(ttk.Frame):
                f'(PoB2 몬스터 표, 경로석 생명력 +{rules.more_life_pct:g}%)', 'big', 'gold')
         for c in D.checks(rules, stats, errors):
             mark = {True: ('통과', 'good'), False: ('부족', 'bad'), None: ('보류', 'warn')}[c.ok]
+            if c.assumed and c.ok is not None:
+                mark = ('가정상 ' + mark[0], 'warn')
             o.write(f'  [{mark[0]}] ', mark[1])
             o.line(f'{c.label}: {c.value} · 기준 {c.need}')
             if c.note:

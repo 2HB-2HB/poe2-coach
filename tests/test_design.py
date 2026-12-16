@@ -173,3 +173,24 @@ class DeadeyeT15Case(unittest.TestCase):
         self.assertIn('추정', r.source)
         r.more_life_pct = 30
         self.assertEqual(round(r.life('rare')), 258461)
+
+
+class Review1023(unittest.TestCase):
+    """Boss verdict on the estimated x29 multiplier is '가정상', with a tougher-boss scenario beside it."""
+
+    def test_boss_assumed(self):
+        r = D.load_rules()
+        self.assertEqual(r.estimated, ('boss_mult',))
+        stats = {1: {'AverageHit': 40000}, 2: {'TotalDPS': 1e6}, 4: {'TotalDPS': 25000}}
+        boss = [c for c in D.checks(r, stats) if c.kind == 'boss'][0]
+        self.assertTrue(boss.ok and boss.assumed)          # 720,708 / 25,000 = 28.8 s
+        self.assertIn('28.8', boss.value)
+        self.assertIn('72.1', boss.note)                   # x2.5 scenario
+        rare = [c for c in D.checks(r, stats) if c.kind == 'rare'][0]
+        self.assertFalse(rare.assumed)
+
+    def test_typed_value_is_not_estimated(self):
+        r = D.load_rules()
+        r.estimated = ()
+        boss = [c for c in D.checks(r, {1: {}, 2: {}, 4: {'TotalDPS': 25000}}) if c.kind == 'boss'][0]
+        self.assertFalse(boss.assumed)
