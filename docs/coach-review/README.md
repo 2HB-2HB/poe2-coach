@@ -48,5 +48,11 @@
 - **패시브 · 빌드별 저장 개선:** 저장된 빌드가 있으면 같은 직업도 구분하지만, 저장하지 않은 빌드는 직업 단위로 대체합니다. F6 한 번은 보이는 영역만 다시 읽으므로 기존 기록 전체가 이전된 것으로 안내하지 않는 편이 좋습니다. 읽기 시작 후 빌드를 바꾸면 완료 시점의 키를 사용하므로, 시작할 때 저장 대상을 고정하거나 변경 시 결과를 저장하지 않는 UI 테스트를 권장합니다. [저장 경로](https://github.com/2HB-2HB/poe2-coach/blob/e290fa1e963be894bfa314a43d369b5990d4f698/app/poe2coach/ui/page_passive.py#L473-L528)
 - 위 내용은 태그 소스 확인이며 Windows 설치·게임 실행 결과가 아닙니다.
 
+## 2026-12-16 KST · v1.0.17 후속 검토
+
+- **제작 · 이전 지적 반영 확인:** 대안 목록도 본문과 동일한 검증을 거쳐 성공률을 표시합니다. 미검증 성공률 수치가 순위에 직접 반영되지 않고, ‘3% 미만 → 구매 검토’에도 검증 조건이 생겼습니다. 손실 확률과 실제 제작비 비교는 별개입니다. [표시](https://github.com/2HB-2HB/poe2-coach/blob/a55e60de77d9c7b1b0859e16a2f172f0e2097cd3/app/poe2coach/craft/coach.py#L129-L176) · [정렬·판정](https://github.com/2HB-2HB/poe2-coach/blob/a55e60de77d9c7b1b0859e16a2f172f0e2097cd3/app/poe2coach/craft/coach.py#L701-L742) · [Issue #1 답변](https://github.com/2HB-2HB/poe2-coach/issues/1#issuecomment-7758204599)
+- **패시브 · 저장 차단 후에도 화면·계산 입력은 바뀔 수 있음:** 정렬을 시작한 프로필과 현재 프로필이 다르면 디스크 저장은 막지만, `scene_for_taken`은 이어서 `self.read_nodes`와 화면을 갱신합니다. 이후 ‘읽은 트리를 내 빌드에 적용’은 이 값을 현재 PoB 입력에 씁니다. 전환 때 기존 읽기 세션을 해제하거나, 불일치 시 메모리·화살표·UI 모두를 바꾸기 전에 중단해 주세요. 할당 노드가 다른 같은 직업의 두 빌드로, 프로필 전환 후 저장/화면/PoB 입력 세 곳 모두 오염되지 않는지 확인이 필요합니다. [화면 갱신](https://github.com/2HB-2HB/poe2-coach/blob/a55e60de77d9c7b1b0859e16a2f172f0e2097cd3/app/poe2coach/ui/page_passive.py#L423-L440) · [PoB 적용](https://github.com/2HB-2HB/poe2-coach/blob/a55e60de77d9c7b1b0859e16a2f172f0e2097cd3/app/poe2coach/ui/page_passive.py#L575-L598)
+- **집 테스트 순서:** 게임에서 부분적으로 읽은 트리는 적용하지 않은 상태로, 실제 캐릭터 PoB 코드에서 동일 장비를 비교해 0%를 확인하고 실제 장비 한 부위를 교체해 비교합니다. 부분 캡처는 전체 일반 노드를 대체할 수 있습니다. [노드 조합](https://github.com/2HB-2HB/poe2-coach/blob/a55e60de77d9c7b1b0859e16a2f172f0e2097cd3/app/poe2coach/passive/planner.py#L36-L41) · [릴리스](https://github.com/2HB-2HB/poe2-coach/releases/tag/v1.0.17). 소스 확인이며 Windows 실측은 아닙니다.
+
 ## 기록 원칙
 유의미한 변경에 한해 버전/커밋, 확인한 근거, 남은 테스트를 추가합니다. 개인 캐릭터 정보, 로컬 경로, 비공개 로그 및 비밀정보는 게시하지 않습니다.
