@@ -547,7 +547,9 @@ class App:
                 return None, ''
             try:
                 text = winapi.ocr_shot(shot, ctx, lang)
-            except Exception:
+            except Exception as exc:
+                print(f'[read] OCR failed: {str(exc).splitlines()[0][:120]}', flush=True)
+                self._ocr_broken = True
                 text = ''
             return shot, text
 
@@ -574,6 +576,15 @@ class App:
             return
         if pp.reader is not None and pp.reader.use_shot(shot):
             return                                 # "read my tree" was waiting for this press's picture
+        if getattr(self, '_ocr_broken', False) and not text:
+            self._ocr_broken = False
+            self.state.status('Windows 한국어 글자 인식(OCR)이 없어서 화면 글자를 못 읽었어요.')
+            if card:
+                self.card.show(ctx, [('화면 글자를 못 읽었어요', 'title'),
+                                     ('Windows에 한국어 "광학 문자 인식(OCR)"이 설치돼 있어야 해요.', 'body'),
+                                     ('설정 > 시간 및 언어 > 언어 및 지역 > 한국어 ⋯ > 언어 옵션 > 광학 문자 인식 → 다운로드', 'gold'),
+                                     ('설치 후 코치를 다시 켜 주세요. 아이템은 F7(복사)이라 상관없어요.', 'dim')], 15)
+            return
         copy_key = hotkey_for(self.state.settings, 'copied', 'item', 'craft') or 'Ctrl+V'
         if ocr_looks_like_item(text):
             if card:
@@ -801,6 +812,9 @@ def craft_card_rows(plan, a, key='F7'):
 
 
 def main():
+    import os
+    import time
+    print(f'[app] {time.strftime("%Y-%m-%d %H:%M:%S")} start {APP_NAME} {VERSION} p{os.getpid()}', flush=True)
     winapi.set_dpi_aware()
     from ..win import single
     restart = single.is_restart()

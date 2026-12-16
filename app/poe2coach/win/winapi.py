@@ -134,7 +134,7 @@ def window_class(hwnd) -> str:
 
 def _log(msg):
     import time
-    print(f'[hotkey] {time.strftime("%H:%M:%S")} {msg}', flush=True)
+    print(f'[hotkey] {time.strftime("%H:%M:%S")} p{os.getpid()} {msg}', flush=True)
 
 
 class Hotkeys:
@@ -184,15 +184,19 @@ class Hotkeys:
                 continue
             if user.RegisterHotKey(None, i, mods, vk):
                 ids[i] = name
+                _log(f'{name} = {combo} registered (always)')
             else:
                 self.failed.append(combo)
+                _log(f'{name} = {combo} could not be registered (error {ctypes.get_last_error()})')
         self._ready.set()
+        _log(f'hotkey thread {self._tid} ready: always {sorted(ids.values())}, game-only {[b[0] for b in bare.values()]}')
         msg = w.MSG()
         try:
             while user.GetMessageW(ctypes.byref(msg), None, 0, 0) > 0:
-                if msg.message == WM_HOTKEY and msg.wParam in ids:
-                    _log(f'pressed {ids[msg.wParam]}')
-                    self.events.put(ids[msg.wParam])
+                if msg.message == WM_HOTKEY:
+                    _log(f'pressed {ids.get(msg.wParam, "?")} (id {msg.wParam})')
+                    if msg.wParam in ids:
+                        self.events.put(ids[msg.wParam])
                 elif msg.message == WM_APP_GAME:
                     _log(f'game {"in front: F-keys on" if msg.wParam else "not in front: F-keys off"}')
                     for i, (name, mods, vk) in bare.items():
@@ -200,6 +204,7 @@ class Hotkeys:
                             if user.RegisterHotKey(None, i, mods, vk):
                                 ids[i] = name
                                 bare_on.add(i)
+                                _log(f'{name} registered')
                             else:
                                 err = ctypes.get_last_error()
                                 _log(f'{name} key could not be registered (error {err}): another program uses it?')
@@ -213,6 +218,7 @@ class Hotkeys:
         finally:
             for i in ids:
                 user.UnregisterHotKey(None, i)
+            _log(f'hotkey thread {self._tid} stopped')
 
     def stop(self):
         if IS_WIN and self._tid:
