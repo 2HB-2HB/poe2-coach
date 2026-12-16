@@ -1,0 +1,115 @@
+"""In-app "what if" tree: plan edits on top of the real tree, and PoB2 comparisons (pure logic, no Tk)."""
+from collections import deque
+
+# stats shown for a tree change: (PoB key, Korean name, percent change?)
+DELTA_STATS = [('CombinedDPS', '딜(DPS)', True), ('TotalEHP', '실질 생존력(EHP)', True), ('Life', '생명력', False),
+               ('EnergyShield', '에너지 보호막', False), ('Spirit', '정신력', False),
+               ('FireResist', '화염 저항', False), ('ColdResist', '냉기 저항', False),
+               ('LightningResist', '번개 저항', False), ('ChaosResist', '혼돈 저항', False)]
+
+
+def connected(tree, cls, nodes) -> set:
+    """Only the nodes that still connect to the class start (start itself left out)."""
+    start = tree.start_of(cls)
+    return tree.reachable_allocated(cls, nodes) - {start}
+
+
+def add_node(tree, cls, plan, key) -> set:
+    """Click on a node that is not in the plan: take it plus the shortest path to it."""
+    key = str(key)
+    path = tree.path_to(cls, plan, key)
+    if path is None:
+        return set(plan)
+    return set(plan) | set(path)
+
+
+def remove_node(tree, cls, plan, key) -> set:
+    """Click on a planned node: drop it and whatever hangs only on it."""
+    rest = set(plan) - {str(key)}
+    return connected(tree, cls, rest)
+
+
+def toggle(tree, cls, plan, key) -> set:
+    return remove_node(tree, cls, plan, key) if str(key) in plan else add_node(tree, cls, plan, key)
+
+
+def full_nodes(tree, build_nodes, normal_nodes):
+    """Node list for PoB: the build's non-tree-walk nodes (ascendancy etc., not readable from the screen) +
+    the given normal tree nodes."""
+    keep = [str(n) for n in build_nodes if str(n) not in tree.normal]
+    out = keep + [k for k in sorted({str(n) for n in normal_nodes}, key=int) if k not in keep]
+    return out
+
+
+def candidates(tree, cls, plan, max_cost=6, limit=24):
+    """Notables / keystones not taken yet, nearest first: [(key, path)]. One BFS from the plan."""
+    start = tree.start_of(cls)
+    walls = set(tree.starts.values()) - {start}
+    have = tree.reachable_allocated(cls, plan)
+    prev = {n: None for n in have}
+    dist = {n: 0 for n in have}
+    q = deque(sorted(have))
+    found = []
+    while q:
+        n = q.popleft()
+        if dist[n] >= max_cost:
+            continue
+        for m in sorted(tree.adj.get(n, ())):
+            if m in prev or m in walls:
+                continue
+            prev[m], dist[m] = n, dist[n] + 1
+            q.append(m)
+            nd = tree.nodes.get(m)
+            if nd is not None and (nd.notable or nd.keystone):
+                path = [m]
+                while prev[path[-1]] not in have:
+                    path.append(prev[path[-1]])
+                found.append((m, list(reversed(path))))
+    found.sort(key=lambda f: (len(f[1]), f[0]))
+    return found[:limit]
+
+
+def pct(new, old):
+    try:
+        return (float(new) / float(old) - 1) * 100 if old else None
+    except (TypeError, ValueError):
+        return None
+
+
+def deltas(base: dict, new: dict):
+    """[(name, text, good?)] for the stats that changed."""
+    out = []
+    for key, name, as_pct in DELTA_STATS:
+        a, b = base.get(key), new.get(key)
+        if a is None or b is None:
+            continue
+        try:
+            a, b = float(a), float(b)
+        except (TypeError, ValueError):
+            continue
+        if abs(b - a) < 1e-6:
+            continue
+        if as_pct and a:
+            p = (b / a - 1) * 100
+            out.append((name, f'{p:+.1f}% ({a:,.0f} → {b:,.0f})', p > 0))
+        else:
+            out.append((name, f'{b - a:+,.0f} ({a:,.0f} → {b:,.0f})', b > a))
+    return out
+
+
+def rank(results, names):
+    """results = engine rows for [base] + variants, names = [(key, label, cost)] for the variants.
+    Returns [(label, cost, dps%, ehp%, key)] best DPS per point first (failed rows left out)."""
+    if not results:
+        return []
+    base = results[0].get('stats') or {}
+    rows = []
+    for (key, label, cost), r in zip(names, results[1:]):
+        if not r or r.get('error'):
+            continue
+        s = r.get('stats') or {}
+        d = pct(s.get('CombinedDPS'), base.get('CombinedDPS'))
+        e = pct(s.get('TotalEHP'), base.get('TotalEHP'))
+        rows.append((label, cost, d, e, key))
+    rows.sort(key=lambda r: -((r[2] or 0) / max(1, r[1])))
+    return rows

@@ -203,6 +203,19 @@ def rgb_reader(width, height, data, bgra=True):
     return pixel
 
 
+def visible_nodes(tree, fit_, width, height, margin=40):
+    """Tree-walk nodes that were well inside this screenshot (their taken / not-taken answer from it counts)."""
+    out = set()
+    for k in tree.normal:
+        n = tree.nodes.get(k)
+        if n is None:
+            continue
+        x, y = fit_.to_screen((n.x, n.y))
+        if margin <= x < width - margin and height * 0.06 + margin <= y < height * 0.86 - margin:
+            out.add(k)
+    return out
+
+
 def read_tree(tree, class_name, fit_, shot, known=(), rounds=2, bgra=True):
     """Read the taken nodes from a screenshot (width, height, BGRA bytes), refining the alignment on the way.
     Returns (taken keys, refined Fit)."""

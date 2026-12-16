@@ -491,7 +491,8 @@ class RouteOverlay:
             taken, better = snap.read_tree(self.tree, self.class_name, self.fit, shot, known=self.taken, rounds=4)
             if taken:
                 self.fit, self.taken = better, taken
-                self.scene = self.rebuild(taken) or self.scene
+                visible = snap.visible_nodes(self.tree, better, shot[0], shot[1])
+                self.scene = self.rebuild(taken, visible) or self.scene
         except Exception:
             pass
         have = set(self.taken) | {self.tree.start_of(self.class_name)}

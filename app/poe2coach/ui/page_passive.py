@@ -5,7 +5,8 @@ import tkinter as tk
 from tkinter import ttk, messagebox
 
 from ..build import planner
-from .. import paths
+from .. import paths, my_tree_store
+from ..passive import planner as tplan
 from ..win import overlay as ov
 from .common import TextBox, button, run_bg, fmt, signed_pct, FONT_B
 
@@ -61,8 +62,11 @@ class PassivePage(ttk.Frame):
         button(lf, '게임 빌드 플래너로 내보내기', self.export).pack(fill='x', pady=2)
         ttk.Label(lf, text='내 트리 화면에서 읽기', font=FONT_B).pack(anchor='w', pady=(10, 0))
         button(lf, '게임 트리 읽기 시작', self.read_tree_from_screen).pack(fill='x', pady=2)
+        button(lf, '앱에서 트리 보기 · 계획 · 딜 계산', self.open_tree_view).pack(fill='x', pady=2)
         button(lf, '읽은 트리를 내 빌드에 적용', self.apply_read_tree).pack(fill='x', pady=2)
         button(lf, '읽은 것 지우기', self.clear_read_tree).pack(fill='x', pady=2)
+        self.saved_var = tk.StringVar(value='')
+        ttk.Label(lf, textvariable=self.saved_var, wraplength=260, foreground='#8a8a8a').pack(anchor='w', pady=(4, 0))
         self.read_nodes = set()
         self.read_fit = None
         self.reader = None
@@ -71,7 +75,56 @@ class PassivePage(ttk.Frame):
         self.found_nodes = []
         self.marks = []
         self.marking = False
+        self.tree_view = None
+        self.plan_goal = None                      # set by the in-app tree: arrows go towards this planned tree
+        self._saved_cls = None
         self.after(300, self.fill_goals)
+        self.after(400, self.load_saved)
+        state.on_build(self.load_saved)
+
+    # ------------------------------------------------------------ my real tree, kept across restarts
+    def cls(self):
+        b = self.state.build
+        return b.class_name if b and b.class_name else None
+
+    def load_saved(self):
+        """The real tree read earlier (F6) for this build's class, from disk."""
+        cls = self.cls()
+        if cls != self._saved_cls:
+            self._saved_cls = cls
+            self.read_nodes = my_tree_store.load(cls) if cls else set()
+        self._saved_label()
+
+    def _saved_label(self):
+        cls = self.cls()
+        if not cls:
+            self.saved_var.set('')
+            return
+        inf = my_tree_store.info(cls)
+        if inf['nodes']:
+            import time as _t
+            when = _t.strftime('%m/%d %H:%M', _t.localtime(inf['updated'])) if inf.get('updated') else ''
+            self.saved_var.set(f'저장된 내 트리: 노드 {inf["nodes"]}개 ({when}, F6 읽기 {inf["reads"]}번'
+                               + (', 직접 고침' if inf.get('edited') else '') + ')\n길 안내는 이 트리에서 시작해요.')
+        else:
+            self.saved_var.set('저장된 내 트리 없음: 화살표를 맞추면 F6 때마다 읽어서 저장해요.')
+
+    def have(self):
+        """(allocated nodes to route from, where they came from)"""
+        b = self.state.build
+        if self.read_nodes:
+            return sorted(self.read_nodes, key=int), f'게임에서 읽은 내 트리 ({len(self.read_nodes)}개)'
+        return list(b.nodes + b.weapon_nodes), '빌드(가이드) 트리'
+
+    def open_tree_view(self):
+        t = self._need()
+        if not t:
+            return
+        from .tree_view import TreeWindow
+        if self.tree_view is not None and self.tree_view.alive():
+            self.tree_view.lift()
+            return
+        self.tree_view = TreeWindow(self, self.state, t)
 
     def tree(self):
         try:
@@ -126,11 +179,12 @@ class PassivePage(ttk.Frame):
         return self.tree()
 
     def route(self):
+        self.plan_goal = None
         t = self._need()
         if not t or not self.goals:
             return
         b = self.state.build
-        alloc = b.nodes + b.weapon_nodes
+        alloc, src = self.have()
         full = []
         have = list(alloc)
         unreach = []
@@ -152,6 +206,7 @@ class PassivePage(ttk.Frame):
         o = self.out
         o.clear()
         o.line(f'목표까지 새로 찍을 노드 {len(full)}개 (패시브 포인트 {len(full)}점)', 'big', 'gold')
+        o.line(f'기준: {src}', 'dim')
         o.line(f'다음 {len(self.steps)}개:', 'bold')
         for i, k in enumerate(self.steps, 1):
             n = t.nodes[k]
@@ -169,6 +224,7 @@ class PassivePage(ttk.Frame):
         t = self._need()
         if not t:
             return
+        self.plan_goal = None
         nxt = self.state.app.pages['빌드'].next_stage_nodes()
         if not nxt:
             messagebox.showinfo('패시브 길', '빌드 탭에서 단계가 있는 가이드 빌드를 불러오고, 마지막이 아닌 단계를 고르세요.',
@@ -176,7 +232,7 @@ class PassivePage(ttk.Frame):
             return
         title, goal = nxt
         b = self.state.build
-        plan = t.plan_towards(b.class_name, b.nodes + b.weapon_nodes, [g for g in goal if g in t.normal],
+        plan = t.plan_towards(b.class_name, self.have()[0], [g for g in goal if g in t.normal],
                               points=int(self.n.get()))
         self.steps = plan['steps']
         o = self.out
@@ -207,7 +263,7 @@ class PassivePage(ttk.Frame):
         xml = self.state.build_xml
         variants, names = [], []
         for g in self.goals[:12]:
-            p = t.path_to(b.class_name, b.nodes + b.weapon_nodes, g) or []
+            p = t.path_to(b.class_name, self.have()[0], g) or []
             variants.append(pob_code.with_nodes(xml, p))
             names.append((t.nodes[g].label if g in t.nodes else g, len(p)))
         eng = self.state.engine()
@@ -245,6 +301,12 @@ class PassivePage(ttk.Frame):
         self.overlay = ov.RouteOverlay(self.winfo_toplevel(), scene, self.state.settings.overlay_seconds,
                                        on_error=lambda m: messagebox.showwarning('게임 위 표시', m, parent=self),
                                        rebuild=self.scene_for_taken, tree=t, class_name=b.class_name, follow=True)
+        if self.read_nodes:                        # start from my saved real tree, not the guide
+            try:
+                self.overlay.taken = set(self.read_nodes)
+                self.overlay.scene = self.scene_for_taken(self.read_nodes) or self.overlay.scene
+            except ValueError:
+                pass
         self.state.app.active_overlay = self.overlay
         self.start_marking(quiet=quiet)
 
@@ -336,20 +398,30 @@ class PassivePage(ttk.Frame):
         self.marks = []
         self.marking = True
 
-    def scene_for_taken(self, taken):
+    def scene_for_taken(self, taken, visible=None):
         """The arrows again, from what is REALLY taken in game (read off the screen): nodes the guide/build does not
         have are marked red, and the next steps lead to the missing guide nodes (or to the goals)."""
         t = self.tree()
         b = self.state.build
         if not t or not b:
             return None
+        if visible is not None:                    # a fresh F6 read: merge into the saved tree and keep it
+            taken = my_tree_store.add_read(b.class_name, taken, visible)
+            self._saved_cls = b.class_name
         taken = set(taken)
         self.read_nodes = set(taken)
+        if self.overlay is not None:
+            self.overlay.taken = set(taken)
+        self._saved_label()
+        if self.tree_view is not None and self.tree_view.alive():
+            self.tree_view.real_changed()
         guide = set(b.nodes + b.weapon_nodes) & set(t.nodes)
         start = t.start_of(b.class_name)
         extras = sorted(k for k in taken - guide if k != start and k in t.nodes)
         n = int(self.n.get())
-        if self.goals:
+        if self.plan_goal:
+            steps = t.plan_towards(b.class_name, list(taken), sorted(set(self.plan_goal) - taken), points=n)['steps']
+        elif self.goals:
             steps, have = [], list(taken)
             for g in self.goals:
                 p = t.path_to(b.class_name, have, g) or []
@@ -364,9 +436,9 @@ class PassivePage(ttk.Frame):
         missing = [k for k in guide if k not in taken and k in t.normal and k != start]
         o = self.out
         o.clear()
-        o.line(f'게임 화면에서 읽은 내 트리: 노드 {len(taken)}개', 'big', 'gold')
+        o.line(f'게임 화면에서 읽은 내 트리: 노드 {len(taken)}개 (저장됨: 껐다 켜도 남아요)', 'big', 'gold')
         if extras:
-            o.line(f'가이드(지금 빌드 단계)와 다른 노드 {len(extras)}개 → 게임 위에 빨간 X "가이드와 다름". '
+            o.line(f'가이드(지금 빌드 단계)와 다른 노드 {len(extras)}개 (설정에서 켜면 게임 위에 회색 X "가이드와 다름"). '
                    '잘못 찍었다는 뜻은 아니에요 (내 선택일 수도 있어요):', 'warn')
             for k in extras:
                 nd = t.nodes[k]
@@ -441,7 +513,12 @@ class PassivePage(ttk.Frame):
         self.read_fit = better
         if self.reader:
             self.reader.fit = better
-        self.read_nodes |= found
+        visible = snap.visible_nodes(t, better, shot[0], shot[1])
+        self.read_nodes = my_tree_store.add_read(cls, found, visible)
+        self._saved_cls = cls
+        self._saved_label()
+        if self.tree_view is not None and self.tree_view.alive():
+            self.tree_view.real_changed()
         new = len(self.read_nodes) - before
         self.show_read(new)
         card = self.state.app.card if self.state.app else None
@@ -481,7 +558,11 @@ class PassivePage(ttk.Frame):
             messagebox.showinfo('내 트리 읽기', '빌드 탭에서 빌드를 먼저 불러와 주세요.', parent=self)
             return
         from ..build import pob_code
-        xml = pob_code.with_node_set(self.state.build_xml, sorted(self.read_nodes, key=int))
+        t = self.tree()
+        if not t:
+            return
+        xml = pob_code.with_node_set(self.state.build_xml,
+                                     tplan.full_nodes(t, self.state.build.nodes, self.read_nodes))
         self.state.set_build(xml, pob_code.summary(xml), from_screen=True)
         self.state.status(f'게임에서 읽은 트리(노드 {len(self.read_nodes)}개)로 바꿨어요.')
         page = self.state.app.pages.get('빌드') if self.state.app else None
@@ -492,7 +573,14 @@ class PassivePage(ttk.Frame):
                                        'PoB2 계산도 다시 하고 있어요.', parent=self)
 
     def clear_read_tree(self):
+        cls = self.cls()
+        if self.read_nodes and not messagebox.askyesno('내 트리', '저장된 내 트리를 지울까요? (다음 F6 때 다시 읽어요)',
+                                                       parent=self):
+            return
+        if cls:
+            my_tree_store.clear(cls)
         self.read_nodes = set()
+        self._saved_label()
         self.read_fit = None
         self.show_read()
 
