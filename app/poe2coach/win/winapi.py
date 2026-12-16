@@ -40,6 +40,8 @@ if IS_WIN:
     user.GetCursorPos.argtypes = [ctypes.POINTER(w.POINT)]
     user.RegisterHotKey.argtypes = [w.HWND, ctypes.c_int, w.UINT, w.UINT]
     user.keybd_event.argtypes = [w.BYTE, w.BYTE, w.DWORD, ctypes.c_size_t]
+    user.MapVirtualKeyW.argtypes = [w.UINT, w.UINT]
+    user.MapVirtualKeyW.restype = w.UINT
     user.GetClipboardSequenceNumber.restype = w.DWORD
     user.UnregisterHotKey.argtypes = [w.HWND, ctypes.c_int]
     user.GetMessageW.argtypes = [ctypes.POINTER(w.MSG), w.HWND, w.UINT, w.UINT]
@@ -261,10 +263,16 @@ def send_copy(ctx, advanced=True) -> bool:
     if not IS_WIN or not ctx or user.GetForegroundWindow() != ctx[6]:
         return False
     keys = [VK_CONTROL] + ([VK_MENU] if advanced else []) + [VK_C]
+    import time
+    # Real key timing + hardware scan codes: the game reads keys once per frame, so a press that goes down and up
+    # in the same microsecond (no scan code) can be missed, which leaves only Alt seen (advanced tooltip, no copy).
     for k in keys:
-        user.keybd_event(k, 0, 0, 0)
+        user.keybd_event(k, user.MapVirtualKeyW(k, 0) & 0xFF, 0, 0)
+        time.sleep(0.015)
+    time.sleep(0.035)
     for k in reversed(keys):
-        user.keybd_event(k, 0, 2, 0)                    # KEYEVENTF_KEYUP
+        user.keybd_event(k, user.MapVirtualKeyW(k, 0) & 0xFF, 2, 0)      # KEYEVENTF_KEYUP
+        time.sleep(0.01)
     note_read('send Ctrl+C')
     return True
 

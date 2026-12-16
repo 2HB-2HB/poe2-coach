@@ -62,7 +62,7 @@ def _theme(root):
 
 
 
-def copy_item_once(root, ctx, restore, then, wait_ms=60, tries=8):
+def copy_item_once(root, ctx, restore, then, wait_ms=80, tries=14):
     """One F7 press: send ONE Ctrl+Alt+C to the game, wait until Windows' clipboard change counter moves
     (looking at the counter reads no content), then read the clipboard ONCE. Copying the same item twice still
     works (the counter moves even when the text is the same). Only with restore=True (setting, off by default)
@@ -80,6 +80,7 @@ def copy_item_once(root, ctx, restore, then, wait_ms=60, tries=8):
             left['n'] -= 1
             root.after(wait_ms, look)
             return
+        print(f'[hotkey] copy: clipboard {"changed" if moved else "unchanged"}', flush=True)
         if not moved:
             print('[hotkey] clipboard did not change after Ctrl+Alt+C (mouse not on an item, or the game runs as '
                   'administrator and Windows blocks the key)', flush=True)

@@ -75,9 +75,11 @@ class Card:
     def show(self, ctx, rows, seconds=12, sticky=False):
         """ctx = winapi.game_window() tuple. Returns True when shown."""
         if not ctx:
+            print('[card] not shown: game window not in front', flush=True)
             return False
         self._ensure()
         self.ctx, self.rows = ctx, list(rows)
+        print(f'[card] show: {str(rows[0][0])[:40] if rows else ""}', flush=True)
         mx, my, left, top, right, bottom = ctx[:6]
         scale = max(0.75, min(2.0, (bottom - top) / 1440))
         card_w = int(600 * scale)
