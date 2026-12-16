@@ -149,3 +149,72 @@ class Window(unittest.TestCase):
 
 if __name__ == '__main__':
     unittest.main()
+
+
+class CopyOnce(unittest.TestCase):
+    """F7 = one Ctrl+Alt+C + ONE clipboard content read (counted at the real clipboard_get)."""
+
+    def run_press(self, seqs, restore=False, sent=True, text='Item Class: Quivers\nRarity: Rare'):
+        from poe2coach.ui import app as A
+        from poe2coach.win import winapi
+
+        class Root:
+            gets = 0
+            clip = 'old text'
+
+            def clipboard_get(self):
+                Root.gets += 1
+                return Root.clip
+
+            def clipboard_clear(self):
+                Root.clip = ''
+
+            def clipboard_append(self, t):
+                Root.clip = t
+
+            def after(self, _ms, fn):
+                fn()
+        root = Root()
+        seq = iter(seqs)
+
+        def send(_ctx):
+            if sent:
+                Root.clip = text
+            return sent
+        out = []
+        with mock.patch.object(winapi, 'clipboard_seq', lambda: next(seq)), \
+                mock.patch.object(winapi, 'send_copy', send), mock.patch.object(winapi, 'note_read', lambda k: None):
+            A.copy_item_once(root, (1, 1, 0, 0, 10, 10, 5), restore, out.append, wait_ms=0)
+        return out[0], Root.gets, Root.clip
+
+    def test_one_read_even_for_the_same_text(self):
+        got, reads, _ = self.run_press([7, 7, 7, 8], text='old text')     # same text as before still counts
+        self.assertEqual(got, 'old text')
+        self.assertEqual(reads, 1)
+
+    def test_nothing_copied_no_read(self):
+        got, reads, _ = self.run_press([7] * 20)
+        self.assertEqual((got, reads), ('', 0))
+
+    def test_game_not_in_front_no_read(self):
+        got, reads, _ = self.run_press([7, 8], sent=False)
+        self.assertEqual((got, reads), ('', 0))
+
+    def test_restore_is_opt_in_second_read(self):
+        got, reads, clip = self.run_press([7, 8], restore=True)
+        self.assertTrue(got.startswith('Item Class'))
+        self.assertEqual(reads, 2)
+        self.assertEqual(clip, 'old text')
+
+    def test_restore_off_by_default(self):
+        from poe2coach.ui.common import Settings
+        self.assertFalse(Settings().restore_clipboard)
+
+
+class ProfileKey(unittest.TestCase):
+    def test_two_profiles_same_class_do_not_mix(self):
+        with tempfile.TemporaryDirectory() as tmp, mock.patch.dict(os.environ, {'LOCALAPPDATA': tmp}):
+            my_tree_store.add_read('aaaaaaaaaaaa:Ranger', {'1', '2'}, {'1', '2'})
+            my_tree_store.add_read('bbbbbbbbbbbb:Ranger', {'7'}, {'7'})
+            self.assertEqual(my_tree_store.load('aaaaaaaaaaaa:Ranger'), {'1', '2'})
+            self.assertEqual(my_tree_store.load('bbbbbbbbbbbb:Ranger'), {'7'})

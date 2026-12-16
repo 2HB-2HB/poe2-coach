@@ -59,6 +59,35 @@ def _theme(root):
     root.option_add('*Font', FONT)
 
 
+
+def copy_item_once(root, ctx, restore, then, wait_ms=60, tries=8):
+    """One F7 press: send ONE Ctrl+Alt+C to the game, wait until Windows' clipboard change counter moves
+    (looking at the counter reads no content), then read the clipboard ONCE. Copying the same item twice still
+    works (the counter moves even when the text is the same). Only with restore=True (setting, off by default)
+    is the old clipboard read first and put back afterwards: that is a second read, so it is opt-in."""
+    prev = winapi.read_clipboard(root) if restore else None
+    seq = winapi.clipboard_seq()
+    if not winapi.send_copy(ctx):
+        then('')                                    # game not in front: nothing sent, nothing more read
+        return
+    left = {'n': tries}
+
+    def look():
+        moved = seq is None or winapi.clipboard_seq() != seq
+        if not moved and left['n'] > 0:
+            left['n'] -= 1
+            root.after(wait_ms, look)
+            return
+        text = winapi.read_clipboard(root) if moved else ''
+        if restore and prev:
+            try:
+                root.clipboard_clear()
+                root.clipboard_append(prev)
+            except tk.TclError:
+                pass
+        then(text)
+    root.after(wait_ms, look)
+
 class App:
     def __init__(self, root: tk.Tk):
         self.root = root
@@ -232,35 +261,15 @@ class App:
                 self.active_overlay.calibrate(reuse=True)       # atlas: fine tuning from the last alignment
 
     def copy_from_game(self, ctx, then):
-        """One key press = ONE Ctrl+Alt+C sent to the game, then the copied text is read once (a short wait
-        for the game to fill the clipboard). The player's own clipboard is put back afterwards."""
-        try:
-            prev = self.root.clipboard_get()
-        except tk.TclError:
-            prev = ''
-        if not winapi.send_copy(ctx):
-            then(winapi.read_clipboard(self.root))
-            return
-        tries = {'n': 0}
+        """F7: ONE Ctrl+Alt+C to the game, then ONE read of the copied text (see copy_item_once)."""
+        if getattr(self, '_copying', False):
+            return                                  # still finishing the last press
+        self._copying = True
 
-        def look():
-            try:
-                now = self.root.clipboard_get()
-            except tk.TclError:
-                now = ''
-            tries['n'] += 1
-            if now == prev and tries['n'] < 4:
-                self.root.after(90, look)
-                return
-            winapi.note_read('clipboard')
-            if prev and now != prev:
-                try:
-                    self.root.clipboard_clear()
-                    self.root.clipboard_append(prev)
-                except tk.TclError:
-                    pass
-            then(now if now != prev else '')
-        self.root.after(110, look)
+        def done(text):
+            self._copying = False
+            then(text)
+        copy_item_once(self.root, ctx, self.state.settings.restore_clipboard, done)
 
     def _got_copy(self, name, text, ctx):
         if not text.strip() or not looks_like_item(text):

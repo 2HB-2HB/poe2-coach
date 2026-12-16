@@ -126,6 +126,18 @@ def has_real_weights(base_name: str) -> bool:
     return bool(b and weight_class(b))
 
 
+def weights_known(base_name: str, mods) -> bool:
+    """Every one of these candidate mods has its own poe2db weight for this base's class (no stand-in median).
+    Only then may a % be shown; otherwise the coach shows counts and "확률 미검증"."""
+    b = base(base_name)
+    page = weight_class(b) if b else None
+    if not page:
+        return False
+    real = _real_weights()['weights'].get(page, {})
+    mods = list(mods)
+    return bool(mods) and all(m.id in real for m in mods)
+
+
 @lru_cache(maxsize=256)
 def weighted_pool(base_name: str) -> tuple:
     """(ModDef, weight) of every mod that can roll on the base. Weights are the game's real spawn weights

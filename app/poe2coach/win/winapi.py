@@ -39,6 +39,7 @@ if IS_WIN:
     user.GetCursorPos.argtypes = [ctypes.POINTER(w.POINT)]
     user.RegisterHotKey.argtypes = [w.HWND, ctypes.c_int, w.UINT, w.UINT]
     user.keybd_event.argtypes = [w.BYTE, w.BYTE, w.DWORD, ctypes.c_size_t]
+    user.GetClipboardSequenceNumber.restype = w.DWORD
     user.UnregisterHotKey.argtypes = [w.HWND, ctypes.c_int]
     user.GetMessageW.argtypes = [ctypes.POINTER(w.MSG), w.HWND, w.UINT, w.UINT]
     user.PostThreadMessageW.argtypes = [w.DWORD, w.UINT, w.WPARAM, w.LPARAM]
@@ -279,7 +280,18 @@ def note_read(kind):
     print(f'[read] {time.strftime("%H:%M:%S")} {kind} #{READS[kind]}', flush=True)
 
 
+def clipboard_seq():
+    """Windows' clipboard change counter. Looking at it does NOT read the clipboard's content (not a read)."""
+    if not IS_WIN:
+        return None
+    try:
+        return int(user.GetClipboardSequenceNumber())
+    except Exception:
+        return None
+
+
 def read_clipboard(tk_root) -> str:
+    """The ONLY place the app reads clipboard content (each call is counted in log.txt as [read] clipboard)."""
     note_read('clipboard')
     try:
         return tk_root.clipboard_get()

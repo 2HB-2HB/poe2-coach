@@ -25,7 +25,7 @@ HELP = f"""POE2 코치 {VERSION} 사용법
              · 패시브 트리: 노드에 마우스 올리고 F6 (노드 3개) = 화살표 맞추기
              · 트리를 옮기거나 확대했으면 F6 한 번 = 화살표 다시 맞추기 (못 맞추면 노드 3개 다시)
              · 캐릭터 창(C)·캐릭터 선택 화면: 레벨 숫자에 마우스 올리고 F6 = 레벨 읽기
-  F7 아이템 : 아이템에 마우스 올리고 F7 (앱이 게임에 Ctrl+Alt+C를 한 번 보내 복사해요)
+  F7 아이템 : 아이템에 마우스 올리고 F7 (앱이 게임에 Ctrl+Alt+C를 한 번 보내 복사하고, 클립보드를 한 번 읽어요)
              = 시세 카드 + 아이템 평가 + 획득 기록. 제작 목표를 정해 둔 아이템이거나 제작 코치 탭이 열려 있으면 "지금 할 일".
              · 자동 복사를 끄면(설정) 직접 Ctrl+Alt+C 한 뒤 F7.
   F8 닫기  : 게임 위 카드·화살표 닫기. 아무것도 안 떠 있으면 화살표 다시 보기(화면은 안 읽어요).
@@ -140,6 +140,9 @@ class SettingsPage(ttk.Frame):
         self.send_copy = tk.BooleanVar(value=s.send_copy)
         ttk.Checkbutton(cp, text='F7(복사한 아이템)을 누르면 앱이 게임에 Ctrl+Alt+C를 한 번 보내서 복사 (끄면 직접 복사 후 F7)',
                         variable=self.send_copy).pack(side='left')
+        self.restore_clip = tk.BooleanVar(value=s.restore_clipboard)
+        ttk.Checkbutton(cp, text='복사 전 내 클립보드를 기억했다가 돌려놓기 (클립보드를 한 번 더 읽어서 기본은 꺼짐)',
+                        variable=self.restore_clip).pack(side='left', padx=12)
         u = ttk.LabelFrame(self, text=f'업데이트 (지금 {VERSION})', padding=6)
         u.pack(fill='x', pady=(6, 0))
         self.auto_update = tk.BooleanVar(value=s.auto_update)
@@ -217,6 +220,7 @@ class SettingsPage(ttk.Frame):
         s.overlay_steps = max(1, min(8, int(self.steps.get() or 3)))
         s.show_guide_diff = bool(self.diff.get())
         s.send_copy = bool(self.send_copy.get())
+        s.restore_clipboard = bool(self.restore_clip.get())
         s.auto_update = bool(self.auto_update.get())
         if s.auto_update:
             s.skip_version = ''

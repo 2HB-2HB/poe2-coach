@@ -87,12 +87,22 @@ class PassivePage(ttk.Frame):
         b = self.state.build
         return b.class_name if b and b.class_name else None
 
-    def load_saved(self):
-        """The real tree read earlier (F6) for this build's class, from disk."""
+    def tree_key(self):
+        """Where my real tree is saved: per saved build profile (+ class), so two characters of the same class
+        with different builds never share (and mix) one saved tree."""
         cls = self.cls()
-        if cls != self._saved_cls:
-            self._saved_cls = cls
-            self.read_nodes = my_tree_store.load(cls) if cls else set()
+        if not cls:
+            return None
+        from .. import builds_store
+        cur = builds_store.current()
+        return f'{cur["id"]}:{cls}' if cur else cls
+
+    def load_saved(self):
+        """The real tree read earlier (F6) for this build profile, from disk."""
+        key = self.tree_key()
+        if key != self._saved_cls:
+            self._saved_cls = key
+            self.read_nodes = my_tree_store.load(key) if key else set()
         self._saved_label()
 
     def _saved_label(self):
@@ -100,7 +110,7 @@ class PassivePage(ttk.Frame):
         if not cls:
             self.saved_var.set('')
             return
-        inf = my_tree_store.info(cls)
+        inf = my_tree_store.info(self.tree_key())
         if inf['nodes']:
             import time as _t
             when = _t.strftime('%m/%d %H:%M', _t.localtime(inf['updated'])) if inf.get('updated') else ''
@@ -406,8 +416,8 @@ class PassivePage(ttk.Frame):
         if not t or not b:
             return None
         if visible is not None:                    # a fresh F6 read: merge into the saved tree and keep it
-            taken = my_tree_store.add_read(b.class_name, taken, visible)
-            self._saved_cls = b.class_name
+            self._saved_cls = self.tree_key()
+            taken = my_tree_store.add_read(self._saved_cls, taken, visible)
         taken = set(taken)
         self.read_nodes = set(taken)
         if self.overlay is not None:
@@ -514,8 +524,8 @@ class PassivePage(ttk.Frame):
         if self.reader:
             self.reader.fit = better
         visible = snap.visible_nodes(t, better, shot[0], shot[1])
-        self.read_nodes = my_tree_store.add_read(cls, found, visible)
-        self._saved_cls = cls
+        self._saved_cls = self.tree_key()
+        self.read_nodes = my_tree_store.add_read(self._saved_cls, found, visible)
         self._saved_label()
         if self.tree_view is not None and self.tree_view.alive():
             self.tree_view.real_changed()
@@ -578,7 +588,7 @@ class PassivePage(ttk.Frame):
                                                        parent=self):
             return
         if cls:
-            my_tree_store.clear(cls)
+            my_tree_store.clear(self.tree_key())
         self.read_nodes = set()
         self._saved_label()
         self.read_fit = None

@@ -424,7 +424,7 @@ def _counts(state, rarity, side, min_level):
         state.rarity = original
     missing = state.missing()
     hits = [w for m, w in pool if any(t.met_by(state.base.name, m) for t in missing)]
-    real = moddb.has_real_weights(state.base.name)
+    real = moddb.weights_known(state.base.name, [m for m, _w in pool])   # every candidate, not just the class
     return len(hits), len(pool), sum(hits), sum(w for _, w in pool), real
 
 

@@ -211,3 +211,17 @@ class Regression(unittest.TestCase):
         self.assertNotIn('%', coach.odds_line(o).split('·')[0])
         o2 = coach.Option('exalt', 't', 'h', 0.2, 0.0, 0.0, True, '', '', [], counts=(4, 21, 400, 2000, True))
         self.assertIn('20%', coach.odds_line(o2))
+
+    def test_one_missing_candidate_weight_withholds_the_percent(self):
+        """A class page with weights is not enough: one current candidate without its own weight = no %."""
+        from poe2coach.craft import moddb
+        pool = [m for m, _w in moddb.weighted_pool('Ruby Ring')]
+        real = moddb._real_weights()['weights'][moddb.weight_class(moddb.base('Ruby Ring'))]
+        known = [m for m in pool if m.id in real]
+        self.assertTrue(moddb.weights_known('Ruby Ring', known))
+        fake = type(known[0])(**{**known[0].__dict__, 'id': 'NotOnPoe2db'}) if hasattr(known[0], '__dict__') \
+            else None
+        if fake is None:
+            self.skipTest('ModDef not copyable')
+        self.assertFalse(moddb.weights_known('Ruby Ring', known + [fake]))
+        self.assertFalse(moddb.weights_known('No Such Base', known))

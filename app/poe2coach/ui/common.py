@@ -104,6 +104,7 @@ class Settings:
     overlay_steps: int = 3              # passive arrows: how many next nodes to show
     show_guide_diff: bool = False       # passive arrows: grey X on taken nodes the guide does not have
     send_copy: bool = True              # F7 sends one Ctrl+C to the game first (one action per key press)
+    restore_clipboard: bool = False     # read my old clipboard before F7's copy and put it back (= a 2nd read)
 
     @classmethod
     def load(cls):

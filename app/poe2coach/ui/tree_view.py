@@ -33,7 +33,8 @@ class TreeWindow:
         self.guide = set(b.nodes + b.weapon_nodes) & tree.normal
         self.from_build = not page.read_nodes
         self.real = set(page.read_nodes) if page.read_nodes else set(self.guide)
-        saved = my_tree_store.load_plan(self.cls)
+        self.key = page.tree_key() if hasattr(page, 'tree_key') else self.cls    # saved per build profile
+        saved = my_tree_store.load_plan(self.key)
         self.plan = tplan.connected(tree, self.cls, saved) if saved else set(self.real)
         self.mode = tk.StringVar(value='plan')
         self.win = tk.Toplevel(page.winfo_toplevel())
@@ -211,7 +212,7 @@ class TreeWindow:
             self.src_var.set('게임에서 읽은 내 트리가 아직 없어서 빌드(가이드) 트리로 시작했어요. '
                              '게임에서 화살표를 맞추고 F6을 누르면 내 트리가 저장돼요.')
         else:
-            inf = my_tree_store.info(self.cls)
+            inf = my_tree_store.info(self.key)
             self.src_var.set(f'내 트리 = 게임에서 F6으로 읽은 노드 {len(self.real)}개 (저장됨'
                              + (', 직접 고친 적 있음' if inf.get('edited') else '') + '). 계획은 따로 저장돼요.')
 
@@ -267,16 +268,16 @@ class TreeWindow:
             self.real ^= {k}
             self.real = tplan.connected(t, self.cls, self.real) | ({k} & self.real)
             self.from_build = False
-            my_tree_store.save(self.cls, self.real, read=False, edited=True)
+            my_tree_store.save(self.key, self.real, read=False, edited=True)
             self.page.read_nodes = set(self.real)
-            self.page._saved_cls = self.cls
+            self.page._saved_cls = self.key
             self.page._saved_label()
         else:
             before = set(self.plan)
             self.plan = tplan.toggle(t, self.cls, self.plan, k)
             if self.plan == before and k not in self.plan:
                 self.hover_var.set(f'{t.nodes[k].label}: 지금 트리에서 이어지는 길이 없어요 (다른 직업 시작점 너머).')
-            my_tree_store.save_plan(self.cls, self.plan)
+            my_tree_store.save_plan(self.key, self.plan)
         self.recolor()
 
     def _hover_at(self, e):
@@ -315,7 +316,7 @@ class TreeWindow:
 
     def reset_plan(self):
         self.plan = set(self.real)
-        my_tree_store.save_plan(self.cls, None)
+        my_tree_store.save_plan(self.key, None)
         self.recolor()
 
     # ------------------------------------------------------------------ PoB2
@@ -414,7 +415,7 @@ class TreeWindow:
             return
         _row, path = self.ranked[sel[0]]
         self.plan |= set(path)
-        my_tree_store.save_plan(self.cls, self.plan)
+        my_tree_store.save_plan(self.key, self.plan)
         self.recolor()
 
     def to_overlay(self):
