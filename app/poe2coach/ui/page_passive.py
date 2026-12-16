@@ -97,6 +97,17 @@ class PassivePage(ttk.Frame):
         cur = builds_store.current()
         return f'{cur["id"]}:{cls}' if cur else cls
 
+    def pin_key(self):
+        """Fix where this alignment's reads get saved (the build in use when it started)."""
+        self._read_key = self.tree_key()
+
+    def _pinned_ok(self):
+        """The build changed since the alignment started: don't save that read into the other build's tree."""
+        if getattr(self, '_read_key', None) in (None, self.tree_key()):
+            return True
+        self.state.status('맞추기를 시작한 뒤 빌드가 바뀌어서 이번 읽기는 저장하지 않았어요. 화살표를 다시 맞춰 주세요.')
+        return False
+
     def load_saved(self):
         """The real tree read earlier (F6) for this build profile, from disk."""
         key = self.tree_key()
@@ -308,6 +319,7 @@ class PassivePage(ttk.Frame):
             return
         if self.overlay:
             self.overlay.close()
+        self.pin_key()
         self.overlay = ov.RouteOverlay(self.winfo_toplevel(), scene, self.state.settings.overlay_seconds,
                                        on_error=lambda m: messagebox.showwarning('게임 위 표시', m, parent=self),
                                        rebuild=self.scene_for_taken, tree=t, class_name=b.class_name, follow=True)
@@ -415,7 +427,7 @@ class PassivePage(ttk.Frame):
         b = self.state.build
         if not t or not b:
             return None
-        if visible is not None:                    # a fresh F6 read: merge into the saved tree and keep it
+        if visible is not None and self._pinned_ok():   # a fresh F6 read: merge into the saved tree and keep it
             self._saved_cls = self.tree_key()
             taken = my_tree_store.add_read(self._saved_cls, taken, visible)
         taken = set(taken)
@@ -482,6 +494,7 @@ class PassivePage(ttk.Frame):
         except ValueError as exc:
             messagebox.showwarning('내 트리 읽기', str(exc), parent=self)
             return
+        self.pin_key()
         prev = self.reader.fit if self.reader else self.read_fit
         if self.reader:
             self.reader.close()
@@ -524,6 +537,8 @@ class PassivePage(ttk.Frame):
         if self.reader:
             self.reader.fit = better
         visible = snap.visible_nodes(t, better, shot[0], shot[1])
+        if not self._pinned_ok():
+            return
         self._saved_cls = self.tree_key()
         self.read_nodes = my_tree_store.add_read(self._saved_cls, found, visible)
         self._saved_label()

@@ -128,7 +128,11 @@ class Option:
 
     @property
     def odds_text(self):
-        return odds_text(self.counts, self.p_progress)
+        """Shown everywhere (main card, '다른 방법', headline): a % only when verified, else counts only."""
+        return odds_line(self).split(' · 이미 있는')[0]
+
+
+UNVERIFIED_PROGRESS = 0.1          # ranking stand-in for options whose odds are not verified (never shown)
 
 
 def counts_text(counts) -> str:
@@ -165,7 +169,7 @@ def odds_line(o) -> str:
     elif o.counts and o.counts[1]:
         txt = f'후보 {o.counts[1]}종 · 목표 {o.counts[0]}종 · 확률 미검증'
     else:
-        txt = f'{what} 확률: 미검증 (훼손 후보 비율이 공개 안 됨, 참고 {o.p_progress * 100:.0f}%)'
+        txt = f'{what} 확률: 미검증 (훼손 후보 비율이 공개 안 됨)'
     if o.p_loss:
         txt += f' · 이미 있는 원하는 속성을 잃을 위험 {o.p_loss * 100:.0f}%'
     return txt
@@ -701,8 +705,11 @@ def _plan(state: State) -> Plan:
     for o in options:
         rank = COST_RANK.index(o.key.split('+')[0]) if o.key.split('+')[0] in COST_RANK else (
             COST_RANK.index('essence') if o.key.startswith('essence') else len(COST_RANK))
-        progress = o.p_progress * (0.4 if '지울 확률' in o.note else 1.0)   # clearing a slot is only half the job
-        o.score = progress + 2 * o.p_complete - 1.5 * o.p_loss - 0.004 * rank - (0.02 if not o.verified else 0)
+        sure = verified_odds(o)
+        # an unverified % must not decide the ranking: those options all get the same neutral chance
+        progress = (o.p_progress if sure else UNVERIFIED_PROGRESS) * (0.4 if '지울 확률' in o.note else 1.0)
+        complete = o.p_complete if sure else 0.0
+        o.score = progress + 2 * complete - 1.5 * o.p_loss - 0.004 * rank - (0.02 if not o.verified else 0)
         o.score -= o.penalty
         if o.missing_items:
             o.score -= 0.03
@@ -728,7 +735,7 @@ def _plan(state: State) -> Plan:
     if best.p_loss > 0:
         head += f', 이미 있는 목표 옵션을 잃을 위험 약 {best.p_loss * 100:.0f}%'
     head += '.'
-    if best.p_progress < 0.03 and best.p_complete < 0.03:
+    if verified_odds(best) and best.p_progress < 0.03 and best.p_complete < 0.03:
         verdict = '구매 검토'
         head = ('남은 목표가 붙을 확률이 한 번에 3% 미만이에요. 완성품 시세를 먼저 보고, '
                 '계속한다면 ' + best.title + '부터.')

@@ -138,8 +138,17 @@ Item Level: 80
         self.assertTrue(any(o.uses for o in plan.options))
 
     def test_odds_text(self):
+        """Every option text (main card, '다른 방법', headline) shows a % only when its odds are verified."""
         plan = coach.plan(coach.analyze(self.item, [self.target('IncreasedAttackSpeed')]))
-        self.assertTrue(all('%' in o.odds_text for o in plan.options))
+        self.assertTrue(plan.options)
+        for o in plan.options:
+            if coach.verified_odds(o):
+                self.assertIn('%', o.odds_text)
+            else:
+                self.assertNotIn('%', o.odds_text, o.odds_text)
+        if not coach.verified_odds(plan.best):
+            self.assertNotEqual(plan.verdict, '구매 검토')          # no buy advice from an unverified number
+            self.assertNotIn('%', plan.headline.split(', 이미 있는')[0])
 
 
 class Passive(unittest.TestCase):

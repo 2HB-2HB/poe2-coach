@@ -218,3 +218,23 @@ class ProfileKey(unittest.TestCase):
             my_tree_store.add_read('bbbbbbbbbbbb:Ranger', {'7'}, {'7'})
             self.assertEqual(my_tree_store.load('aaaaaaaaaaaa:Ranger'), {'1', '2'})
             self.assertEqual(my_tree_store.load('bbbbbbbbbbbb:Ranger'), {'7'})
+
+
+class PinnedKey(unittest.TestCase):
+    def test_read_not_saved_after_build_switch(self):
+        from poe2coach.ui import page_passive as PP
+        cls = next(v for v in vars(PP).values() if isinstance(v, type) and hasattr(v, 'pin_key'))
+        msgs = []
+
+        class Stub:
+            key = 'aaaaaaaaaaaa:Ranger'
+            state = type('S', (), {'status': staticmethod(msgs.append)})()
+
+            def tree_key(self):
+                return Stub.key
+        s = Stub()
+        cls.pin_key(s)
+        self.assertTrue(cls._pinned_ok(s))
+        Stub.key = 'bbbbbbbbbbbb:Ranger'                     # build switched while aligning
+        self.assertFalse(cls._pinned_ok(s))
+        self.assertTrue(msgs)

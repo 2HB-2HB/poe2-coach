@@ -225,3 +225,10 @@ class Regression(unittest.TestCase):
             self.skipTest('ModDef not copyable')
         self.assertFalse(moddb.weights_known('Ruby Ring', known + [fake]))
         self.assertFalse(moddb.weights_known('No Such Base', known))
+
+    def test_unverified_numbers_do_not_rank_or_trigger_buy(self):
+        a = coach.Option('exalt', 'A', 'h', 0.01, 0.0, 0.0, True, '', '', [], counts=(1, 50, 1, 5000, False))
+        b = coach.Option('exalt', 'B', 'h', 0.30, 0.0, 0.0, True, '', '', [], counts=(9, 50, 1500, 5000, False))
+        for o in (a, b):
+            self.assertNotIn('%', o.odds_text)
+            self.assertIn('확률 미검증', o.odds_text)
