@@ -149,3 +149,27 @@ class Review1021(unittest.TestCase):
         self.assertIsNone(D.ALWAYS_ON.search("Sniper's Mark"))
         self.assertIsNone(D.ALWAYS_ON.search('Resonance'))
         self.assertIsNotNone(D.ALWAYS_ON.search('Herald of Ice'))
+
+
+class DeadeyeT15Case(unittest.TestCase):
+    """First real test case: the 10-div Ice Shot Deadeye built for T15 by the build-design thread."""
+
+    def setUp(self):
+        from pathlib import Path
+        from poe2coach.build import pob_code
+        code = (Path(__file__).parent / 'fixtures' / 'deadeye-10div-t15.code').read_text().strip()
+        self.summary = pob_code.summary(pob_code.decode(code))
+
+    def test_buttons_match_the_design(self):
+        plan = D.default_buttons(self.summary)
+        buttons = {t: o for _i, t, kind, o in plan if kind == 'button'}
+        self.assertEqual(buttons, {'Ice Shot': 1, 'Snipe': 2, 'Freezing Mark': 3, 'Ice-Tipped Arrows': 4})
+        always = {t for _i, t, kind, _o in plan if kind == 'always'}
+        self.assertTrue({'Herald of Ice', 'Combat Frenzy', 'Mirage Deadeye'} <= always)
+
+    def test_monster_model_loaded(self):
+        r = D.load_rules()
+        self.assertEqual((r.magic_mult, r.rare_mult, r.boss_mult), (2.48, 8.0, 29.0))
+        self.assertIn('추정', r.source)
+        r.more_life_pct = 30
+        self.assertEqual(round(r.life('rare')), 258461)

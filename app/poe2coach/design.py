@@ -125,8 +125,10 @@ def checks(rules: Rules, stats_by_buttons: dict, errors=None) -> list:
 ALWAYS_ON = re.compile(r'herald|aura|grace|determination|discipline|purity|clarity|vitality|haste|precision|'
                        r'wind dancer|combat frenzy|berserk|archmage|attrition|ghost dance|charge infusion|'
                        r'cast on|trinity|mana remnants|iron reflexes|elemental conflux|'
-                       r'blood magic|life remnants|scavenged plating|shield wall|lingering illusion',
+                       r'blood magic|life remnants|scavenged plating|shield wall|lingering illusion|mirage deadeye',
                        re.I)
+# Weapon-granted default attacks: never a planned button (the player can still turn one on)
+DEFAULT_ATTACK = re.compile(r'^(bow shot|crossbow shot|default attack|melee strike|spear stab|quarterstaff strike)$', re.I)
 
 
 def default_buttons(summary):
@@ -139,6 +141,8 @@ def default_buttons(summary):
             out.append((g.index, g.title, 'off', 0))
         elif g.index == summary.main_group:
             out.append((g.index, g.title, 'button', 1))
+        elif DEFAULT_ATTACK.match(names.strip()):
+            out.append((g.index, g.title, 'off', 0))
         elif ALWAYS_ON.search(names):
             out.append((g.index, g.title, 'always', 0))
         else:

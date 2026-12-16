@@ -1,0 +1,8 @@
+{
+ "source": "poe2db.tw/us/Monster (rarity life bonus: magic +148%, rare +700%, unique +2800%) · 보스 종류별 배수는 1.0으로 가정(추정)",
+ "magic_mult": {"value": 2.48, "status": "confirmed", "from": "monster_life_+%_final_from_rarity 148"},
+ "rare_mult": {"value": 8.0, "status": "confirmed", "from": "monster_life_+%_final_from_rarity 700"},
+ "boss_mult": {"value": 29.0, "status": "estimate", "from": "unique rarity +2800%; map-boss variety multiplier not in PoB data, assumed 1.0 (real bosses up to ~2x)"},
+ "waystone_more_life_pct": {"Tough": "10-14 / 15-19 / 20-25 / 26-30 by tier", "status": "confirmed", "from": "poe2db.tw/us/Rarity"},
+ "area_level": {"T15": 79, "T16": 80, "status": "confirmed"}
+}
