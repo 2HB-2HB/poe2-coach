@@ -30,6 +30,7 @@ class AtlasPage(ttk.Frame):
         button(r, '새 경로 기록', self.record).pack(side='left')
         button(r, '게임 위에 화살표 표시', self.show).pack(side='left', padx=6)
         button(r, '삭제', self.delete).pack(side='left')
+        button(r, '진행표 · 포인트 기록', self.open_progress).pack(side='left', padx=6)
         ttk.Label(r, text='시작 번호').pack(side='left', padx=(16, 2))
         self.start = tk.IntVar(value=1)
         ttk.Spinbox(r, from_=1, to=200, width=4, textvariable=self.start).pack(side='left')
@@ -47,6 +48,9 @@ class AtlasPage(ttk.Frame):
         self.out = TextBox(body, height=14)
         self.out.pack(fill='both', expand=True, pady=6)
         self.reload()
+
+    def open_progress(self):
+        ProgressWindow(self, self.state)
 
     def reload(self):
         self.plans = atlas.load_all()
@@ -122,3 +126,114 @@ class AtlasPage(ttk.Frame):
             safe = re.sub(r'[^\w가-힣 -]', '_', p.name)[:60] or 'atlas'
             (atlas.folder() / f'{safe}.json').unlink(missing_ok=True)
             self.reload()
+
+
+class ProgressWindow:
+    """Atlas progress table + reward log, kept in the app (manual: nothing is ticked from the screen)."""
+
+    def __init__(self, page, state):
+        from .. import atlas_progress as AP
+        self.AP, self.state = AP, state
+        self.win = tk.Toplevel(page.winfo_toplevel())
+        self.win.title('아틀라스 진행표 · 포인트 기록')
+        self.win.geometry('980x760')
+        f = ttk.Frame(self.win, padding=10)
+        f.pack(fill='both', expand=True)
+        ttk.Label(f, text='엔드게임 목표를 직접 체크하고, 실제로 받은 포인트를 받을 때마다 한 줄씩 남겨요. '
+                          '앱이 화면을 보고 자동으로 체크하거나 적립하지 않아요. 반복 보상(중재자 처치 등)은 클리어마다 따로 기록.',
+                  wraplength=940).pack(anchor='w')
+        r = ttk.Frame(f)
+        r.pack(fill='x', pady=6)
+        ttk.Label(r, text='리그').pack(side='left')
+        self.league = tk.StringVar(value=getattr(state.settings, 'league', '') or '')
+        ttk.Entry(r, textvariable=self.league, width=18).pack(side='left', padx=4)
+        ttk.Label(r, text='모드').pack(side='left')
+        self.mode = tk.StringVar(value='소프트코어')
+        ttk.Combobox(r, textvariable=self.mode, values=('소프트코어', '하드코어', 'SSF', 'HC SSF'), width=10,
+                     state='readonly').pack(side='left', padx=4)
+        ttk.Label(r, text='진행 이름(캐릭터)').pack(side='left')
+        self.name = tk.StringVar(value='')
+        ttk.Entry(r, textvariable=self.name, width=16).pack(side='left', padx=4)
+        button(r, '불러오기', self.refresh).pack(side='left')
+        ttk.Label(f, text='목표 (두 번 클릭 = 다음 상태: 미확인 → 발견 → 완료 → 보상 수령)', font=FONT_B).pack(anchor='w')
+        self.lb = tk.Listbox(f, height=15)
+        self.lb.pack(fill='x')
+        self.lb.bind('<Double-1>', lambda _e: self.cycle())
+        rw = ttk.LabelFrame(f, text='받은 포인트 기록 (받을 때마다 한 줄)', padding=6)
+        rw.pack(fill='x', pady=6)
+        ttk.Label(rw, text='어디서').pack(side='left')
+        self.what = tk.StringVar()
+        ttk.Combobox(rw, textvariable=self.what, width=34,
+                     values=[t for _i, t in AP.OBJECTIVES] + ['신성의 중재자 처치 (반복)', '재의 중재자 처치 (반복)',
+                                                               '포인트 표시 요새 지도', '고대 속성 지역 완료']
+                     ).pack(side='left', padx=4)
+        ttk.Label(rw, text='트리').pack(side='left')
+        self.tree = tk.StringVar(value=AP.TREES[0])
+        ttk.Combobox(rw, textvariable=self.tree, values=AP.TREES, width=12, state='readonly').pack(side='left', padx=4)
+        ttk.Label(rw, text='포인트').pack(side='left')
+        self.amount = tk.IntVar(value=1)
+        ttk.Spinbox(rw, from_=1, to=20, width=4, textvariable=self.amount).pack(side='left', padx=4)
+        self.repeat = tk.BooleanVar(value=False)
+        ttk.Checkbutton(rw, text='반복 보상', variable=self.repeat).pack(side='left')
+        button(rw, '기록', self.add).pack(side='left', padx=6)
+        button(rw, '선택 기록 지우기', self.remove).pack(side='left')
+        self.rlb = tk.Listbox(f, height=8)
+        self.rlb.pack(fill='x')
+        self.sum_var = tk.StringVar()
+        ttk.Label(f, textvariable=self.sum_var, font=FONT_B).pack(anchor='w', pady=4)
+        src = ttk.Frame(f)
+        src.pack(fill='x')
+        ttk.Label(src, text='출처(브라우저):').pack(side='left')
+        for label, url in AP.SOURCES:
+            button(src, label, lambda u=url: webbrowser.open(u)).pack(side='left', padx=2)
+        self.rewards = []
+        self.refresh()
+
+    def key(self):
+        return self.AP.profile_key(self.league.get(), self.mode.get(), self.name.get())
+
+    def refresh(self):
+        AP, key = self.AP, self.key()
+        data = AP.load(key)
+        self.lb.delete(0, 'end')
+        for oid, text in AP.OBJECTIVES:
+            st = data['states'].get(oid, {}).get('state', AP.STATES[0])
+            mark = {'미확인': '  ', '발견': '◇ ', '완료': '◆ ', '보상 수령': '✔ '}[st]
+            self.lb.insert('end', f'{mark}[{st}] {text}')
+        self.rewards = data['rewards']
+        self.rlb.delete(0, 'end')
+        import time as _t
+        for r in self.rewards:
+            when = _t.strftime('%m/%d %H:%M', _t.localtime(r['at']))
+            self.rlb.insert('end', f'{when} · {r["tree"]} +{r["amount"]} · {r["what"]}'
+                                   + (' (반복)' if r['repeat'] and '반복' not in r['what'] else '') + f' · 패치 {r["patch"]}')
+        tot = AP.totals(key)
+        self.sum_var.set('기록한 포인트: ' + (', '.join(f'{k} {v}점' for k, v in tot.items()) or '아직 없음')
+                         + '   (게임에서 받은 만큼만 적어 주세요)')
+
+    def cycle(self):
+        i = self.lb.curselection()
+        if not i:
+            return
+        self.AP.next_state(self.key(), self.AP.OBJECTIVES[i[0]][0])
+        self.refresh()
+        self.lb.selection_set(i[0])
+
+    def add(self):
+        what = self.what.get().strip()
+        if not what:
+            messagebox.showinfo('포인트 기록', '어디서 받았는지 골라 주세요.', parent=self.win)
+            return
+        try:
+            self.AP.add_reward(self.key(), what, self.tree.get(), int(self.amount.get()), self.repeat.get())
+        except (ValueError, tk.TclError) as exc:
+            messagebox.showwarning('포인트 기록', str(exc), parent=self.win)
+            return
+        self.refresh()
+
+    def remove(self):
+        i = self.rlb.curselection()
+        if not i or i[0] >= len(self.rewards):
+            return
+        self.AP.remove_reward(self.key(), self.rewards[i[0]]['id'])
+        self.refresh()
