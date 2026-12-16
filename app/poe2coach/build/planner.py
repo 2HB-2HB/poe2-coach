@@ -98,19 +98,25 @@ def move_old_exports(folder: Path) -> list:
             continue
         if not is_broken_old_export(d):
             continue
-        dest_dir = folder / BACKUP
-        try:
-            dest_dir.mkdir(exist_ok=True)
-            dest = dest_dir / p.name
-            n = 1
-            while dest.exists():
-                dest = dest_dir / f'{p.stem} ({n}){p.suffix}'
-                n += 1
-            p.replace(dest)
+        if _backup(folder, p):
             moved.append(p.name)
-        except OSError:
-            pass
     return moved
+
+
+def _backup(folder: Path, p: Path) -> bool:
+    """Move p into the backup sub-folder byte for byte, never over another backup."""
+    dest_dir = folder / BACKUP
+    try:
+        dest_dir.mkdir(exist_ok=True)
+        dest = dest_dir / p.name
+        n = 1
+        while dest.exists():
+            dest = dest_dir / f'{p.stem} ({n}){p.suffix}'
+            n += 1
+        p.replace(dest)
+        return True
+    except OSError:
+        return False
 
 
 def write(build: dict, folder: Path) -> Path:
@@ -123,6 +129,8 @@ def write(build: dict, folder: Path) -> Path:
         n += 1
     tmp = path.with_suffix('.build.tmp')
     tmp.write_text(json.dumps(build, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
+    if path.exists():                                   # our own earlier export of the same name: keep a copy
+        _backup(folder, path)                           # (the player may have edited it) before replacing it
     tmp.replace(path)                                   # written in full before anything else is touched
     moved = move_old_exports(folder)
     if moved:

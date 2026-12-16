@@ -346,6 +346,18 @@ class PlannerOldExports(unittest.TestCase):
             self.assertFalse((d / 'POE2 코치 - Ranger 59.build').exists())
             self.assertEqual((d / planner.BACKUP / 'POE2 코치 - Ranger 59.build').read_bytes(), old)
 
+    def test_same_name_own_file_backed_up(self):
+        import json
+        import tempfile
+        from poe2coach.build import planner
+        with tempfile.TemporaryDirectory() as d:
+            d = Path(d)
+            mine = json.dumps({'name': 'POE2 Coach - X', 'author': 'POE2 Coach', 'note': 'edited by hand'})
+            (d / 'POE2 Coach - X.build').write_text(mine, encoding='utf-8')
+            planner.write({'name': 'POE2 Coach - X', 'author': 'POE2 Coach', 'passives': [{'id': 'a'}]}, d)
+            self.assertEqual((d / planner.BACKUP / 'POE2 Coach - X.build').read_text(encoding='utf-8'), mine)
+            self.assertIn('passives', (d / 'POE2 Coach - X.build').read_text(encoding='utf-8'))
+
     def test_failed_write_moves_nothing(self):
         import tempfile
         from poe2coach.build import planner
