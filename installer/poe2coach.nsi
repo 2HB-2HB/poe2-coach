@@ -107,7 +107,7 @@ Section "POE2 코치" SecMain
     CreateShortcut "$DESKTOP\POE2 코치.lnk" "$INSTDIR\POE2Coach.exe"
   ${EndIf}
   ${If} $UPDATE = 1
-    Exec '"$INSTDIR\POE2Coach.exe"'
+    ExecShell "" "$INSTDIR\POE2Coach.exe"   ; ShellExecute honours 'always run as admin' (Exec would fail with 740)
   ${EndIf}
 SectionEnd
 

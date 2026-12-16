@@ -190,7 +190,16 @@ def restart(root: Path):
     """Start POE2Coach.exe again (it applies app.new); the caller closes this window right after."""
     flags = 0x00000008 | 0x00000200 if sys.platform == 'win32' else 0   # DETACHED_PROCESS | NEW_PROCESS_GROUP
     from .win import single
-    subprocess.Popen([str(root / 'POE2Coach.exe')], cwd=str(root), creationflags=flags, close_fds=True,
+    exe = root / 'POE2Coach.exe'
+    if sys.platform == 'win32':
+        # ShellExecute (not CreateProcess): it honours the "always run as administrator" flag, so the coach comes
+        # back elevated (or asks once) instead of failing / starting without admin rights after an update.
+        import ctypes
+        os.environ.update(single.restart_env())        # inherited by the new coach: wait for this one to quit
+        r = ctypes.windll.shell32.ShellExecuteW(None, 'open', str(exe), None, str(root), 1)
+        if int(r) > 32:
+            return
+    subprocess.Popen([str(exe)], cwd=str(root), creationflags=flags, close_fds=True,
                      env=single.restart_env())          # the new coach waits for this one to finish quitting
 
 
