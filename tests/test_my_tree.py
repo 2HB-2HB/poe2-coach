@@ -127,6 +127,15 @@ class Window(unittest.TestCase):
                 w = TreeWindow(Page(), S(), t)
                 root.update()
                 self.assertEqual(w.plan, real)
+                self.assertEqual(w.mode.get(), 'view')          # opens in view mode: a click only shows info
+                w.click(goal)
+                self.assertEqual(w.plan, real)
+                self.assertIn(t.nodes[goal].label, w.out.text.get('1.0', 'end'))
+                title, kind, stats = w.node_info(goal)
+                self.assertIn('점 더 찍으면 도달', kind)
+                self.assertTrue(stats)
+                self.assertIn(t.nodes[goal].label.lstrip('◇◆ '), ' '.join(w.mine_lb.get(0, 'end')) + title)
+                w.mode.set('plan')
                 w.click(goal)                                   # plan mode: path to the notable
                 self.assertIn(goal, w.plan)
                 self.assertTrue(real <= w.plan)

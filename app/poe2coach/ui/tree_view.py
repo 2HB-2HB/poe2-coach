@@ -36,10 +36,11 @@ class TreeWindow:
         self.key = page.tree_key() if hasattr(page, 'tree_key') else self.cls    # saved per build profile
         saved = my_tree_store.load_plan(self.key)
         self.plan = tplan.connected(tree, self.cls, saved) if saved else set(self.real)
-        self.mode = tk.StringVar(value='plan')
+        self.mode = tk.StringVar(value='view')
         self.win = tk.Toplevel(page.winfo_toplevel())
         self.win.title(f'패시브 트리 · {tree.class_ko(self.cls) if hasattr(tree, "class_ko") else self.cls}')
-        self.win.geometry('1400x860')
+        sw, sh = self.win.winfo_screenwidth(), self.win.winfo_screenheight()
+        self.win.geometry(f'{max(1200, int(sw * 0.8))}x{max(800, int(sh * 0.85))}')
         self.win.configure(bg=BG)
         self.win.protocol('WM_DELETE_WINDOW', self.close)
         self._build_ui()
@@ -70,8 +71,10 @@ class TreeWindow:
             y = 10 + i * 18
             legend.create_oval(6, y - 6, 18, y + 6, fill=col, outline=outline or col, width=2)
             legend.create_text(26, y, text=txt, anchor='w', fill='#e8edf3', font=FONT)
-        ttk.Radiobutton(side, text='계획 찍기 (클릭 = 길 추가 · 다시 클릭 = 빼기)', value='plan',
+        ttk.Radiobutton(side, text='보기 (클릭 = 노드 정보 · 내 트리에서 몇 점인지)', value='view',
                         variable=self.mode).pack(anchor='w', pady=(6, 0))
+        ttk.Radiobutton(side, text='계획 찍기 (클릭 = 길 추가 · 다시 클릭 = 빼기)', value='plan',
+                        variable=self.mode).pack(anchor='w')
         ttk.Radiobutton(side, text='내 트리 고치기 (잘못 읽은 노드 넣기·빼기)', value='fix',
                         variable=self.mode).pack(anchor='w')
         self.count_var = tk.StringVar()
@@ -87,14 +90,19 @@ class TreeWindow:
         button(side, '다음 노드 추천 (PoB2, 점당 딜)', self.recommend).pack(fill='x', pady=2)
         button(side, '계획을 게임 화살표로', self.to_overlay).pack(fill='x', pady=2)
         button(side, '계획 = 내 트리로 되돌리기', self.reset_plan).pack(fill='x', pady=2)
+        ttk.Label(side, text='내 특출·핵심 노드 (두 번 클릭 = 그 노드로 이동)', font=FONT_B).pack(anchor='w', pady=(8, 0))
+        self.mine_lb = tk.Listbox(side, height=6)
+        self.mine_lb.pack(fill='x')
+        self.mine_lb.bind('<Double-1>', lambda _e: self.goto_mine())
+        self.mine_keys = []
         ttk.Label(side, text='추천 (두 번 클릭 = 계획에 넣기)', font=FONT_B).pack(anchor='w', pady=(8, 0))
-        self.rank_lb = tk.Listbox(side, height=8)
+        self.rank_lb = tk.Listbox(side, height=5)
         self.rank_lb.pack(fill='x')
         self.rank_lb.bind('<Double-1>', lambda _e: self.take_ranked())
         self.ranked = []
         self.out = TextBox(side, height=12)
         self.out.pack(fill='both', expand=True, pady=(6, 0))
-        self.hover_var = tk.StringVar(value='노드에 마우스를 올리면 효과가 보여요. 휠 = 확대, 끌기 = 이동.')
+        self.hover_var = tk.StringVar(value='노드에 마우스를 올리면 효과가 보여요. 클릭 = 자세히. 휠 = 확대, 끌기 = 이동.')
         tk.Label(self.win, textvariable=self.hover_var, bg='#1e2530', fg='#e8edf3', font=FONT, anchor='w',
                  justify='left', wraplength=1000).place(x=8, y=8)
         c = self.c
@@ -104,6 +112,18 @@ class TreeWindow:
         c.bind('<ButtonPress-3>', self._press)
         c.bind('<B3-Motion>', self._motion_drag)
         c.bind('<Motion>', self._hover_at)
+        c.bind('<Leave>', lambda _e: self._hide_tip())
+        # floating node card next to the mouse (name, kind, state, every stat in Korean)
+        self.tip = tk.Frame(self.win, bg=C_REAL, padx=1, pady=1)
+        tb = tk.Frame(self.tip, bg='#10141b', padx=10, pady=7)
+        tb.pack()
+        self.tip_title = tk.Label(tb, bg='#10141b', fg=C_REAL, font=FONT_B, anchor='w', justify='left')
+        self.tip_title.pack(fill='x')
+        self.tip_kind = tk.Label(tb, bg='#10141b', fg='#8e9aab', font=FONT, anchor='w', justify='left')
+        self.tip_kind.pack(fill='x')
+        self.tip_body = tk.Label(tb, bg='#10141b', fg='#e8edf3', font=FONT, anchor='w', justify='left',
+                                 wraplength=380)
+        self.tip_body.pack(fill='x', pady=(4, 0))
         c.bind('<MouseWheel>', lambda e: self.zoom(1.15 if e.delta > 0 else 1 / 1.15, e.x, e.y))
         c.bind('<Button-4>', lambda e: self.zoom(1.15, e.x, e.y))
         c.bind('<Button-5>', lambda e: self.zoom(1 / 1.15, e.x, e.y))
@@ -206,6 +226,7 @@ class TreeWindow:
             else:
                 col = C_OFF_LINE
             c.itemconfigure(it, fill=col)
+        self.refresh_mine()
         add, drop = len(self.plan - self.real), len(self.real - self.plan)
         self.count_var.set(f'내 트리 {len(self.real)}점 · 계획 {len(self.plan)}점 (새로 {add} · 환불 {drop})')
         if self.from_build:
@@ -264,6 +285,9 @@ class TreeWindow:
 
     def click(self, k):
         t = self.t
+        if self.mode.get() == 'view':
+            self.show_details(k)
+            return
         if self.mode.get() == 'fix':
             self.real ^= {k}
             self.real = tplan.connected(t, self.cls, self.real) | ({k} & self.real)
@@ -284,17 +308,104 @@ class TreeWindow:
         if self._drag:
             return
         k = self._node_at(e.x, e.y)
-        if k == self._hover:
-            return
-        self._hover = k
         if k is None:
+            self._hover = None
+            self._hide_tip()
             return
-        n = self.t.nodes[k]
-        kind = '핵심' if n.keystone else ('특출' if n.notable else '일반')
-        state = ('내 트리' if k in self.real else '') + (' · 계획' if k in self.plan else '')
+        if k != self._hover:
+            self._hover = k
+            title, kind, stats = self.node_info(k)
+            self.tip_title.configure(text=title)
+            self.tip_kind.configure(text=kind)
+            self.tip_body.configure(text='\n'.join(stats) or '(효과 정보 없음)')
+        self._place_tip(e.x, e.y)
+
+    def _place_tip(self, x, y):
+        self.tip.update_idletasks()
+        w, h = self.tip.winfo_reqwidth(), self.tip.winfo_reqheight()
+        cw, ch = self.c.winfo_width(), self.c.winfo_height()
+        px = x + 18 if x + 18 + w < cw else max(0, x - 18 - w)
+        py = min(max(0, y + 14), max(0, ch - h))
+        self.tip.place(x=px, y=py)
+        self.tip.lift()
+
+    def _hide_tip(self):
+        try:
+            self.tip.place_forget()
+        except tk.TclError:
+            pass
+
+    def node_info(self, k):
+        """(title, kind line, Korean stat lines) of a node for the hover card and the detail panel."""
         from .page_passive import stat_text
-        stats = ' / '.join(stat_text(s) for s in n.stats[:4])
-        self.hover_var.set(f'{n.label} [{kind}] {("(" + state.strip(" ·") + ")") if state else ""}\n{stats}')
+        n = self.t.nodes[k]
+        kind = '핵심 노드' if n.keystone else ('특출 노드' if n.notable else '일반 노드')
+        where = []
+        if k in self.real:
+            where.append('내 트리에 있음')
+        if k in self.plan and k not in self.real:
+            where.append('계획에 있음')
+        if k in self.real and k not in self.plan:
+            where.append('계획에서 환불')
+        if k in self.guide and k not in self.real:
+            where.append('가이드 빌드 노드')
+        if k not in self.real:
+            cost = self.cost_from_real(k)
+            if cost:
+                where.append(f'내 트리에서 {cost}점 더 찍으면 도달')
+        title = n.label + (f'  ({n.name})' if n.ko and n.name and n.name != n.ko else '')
+        return title, ' · '.join([kind] + where), [stat_text(s) for s in n.stats]
+
+    def cost_from_real(self, k):
+        """Points to reach k from my tree (the path planner's count), 0 if unreachable."""
+        try:
+            path = tplan.add_node(self.t, self.cls, set(self.real), k)
+        except Exception:
+            return 0
+        return len(set(path) - set(self.real)) if path else 0
+
+    def show_details(self, k):
+        title, kind, stats = self.node_info(k)
+        o = self.out
+        o.clear()
+        o.line(title, 'big', 'gold')
+        o.line(kind, 'dim')
+        for st in stats:
+            o.line('• ' + st)
+        if not stats:
+            o.line('(효과 정보 없음)', 'dim')
+
+    def refresh_mine(self):
+        t = self.t
+        keys = [k for k in self.real if k in t.nodes and (t.nodes[k].notable or t.nodes[k].keystone)]
+        keys.sort(key=lambda k: (not t.nodes[k].keystone, t.nodes[k].label))
+        self.mine_keys = keys
+        self.mine_lb.delete(0, 'end')
+        for k in keys:
+            n = t.nodes[k]
+            self.mine_lb.insert('end', ('◆ ' if n.keystone else '◇ ') + n.label)
+        small = len([k for k in self.real if k in t.nodes and not (t.nodes[k].notable or t.nodes[k].keystone)])
+        if not keys:
+            self.mine_lb.insert('end', '(아직 찍은 특출·핵심 노드가 없어요)')
+        self.mine_lb.insert('end', f'일반 노드 {small}개')
+
+    def center_on(self, k):
+        it = self.items.get(k)
+        if it is None:
+            return
+        x0, y0, x1, y1 = self.c.coords(it)
+        w, h = self.c.winfo_width(), self.c.winfo_height()
+        self.c.move('all', w / 2 - (x0 + x1) / 2, h / 2 - (y0 + y1) / 2)
+        self.c.itemconfigure(it, outline=C_HI, width=4)
+        self.win.after(1500, lambda: (self.c.itemconfigure(it, width=2), self.recolor()))
+
+    def goto_mine(self):
+        sel = self.mine_lb.curselection()
+        if not sel or sel[0] >= len(self.mine_keys):
+            return
+        k = self.mine_keys[sel[0]]
+        self.center_on(k)
+        self.show_details(k)
 
     def search(self):
         q = self.q.get().strip()
@@ -305,14 +416,9 @@ class TreeWindow:
             self.hover_var.set(f'"{q}" 노드를 못 찾았어요.')
             return
         n = found[0]
-        it = self.items[n.key]
-        x0, y0, x1, y1 = self.c.coords(it)
-        w, h = self.c.winfo_width(), self.c.winfo_height()
-        self.c.move('all', w / 2 - (x0 + x1) / 2, h / 2 - (y0 + y1) / 2)
-        self.c.itemconfigure(it, outline=C_HI, width=4)
-        self.win.after(1500, lambda: (self.c.itemconfigure(it, width=2), self.recolor()))
-        self.hover_var.set(f'찾음: {n.label}' + (f' 외 {len(found) - 1}개' if len(found) > 1 else '')
-                           + ' · 클릭하면 계획에 넣어요')
+        self.center_on(n.key)
+        self.show_details(n.key)
+        self.hover_var.set(f'찾음: {n.label}' + (f' 외 {len(found) - 1}개' if len(found) > 1 else ''))
 
     def reset_plan(self):
         self.plan = set(self.real)
@@ -355,6 +461,7 @@ class TreeWindow:
             messagebox.showwarning('트리 계산', str(exc), parent=self.win)
             return
         eng = self.state.engine()
+        self.refresh_mine()
         add, drop = len(self.plan - self.real), len(self.real - self.plan)
 
         def done(res):
