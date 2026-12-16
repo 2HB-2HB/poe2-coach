@@ -107,3 +107,12 @@ class SingleInstance(unittest.TestCase):
     def test_tray_message_ids_match(self):
         from poe2coach.win import single as S
         self.assertEqual(S.WM_TRAY_SHOW, tray.WM_TRAY + 2)
+
+
+class GameDetect(unittest.TestCase):
+    def test_exe_names(self):
+        from poe2coach.win import winapi
+        for n in ('PathOfExile.exe', 'PathOfExile_x64_KG.exe', 'PathOfExile2_KG.exe', 'PATHOFEXILESTEAM.EXE'):
+            self.assertTrue(winapi.is_game_exe(n), n)
+        for n in ('chrome.exe', 'PathOfBuilding.exe', 'pathofexile.txt', ''):
+            self.assertFalse(winapi.is_game_exe(n), n)

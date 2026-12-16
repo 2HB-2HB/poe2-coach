@@ -80,6 +80,9 @@ def copy_item_once(root, ctx, restore, then, wait_ms=60, tries=8):
             left['n'] -= 1
             root.after(wait_ms, look)
             return
+        if not moved:
+            print('[hotkey] clipboard did not change after Ctrl+Alt+C (mouse not on an item, or the game runs as '
+                  'administrator and Windows blocks the key)', flush=True)
         text = winapi.read_clipboard(root) if moved else ''
         if restore and prev:
             try:
@@ -247,9 +250,13 @@ class App:
                 pass
         if self.hotkeys and self._ticks % 4 == 0:            # ~3x a second: bare F-keys only while the game is in front
             try:
-                self.hotkeys.set_game_front(winapi.game_in_front())
-            except Exception:
-                pass
+                front = winapi.game_in_front()
+                if front and not getattr(self, '_game_seen', False):
+                    self._game_seen = True
+                    self.state.status('게임 창 감지됨: F6·F7·F8을 게임 안에서 쓸 수 있어요.')
+                self.hotkeys.set_game_front(front)
+            except Exception as exc:
+                print('[hotkey] game check failed:', exc, flush=True)
         try:
             self.card.tick()
         except Exception:
@@ -343,7 +350,8 @@ class App:
         if not text.strip() or not looks_like_item(text):
             self.state.status('아이템을 못 읽었어요. 아이템에 마우스를 올리고 다시 눌러 주세요.')
             if ctx and self.state.settings.advice_card:
-                tip = ('아이템에 마우스를 올리고 다시 눌러 주세요.' if self.state.settings.send_copy else
+                tip = ('아이템에 마우스를 올리고 다시 눌러 주세요. 계속 안 되면 게임이 관리자 권한으로 켜져 있는지 '
+                       '확인해 주세요 (그럼 코치도 관리자 권한으로 켜야 해요).' if self.state.settings.send_copy else
                        '아이템에 마우스를 올리고 Ctrl+Alt+C 먼저 누르세요.')
                 self.card.show(ctx, [('아이템을 못 읽었어요', 'warn'), (tip, 'body')], 5)
             return

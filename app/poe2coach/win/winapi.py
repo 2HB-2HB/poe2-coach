@@ -34,6 +34,7 @@ if IS_WIN:
     kernel = ctypes.WinDLL('kernel32', use_last_error=True)
     gdi = ctypes.WinDLL('gdi32', use_last_error=True)
     user.GetForegroundWindow.restype = w.HWND
+    user.GetClassNameW.argtypes = [w.HWND, w.LPWSTR, ctypes.c_int]
     user.GetWindowThreadProcessId.argtypes = [w.HWND, ctypes.POINTER(w.DWORD)]
     user.GetWindowRect.argtypes = [w.HWND, ctypes.POINTER(w.RECT)]
     user.GetCursorPos.argtypes = [ctypes.POINTER(w.POINT)]
@@ -112,6 +113,28 @@ def game_only(text: str) -> bool:
     return mods == MOD_NOREPEAT
 
 
+def is_game_exe(name: str) -> bool:
+    """POE2 by exe name: the known names, or any PathOfExile*.exe (Kakao / Steam / Epic builds differ)."""
+    n = (name or '').casefold()
+    return n in GAME_EXES or (n.startswith('pathofexile') and n.endswith('.exe'))
+
+
+GAME_WINDOW_CLASS = 'POEWindowClass'      # the game's window class (same for every client / launcher)
+last_front = {'exe': '', 'cls': '', 'game': False}
+
+
+def window_class(hwnd) -> str:
+    if not IS_WIN or not hwnd:
+        return ''
+    buf = ctypes.create_unicode_buffer(256)
+    return buf.value if user.GetClassNameW(hwnd, buf, 256) else ''
+
+
+def _log(msg):
+    import time
+    print(f'[hotkey] {time.strftime("%H:%M:%S")} {msg}', flush=True)
+
+
 class Hotkeys:
     """Registers combos with Windows. Pressed names arrive in `self.events` (a queue the UI polls).
 
@@ -165,13 +188,21 @@ class Hotkeys:
         try:
             while user.GetMessageW(ctypes.byref(msg), None, 0, 0) > 0:
                 if msg.message == WM_HOTKEY and msg.wParam in ids:
+                    _log(f'pressed {ids[msg.wParam]}')
                     self.events.put(ids[msg.wParam])
                 elif msg.message == WM_APP_GAME:
+                    _log(f'game {"in front: F-keys on" if msg.wParam else "not in front: F-keys off"}')
                     for i, (name, mods, vk) in bare.items():
                         if msg.wParam and i not in bare_on:
                             if user.RegisterHotKey(None, i, mods, vk):
                                 ids[i] = name
                                 bare_on.add(i)
+                            else:
+                                err = ctypes.get_last_error()
+                                _log(f'{name} key could not be registered (error {err}): another program uses it?')
+                                combo = next((c for n, c in self.combos.items() if n == name), name)
+                                if combo not in self.failed:
+                                    self.failed.append(combo)
                         elif not msg.wParam and i in bare_on:
                             user.UnregisterHotKey(None, i)
                             ids.pop(i, None)
@@ -197,18 +228,19 @@ def game_window():
     hwnd = user.GetForegroundWindow()
     pid = w.DWORD()
     user.GetWindowThreadProcessId(hwnd, ctypes.byref(pid))
-    proc = kernel.OpenProcess(0x1000, False, pid)        # PROCESS_QUERY_LIMITED_INFORMATION: exe name only
-    if not proc:
-        return None
-    try:
-        size = w.DWORD(1024)
-        buf = ctypes.create_unicode_buffer(size.value)
-        if not kernel.QueryFullProcessImageNameW(proc, 0, buf, ctypes.byref(size)):
+    if window_class(hwnd) != GAME_WINDOW_CLASS:
+        proc = kernel.OpenProcess(0x1000, False, pid)    # PROCESS_QUERY_LIMITED_INFORMATION: exe name only
+        if not proc:
             return None
-        if Path(buf.value).name.casefold() not in GAME_EXES:
-            return None
-    finally:
-        kernel.CloseHandle(proc)
+        try:
+            size = w.DWORD(1024)
+            buf = ctypes.create_unicode_buffer(size.value)
+            if not kernel.QueryFullProcessImageNameW(proc, 0, buf, ctypes.byref(size)):
+                return None
+            if not is_game_exe(Path(buf.value).name):
+                return None
+        finally:
+            kernel.CloseHandle(proc)
     pt, rect = w.POINT(), w.RECT()
     if not user.GetCursorPos(ctypes.byref(pt)) or not user.GetWindowRect(hwnd, ctypes.byref(rect)):
         return None
@@ -236,7 +268,7 @@ _front_cache = {}
 
 
 def game_in_front() -> bool:
-    """POE2 is the window in front (checked by exe name; cached per window handle)."""
+    """POE2 is the window in front: the game's window class, or its exe name (cached per window handle)."""
     if not IS_WIN:
         return False
     hwnd = user.GetForegroundWindow()
@@ -246,19 +278,26 @@ def game_in_front() -> bool:
         return _front_cache[hwnd]
     pid = w.DWORD()
     user.GetWindowThreadProcessId(hwnd, ctypes.byref(pid))
-    proc = kernel.OpenProcess(0x1000, False, pid)
-    ok = False
+    cls = window_class(hwnd)
+    ok = True if cls == GAME_WINDOW_CLASS else None
+    name = ''
+    proc = kernel.OpenProcess(0x1000, False, pid) if ok is None else None
     if proc:
         try:
             size = w.DWORD(1024)
             buf = ctypes.create_unicode_buffer(size.value)
             if kernel.QueryFullProcessImageNameW(proc, 0, buf, ctypes.byref(size)):
-                ok = Path(buf.value).name.casefold() in GAME_EXES
+                name = Path(buf.value).name
+                ok = is_game_exe(name)
         finally:
             kernel.CloseHandle(proc)
+    if ok is None:                      # couldn't ask this time (e.g. the game is still starting): try again later
+        return False
     if len(_front_cache) > 200:
         _front_cache.clear()
     _front_cache[hwnd] = ok
+    last_front.update(exe=name, cls=cls, game=ok)
+    _log(f'front window {name or "?"} [{cls}] -> game={ok}')
     return ok
 
 
