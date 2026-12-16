@@ -75,3 +75,35 @@ class CloseButton(unittest.TestCase):
 
 if __name__ == '__main__':
     unittest.main()
+
+
+class SingleInstance(unittest.TestCase):
+    def test_decisions(self):
+        from poe2coach.win import single as S
+        self.assertEqual(S.start_decision(False, True, False, False), 'run')
+        self.assertEqual(S.start_decision(False, False, True, False), 'woke')    # shown the running coach
+        self.assertEqual(S.start_decision(False, False, False, True), 'run')     # the other one was closing
+        self.assertEqual(S.start_decision(False, False, False, False), 'busy')
+        self.assertEqual(S.start_decision(True, False, False, True), 'run')      # update restart waited
+        self.assertEqual(S.start_decision(True, False, True, False), 'busy')     # restart never just wakes
+
+    def test_restart_flag(self):
+        from poe2coach.win import single as S
+        env = S.restart_env()
+        self.assertEqual(env[S.RESTART_ENV], '1')
+        with mock.patch.dict(os.environ, {S.RESTART_ENV: '1'}):
+            self.assertTrue(S.is_restart())
+            self.assertFalse(S.is_restart())          # read once
+
+    def test_update_restart_passes_flag(self):
+        from poe2coach import update
+        from poe2coach.win import single as S
+        with mock.patch('subprocess.Popen') as po:
+            update.restart(Path('/tmp/x'))
+            update.run_installer(Path('/tmp/x/setup.exe'), Path('/tmp/x'))
+        for call in po.call_args_list:
+            self.assertEqual(call.kwargs['env'][S.RESTART_ENV], '1')
+
+    def test_tray_message_ids_match(self):
+        from poe2coach.win import single as S
+        self.assertEqual(S.WM_TRAY_SHOW, tray.WM_TRAY + 2)

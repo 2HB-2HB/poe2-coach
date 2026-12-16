@@ -189,15 +189,18 @@ def stage_app_zip(zip_path: Path, root: Path) -> Path:
 def restart(root: Path):
     """Start POE2Coach.exe again (it applies app.new); the caller closes this window right after."""
     flags = 0x00000008 | 0x00000200 if sys.platform == 'win32' else 0   # DETACHED_PROCESS | NEW_PROCESS_GROUP
-    subprocess.Popen([str(root / 'POE2Coach.exe')], cwd=str(root), creationflags=flags, close_fds=True)
+    from .win import single
+    subprocess.Popen([str(root / 'POE2Coach.exe')], cwd=str(root), creationflags=flags, close_fds=True,
+                     env=single.restart_env())          # the new coach waits for this one to finish quitting
 
 
 def run_installer(exe: Path, root: Path):
     """Run the downloaded installer silently into the same folder; it restarts the app when done."""
     flags = 0x00000008 | 0x00000200 if sys.platform == 'win32' else 0
     # NSIS: /S silent, /D=<dir> must be last and unquoted.
+    from .win import single
     subprocess.Popen([str(exe), '/S', '/UPDATE', f'/D={root}'], cwd=str(exe.parent),
-                     creationflags=flags, close_fds=True)
+                     creationflags=flags, close_fds=True, env=single.restart_env())
 
 
 def cleanup(root: Path | None = None):

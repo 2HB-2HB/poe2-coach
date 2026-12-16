@@ -753,6 +753,24 @@ def craft_card_rows(plan, a, key='F7'):
 
 def main():
     winapi.set_dpi_aware()
+    from ..win import single
+    restart = single.is_restart()
+    first = single.acquire(20 if restart else 0)
+    woke = second = False
+    if not first and not restart:
+        woke = single.wake_existing()
+        second = False if woke else single.acquire(8)     # no tray to ask: maybe it is just closing
+    elif not first:
+        second = single.acquire(10)
+    what = single.start_decision(restart, first, woke, second)
+    if what == 'woke':
+        return
+    if what == 'busy':
+        r = tk.Tk()
+        r.withdraw()
+        messagebox.showinfo(APP_NAME, '코치가 이미 켜져 있어요. 작업 표시줄 오른쪽 아래 트레이 아이콘을 눌러 주세요.')
+        r.destroy()
+        return
     root = tk.Tk()
     try:
         App(root)

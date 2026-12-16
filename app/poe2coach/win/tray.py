@@ -157,6 +157,9 @@ class Tray:
                     nid.szInfoTitle, nid.szInfo = self._balloon
                     shell.Shell_NotifyIconW(NIM_MODIFY, ctypes.byref(nid))
                     return 0
+                if msg == WM_TRAY + 2:                 # a second start of the coach: show this one instead
+                    self.events.put('open')
+                    return 0
                 if msg == taskbar_created:           # Explorer restarted: put the icon back
                     self._add()
                     return 0
