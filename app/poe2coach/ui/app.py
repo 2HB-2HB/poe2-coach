@@ -114,7 +114,16 @@ class App:
         except tk.TclError:
             pass
         self.head_var = tk.StringVar(value='')
-        ttk.Label(root, textvariable=self.head_var, foreground=COLORS['gold'], padding=(10, 4, 10, 0)).pack(fill='x')
+        top = ttk.Frame(root)
+        top.pack(fill='x')
+        ttk.Label(top, textvariable=self.head_var, foreground=COLORS['gold'], padding=(10, 4, 10, 0)).pack(side='left')
+        # always visible on every tab: is the game window found (F-keys only work when it is)
+        self.game_badge = ttk.Label(top, text='○ 게임 창 못 찾음 (게임을 켜고 앞에 두면 바뀌어요)',
+                                    foreground=COLORS['warn'], padding=(10, 4, 10, 0))
+        self.game_badge.pack(side='right')
+        # the status bar goes in before the tabs so a tall tab can never push it off the window
+        bar = ttk.Frame(root, padding=(8, 2))
+        bar.pack(side='bottom', fill='x')
         self.nb = ttk.Notebook(root)
         self.nb.pack(fill='both', expand=True)
         self.pages = {}
@@ -123,8 +132,6 @@ class App:
             img = self._icon(cls.icon)
             self.nb.add(page, text=' ' + cls.title, image=img or '', compound='left')
             self.pages[cls.title] = page
-        bar = ttk.Frame(root, padding=(8, 2))
-        bar.pack(fill='x')
         ttk.Label(bar, textvariable=self.state.status_var, foreground=COLORS['dim']).pack(side='left')
         self.hk_label = ttk.Label(bar, text='', foreground=COLORS['dim'])
         self.hk_label.pack(side='right')
@@ -254,6 +261,13 @@ class App:
         if self.hotkeys and self._ticks % 4 == 0:            # ~3x a second: bare F-keys only while the game is in front
             try:
                 front = winapi.game_in_front()
+                if front != getattr(self, '_badge_front', None):
+                    self._badge_front = front
+                    if front:
+                        self.game_badge.configure(text='● 게임 창 감지됨: F키 켜짐', foreground=COLORS['good'])
+                    elif getattr(self, '_game_seen', False):
+                        self.game_badge.configure(text='● 게임 창 찾음 (지금은 뒤에 있음: F키 쉬는 중)',
+                                                  foreground=COLORS['dim'])
                 if front and not getattr(self, '_game_seen', False):
                     self._game_seen = True
                     self.state.status('게임 창 감지됨: F키를 게임 안에서 쓸 수 있어요.')
