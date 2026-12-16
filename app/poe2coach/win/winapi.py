@@ -61,6 +61,14 @@ if IS_WIN:
     user.GetWindowLongW.restype = ctypes.c_long
     user.SetWindowLongW.argtypes = [w.HWND, ctypes.c_int, ctypes.c_long]
     user.SetWindowLongW.restype = ctypes.c_long
+    _setlp = getattr(user, 'SetWindowLongPtrW', user.SetWindowLongW)
+    _setlp.argtypes = [w.HWND, ctypes.c_int, ctypes.c_ssize_t]
+    _setlp.restype = ctypes.c_ssize_t
+    _getlp = getattr(user, 'GetWindowLongPtrW', user.GetWindowLongW)
+    _getlp.argtypes = [w.HWND, ctypes.c_int]
+    _getlp.restype = ctypes.c_ssize_t
+    user.IsWindowVisible.argtypes = [w.HWND]
+    user.IsIconic.argtypes = [w.HWND]
     gdi.GetStockObject.argtypes = [ctypes.c_int]
     gdi.GetStockObject.restype = w.HANDLE
     kernel.OpenProcess.restype = w.HANDLE
@@ -597,6 +605,49 @@ def show_no_activate(tk_window):
     hwnd = _top_hwnd(tk_window)
     if hwnd:
         user.ShowWindow(hwnd, 4)
+
+
+def float_on_top(tk_window, x=None, y=None, width=None, height=None, alpha=None, takes_keys=False) -> str:
+    """Put one of our overlay windows (card, arrows) visibly on top of the game, without taking focus.
+
+    Tk makes every Toplevel an *owned* window of the main coach window. When the coach sits minimized or in the
+    tray, Windows keeps owned windows hidden as well, so the card said "shown" but nobody saw it. Here the window
+    is cut loose from its owner (GWLP_HWNDPARENT = 0), marked as a tool window (no taskbar button), given its
+    opacity directly and placed HWND_TOPMOST with SWP_SHOWWINDOW | SWP_NOACTIVATE.
+    takes_keys=True is for the alignment window, which must get Enter / arrow keys (the game gets none of them).
+    Returns a short diagnostic line for log.txt (visible / rect / owner state); no screen or clipboard is read."""
+    if not IS_WIN:
+        try:
+            if None not in (x, y, width, height):
+                tk_window.geometry(f'{width}x{height}+{x}+{y}')
+            tk_window.deiconify()
+        except Exception:
+            pass
+        return 'not windows'
+    hwnd = _top_hwnd(tk_window)
+    if not hwnd:
+        return 'no hwnd'
+    owner = _getlp(hwnd, -8)
+    owner_iconic = bool(owner) and bool(user.IsIconic(owner))
+    if owner:
+        _setlp(hwnd, -8, 0)                                   # GWLP_HWNDPARENT -> no owner
+    ex = user.GetWindowLongW(hwnd, -20)
+    want = 0x80 | (0 if takes_keys else 0x08000000) | (0x80000 if alpha is not None else 0)   # TOOL | NOACTIVATE | LAYERED
+    if ex & want != want:
+        user.SetWindowLongW(hwnd, -20, ex | want)
+    if alpha is not None:
+        user.SetLayeredWindowAttributes(hwnd, 0, max(0, min(255, int(alpha * 255))), 0x2)   # LWA_ALPHA
+    flags = (0 if takes_keys else 0x0010) | 0x0040            # NOACTIVATE | SHOWWINDOW
+    if None in (x, y, width, height):
+        flags |= 0x0001 | 0x0002                              # NOSIZE | NOMOVE
+        x = y = width = height = 0
+    user.SetWindowPos(hwnd, w.HWND(-1), int(x), int(y), int(width), int(height), flags)
+    r = w.RECT()
+    user.GetWindowRect(hwnd, ctypes.byref(r))
+    fg = user.GetForegroundWindow()
+    return (f'visible={bool(user.IsWindowVisible(hwnd))} rect=({r.left},{r.top},{r.right},{r.bottom}) '
+            f'owner_was={"iconic" if owner_iconic else ("yes" if owner else "none")} '
+            f'front={window_class(fg) if fg else "?"}')
 
 
 def make_click_through(tk_window, transparent=True) -> bool:

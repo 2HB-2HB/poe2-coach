@@ -111,8 +111,8 @@ class Card:
         except tk.TclError:
             pass
         refresh = self.visible_since_anchor(mx, my)
-        winapi.show_no_activate(self.win)
-        winapi.keep_on_top(self.win)
+        diag = winapi.float_on_top(self.win, x, y, card_w, card_h, alpha=0.94)
+        print(f'[card] placed: {diag}', flush=True)
         self.visible = True
         now = time.monotonic()
         self.until = now + seconds

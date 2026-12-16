@@ -115,6 +115,7 @@ class RouteOverlay:
             self.canvas.configure(cursor='crosshair')
             self._ask()
         self.win.deiconify()
+        print(f'[overlay] align window placed: {winapi.float_on_top(self.win, takes_keys=True)}', flush=True)
         self.win.lift()
         self.win.focus_force()
         self.win.after(180_000, lambda: self.close() if self.mode in ('click', 'tune') else None)
@@ -217,6 +218,8 @@ class RouteOverlay:
         for wdg in [top, frame] + frame.winfo_children():
             wdg.bind('<Button-1>', flip)
         self._bind_keys(top)
+        top.update_idletasks()
+        print(f'[overlay] guide box placed: {winapi.float_on_top(top, takes_keys=True)}', flush=True)
         self.preview = top
         self.win.after(10, self.win.focus_force)
 
@@ -422,6 +425,7 @@ class RouteOverlay:
         if not winapi.make_click_through(self.win):
             self.close()
             raise RuntimeError('클릭 통과 설정을 Windows가 거부해서 표시를 멈췄어요.')
+        print(f'[overlay] arrows placed: {winapi.float_on_top(self.win)}', flush=True)
         self._draw_shown()
         if self._hide_job:
             self.win.after_cancel(self._hide_job)

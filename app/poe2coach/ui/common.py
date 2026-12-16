@@ -20,13 +20,13 @@ COLORS = {'bg': '#1b1b22', 'panel': '#24242d', 'fg': '#e8e6e3', 'dim': '#9a978f'
           'good': '#6fd08c', 'bad': '#ef6b6b', 'warn': '#f0c060', 'blue': '#7fb8ff', 'input': '#2d2d38'}
 
 DEFAULT_HOTKEYS = {
-    # the three everyday keys (bare F-keys are only taken while POE2 is the window in front)
+    # the four everyday keys (bare F-keys are only taken while POE2 is the window in front)
     'smart': 'F6',               # one screenshot: passive node under the mouse / re-line the arrows / level
-    'copied': 'F7',              # the copied item (Ctrl+C): crafting coach when it is being crafted, else evaluation
+    'item': 'F7',                # item under the mouse: copy once, evaluation + price card
+    'craft': 'F10',              # item under the mouse: copy once, crafting coach card (user: price and craft = separate keys)
     'toggle': 'F9',              # (F8 is POE2's own screenshot key) close the in-game card/arrows, or show the arrows again when nothing is up
     # extra actions: not bound by default, can be given a key in Settings
-    'item': '',                  # read the item the player just copied (Ctrl+C) and evaluate it
-    'craft': '',                 # read the copied item and send it to the crafting coach
+    'copied': '',                # (old F7) the copied item: crafting coach when it is being crafted, else evaluation
     'ocr': '',                   # OCR fallback: read the screen around the mouse once
     'overlay': '',               # show the route overlay again (same alignment)
     'realign': '',               # mark the hovered passive node / line the arrows up again
@@ -43,7 +43,7 @@ OLD_DEFAULT_HOTKEYS = {
     'realign': 'Ctrl+Alt+L', 'card_close': 'Ctrl+Alt+X', 'level': 'Ctrl+Alt+J', 'tree_read': 'Ctrl+Alt+T',
 }
 
-HOTKEY_SHORT = {'smart': '화면 읽기', 'copied': '복사한 아이템', 'toggle': '닫기/화살표', 'item': '아이템 평가',
+HOTKEY_SHORT = {'smart': '화면 읽기', 'copied': '아이템(자동 판단)', 'toggle': '닫기/화살표', 'item': '시세·평가',
                 'craft': '제작 코치', 'ocr': '글자 읽기',
                 'overlay': '화살표', 'realign': '노드 표시', 'card_close': '닫기', 'level': '레벨',
                 'tree_read': '트리 읽기', 'map_toggle': '맵 시작/끝'}
@@ -105,7 +105,7 @@ class Settings:
     show_guide_diff: bool = False       # passive arrows: grey X on taken nodes the guide does not have
     send_copy: bool = True              # F7 sends one Ctrl+C to the game first (one action per key press)
     restore_clipboard: bool = False     # read my old clipboard before F7's copy and put it back (= a 2nd read)
-    hotkey_layout: int = 2               # 2 = toggle moved off F8 (POE2 screenshot key); older files start at 0
+    hotkey_layout: int = 3               # 2 = toggle moved off F8; 3 = F7 price / F10 craft split; old files start at 0
     fkeys_always: bool = False          # take bare F-keys all the time (if the game is never detected)
     update_silently: bool = False       # install a found update by itself (only while the game is not in front)
     close_to_tray: bool = True          # the window's X hides the coach to the tray (hotkeys keep working)
@@ -125,6 +125,12 @@ class Settings:
                 if s.hotkeys.get('toggle') == 'F8' and 'F9' not in s.hotkeys.values():
                     s.hotkeys['toggle'] = 'F9'          # F8 = the game's screenshot key: move the untouched default
                 s.hotkey_layout = 2
+            if s.hotkey_layout < 3:
+                hk = s.hotkeys
+                used = set(v for v in hk.values() if v)
+                if hk.get('copied') == 'F7' and not hk.get('item') and not hk.get('craft') and 'F10' not in used:
+                    hk.update(copied='', item='F7', craft='F10')     # untouched smart F7 -> price F7 + craft F10
+                s.hotkey_layout = 3
             return s
         except (OSError, ValueError, TypeError):
             return cls()

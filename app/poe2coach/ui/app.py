@@ -207,7 +207,7 @@ class App:
             from .tray_menu import TrayMenu, default_items
             if self.tray_menu is not None and self.tray_menu.alive:
                 self.tray_menu.close()
-            keys = '·'.join(k for k in (self.state.settings.hotkeys.get(n) for n in ('smart', 'copied', 'toggle')) if k)
+            keys = '·'.join(k for k in (self.state.settings.hotkeys.get(n) for n in ('smart', 'item', 'craft', 'toggle')) if k)
             items = default_items(self.state.settings.hotkeys.get('toggle', ''))
             up = getattr(self, 'pending_update', None)
             if up is not None:
@@ -408,10 +408,9 @@ class App:
         if name == 'copied':
             name = self._route_copied(text)
         self.copied_item(name, text, ctx)
-        if name == 'item':
-            self.price_loot(text, ctx)
+        self.price_loot(text, ctx, log=(name == 'item'))     # the price line goes on the craft card too
 
-    def price_loot(self, text, ctx):
+    def price_loot(self, text, ctx, log=True):
         """Price of the item just checked (poe.ninja for uniques/currency) on the card + the loot log."""
         from .. import loot_store
         from ..items import reader
@@ -427,7 +426,8 @@ class App:
             return prices.loot_price(league, it)
 
         def done(r):
-            loot_store.add_loot(name, it.rarity, r.get('value'), r.get('unit'), r.get('source'))
+            if log:
+                loot_store.add_loot(name, it.rarity, r.get('value'), r.get('unit'), r.get('source'))
             if r.get('value') is not None:
                 row = (f'시세 {fmt(r["value"])} ({r["source"]}{", " + r["note"] if r.get("note") else ""})', 'gold')
             else:
@@ -437,7 +437,8 @@ class App:
             self.pages['시세'].refresh_runs()
 
         def fail(msg):
-            loot_store.add_loot(name, it.rarity, None, '', '')
+            if log:
+                loot_store.add_loot(name, it.rarity, None, '', '')
             if self.card.visible:
                 self.card.update([(f'시세 못 찾음: {msg[:60]}', 'dim')])
             self.pages['시세'].refresh_runs()
@@ -464,7 +465,7 @@ class App:
         if ctx and self.state.settings.advice_card:
             plan = getattr(page, 'last_plan', None)
             a = getattr(page, 'last_short', None)
-            key = hotkey_for(self.state.settings, 'copied', 'craft') or 'F7'
+            key = hotkey_for(self.state.settings, 'craft', 'copied') or 'F10'
             if not page.chosen:
                 rows = [('원하는 속성을 아직 안 골랐어요', 'title'), ('sep', 'sep'),
                         (f'제작 코치 탭 왼쪽 목록에서 원하는 속성을 두 번 클릭해 고른 다음, 다시 {key} 키를 누르세요.', 'body')]
@@ -592,9 +593,9 @@ class App:
                 self.card.show(ctx, [('화면 글자를 못 읽었어요', 'title'),
                                      ('Windows에 한국어 "광학 문자 인식(OCR)"이 설치돼 있어야 해요.', 'body'),
                                      ('설정 > 시간 및 언어 > 언어 및 지역 > 한국어 ⋯ > 언어 옵션 > 광학 문자 인식 → 다운로드', 'gold'),
-                                     ('설치 후 코치를 다시 켜 주세요. 아이템은 F7(복사)이라 상관없어요.', 'dim')], 15)
+                                     ('설치 후 코치를 다시 켜 주세요. 아이템은 F7·F10(복사)이라 상관없어요.', 'dim')], 15)
             return
-        copy_key = hotkey_for(self.state.settings, 'copied', 'item', 'craft') or 'Ctrl+V'
+        copy_key = hotkey_for(self.state.settings, 'item', 'craft', 'copied') or 'Ctrl+V'
         if ocr_looks_like_item(text):
             if card:
                 self.card.show(ctx, [('아이템이네요', 'title'),

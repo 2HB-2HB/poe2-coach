@@ -14,13 +14,28 @@ ID = re.compile(r'^[A-Za-z0-9_]+$')
 GEM = re.compile(r'^Metadata/Items/Gems?/(Skill|Support)Gem[A-Za-z0-9_]+$')
 
 
+def ascendancy_id(tree, ascendancy):
+    """The game's internal ascendancy id (e.g. 'Ranger1') for a PoB name like 'Deadeye'.
+    The game refuses the whole file for an id it does not know ("Unrecognised ascendancy 'Deadeye'"),
+    so an unknown name is left out rather than written."""
+    if not ascendancy:
+        return None
+    want = str(ascendancy).strip().lower()
+    for c in getattr(tree, 'raw_classes', None) or []:
+        for a in c.get('ascendancies') or []:
+            if want in (str(a.get('id') or '').lower(), str(a.get('name') or '').lower()):
+                return a.get('id') or None
+    return None
+
+
 def make(name, tree, allocated, next_steps, groups=(), level_range=None, ascendancy=None):
     """allocated / next_steps: node keys of `tree`; groups: build.pob_code.SkillGroup list."""
     if not name or not name.strip():
         raise ValueError('빌드 이름을 입력하세요.')
     out = {'name': name.strip()[:120], 'author': 'POE2 코치'}
-    if ascendancy:
-        out['ascendancy'] = ascendancy
+    asc = ascendancy_id(tree, ascendancy)
+    if asc:
+        out['ascendancy'] = asc
     passives = []
     used = set()
     for is_next, keys in ((False, allocated), (True, next_steps)):

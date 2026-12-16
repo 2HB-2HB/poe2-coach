@@ -134,7 +134,23 @@ class F8Moved(unittest.TestCase):
     def test_old_file_moves_f8(self):
         s = self._load({'hotkeys': {'smart': 'F6', 'copied': 'F7', 'toggle': 'F8'}})
         self.assertEqual(s.hotkeys['toggle'], 'F9')
-        self.assertEqual(s.hotkey_layout, 2)
+        self.assertEqual(s.hotkey_layout, 3)
+
+    def test_old_f7_splits_into_price_and_craft(self):
+        s = self._load({'hotkeys': {'smart': 'F6', 'copied': 'F7', 'toggle': 'F9', 'item': '', 'craft': ''},
+                        'hotkey_layout': 2})
+        self.assertEqual((s.hotkeys['item'], s.hotkeys['craft'], s.hotkeys['copied']), ('F7', 'F10', ''))
+
+    def test_my_own_keys_stay(self):
+        s = self._load({'hotkeys': {'smart': 'F6', 'copied': 'F7', 'toggle': 'F9', 'item': '', 'craft': 'Ctrl+Q'},
+                        'hotkey_layout': 2})
+        self.assertEqual((s.hotkeys['copied'], s.hotkeys['craft']), ('F7', 'Ctrl+Q'))
+
+    def test_f10_taken_stays(self):
+        s = self._load({'hotkeys': {'smart': 'F6', 'copied': 'F7', 'toggle': 'F10', 'item': '', 'craft': ''},
+                        'hotkey_layout': 2})
+        self.assertEqual(s.hotkeys['copied'], 'F7')
+        self.assertEqual(s.hotkeys['toggle'], 'F10')
 
     def test_new_file_keeps_choice(self):
         s = self._load({'hotkeys': {'smart': 'F6', 'copied': 'F7', 'toggle': 'F8'}, 'hotkey_layout': 2})
@@ -143,6 +159,7 @@ class F8Moved(unittest.TestCase):
     def test_default(self):
         from poe2coach.ui import common
         self.assertEqual(common.DEFAULT_HOTKEYS['toggle'], 'F9')
+        self.assertEqual((common.DEFAULT_HOTKEYS['item'], common.DEFAULT_HOTKEYS['craft']), ('F7', 'F10'))
         self.assertFalse(common.Settings().fkeys_always)
 
 
@@ -217,3 +234,24 @@ class UpdateWhileRunning(unittest.TestCase):
         with mock.patch.object(U, '_busy_playing', return_value=False), mock.patch.object(U, 'ask') as ask2:
             U._install_when_free(app, offer)
             ask2.assert_called_once_with(app, offer, auto=True)
+
+
+class PlannerAscendancyId(unittest.TestCase):
+    """The game's Build Planner refused 'Deadeye' (Unrecognised ascendancy): it wants the internal id."""
+
+    def test_name_to_id(self):
+        import os
+        from poe2coach.build import planner
+        from poe2coach.passive import tree as T
+        p = Path(os.environ.get('POE2COACH_TREE', '')) if os.environ.get('POE2COACH_TREE') else None
+        if not p or not p.is_file():
+            self.skipTest('tree data missing')
+        t = T.load(p)
+        self.assertEqual(planner.ascendancy_id(t, 'Deadeye'), 'Ranger1')
+        self.assertEqual(planner.ascendancy_id(t, 'Ranger1'), 'Ranger1')
+        self.assertIsNone(planner.ascendancy_id(t, 'Not a class'))
+        goal = t.find('Heavy Buffer')[0]
+        path = t.path_to('Ranger', [], goal.key)
+        b = planner.make('테스트', t, [], path[:3], ascendancy='Deadeye')
+        self.assertEqual(b['ascendancy'], 'Ranger1')
+        self.assertNotIn('ascendancy', planner.make('테스트', t, [], path[:3], ascendancy='Nope'))
