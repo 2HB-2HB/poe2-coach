@@ -1,5 +1,5 @@
 {
- "version": "crafting-recipes 1.0 (2026-12-16, 진홍 보강)",
+ "version": "crafting-recipes 1.0 (2026-12-16, 진홍 + 엔드게임 고가 제작 + 확률표)",
  "game_patch": "POE2 1.0.0 (RePoE 1.0.0.4 data)",
  "legend": {
   "🟢": "여러 출처 일치",
@@ -72,12 +72,12 @@
   "greater_exalt": {
    "kr": "상위 엑잘티드 오브",
    "en": "Greater Exalted Orb",
-   "price_chaos": 2.3
+   "price_chaos": 2.9
   },
   "perfect_exalt": {
    "kr": "완벽한 엑잘티드 오브",
    "en": "Perfect Exalted Orb",
-   "price_chaos": 27
+   "price_chaos": 35
   },
   "chaos": {
    "kr": "카오스 오브",
@@ -92,17 +92,17 @@
   "perfect_chaos": {
    "kr": "완벽한 카오스 오브",
    "en": "Perfect Chaos Orb",
-   "price_chaos": 17
+   "price_chaos": 25
   },
   "annul": {
    "kr": "소멸의 오브",
    "en": "Orb of Annulment",
-   "price_chaos": 5
+   "price_chaos": 5.5
   },
   "divine": {
    "kr": "신성한 오브",
    "en": "Divine Orb",
-   "price_chaos": 27
+   "price_chaos": 32
   },
   "vaal": {
    "kr": "바알 오브",
@@ -112,7 +112,7 @@
   "fracture": {
    "kr": "분열의 오브",
    "en": "Fracturing Orb",
-   "price_chaos": 65
+   "price_chaos": 54
   },
   "artificer": {
    "kr": "숙련공의 오브",
@@ -137,17 +137,17 @@
   "omen_greater_exalt": {
    "kr": "상위 찬미의 징조",
    "en": "Omen of Greater Exaltation",
-   "price_chaos": 1.6
+   "price_chaos": 1.7
   },
   "omen_sinistral_exalt": {
    "kr": "좌측 찬미의 징조",
    "en": "Omen of Sinistral Exaltation",
-   "price_chaos": 1.5
+   "price_chaos": 1.0
   },
   "omen_dextral_exalt": {
    "kr": "우측 찬미의 징조",
    "en": "Omen of Dextral Exaltation",
-   "price_chaos": 2.4
+   "price_chaos": 2.7
   },
   "omen_catalysing_exalt": {
    "kr": "촉진하는 찬미의 징조",
@@ -157,77 +157,77 @@
   "omen_sinistral_annul": {
    "kr": "좌측 소멸의 징조",
    "en": "Omen of Sinistral Annulment",
-   "price_chaos": 59
+   "price_chaos": 70
   },
   "omen_dextral_annul": {
    "kr": "우측 소멸의 징조",
    "en": "Omen of Dextral Annulment",
-   "price_chaos": 76
+   "price_chaos": 74
   },
   "omen_sinistral_erasure": {
    "kr": "좌측 말소의 징조",
    "en": "Omen of Sinistral Erasure",
-   "price_chaos": 59
+   "price_chaos": 70
   },
   "omen_dextral_erasure": {
    "kr": "우측 말소의 징조",
    "en": "Omen of Dextral Erasure",
-   "price_chaos": 49
+   "price_chaos": 74
   },
   "omen_whittling": {
    "kr": "절사의 징조",
    "en": "Omen of Whittling",
-   "price_chaos": 57
+   "price_chaos": 58
   },
   "omen_sinistral_crystal": {
    "kr": "좌측 결정화의 징조",
    "en": "Omen of Sinistral Crystallisation",
-   "price_chaos": 4.2
+   "price_chaos": 4.1
   },
   "omen_dextral_crystal": {
    "kr": "우측 결정화의 징조",
    "en": "Omen of Dextral Crystallisation",
-   "price_chaos": 8.7
+   "price_chaos": 9.1
   },
   "omen_sinistral_necro": {
    "kr": "좌측 강령술의 징조",
    "en": "Omen of Sinistral Necromancy",
-   "price_chaos": 9.0
+   "price_chaos": 11
   },
   "omen_dextral_necro": {
    "kr": "우측 강령술의 징조",
    "en": "Omen of Dextral Necromancy",
-   "price_chaos": 3.7
+   "price_chaos": 2.8
   },
   "omen_echoes": {
    "kr": "심연의 메아리의 징조",
    "en": "Omen of Abyssal Echoes",
-   "price_chaos": 62
+   "price_chaos": 83
   },
   "omen_light": {
    "kr": "빛의 징조",
    "en": "Omen of Light",
-   "price_chaos": 157
+   "price_chaos": 243
   },
   "omen_sovereign": {
    "kr": "군주의 징조",
    "en": "Omen of the Sovereign",
-   "price_chaos": 1
+   "price_chaos": 1.0
   },
   "omen_liege": {
    "kr": "군왕의 징조",
    "en": "Omen of the Liege",
-   "price_chaos": 1
+   "price_chaos": 1.0
   },
   "omen_blackblooded": {
    "kr": "검은 피의 징조",
    "en": "Omen of the Blackblooded",
-   "price_chaos": 1
+   "price_chaos": 1.2
   },
   "omen_sanctification": {
    "kr": "축성의 징조",
    "en": "Omen of Sanctification",
-   "price_chaos": 9.7
+   "price_chaos": 11
   },
   "preserved_jawbone": {
    "kr": "보존된 턱뼈",
@@ -403,6 +403,21 @@
    "kr": "핵 불안정화기",
    "en": "Core Destabiliser",
    "price_chaos": 4.8
+  },
+  "hinekora": {
+   "kr": "히네코라의 머리카락",
+   "en": "Hinekora's Lock",
+   "price_chaos": 6848
+  },
+  "omen_chance": {
+   "kr": "기회의 징조",
+   "en": "Omen of Chance (1.0 시세 7 div, 효과 미확인)",
+   "price_chaos": 224
+  },
+  "greater_augment": {
+   "kr": "상위 확장의 오브",
+   "en": "Greater Orb of Augmentation",
+   "price_chaos": null
   }
  },
  "essences": {
@@ -548,6 +563,88 @@
   }
  },
  "recipes": [
+  {
+   "id": "beginner_simple_4mod",
+   "slot": "Any (내가 쓸 장비)",
+   "slot_kr": "모든 부위 (초보 간단 제작)",
+   "archetype": "라면 수준 간단 제작: 매직 1+1 → 에센스 → 훼손 = 4옵",
+   "builds": [
+    "모든 빌드",
+    "초보"
+   ],
+   "base": {
+    "examples": [
+     "접두·접미 한 줄씩 쓸 만한 매직템 (예: 공격 물리 추가 + 화염 저항 반지)"
+    ],
+    "ilvl_min": 1,
+    "ilvl_ideal": 82,
+    "why": "한쪽만 붙은 매직은 진행 안 함"
+   },
+   "targets": {
+    "must": [
+     "부위 기본 옵션 (무기 외: 생명력 + 저항)"
+    ],
+    "nice": [
+     "훼손 1줄"
+    ]
+   },
+   "tiers": [
+    {
+     "tier": "budget",
+     "est_cost": "5~15 카오스",
+     "steps": [
+      {
+       "do": "매직템 2번째 줄이 없으면 상위 확장(최소 옵션 레벨 44)으로 추가",
+       "use": [
+        "greater_augment"
+       ],
+       "status": "luck",
+       "source": "4Easy YouTube 0AtX7SpC_uM (1.0)"
+      },
+      {
+       "do": "상위 에센스로 희귀화 + 옵션 1개 확정 (무기: 마모=물리 추가 / 가속=공속, 반지: 절연·해동·접지=저항)",
+       "use": [
+        "ess:g_abrasion",
+        "ess:g_haste",
+        "ess:g_insulation",
+        "ess:g_thawing",
+        "ess:g_grounding"
+       ],
+       "status": "confirmed_if",
+       "source": "4Easy YouTube 0AtX7SpC_uM (1.0)"
+      },
+      {
+       "do": "부위에 맞는 뼈로 훼손 1줄 (무기·화살통 턱뼈, 반지·목걸이·벨트 빗장뼈, 방어구 갈비뼈). 쪽을 정하려면 좌/우측 강령술 징조",
+       "use": [
+        "preserved_jawbone",
+        "preserved_collarbone",
+        "preserved_rib"
+       ],
+       "status": "luck",
+       "omen": [
+        "omen_sinistral_necro",
+        "omen_dextral_necro"
+       ],
+       "source": "4Easy YouTube 0AtX7SpC_uM (1.0) + poe2db"
+      },
+      {
+       "do": "영혼의 우물에서 3개 중 1개 선택 → 4옵 완성, 여기서 멈춤",
+       "use": [],
+       "status": "luck",
+       "source": "4Easy YouTube 0AtX7SpC_uM (1.0)"
+      }
+     ]
+    }
+   ],
+   "finish": [
+    {
+     "do": "내가 쓸 거면 여기서 끝. 판매용 제작은 초보에게 손해 (영상 결론)",
+     "use": []
+    }
+   ],
+   "buy_instead_if": "같은 옵션 완제품이 재료값(에센스+뼈+징조)보다 싸면 구매",
+   "confidence": "🟢 단계는 1.0 규칙과 일치 (영상 반지 예시의 \"턱뼈\"는 빗장뼈가 맞음)"
+  },
   {
    "id": "campaign_crimson_upgrade",
    "slot": "Any (ilvl<=35)",
@@ -2340,6 +2437,808 @@
    ],
    "buy_instead_if": "최대 저항 방패만 제작 가치",
    "confidence": "🔧"
+  },
+  {
+   "id": "eg_bow_iceshot",
+   "slot": "Bow",
+   "slot_kr": "활 (엔드게임)",
+   "archetype": "아이스 샷·저격·토네이도 샷 활",
+   "builds": [
+    "Ice Shot Deadeye",
+    "Snipe Deadeye",
+    "Tornado Shot Deadeye"
+   ],
+   "base": {
+    "examples": [
+     "Obliterator Bow (비 투사체 강화 암시)",
+     "Fanatic Bow (기본 피해 최고)"
+    ],
+    "ilvl_min": 75,
+    "ilvl_ideal": 82,
+    "why": "물리% T1은 ilvl 82, 냉기 추가 T1은 81. 1.0 활 공속 접미는 최고 티어가 옵션 레벨 37이라 상위/완벽한 엑잘로는 안 나옴 (Craft of Exile 1.0 데이터)"
+   },
+   "targets": {
+    "must": [
+     "물리% 높은 줄 또는 냉기 추가 피해",
+     "+투사체 스킬(접미)"
+    ],
+    "nice": [
+     "훼손 냉기 관통 15~25% (쿠르갈)",
+     "추가 투사체 확률"
+    ]
+   },
+   "tiers": [
+    {
+     "tier": "mid",
+     "est_cost": "5~25 div",
+     "steps": [
+      {
+       "do": "물리% 높은 마법/희귀 베이스 구매 (물리%가 이미 T1~3이면 시작점으로 좋음)",
+       "use": [],
+       "status": "confirmed_if",
+       "protected": [
+        "물리%"
+       ]
+      },
+      {
+       "do": "상위 마모의 에센스(물리 추가 확정) 또는 상위 얼음의 에센스(냉기 추가)로 희귀화",
+       "use": [
+        "ess:g_abrasion",
+        "ess:g_ice"
+       ],
+       "status": "confirmed_if",
+       "source": "mmogah 0.5 (1.0에서도 에센스 존재) 🟡"
+      },
+      {
+       "do": "좌측 강령술 + 고대/보존된 턱뼈 → 영혼의 우물에서 접두 공개. 검은 피의 징조(쿠르갈)면 냉기 관통 후보",
+       "use": [
+        "ancient_jawbone",
+        "preserved_jawbone"
+       ],
+       "status": "luck",
+       "omen": [
+        "omen_sinistral_necro",
+        "omen_blackblooded"
+       ],
+       "odds_ref": "desec:bow_prefix_icy",
+       "possible_losses": [
+        "접두가 꽉 찼으면 접두 1개 랜덤 삭제"
+       ]
+      },
+      {
+       "do": "접미 2칸: 우측 찬미 + 상위 엑잘 (완벽한보다 기대비용 쌈)",
+       "use": [
+        "greater_exalt"
+       ],
+       "status": "luck",
+       "omen": [
+        "omen_dextral_exalt",
+        "omen_greater_exalt"
+       ],
+       "odds_ref": "bow_s_proj3",
+       "on_fail": "나쁜 접미는 우측 소멸 징조 + 소멸 (≈80c)"
+      },
+      {
+       "do": "마지막: 신성(수치), 품질, 룬",
+       "use": [
+        "divine"
+       ],
+       "status": "confirmed"
+      }
+     ]
+    }
+   ],
+   "finish": [
+    {
+     "do": "신성 → 품질 → 룬. 바알은 백업 있을 때만",
+     "use": [
+      "divine"
+     ]
+    }
+   ],
+   "buy_instead_if": "+3 투사체 + 물리% T2 이상 활 완제품이 기대비용(odds_table 기준)보다 싸면 구매",
+   "confidence": "🟡 흐름은 가이드 공통, 확률은 커뮤니티 추정 가중치"
+  },
+  {
+   "id": "eg_quiver_bow",
+   "slot": "Quiver",
+   "slot_kr": "화살통 (엔드게임)",
+   "archetype": "+1 투사체 + 공격 추가 피해 화살통",
+   "builds": [
+    "Ice Shot Deadeye",
+    "모든 활 빌드"
+   ],
+   "base": {
+    "examples": [
+     "원하는 암시 화살통"
+    ],
+    "ilvl_min": 65,
+    "ilvl_ideal": 82,
+    "why": "화살통 냉기 추가 최고 티어 옵션 레벨 65, +투사체는 +1이 유일 티어"
+   },
+   "targets": {
+    "must": [
+     "+1 투사체 스킬",
+     "공격 냉기/물리 추가 피해"
+    ],
+    "nice": [
+     "활 스킬 피해%",
+     "공격 속도",
+     "훼손: 6m 밖 투사체 피해(쿠르갈)"
+    ]
+   },
+   "tiers": [
+    {
+     "tier": "mid",
+     "est_cost": "1~5 div",
+     "steps": [
+      {
+       "do": "+1 투사체가 이미 붙은 마법/희귀 화살통 구매 (진홍 구리로 +2 시도 금지: +1이 최고 티어)",
+       "use": [],
+       "status": "confirmed_if",
+       "protected": [
+        "+1 투사체"
+       ]
+      },
+      {
+       "do": "좌측 찬미 + 상위 엑잘로 접두 (활 피해% 9% / 냉기 추가 65 2.8% 완벽한 기준)",
+       "use": [
+        "greater_exalt",
+        "perfect_exalt"
+       ],
+       "status": "luck",
+       "omen": [
+        "omen_sinistral_exalt"
+       ],
+       "odds_ref": "quiver_p_bowdmg"
+      },
+      {
+       "do": "접두·접미 꽉 차면 엑잘 금지. 교체는 방향 소멸 징조 또는 완벽한 교체 징표(군왕철)",
+       "use": [
+        "sovereign_iron"
+       ],
+       "status": "luck",
+       "possible_losses": [
+        "교체 결과 랜덤 + 분열 고정"
+       ]
+      }
+     ]
+    }
+   ],
+   "finish": [
+    {
+     "do": "품질 → 신성",
+     "use": [
+      "divine"
+     ]
+    }
+   ],
+   "buy_instead_if": "+1 투사체 + 냉기 추가 T1 화살통이 5 div 이하면 구매",
+   "confidence": "🟡"
+  },
+  {
+   "id": "eg_boots_ms35",
+   "slot": "Boots",
+   "slot_kr": "신발 (엔드게임)",
+   "archetype": "이속 35% + 생명력 + 저항",
+   "builds": [
+    "모든 빌드"
+   ],
+   "base": {
+    "examples": [
+     "Drakeskin Boots (회피)",
+     "Sekhema Sandals (보호막)",
+     "Tasalian Greaves (방어도)"
+    ],
+    "ilvl_min": 82,
+    "ilvl_ideal": 82,
+    "why": "이속 35%는 ilvl 82 전용 (30%는 65)"
+   },
+   "targets": {
+    "must": [
+     "이속 30~35%",
+     "생명력 또는 보호막",
+     "저항 2개"
+    ],
+    "nice": [
+     "굴절(Deflection)",
+     "훼손: 이중 저항"
+    ]
+   },
+   "tiers": [
+    {
+     "tier": "mid",
+     "est_cost": "3~15 div",
+     "steps": [
+      {
+       "do": "이속 30%+ 붙은 베이스 구매가 보통 제일 쌈. 직접이면 좌측 찬미 + 상위 엑잘 (35% 3.7%/회, 기대 ≈105c)",
+       "use": [
+        "greater_exalt"
+       ],
+       "status": "luck",
+       "omen": [
+        "omen_sinistral_exalt"
+       ],
+       "odds_ref": "boots_p_ms35"
+      },
+      {
+       "do": "이속 확보 후 분열 고려: 분열 가능한 4줄 + 분열의 오브 (이속에 꽂힐 확률 1/4 가정)",
+       "use": [
+        "fracture"
+       ],
+       "status": "luck",
+       "if": "훼손 줄은 4개에 안 셈",
+       "possible_losses": [
+        "다른 줄이 분열될 수 있음"
+       ]
+      },
+      {
+       "do": "접미 저항: 우측 찬미 + 완벽한 엑잘 (저항 T1~2 22%/회)",
+       "use": [
+        "perfect_exalt"
+       ],
+       "status": "luck",
+       "omen": [
+        "omen_dextral_exalt"
+       ],
+       "odds_ref": "belt_s_res71"
+      },
+      {
+       "do": "마지막 빈칸: 갈비뼈 훼손 (이중 저항 후보)",
+       "use": [
+        "preserved_rib"
+       ],
+       "status": "luck",
+       "omen": [
+        "omen_dextral_necro"
+       ],
+       "odds_ref": "desec:boots_suffix_res"
+      }
+     ]
+    }
+   ],
+   "finish": [
+    {
+     "do": "품질 → 신성 → 룬",
+     "use": [
+      "divine"
+     ]
+    }
+   ],
+   "buy_instead_if": "35% + 생명력 + 저항 2줄 완제품 < 10 div",
+   "confidence": "🟡 확률 추정"
+  },
+  {
+   "id": "eg_amulet_proj3",
+   "slot": "Amulet",
+   "slot_kr": "목걸이 (엔드게임)",
+   "archetype": "+3 투사체 + 정신력",
+   "builds": [
+    "Ice Shot Deadeye",
+    "활 빌드"
+   ],
+   "base": {
+    "examples": [
+     "Stellar Amulet (모든 능력치)",
+     "Bloodstone Amulet (생명력)"
+    ],
+    "ilvl_min": 75,
+    "ilvl_ideal": 82,
+    "why": "+3 투사체는 ilvl 75, 완벽한 엑잘로도 0.27%/회 → 직접 굴리면 기대 ~140 div"
+   },
+   "targets": {
+    "must": [
+     "+3 투사체(접미)",
+     "정신력 30+(접두)"
+    ],
+    "nice": [
+     "생명력",
+     "저항",
+     "훼손: +1 모든 스킬(울라만)"
+    ]
+   },
+   "tiers": [
+    {
+     "tier": "high",
+     "est_cost": "완제품/분열 베이스 구매 권장",
+     "steps": [
+      {
+       "do": "+3 투사체 분열 베이스 또는 +3 붙은 희귀를 산다 (직접 슬램은 기대비용이 시세보다 거의 항상 비쌈)",
+       "use": [],
+       "status": "confirmed_if",
+       "odds_ref": "amulet_s_proj3"
+      },
+      {
+       "do": "정신력: 좌측 찬미 + 엑잘/상위 엑잘 (정신력은 낮은 티어 가중치가 높아 완벽한보다 일반·상위가 확률 높음)",
+       "use": [
+        "greater_exalt"
+       ],
+       "status": "luck",
+       "omen": [
+        "omen_sinistral_exalt"
+       ],
+       "odds_ref": "amulet_p_spirit"
+      },
+      {
+       "do": "마지막 접미: 우측 강령술 + 빗장뼈 + 군주의 징조(울라만) → +1 모든 스킬 후보",
+       "use": [
+        "preserved_collarbone"
+       ],
+       "status": "luck",
+       "omen": [
+        "omen_dextral_necro",
+        "omen_sovereign"
+       ],
+       "odds_ref": "desec:amulet_suffix_all_skills"
+      },
+      {
+       "do": "훼손 결과가 나쁘면 빛의 징조 + 소멸로 훼손 줄만 삭제 후 재시도 (빛의 징조 7.6 div라 비쌈)",
+       "use": [
+        "annul"
+       ],
+       "status": "luck",
+       "omen": [
+        "omen_light"
+       ]
+      }
+     ]
+    }
+   ],
+   "finish": [
+    {
+     "do": "신성",
+     "use": [
+      "divine"
+     ]
+    }
+   ],
+   "buy_instead_if": "항상 +3 완제품/분열 베이스 시세부터 확인",
+   "confidence": "🟡"
+  },
+  {
+   "id": "eg_gloves_attack",
+   "slot": "Gloves",
+   "slot_kr": "장갑 (엔드게임 공격)",
+   "archetype": "공격 추가 피해 + 공속",
+   "builds": [
+    "아이스 샷",
+    "마스터 앳 암즈",
+    "모든 공격 빌드"
+   ],
+   "base": {
+    "examples": [
+     "Polished Bracers (회피)",
+     "Blacksteel Gauntlets (방/회)"
+    ],
+    "ilvl_min": 75,
+    "ilvl_ideal": 82,
+    "why": "공격 물리 추가 T1 ilvl 75, 냉기 추가 75. 1.0 장갑엔 치명타 피해 대신 치확"
+   },
+   "targets": {
+    "must": [
+     "공격 추가 피해(빌드 속성)",
+     "공격 속도"
+    ],
+    "nice": [
+     "생명력",
+     "저항",
+     "훼손 이중 저항"
+    ]
+   },
+   "tiers": [
+    {
+     "tier": "mid",
+     "est_cost": "2~10 div",
+     "steps": [
+      {
+       "do": "추가 피해 접두 + 공속 접미 마법 장갑 구매 → 생명력 에센스로 희귀화(접두 빈칸)",
+       "use": [
+        "ess:g_body"
+       ],
+       "status": "confirmed_if",
+       "protected": [
+        "추가 피해",
+        "공속"
+       ]
+      },
+      {
+       "do": "저항: 우측 찬미 + 상위/완벽한 엑잘",
+       "use": [
+        "greater_exalt"
+       ],
+       "status": "luck",
+       "omen": [
+        "omen_dextral_exalt"
+       ],
+       "odds_ref": "ring_s_res71"
+      },
+      {
+       "do": "직접 추가 피해 노리기: 물리 65+ 3.5%/완벽 1회, 냉기 1.8% → 기대 10~20 div. 베이스 구매가 보통 쌈",
+       "use": [
+        "perfect_exalt"
+       ],
+       "status": "luck",
+       "omen": [
+        "omen_sinistral_exalt"
+       ],
+       "odds_ref": "gloves_p_phys65"
+      }
+     ]
+    }
+   ],
+   "finish": [
+    {
+     "do": "품질 → 신성 → 룬",
+     "use": [
+      "divine"
+     ]
+    }
+   ],
+   "buy_instead_if": "추가 피해 T1 + 공속 장갑 < 5 div",
+   "confidence": "🟡"
+  },
+  {
+   "id": "eg_ring_attack",
+   "slot": "Ring",
+   "slot_kr": "반지 (엔드게임 공격)",
+   "archetype": "공격 냉기 추가 + 저항 2~3",
+   "builds": [
+    "아이스 샷",
+    "공격 빌드"
+   ],
+   "base": {
+    "examples": [
+     "Prismatic Ring (모든 원소 저항)",
+     "Biostatic Ring (+1% 최대 저항)"
+    ],
+    "ilvl_min": 75,
+    "ilvl_ideal": 82,
+    "why": "반지 냉기 추가 T1 ilvl 75"
+   },
+   "targets": {
+    "must": [
+     "공격 추가 피해",
+     "저항"
+    ],
+    "nice": [
+     "생명력",
+     "훼손 이중 저항"
+    ]
+   },
+   "tiers": [
+    {
+     "tier": "mid",
+     "est_cost": "1~8 div",
+     "steps": [
+      {
+       "do": "추가 피해 붙은 마법 반지 → 저항 에센스(절연 등)로 희귀화",
+       "use": [
+        "ess:g_insulation"
+       ],
+       "status": "confirmed_if"
+      },
+      {
+       "do": "저항: 우측 찬미 + 완벽한 엑잘 (T1~2 22%/회, 기대 ≈170c)",
+       "use": [
+        "perfect_exalt"
+       ],
+       "status": "luck",
+       "omen": [
+        "omen_dextral_exalt"
+       ],
+       "odds_ref": "ring_s_res71"
+      },
+      {
+       "do": "빗장뼈 훼손으로 마지막 접미 (이중 저항)",
+       "use": [
+        "preserved_collarbone"
+       ],
+       "status": "luck",
+       "omen": [
+        "omen_dextral_necro"
+       ]
+      }
+     ]
+    }
+   ],
+   "finish": [
+    {
+     "do": "촉진 계열: 기폭제 품질 → 바알 촉진시키는 주입기(품질 초과, 타락 위험)",
+     "use": [
+      "vaal_catalysing_infuser"
+     ]
+    }
+   ],
+   "buy_instead_if": "저항 맞추는 반지는 대부분 구매가 쌈",
+   "confidence": "🟡"
+  },
+  {
+   "id": "eg_body_evasion_highend",
+   "slot": "Body Armour",
+   "slot_kr": "갑옷 (고가 회피/하이브리드)",
+   "archetype": "회피 3,300+ / 회피+보호막 하이브리드",
+   "builds": [
+    "데드아이",
+    "차율라",
+    "잠입자"
+   ],
+   "base": {
+    "examples": [
+     "Slipstrike Vest (회피 519)",
+     "Sleek Jacket (회피+보호막)",
+     "Corsair Coat (이속 5% 암시)"
+    ],
+    "ilvl_min": 82,
+    "ilvl_ideal": 82,
+    "why": "3소켓 ilvl 82, 회피% T1 110%"
+   },
+   "targets": {
+    "must": [
+     "회피% T1(분열)",
+     "저항 2개 T1"
+    ],
+    "nice": [
+     "굴절",
+     "하이브리드 T1",
+     "4번째 소켓(바알)"
+    ]
+   },
+   "tiers": [
+    {
+     "tier": "high",
+     "est_cost": "30~200 div",
+     "steps": [
+      {
+       "do": "회피% T1 분열 베이스 구매 또는 4줄 만들어 분열 (빗나가면 베이스 폐기)",
+       "use": [
+        "fracture"
+       ],
+       "status": "luck",
+       "source": "guides-factory 0.5 가격 🟡"
+      },
+      {
+       "do": "접미: 절사의 징조 + 완벽한 카오스로 낮은 줄 교체 → 저항·굴절",
+       "use": [
+        "perfect_chaos"
+       ],
+       "status": "luck",
+       "omen": [
+        "omen_whittling"
+       ],
+       "possible_losses": [
+        "절사는 옵션 레벨이 가장 낮은 줄을 지움 (표시 티어 아님)"
+       ]
+      },
+      {
+       "do": "접두 반복: 영혼의 우물에서 생명력/가시 막기(갈비뼈 훼손으로 그룹 점유) → 엑잘 → 아니면 좌측 결정화 + 심연의 에센스로 교체",
+       "use": [
+        "ancient_rib",
+        "perfect_exalt"
+       ],
+       "status": "luck",
+       "omen": [
+        "omen_sinistral_crystal"
+       ],
+       "odds_ref": "body_dex_p_evapct"
+      },
+      {
+       "do": "마감: 신성 → 바알 방어구 장인의 주입기(품질 초과, 타락) → 완벽한 룬 → (선택) 30% 품질에서 바알",
+       "use": [
+        "divine",
+        "vaal_armourer_infuser"
+       ],
+       "status": "luck"
+      }
+     ]
+    }
+   ],
+   "finish": [
+    {
+     "do": "신성 → 주입기 → 룬 → 바알(선택)",
+     "use": [
+      "divine"
+     ]
+    }
+   ],
+   "buy_instead_if": "목표 회피 수치의 완제품이 제작 기대비용보다 쌀 때",
+   "confidence": "🟡 0.5 실측 가이드 + 1.0 규칙"
+  },
+  {
+   "id": "eg_2h_sword_phys",
+   "slot": "Two Hand Sword",
+   "slot_kr": "양손검 (마스터 앳 암즈)",
+   "archetype": "물리% + 물리 추가 + 공속",
+   "builds": [
+    "Master at Arms (Engage/Eviscerate)"
+   ],
+   "base": {
+    "examples": [
+     "Balanced Longsword류 고물리 베이스 (1.0 신규 검)"
+    ],
+    "ilvl_min": 75,
+    "ilvl_ideal": 82,
+    "why": "물리% T1 82, 물리 추가 T1 75"
+   },
+   "targets": {
+    "must": [
+     "물리% T1~2",
+     "물리 추가 T1~2",
+     "공속"
+    ],
+    "nice": [
+     "훼손: 준비 자세 피해(울라만)",
+     "+근접 스킬"
+    ]
+   },
+   "tiers": [
+    {
+     "tier": "high",
+     "est_cost": "10~100+ div",
+     "steps": [
+      {
+       "do": "물리% T1~2 분열 베이스 구매가 기본 (직접 완벽한 엑잘 0.61%/회)",
+       "use": [],
+       "status": "confirmed_if",
+       "odds_ref": "2hs_p_phys75"
+      },
+      {
+       "do": "상위 마모의 에센스로 물리 추가 확정 → 좌측 찬미 + 상위 엑잘로 나머지 접두",
+       "use": [
+        "ess:g_abrasion",
+        "greater_exalt"
+       ],
+       "status": "luck",
+       "omen": [
+        "omen_sinistral_exalt"
+       ],
+       "odds_ref": "2hs_p_flatphys75"
+      },
+      {
+       "do": "공속: 우측 찬미 + 일반/상위 엑잘 (완벽한은 하위 공속을 잘라서 오히려 확률 낮음)",
+       "use": [
+        "greater_exalt"
+       ],
+       "status": "luck",
+       "omen": [
+        "omen_dextral_exalt"
+       ],
+       "odds_ref": "2hs_s_attackspeed"
+      },
+      {
+       "do": "마지막: 턱뼈 훼손 (울라만 강제 시 준비 자세 피해·피해 상태이상)",
+       "use": [
+        "ancient_jawbone"
+       ],
+       "status": "luck",
+       "omen": [
+        "omen_sovereign"
+       ]
+      }
+     ]
+    }
+   ],
+   "finish": [
+    {
+     "do": "신성 → 대장장이 주입기(품질 초과) → 룬",
+     "use": [
+      "divine",
+      "vaal_blacksmith_infuser"
+     ]
+    }
+   ],
+   "buy_instead_if": "pDPS 목표치 완제품 시세 확인",
+   "confidence": "🟡"
+  },
+  {
+   "id": "eg_sceptre_minion_sanctify",
+   "slot": "Sceptre",
+   "slot_kr": "셉터 (지옥술사 소환수)",
+   "archetype": "+4 소환수 → 축성 도박 +5",
+   "builds": [
+    "Infernalist 소환수"
+   ],
+   "base": {
+    "examples": [
+     "Hallowed Sceptre 등"
+    ],
+    "ilvl_min": 78,
+    "ilvl_ideal": 82,
+    "why": "+4 소환수 ilvl 78, 완벽한 엑잘로 0.84%/회"
+   },
+   "targets": {
+    "must": [
+     "+4 소환수 스킬"
+    ],
+    "nice": [
+     "정신력",
+     "소환수 피해"
+    ]
+   },
+   "tiers": [
+    {
+     "tier": "high",
+     "est_cost": "+4 베이스 구매 + 축성 도박",
+     "steps": [
+      {
+       "do": "+4 소환수 셉터 구매 (직접 슬램 기대 ≈ 40+ div)",
+       "use": [],
+       "status": "confirmed_if",
+       "odds_ref": "sceptre_p_minion4"
+      },
+      {
+       "do": "신성으로 +4 줄 최대치 먼저 → 축성의 징조 + 신성: 약 20%로 +5 (실패해도 대개 원가 근처 재판매)",
+       "use": [
+        "divine"
+       ],
+       "status": "unverified",
+       "omen": [
+        "omen_sanctification"
+       ],
+       "source": "bugfree.gg 1.0 🟡"
+      }
+     ]
+    }
+   ],
+   "finish": [],
+   "buy_instead_if": "+5 시세가 (+4 시세 + 신성·징조)/0.2 보다 싸면 구매",
+   "confidence": "🟡 축성 확률은 출처 1곳"
+  },
+  {
+   "id": "eg_reforge_finish",
+   "slot": "Any rare",
+   "slot_kr": "모든 희귀 (마무리)",
+   "archetype": "정복자 재련으로 쓰레기 줄 교체",
+   "builds": [
+    "모든 빌드"
+   ],
+   "base": {
+    "examples": [
+     "핵심 줄 3~4개 완성, 분열 없음"
+    ],
+    "ilvl_min": 1,
+    "ilvl_ideal": 82,
+    "why": "완벽한 징표는 옵션 레벨 50+ 분열 옵션"
+   },
+   "targets": {
+    "must": [
+     "교체해도 되는 줄만 표시"
+    ],
+    "nice": []
+   },
+   "tiers": [
+    {
+     "tier": "high",
+     "est_cost": "완벽한 징표 2.6 div/줄",
+     "steps": [
+      {
+       "do": "분열 없는 희귀 확인 (분열의 오브·균열의 에센스 먼저 쓰면 불가)",
+       "use": [],
+       "status": "confirmed_if"
+      },
+      {
+       "do": "버릴 줄에 완벽한 징표(군왕철/죽지 않는 가죽/영원의 골드) 표시. 접미 1줄은 피의 약병으로 전용 옵션 가능",
+       "use": [
+        "sovereign_iron",
+        "undying_hide",
+        "eternal_gold",
+        "bloodvial_komaki"
+       ],
+       "status": "luck",
+       "possible_losses": [
+        "결과는 무작위, 분열로 고정"
+       ]
+      },
+      {
+       "do": "한 번에 재련 → 남은 빈칸은 엑잘/에센스/뼈로 마무리 (분열 줄은 안 지워짐)",
+       "use": [],
+       "status": "confirmed"
+      }
+     ]
+    }
+   ],
+   "finish": [],
+   "buy_instead_if": "교체 줄 수 × 2.6 div > 완제품 차액",
+   "confidence": "🟢 규칙(poe2db) / 결과 품질은 운"
   }
  ],
  "forgemark_rules": {
@@ -3061,5 +3960,28 @@
     "Trigger Skittering Stone on Slam"
    ]
   ]
+ },
+ "market_tips_kr": {
+  "source": "4Easy YouTube 0AtX7SpC_uM (1.0)",
+  "status": "unverified (시세 감각은 영상 1곳 기준)",
+  "sell_checklist": {
+   "non_weapon": "접두 최대 생명력 + 접미 저항이 기본, 방어도·회피 붙으면 가격↑",
+   "weapon": "접두 물리 피해 높아야 함, 접미 공속·치확·스킬 레벨. 1.0은 양손검 빌드가 대부분이라 다른 무기 베이스는 덜 팔림",
+   "wand_staff": "접두 주문 스킬 레벨이 핵심",
+   "amulet": "스킬 레벨 없으면 고가 어려움",
+   "ring": "공격 옵션 + 생명력/능력치. 공격+시전 혼합은 가격↓",
+   "gloves": "공속 핵심, 1.0 치명타 확률",
+   "boots": "이속 30% 미만이면 거의 못 받음, 최소 25%",
+   "belt": "생명력 + 저항 또는 능력치",
+   "es_base": "보호막 베이스의 생명력은 대개 유효 옵션 아님 (하이브리드 제외)"
+  },
+  "quick_sell": "쓸 만해 보이면 상인 탭에 2엑잘, 좋아 보이면 5엑잘 일괄 등록 → 빨리 팔리는 건 원래 더 비싼 템",
+  "price_check": "Shift+Alt+좌클릭으로 게임 내 시세 확인 (영상 시연, 미검증)",
+  "trade_filters": [
+   "무기: DPS 필터, 양손 물리 DPS 400~450이 가성비 구간(영상 시점), 치확 5.5~6%+",
+   "방어구: 베이스 종류 → 방어 수치(예 800) + 최대 생명력 150 + 총 저항 80",
+   "반지: 생명력 + 저항, 카오스 저항 20+ 넣으면 가격↑"
+  ],
+  "loot_filter": "NeverSink 1단계부터, 진행하며 상향"
  }
 }

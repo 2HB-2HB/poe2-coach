@@ -11,7 +11,7 @@ from functools import lru_cache
 
 from .. import datastore
 
-TIER_KO = {'cheap': '저예산', 'mid': '중간', 'high': '고급'}
+TIER_KO = {'budget': '간단', 'cheap': '저예산', 'mid': '중간', 'high': '고급'}
 MARTIAL = {'Two Hand Mace', 'One Hand Mace', 'Spear', 'Crossbow', 'Flail', 'Two Hand Sword', 'One Hand Sword',
            'Two Hand Axe', 'One Hand Axe', 'Dagger', 'Claw', 'Talisman'}
 
@@ -30,8 +30,43 @@ def _slot_matches(slot: str, base_type: str, sub_type: str | None) -> bool:
     return base_type in parts
 
 
+def is_generic(recipe: dict) -> bool:
+    """'Any ...' recipes (beginner 4-mod, campaign crimson, reforge finish) fit every base."""
+    return recipe.get('slot', '').startswith('Any')
+
+
 def for_base(base_type: str, sub_type: str | None = None) -> list:
-    return [r for r in data()['recipes'] if _slot_matches(r['slot'], base_type, sub_type)]
+    """Recipes for this base: slot-specific ones first, then the generic 'Any' ones."""
+    rs = data()['recipes']
+    own = [r for r in rs if not is_generic(r) and _slot_matches(r['slot'], base_type, sub_type)]
+    return own + [r for r in rs if is_generic(r)]
+
+
+# Desecration bone per slot (craft_rules.json bones; a recipe step may list all three for 'Any' recipes)
+BONE_IDS = {'weapon': 'jawbone', 'armour': 'rib', 'jewellery': 'collarbone', 'jewel': 'cranium'}
+
+
+def _bone_fits(item_id: str, kind: str) -> bool:
+    bone = item_id.rsplit('_', 1)[-1]
+    if not kind or bone not in BONE_IDS.values():
+        return True
+    return BONE_IDS.get(kind) == bone
+
+
+SELL_KEY = {'Ring': 'ring', 'Amulet': 'amulet', 'Belt': 'belt', 'Gloves': 'gloves', 'Boots': 'boots',
+            'Wand': 'wand_staff', 'Staff': 'wand_staff'}
+
+
+def sell_tip(base_type: str):
+    """(text, source/status) from the market tips (one video source, unverified) or None."""
+    tips = data().get('market_tips_kr') or {}
+    sc = tips.get('sell_checklist') or {}
+    from .stages import slot_kind
+    key = SELL_KEY.get(base_type) or ('weapon' if slot_kind(base_type) == 'weapon' else 'non_weapon')
+    txt = sc.get(key)
+    status = tips.get('status', '')
+    note = '미검증 (영상 1곳 기준)' if not status or status.startswith('unverified') else status
+    return (txt, f"{tips.get('source', '')} · {note}") if txt else None
 
 
 def all_recipes() -> list:
@@ -101,7 +136,7 @@ def guess_step(steps: list, rarity: str, free_slots: int, has_desecrated: bool) 
     return next((i for i, k in enumerate(kinds) if i > after and (k['add'] or k['bone'] or k['fix'])), len(steps) - 1)
 
 
-def steps_view(recipe: dict, tier: str, state=None) -> list:
+def steps_view(recipe: dict, tier: str, state=None, base_type: str = '') -> list:
     t = next((x for x in recipe['tiers'] if x['tier'] == tier), None)
     if not t:
         return []
@@ -110,9 +145,11 @@ def steps_view(recipe: dict, tier: str, state=None) -> list:
     if state is not None and state.rarity in ('Normal', 'Magic', 'Rare'):
         free = state.free('prefix') + state.free('suffix') if state.rarity != 'Normal' else 6
         now = guess_step(steps, state.rarity, free, bool(state.desecrated))
+    from .stages import slot_kind
+    kind = slot_kind(base_type) if base_type else ''
     out = []
     for i, s in enumerate(steps):
-        out.append(StepView(i + 1, s['do'], [name_of(u) for u in s.get('use', [])],
+        out.append(StepView(i + 1, s['do'], [name_of(u) for u in s.get('use', []) if _bone_fits(u, kind)],
                             [name_of(o) for o in s.get('omen', [])], s.get('if', ''), s.get('on_fail', ''),
                             s.get('source', ''), i == now))
     return out

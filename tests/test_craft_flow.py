@@ -154,6 +154,20 @@ class Recipes(unittest.TestCase):
         view = R.steps_view(r, 'cheap', st)
         self.assertTrue(view[3].now)                  # one free slot: the bone step
 
+    def test_generic_recipes_and_slot_bone(self):
+        from poe2coach.craft import recipes as R
+        ids = [r['id'] for r in R.for_base('Ring')]
+        self.assertTrue(ids[0].startswith('ring'), ids)          # own slot first
+        self.assertIn('beginner_simple_4mod', ids)               # generic recipes after
+        r = next(x for x in R.all_recipes() if x['id'] == 'beginner_simple_4mod')
+        bone = lambda base: next(v.uses for v in R.steps_view(r, 'budget', None, base) if any('뼈' in u for u in v.uses))
+        for base, word in (('Ring', '빗장뼈'), ('Bow', '턱뼈'), ('Helmet', '갈비뼈')):
+            self.assertEqual(len(bone(base)), 1, bone(base))
+            self.assertIn(word, bone(base)[0])
+        self.assertEqual(R.TIER_KO['budget'], '간단')
+        self.assertIn('이속', R.sell_tip('Boots')[0])
+        self.assertIn('미검증', R.sell_tip('Boots')[1])
+
 
 class LordMods(unittest.TestCase):
     def test_bow_lord_targets_and_omen(self):

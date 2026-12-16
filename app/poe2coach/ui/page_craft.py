@@ -167,6 +167,7 @@ class CraftPage(ttk.Frame):
 
     # ------------------------------------------------------------ built-in recipes
     def _fill_recipes(self, base):
+        self._recipe_base = base.type if base else ''
         fit = R.for_base(base.type, base.sub_type) if base else []
         rest = [r for r in R.all_recipes() if r not in fit]
         self.recipe_list = fit + rest
@@ -214,7 +215,7 @@ class CraftPage(ttk.Frame):
             o.line('있으면 좋음: ' + ' / '.join(t['nice']), 'dim')
         for w in r.get('warnings', []) or []:
             o.line('  ! ' + w, 'warn')
-        for sv in R.steps_view(r, tier, state):
+        for sv in R.steps_view(r, tier, state, getattr(self, '_recipe_base', '')):
             mark = '▶' if sv.now else f'{sv.index}.'
             o.line(f'  {mark} {sv.text}' + ('   ← 지금 여기(추정)' if sv.now else ''), 'gold' if sv.now else ())
             extra = []
@@ -232,6 +233,10 @@ class CraftPage(ttk.Frame):
                 o.line('      출처: ' + sv.source, 'dim')
         if r.get('finish'):
             o.line('  마무리: ' + ' → '.join(f['do'] for f in r['finish']), 'dim')
+        tip = R.sell_tip(self._recipe_base) if getattr(self, '_recipe_base', '') else None
+        if tip:
+            o.line(f'  팔 거라면 보는 옵션: {tip[0]}', 'dim')
+            o.line(f'      출처: {tip[1]}', 'dim')
         if r.get('buy_instead_if'):
             o.line('  사는 게 나을 때: ' + r['buy_instead_if'], 'warn')
 
