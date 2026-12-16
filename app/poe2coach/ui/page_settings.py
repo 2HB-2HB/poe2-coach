@@ -143,6 +143,15 @@ class SettingsPage(ttk.Frame):
         self.restore_clip = tk.BooleanVar(value=s.restore_clipboard)
         ttk.Checkbutton(cp, text='복사 전 내 클립보드를 기억했다가 돌려놓기 (클립보드를 한 번 더 읽어서 기본은 꺼짐)',
                         variable=self.restore_clip).pack(side='left', padx=12)
+        tr = ttk.LabelFrame(self, text='트레이 (작업 표시줄 오른쪽 아래 아이콘)', padding=6)
+        tr.pack(fill='x', pady=(6, 0))
+        self.close_tray = tk.BooleanVar(value=s.close_to_tray)
+        ttk.Checkbutton(tr, text='창 X를 누르면 끄지 않고 트레이로 (끄려면 트레이 아이콘 오른쪽 클릭 → 종료)',
+                        variable=self.close_tray).pack(side='left')
+        self.min_tray = tk.BooleanVar(value=s.minimize_to_tray)
+        ttk.Checkbutton(tr, text='최소화하면 트레이로', variable=self.min_tray).pack(side='left', padx=12)
+        self.start_tray = tk.BooleanVar(value=s.start_in_tray)
+        ttk.Checkbutton(tr, text='켤 때 트레이에 숨긴 채로 시작', variable=self.start_tray).pack(side='left', padx=12)
         u = ttk.LabelFrame(self, text=f'업데이트 (지금 {VERSION})', padding=6)
         u.pack(fill='x', pady=(6, 0))
         self.auto_update = tk.BooleanVar(value=s.auto_update)
@@ -221,6 +230,9 @@ class SettingsPage(ttk.Frame):
         s.show_guide_diff = bool(self.diff.get())
         s.send_copy = bool(self.send_copy.get())
         s.restore_clipboard = bool(self.restore_clip.get())
+        s.close_to_tray = bool(self.close_tray.get())
+        s.minimize_to_tray = bool(self.min_tray.get())
+        s.start_in_tray = bool(self.start_tray.get())
         s.auto_update = bool(self.auto_update.get())
         if s.auto_update:
             s.skip_version = ''

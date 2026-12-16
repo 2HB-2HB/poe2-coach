@@ -142,6 +142,63 @@ class App:
         except Exception as exc:           # an update problem must never stop the app
             print('update check skipped:', exc)
         root.protocol('WM_DELETE_WINDOW', self.close)
+        self.tray = None
+        self.tray_menu = None
+        self.start_tray()
+        root.bind('<Unmap>', self._on_unmap, add='+')
+        if self.tray and self.state.settings.start_in_tray:
+            root.after(300, self.hide_to_tray)
+
+    # ------------------------------------------------------------------ tray
+    def start_tray(self):
+        """Tray icon on Windows. Without one, X and minimise behave as usual (nothing can get lost)."""
+        if not winapi.IS_WIN:
+            return
+        try:
+            from ..win.tray import Tray
+            ico = paths.PACKAGE / 'assets' / 'poe2-coach.ico'
+            t = Tray(str(ico), f'{APP_NAME} {VERSION} · F6 화면 · F7 아이템 · F8 켜기/끄기')
+            self.tray = t if t.start() else None
+        except Exception as exc:                 # no tray -> the app still works like before
+            print('tray unavailable:', exc)
+            self.tray = None
+
+    def _on_unmap(self, event):
+        if event.widget is self.root and self.tray and self.state.settings.minimize_to_tray:
+            self.root.after(10, lambda: self.root.state() == 'iconic' and self.hide_to_tray())
+
+    def hide_to_tray(self):
+        if not self.tray:
+            self.root.iconify()
+            return
+        self.root.withdraw()
+        s = self.state.settings
+        if not s.tray_tip_shown:
+            self.tray.notify(APP_NAME, '트레이에서 계속 돌아가요. 단축키도 그대로예요. 아이콘을 누르면 다시 열려요.')
+            s.tray_tip_shown = True
+            s.save()
+
+    def show_window(self):
+        self.root.deiconify()
+        self.root.state('normal')
+        self.root.lift()
+        self.root.focus_force()
+
+    def on_tray(self, ev):
+        if isinstance(ev, tuple) and ev[0] == 'menu':
+            from .tray_menu import TrayMenu, default_items
+            if self.tray_menu is not None and self.tray_menu.alive:
+                self.tray_menu.close()
+            keys = '·'.join(k for k in (self.state.settings.hotkeys.get(n) for n in ('smart', 'copied', 'toggle')) if k)
+            self.tray_menu = TrayMenu(self.root, ev[1], ev[2], self.on_tray,
+                                      default_items(self.state.settings.hotkeys.get('toggle', '')),
+                                      f'{APP_NAME} {VERSION}', f'단축키 {keys} 작동 중' if keys else '')
+        elif ev == 'open':
+            self.show_window()
+        elif ev == 'toggle':
+            self.toggle_shown()
+        elif ev == 'quit':
+            self.quit()
 
     def apply_hotkeys(self):
         """(Re)register the hotkeys from settings right away. Returns the combos Windows refused."""
@@ -197,6 +254,15 @@ class App:
             self.card.tick()
         except Exception:
             pass
+        while self.tray:
+            try:
+                ev = self.tray.events.get_nowait()
+            except Exception:
+                break
+            try:
+                self.on_tray(ev)
+            except Exception as exc:
+                self.state.status(f'트레이 처리 실패: {exc}')
         try:
             while True:
                 name = self.hotkeys.events.get_nowait()
@@ -575,7 +641,16 @@ class App:
             self.card.update(rows or [('PoB2 비교 결과에 DPS가 없어요', 'dim')])
 
     def close(self):
+        """Window X: to the tray when that is on (and a tray icon exists), else quit."""
+        if getattr(self, 'tray', None) and self.state.settings.close_to_tray:
+            self.hide_to_tray()
+            return
+        self.quit()
+
+    def quit(self):
         try:
+            if getattr(self, 'tray', None):
+                self.tray.stop()
             if self.hotkeys:
                 self.hotkeys.stop()
             self.card.close()

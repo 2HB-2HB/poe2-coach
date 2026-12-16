@@ -105,6 +105,10 @@ class Settings:
     show_guide_diff: bool = False       # passive arrows: grey X on taken nodes the guide does not have
     send_copy: bool = True              # F7 sends one Ctrl+C to the game first (one action per key press)
     restore_clipboard: bool = False     # read my old clipboard before F7's copy and put it back (= a 2nd read)
+    close_to_tray: bool = True          # the window's X hides the coach to the tray (hotkeys keep working)
+    minimize_to_tray: bool = True       # minimising also goes to the tray instead of the taskbar
+    start_in_tray: bool = False         # start hidden in the tray
+    tray_tip_shown: bool = False        # the one-time "still running in the tray" balloon was shown
 
     @classmethod
     def load(cls):

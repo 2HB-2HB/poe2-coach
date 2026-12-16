@@ -140,6 +140,6 @@ def start(app, offer, method, here, bar, msg, win):
             win.destroy()
             return
         msg.set('다시 켜는 중...')
-        root.after(300, app.close)
+        root.after(300, app.quit)
 
     root.after(150, tick)
