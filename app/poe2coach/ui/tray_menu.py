@@ -19,7 +19,7 @@ BAD = '#ef6b6b'
 WIDTH = 288
 
 
-def default_items(toggle_key: str = 'F8'):
+def default_items(toggle_key: str = 'F9'):
     """(key, icon asset, title, hint, colour) rows of the menu."""
     return [
         ('open', 'poe2-coach-24', '코치 열기', '창을 다시 띄워요', FG),

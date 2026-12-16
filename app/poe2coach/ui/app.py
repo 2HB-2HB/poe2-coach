@@ -160,7 +160,7 @@ class App:
         try:
             from ..win.tray import Tray
             ico = paths.PACKAGE / 'assets' / 'poe2-coach.ico'
-            t = Tray(str(ico), f'{APP_NAME} {VERSION} · F6 화면 · F7 아이템 · F8 켜기/끄기')
+            t = Tray(str(ico), f'{APP_NAME} {VERSION}')
             self.tray = t if t.start() else None
         except Exception as exc:                 # no tray -> the app still works like before
             print('tray unavailable:', exc)
@@ -207,7 +207,7 @@ class App:
         """(Re)register the hotkeys from settings right away. Returns the combos Windows refused."""
         if self.hotkeys:
             self.hotkeys.stop()
-        self.hotkeys = winapi.Hotkeys(dict(self.state.settings.hotkeys))
+        self.hotkeys = winapi.Hotkeys(dict(self.state.settings.hotkeys), self.state.settings.fkeys_always)
         from ..win import overlay as _ov
         st = self.state.settings
         _ov.VIEW.update(steps=st.overlay_steps or 3, diff=bool(st.show_guide_diff))
@@ -217,6 +217,9 @@ class App:
             self.hk_label.configure(text='단축키는 Windows에서만 동작해요')
             return []
         txt = '단축키(게임에서): ' + ' · '.join(f'{k} {w}' for k, w in hotkey_sheet(self.state.settings))
+        if not self.state.settings.fkeys_always and not getattr(self, '_game_seen', False):
+            txt = '게임 창을 아직 못 찾았어요 (F키는 게임이 앞에 있을 때 켜져요) · ' + txt
+        self._hk_text = txt
         if self.hotkeys.failed:
             txt = '등록 실패한 단축키: ' + ', '.join(self.hotkeys.failed) + ' (다른 프로그램이 사용 중, 설정에서 바꾸세요)'
         self.hk_label.configure(text=txt)
@@ -253,8 +256,15 @@ class App:
                 front = winapi.game_in_front()
                 if front and not getattr(self, '_game_seen', False):
                     self._game_seen = True
-                    self.state.status('게임 창 감지됨: F6·F7·F8을 게임 안에서 쓸 수 있어요.')
+                    self.state.status('게임 창 감지됨: F키를 게임 안에서 쓸 수 있어요.')
+                    if not self.hotkeys.failed:
+                        self.hk_label.configure(text=getattr(self, '_hk_text', '').split(' · ', 1)[-1])
                 self.hotkeys.set_game_front(front)
+                if self.hotkeys.failed and not getattr(self, '_fail_shown', False):
+                    self._fail_shown = True                # a bare F-key another program holds: say so on screen
+                    self.hk_label.configure(text='등록 실패한 단축키: ' + ', '.join(self.hotkeys.failed)
+                                            + ' (다른 프로그램이 사용 중, 설정에서 바꾸세요)', foreground=COLORS['bad'])
+                    self.state.status('단축키 ' + ', '.join(self.hotkeys.failed) + ' 를 다른 프로그램이 쓰고 있어요. 설정 탭에서 바꿔 주세요.')
             except Exception as exc:
                 print('[hotkey] game check failed:', exc, flush=True)
         try:

@@ -40,7 +40,7 @@ class Scene:
 
 
 # key names shown on the overlay (the app fills these in from the settings)
-KEYS = {'toggle': 'F8', 'mark': 'F6'}
+KEYS = {'toggle': 'F9', 'mark': 'F6'}
 # what the arrows show (the app fills these in from the settings)
 VIEW = {'steps': 3, 'diff': False}
 

@@ -141,7 +141,8 @@ class Hotkeys:
     Combos with Ctrl/Alt/Shift are registered all the time. A bare F-key is registered only while the game is
     the window in front (set_game_front), so F6 still works as usual in a browser or Explorer."""
 
-    def __init__(self, combos: dict):
+    def __init__(self, combos: dict, fkeys_always: bool = False):
+        self.fkeys_always = fkeys_always       # setting: take bare F-keys all the time (game never detected)
         self.combos = {k: v for k, v in combos.items() if v}   # name -> 'Ctrl+Alt+I' / 'F6' ('' = not used)
         self.events = queue.Queue()
         self.failed = []
@@ -176,7 +177,7 @@ class Hotkeys:
             except ValueError:
                 self.failed.append(combo)
                 continue
-            if mods == MOD_NOREPEAT:
+            if mods == MOD_NOREPEAT and not self.fkeys_always:
                 bare[i] = (name, mods, vk)
                 continue
             if user.RegisterHotKey(None, i, mods, vk):
@@ -228,16 +229,20 @@ def game_window():
     hwnd = user.GetForegroundWindow()
     pid = w.DWORD()
     user.GetWindowThreadProcessId(hwnd, ctypes.byref(pid))
-    if window_class(hwnd) != GAME_WINDOW_CLASS:
+    cls = window_class(hwnd)
+    if cls != GAME_WINDOW_CLASS:
         proc = kernel.OpenProcess(0x1000, False, pid)    # PROCESS_QUERY_LIMITED_INFORMATION: exe name only
         if not proc:
+            _log(f'key pressed but the front window [{cls}] could not be checked (error {ctypes.get_last_error()})')
             return None
         try:
             size = w.DWORD(1024)
             buf = ctypes.create_unicode_buffer(size.value)
             if not kernel.QueryFullProcessImageNameW(proc, 0, buf, ctypes.byref(size)):
+                _log(f'key pressed but the front window [{cls}] has no readable exe name')
                 return None
             if not is_game_exe(Path(buf.value).name):
+                _log(f'key pressed but the front window is {Path(buf.value).name} [{cls}], not the game')
                 return None
         finally:
             kernel.CloseHandle(proc)

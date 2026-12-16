@@ -116,3 +116,31 @@ class GameDetect(unittest.TestCase):
             self.assertTrue(winapi.is_game_exe(n), n)
         for n in ('chrome.exe', 'PathOfBuilding.exe', 'pathofexile.txt', ''):
             self.assertFalse(winapi.is_game_exe(n), n)
+
+
+class F8Moved(unittest.TestCase):
+    """F8 is POE2's screenshot key: an untouched F8 toggle from an old settings file moves to F9."""
+
+    def _load(self, data):
+        import json
+        import tempfile
+        from poe2coach.ui import common
+        d = tempfile.mkdtemp()
+        f = Path(d) / 'settings.json'
+        f.write_text(json.dumps(data), encoding='utf-8')
+        with mock.patch.object(common.paths, 'settings_file', return_value=f):
+            return common.Settings.load()
+
+    def test_old_file_moves_f8(self):
+        s = self._load({'hotkeys': {'smart': 'F6', 'copied': 'F7', 'toggle': 'F8'}})
+        self.assertEqual(s.hotkeys['toggle'], 'F9')
+        self.assertEqual(s.hotkey_layout, 2)
+
+    def test_new_file_keeps_choice(self):
+        s = self._load({'hotkeys': {'smart': 'F6', 'copied': 'F7', 'toggle': 'F8'}, 'hotkey_layout': 2})
+        self.assertEqual(s.hotkeys['toggle'], 'F8')        # chosen again after the move: the player's choice
+
+    def test_default(self):
+        from poe2coach.ui import common
+        self.assertEqual(common.DEFAULT_HOTKEYS['toggle'], 'F9')
+        self.assertFalse(common.Settings().fkeys_always)

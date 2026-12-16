@@ -28,7 +28,7 @@ HELP = f"""POE2 코치 {VERSION} 사용법
   F7 아이템 : 아이템에 마우스 올리고 F7 (앱이 게임에 Ctrl+Alt+C를 한 번 보내 복사하고, 클립보드를 한 번 읽어요)
              = 시세 카드 + 아이템 평가 + 획득 기록. 제작 목표를 정해 둔 아이템이거나 제작 코치 탭이 열려 있으면 "지금 할 일".
              · 자동 복사를 끄면(설정) 직접 Ctrl+Alt+C 한 뒤 F7.
-  F8 닫기  : 게임 위 카드·화살표 닫기. 아무것도 안 떠 있으면 화살표 다시 보기(화면은 안 읽어요).
+  F9 닫기  : 게임 위 카드·화살표 닫기. 아무것도 안 떠 있으면 화살표 다시 보기(화면은 안 읽어요).
   ※ 같은 자리에서 같은 키를 한 번 더 누르면 카드가 닫혀요.
   ※ F키는 게임 창이 앞에 있을 때만 앱이 가져가요 (다른 프로그램에서는 원래대로 동작).
   ※ 읽을 게 없을 때 F6을 누르면 게임 위에 단축키 목록이 떠요. 앱 아래 상태줄에도 늘 보여요.
@@ -150,6 +150,11 @@ class SettingsPage(ttk.Frame):
                         variable=self.close_tray).pack(side='left')
         self.min_tray = tk.BooleanVar(value=s.minimize_to_tray)
         ttk.Checkbutton(tr, text='최소화하면 트레이로', variable=self.min_tray).pack(side='left', padx=12)
+        fk = ttk.Frame(self)
+        fk.pack(fill='x', pady=(4, 0))
+        self.fkeys_always = tk.BooleanVar(value=s.fkeys_always)
+        ttk.Checkbutton(fk, text='F키를 항상 잡아 두기 (게임 창을 못 찾아서 F키가 안 될 때만 켜세요. 켜면 다른 프로그램에서도 그 F키가 코치로 가요)',
+                        variable=self.fkeys_always).pack(side='left')
         self.start_tray = tk.BooleanVar(value=s.start_in_tray)
         ttk.Checkbutton(tr, text='켤 때 트레이에 숨긴 채로 시작', variable=self.start_tray).pack(side='left', padx=12)
         u = ttk.LabelFrame(self, text=f'업데이트 (지금 {VERSION})', padding=6)
@@ -230,6 +235,7 @@ class SettingsPage(ttk.Frame):
         s.show_guide_diff = bool(self.diff.get())
         s.send_copy = bool(self.send_copy.get())
         s.restore_clipboard = bool(self.restore_clip.get())
+        s.fkeys_always = bool(self.fkeys_always.get())
         s.close_to_tray = bool(self.close_tray.get())
         s.minimize_to_tray = bool(self.min_tray.get())
         s.start_in_tray = bool(self.start_tray.get())

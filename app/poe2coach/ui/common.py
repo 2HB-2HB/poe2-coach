@@ -23,7 +23,7 @@ DEFAULT_HOTKEYS = {
     # the three everyday keys (bare F-keys are only taken while POE2 is the window in front)
     'smart': 'F6',               # one screenshot: passive node under the mouse / re-line the arrows / level
     'copied': 'F7',              # the copied item (Ctrl+C): crafting coach when it is being crafted, else evaluation
-    'toggle': 'F8',              # close the in-game card/arrows, or show the arrows again when nothing is up
+    'toggle': 'F9',              # (F8 is POE2's own screenshot key) close the in-game card/arrows, or show the arrows again when nothing is up
     # extra actions: not bound by default, can be given a key in Settings
     'item': '',                  # read the item the player just copied (Ctrl+C) and evaluate it
     'craft': '',                 # read the copied item and send it to the crafting coach
@@ -105,6 +105,8 @@ class Settings:
     show_guide_diff: bool = False       # passive arrows: grey X on taken nodes the guide does not have
     send_copy: bool = True              # F7 sends one Ctrl+C to the game first (one action per key press)
     restore_clipboard: bool = False     # read my old clipboard before F7's copy and put it back (= a 2nd read)
+    hotkey_layout: int = 2               # 2 = toggle moved off F8 (POE2 screenshot key); older files start at 0
+    fkeys_always: bool = False          # take bare F-keys all the time (if the game is never detected)
     close_to_tray: bool = True          # the window's X hides the coach to the tray (hotkeys keep working)
     minimize_to_tray: bool = True       # minimising also goes to the tray instead of the taskbar
     start_in_tray: bool = False         # start hidden in the tray
@@ -117,6 +119,11 @@ class Settings:
             data = json.loads(p.read_text(encoding='utf-8'))
             s = cls(**{k: v for k, v in data.items() if k in cls.__dataclass_fields__})
             s.hotkeys = migrate_hotkeys(s.hotkeys)
+            s.hotkey_layout = int(data.get('hotkey_layout', 0) or 0)
+            if s.hotkey_layout < 2:
+                if s.hotkeys.get('toggle') == 'F8' and 'F9' not in s.hotkeys.values():
+                    s.hotkeys['toggle'] = 'F9'          # F8 = the game's screenshot key: move the untouched default
+                s.hotkey_layout = 2
             return s
         except (OSError, ValueError, TypeError):
             return cls()
