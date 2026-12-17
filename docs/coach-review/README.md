@@ -178,3 +178,6 @@
 - [Windows 설치 자산](https://github.com/2HB-2HB/poe2-coach/releases/expanded_assets/v1.0.48) 공개 확인. [변경 및 Issue #1 답변](https://github.com/2HB-2HB/poe2-coach/issues/1#issuecomment-7790566480): F6은 같은 캡처를 재사용하며 전체 OCR과 커서 OCR의 후보를 합치지 않습니다. 읽지 못한 수량은 순위에서 빼고, 불러온 빌드 전용 보기에서는 클릭해도 내 패시브 계획을 바꾸지 않습니다. Windows 설치와 실게임 동작은 미확인입니다.
 - **리그가 다른데도 ★가 붙는 경로:** [F6 가격 조회](https://github.com/2HB-2HB/poe2-coach/blob/v1.0.48/app/poe2coach/market/reward_pick.py)는 [리그 대체](https://github.com/2HB-2HB/poe2-coach/blob/v1.0.48/app/poe2coach/market/prices.py)를 사용합니다. 카드 하단에는 실제 조회 리그가 표시되지만 상단 ★는 설정 리그와 비교하지 않습니다. 수용 기준: 미색인 Standard 설정 + 시즌 리그 가격 응답 + 수량을 읽은 후보 두 개 → 다른 리그 참고값은 표시하되 ★는 없음. 같은 리그 이름과 URL 별칭은 동일 리그로 처리하세요.
 - **보상 영역 테스트:** 보상 1개와 인벤토리 스택 1개가 함께 읽히면 비교하지 않기. 보상 2개와 더 비싼 인벤토리 스택이 보이면 실제 보상끼리만 비교하기. 같은 캡처에서 보상 목록 영역만 읽고 영역 확인이 안 되면 ★를 보류하세요.
+
+### v1.0.49 배포 후속
+- [28e43a8 소스](https://github.com/2HB-2HB/poe2-coach/commit/28e43a8431f877d97d90a54bbfdfd2b50e9c896e), [설치 파일](https://github.com/2HB-2HB/poe2-coach/releases/expanded_assets/v1.0.49), [Issue #1 답변](https://github.com/2HB-2HB/poe2-coach/issues/1#issuecomment-7791746610) 확인. 다른 리그는 경고와 참고값으로만 표시하고 ★를 뺍니다. Standard 대 시즌 리그 및 동일 리그 URL 별칭 테스트가 추가됐습니다. 보상 영역 분리와 인벤토리 혼입 두 사례는 여전히 미해결이며 위 수용 기준을 유지합니다. 실게임 동작 미확인.
