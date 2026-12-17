@@ -12,12 +12,12 @@ from . import tree_art as tart
 from .common import TextBox, button, run_bg, FONT, FONT_B
 
 BG = '#141820'
-C_REAL = '#ddb475'        # taken in game (and still in the plan)
+C_REAL = '#f2cf5b'        # taken in game (and still in the plan): bright yellow like the website
 C_NEW = '#7dc9be'         # planned, not taken yet
 C_DROP = '#f08a82'        # taken now, removed in the plan (refund)
 C_GUIDE = '#4f7a55'       # in the guide build, not taken
 C_OFF = '#2a313c'
-C_OFF_LINE = '#2e3642'
+C_OFF_LINE = '#3a4352'
 C_HI = '#ffffff'
 # nodes nobody took, by kind (dim, like the game's unlit tree)
 C_OFF_NOTABLE = '#6b5a35'
@@ -31,17 +31,36 @@ def node_radius(n):
     return 70 if n.keystone else (48 if n.notable else 26)
 
 
+# what a node is about, by its stat words (like the website viewers colour the zoomed-out tree)
+STAT_COLOURS = (
+    ('#c9503f', ('strength', 'armour', 'life', 'melee', 'stun', 'fire', 'block', 'physical', 'mace', 'axe',
+                 'warcry', 'totem', 'endurance', 'rage')),
+    ('#4fa35a', ('dexterity', 'evasion', 'projectile', 'bow', 'crossbow', 'spear', 'quiver', 'cold', 'accuracy',
+                 'movement', 'attack speed', 'poison', 'frenzy', 'dodge', 'deflect')),
+    ('#4b7bd0', ('intelligence', 'energy shield', 'mana', 'spell', 'lightning', 'chaos', 'minion', 'curse',
+                 'cast', 'focus', 'wand', 'staff', 'power charge', 'spirit')),
+)
+
+
+def stat_colour(n):
+    text = ' '.join(getattr(n, 'stats', ()) or ()).casefold() + ' ' + (n.name or '').casefold()
+    best, hits = None, 0
+    for col, words in STAT_COLOURS:
+        h = sum(text.count(w) for w in words)
+        if h > hits:
+            best, hits = col, h
+    return best
+
+
 def off_colour(n, raw=None):
-    """Outline of an untaken node: keystone / notable / jewel socket / attribute / small."""
+    """Outline of an untaken node: keystone / jewel socket / its stat colour (red str, green dex, blue int)."""
     if n.keystone:
         return C_OFF_KEYSTONE
-    if n.notable:
-        return C_OFF_NOTABLE
     if raw and raw.get('isJewelSocket'):
         return C_OFF_JEWEL
     if raw and raw.get('isGenericAttribute'):
         return C_OFF_ATTR
-    return C_OFF_LINE
+    return stat_colour(n) or (C_OFF_NOTABLE if n.notable else C_OFF_LINE)
 
 from ..passive.tree import arc_between  # noqa: E402  (moved; tests import it from here)
 
@@ -325,7 +344,8 @@ class TreeWindow:
             elif both and k in self.guide:
                 self._set(k, C_GUIDE, C_GUIDE_HI, 'path', C_GUIDE_HI)
             else:
-                self._set(k, C_OFF, off_colour(self.t.nodes[k], self.t.raw.get(k)), 'off', '')
+                oc = off_colour(self.t.nodes[k], self.t.raw.get(k))
+                self._set(k, oc, oc, 'off', '')
         have_real = self.real | {self.start}
         have_plan = self.plan | {self.start}
         lit = set()
@@ -368,7 +388,8 @@ class TreeWindow:
             if k in have:
                 self._set(k, C_REAL, C_REAL, 'on', '')
             else:
-                self._set(k, C_OFF, off_colour(t.nodes[k], t.raw.get(k)), 'off', '')
+                oc = off_colour(t.nodes[k], t.raw.get(k))
+                self._set(k, oc, oc, 'off', '')
         lit = set()
         for (a, b), it in self.edges.items():
             on = a in have and b in have
