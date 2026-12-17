@@ -1,0 +1,58 @@
+import os
+import sys
+import unittest
+
+sys.path.insert(0, os.path.join(os.path.dirname(__file__), '..', 'app'))
+
+from poe2coach.market import reward_pick as rp  # noqa: E402
+
+TABLE = {'Divine Orb': (1.0, 'Currency'), 'Exalted Orb': (0.005, 'Currency'),
+         'Greater Exalted Orb': (0.05, 'Currency'), 'Perfect Flux': (6.0, 'Expedition'),
+         'Liquid Verisium': (0.05, 'Verisium'), 'Verisium': (0.0001, 'Verisium'),
+         'Runic Alloy': (0.011, 'Verisium')}
+META = {'unit': 'divine', 'rates': {'exalted': 200.0}, 'league': 'Test'}
+
+
+class RewardPick(unittest.TestCase):
+    def setUp(self):
+        self.forms = rp.name_forms(TABLE)
+
+    def test_korean_names_and_counts(self):
+        text = '신성한 오브 x3\n완벽한 유동체\n5x 엑잘티드 오브\n룬 합금 ×2\n액체 베리시움 10개\n메드베드의 사가'
+        got = {c['en']: (c['count'], c['count_read']) for c in rp.find_choices(text, self.forms)}
+        self.assertEqual(got['Divine Orb'], (3, True))
+        self.assertEqual(got['Perfect Flux'], (1, False))
+        self.assertEqual(got['Exalted Orb'], (5, True))
+        self.assertEqual(got['Runic Alloy'], (2, True))
+        self.assertEqual(got['Liquid Verisium'], (10, True))
+        self.assertNotIn('Verisium', got)        # the shorter name inside "액체 베리시움" is not counted twice
+
+    def test_ocr_spacing_and_alias(self):
+        got = rp.find_choices('신 성한오브 ×2\n디바인 오브', self.forms)
+        self.assertEqual([(c['en'], c['count']) for c in got], [('Divine Orb', 2), ('Divine Orb', 1)])
+
+    def test_longer_name_wins(self):
+        got = rp.find_choices('상위 엑잘티드 오브', rp.name_forms({'Exalted Orb': 1, 'Greater Exalted Orb': 1}))
+        self.assertEqual([c['en'] for c in got], ['Greater Exalted Orb'])
+
+    def test_rank_and_card(self):
+        text = '신성한 오브 x3\n완벽한 유동체\n엑잘티드 오브 x5'
+        ranked = rp.rank(rp.find_choices(text, self.forms), TABLE)
+        self.assertEqual([r['en'] for r in ranked], ['Perfect Flux', 'Divine Orb', 'Exalted Orb'])
+        rows = rp.card_rows(ranked, META)
+        self.assertEqual(rows[1][1], 'good')
+        self.assertIn('★', rows[1][0])
+        self.assertIn('완벽한 유동체', rows[1][0])
+        self.assertIn('×3', rows[2][0])
+
+    def test_one_name_is_not_a_choice(self):
+        self.assertFalse(rp.looks_like_choice('신성한 오브\n중첩 개수: 3/20', self.forms))
+        self.assertTrue(rp.looks_like_choice('신성한 오브\n완벽한 유동체', self.forms))
+
+    def test_offline_check_without_network(self):
+        self.assertTrue(rp.maybe_reward_text('신성한 오브 x3'))
+        self.assertFalse(rp.maybe_reward_text('공격 속도 10% 증가'))
+
+
+if __name__ == '__main__':
+    unittest.main()

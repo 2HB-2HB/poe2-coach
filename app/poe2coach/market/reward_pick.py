@@ -1,0 +1,163 @@
+"""Which reward is worth the most? (Expedition remnant recipes and any other "pick one" list on screen.)
+
+Works on text from ONE screenshot (the F6 key press): finds every name that poe.ninja has an exchange price for
+(Korean or English client), reads a count next to it ("x3", "3x", "×3", "3개", "3 디바인 오브"), and ranks the
+choices by count x unit price. Nothing here reads the screen; the caller hands in the OCR text.
+"""
+from __future__ import annotations
+
+import re
+from datetime import datetime
+
+from .. import datastore
+from . import prices
+
+_SKIP = re.compile(r'[\s\-_·:;,.\'"`’!?|/\\]+')
+
+
+def _norm(s: str) -> str:
+    """OCR splits and joins Korean words freely: compare without spaces and punctuation, brackets kept loose."""
+    s = _SKIP.sub('', s or '').lower()
+    return s.replace('（', '(').replace('）', ')').replace('[', '(').replace(']', ')')
+
+
+def priced_names(league: str) -> tuple[dict, dict, str]:
+    """({english name: (value, kind)}, rates, unit) from every poe.ninja exchange tab (each cached 10 min)."""
+    lg = prices.ninja_league(league)
+    out, rates, unit = {}, {}, 'divine'
+    for kind in prices.EXCHANGE_TYPES:
+        try:
+            table = prices.exchange(lg, kind)
+        except prices.MarketError:
+            continue
+        if not rates and table.get('_rates'):
+            rates, unit = table['_rates'], table.get('_unit') or unit
+        for name, value in table.items():
+            if not name.startswith('_') and name not in out:
+                out[name] = (value, kind)
+    return out, {'rates': rates, 'unit': unit, 'league': lg}
+
+
+# what players call things, when it differs from the game's own Korean name
+ALIASES = {'디바인 오브': 'Divine Orb', '엑잘 오브': 'Exalted Orb'}
+
+
+def name_forms(english_names) -> list[tuple[str, str, str]]:
+    """[(normalised form, english, shown name)] for Korean and English spellings, longest first."""
+    ko = {}
+    for k, v in (datastore.ko_names().get('bases') or {}).items():
+        ko.setdefault(v, []).append(k)
+    for ko_name, en in ALIASES.items():
+        if en in english_names:
+            ko.setdefault(en, []).append(ko_name)
+    forms = []
+    for en in english_names:
+        for shown in [en] + ko.get(en, []):
+            n = _norm(shown)
+            if len(n) >= 2:
+                forms.append((n, en, ko[en][0] if ko.get(en) else en))
+    forms.sort(key=lambda f: -len(f[0]))
+    return forms
+
+
+_COUNT_AFTER = re.compile(r'^\s*(?:[x×X*]\s*(\d{1,4})|(\d{1,4})\s*(?:개|[x×X]))')
+_COUNT_BEFORE = re.compile(r'(?:(\d{1,4})\s*[x×X*]|[x×X]\s*(\d{1,4})|(\d{1,4}))\s*$')
+
+
+def _count(before: str, after: str) -> int | None:
+    m = _COUNT_AFTER.match(after)
+    if m:
+        return int(m.group(1) or m.group(2))
+    m = _COUNT_BEFORE.search(before[-8:])
+    if m:
+        return int(next(g for g in m.groups() if g))
+    return None
+
+
+def find_choices(text: str, forms) -> list[dict]:
+    """Every known name in the text, one entry per line it appears on: {'en', 'shown', 'count', 'count_read'}."""
+    found = []
+    for line in (text or '').splitlines():
+        flat = _norm(line)
+        if len(flat) < 2:
+            continue
+        taken = [False] * len(flat)
+        hits = []
+        for n, en, shown in forms:
+            start = flat.find(n)
+            while start >= 0:
+                if not any(taken[start:start + len(n)]):
+                    for i in range(start, start + len(n)):
+                        taken[i] = True
+                    hits.append((start, n, en, shown))
+                start = flat.find(n, start + 1)
+        for start, n, en, shown in sorted(hits):
+            # the count sits in the raw line next to the name; find it in a spaces-free copy with digits kept
+            before, after = flat[:start], flat[start + len(n):]
+            c = _count(before, after)
+            found.append({'en': en, 'shown': shown, 'count': c or 1, 'count_read': c is not None})
+    return found
+
+
+def rank(choices, table) -> list[dict]:
+    """Same item on several lines = separate choices (different counts). Highest total first; unpriced last."""
+    out = []
+    seen = set()
+    for ch in choices:
+        key = (ch['en'], ch['count'])
+        if key in seen:
+            continue
+        seen.add(key)
+        value = table.get(ch['en'], (None, None))[0]
+        out.append(dict(ch, each=value, total=value * ch['count'] if value is not None else None))
+    out.sort(key=lambda r: (r['total'] is None, -(r['total'] or 0)))
+    return out
+
+
+_offline = None
+
+
+def maybe_reward_text(text: str) -> bool:
+    """Cheap check without the network: does the text name any currency-like thing we know in Korean/English?
+    (Every base name; the priced list is fetched only when this says yes.)"""
+    global _offline
+    if _offline is None:
+        _offline = name_forms(set((datastore.ko_names().get('bases') or {}).values()) | set(ALIASES.values()))
+    return bool(find_choices(text, _offline))
+
+
+def looks_like_choice(text: str, forms) -> bool:
+    """Two or more different priced names on screen = a list to pick from (one name = probably just a tooltip)."""
+    return len({c['en'] for c in find_choices(text, forms)}) >= 2
+
+
+def card_rows(ranked, meta, limit=8) -> list[tuple[str, str]]:
+    unit, rates = meta.get('unit') or 'divine', meta.get('rates') or {}
+    rows = [('보상 시세 비교 (참고값)', 'title')]
+    for i, r in enumerate(ranked[:limit]):
+        cnt = f' ×{r["count"]}' if r['count'] > 1 else ''
+        guess = '' if r['count_read'] else ' (개수 못 읽음: 1개로 봄)'
+        if r['total'] is None:
+            rows.append((f'· {r["shown"]}{cnt}: 시세 없음', 'dim'))
+            continue
+        price = prices.say_price(r['total'], unit, rates)
+        style = 'good' if i == 0 else 'body'
+        mark = '★ 제일 비쌈  ' if i == 0 else f'{i + 1}. '
+        rows.append((f'{mark}{r["shown"]}{cnt} = {price}{guess}', style))
+    rows.append((f'poe.ninja · {meta.get("league") or "?"} · {datetime.now().strftime("%H:%M")} · 화면 글자로 읽은 이름만 비교해요',
+                 'dim'))
+    rows.append(('시세가 없는 보상(은총·사가·스킬 젬 등)은 목록에 없어요. 팔 수 있는지·필요한지는 직접 판단해 주세요.', 'dim'))
+    return rows
+
+
+def price_choices(text: str, league: str):
+    """Background work for the F6 key: (rows, n_priced) or (None, 0) when the text holds fewer than two choices."""
+    table, meta = priced_names(league)
+    if not table:
+        raise prices.MarketError('시세 서버(poe.ninja)에 연결하지 못했어요.')
+    forms = name_forms(table)
+    choices = find_choices(text, forms)
+    if len({c['en'] for c in choices}) < 2:
+        return None, len(choices)
+    ranked = rank(choices, table)
+    return card_rows(ranked, meta), len(ranked)

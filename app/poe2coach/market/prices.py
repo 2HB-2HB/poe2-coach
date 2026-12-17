@@ -143,12 +143,16 @@ def find_exchange_price(league: str, names) -> dict | None:
     return None
 
 
+def _num(x: float) -> str:
+    return f'{x:,.0f}' if abs(x) >= 1000 else f'{x:.3g}'
+
+
 def say_price(value: float, unit: str, rates: dict) -> str:
     """'0.04 디바인 (≈ 7.8 엑잘)': small amounts also in exalted, which is what players trade small things in."""
-    main = f'{value:.3g} {UNIT_KO.get(unit, unit)}'
+    main = f'{_num(value)} {UNIT_KO.get(unit, unit)}'
     ex = rates.get('exalted') if unit != 'exalted' else None
     if ex and value * ex >= 0.1:
-        return main + f' (≈ {value * ex:.3g} 엑잘)'
+        return main + f' (≈ {_num(value * ex)} 엑잘)'
     return main
 
 

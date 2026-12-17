@@ -648,6 +648,55 @@ class App:
                                      ('설정 > 시간 및 언어 > 언어 및 지역 > 한국어 ⋯ > 언어 옵션 > 광학 문자 인식 → 다운로드', 'gold'),
                                      ('설치 후 코치를 다시 켜 주세요. 아이템은 F7·F10(복사)이라 상관없어요.', 'dim')], 15)
             return
+        self._reward_check(ctx, tree, shot, text)
+
+    def _reward_check(self, ctx, tree, shot, text):
+        """A "pick one reward" list (expedition remnant recipes etc.) on screen? Rank the choices by poe.ninja price.
+        Uses the SAME picture as this key press (whole-window OCR of it); no second screen read."""
+        from ..market import reward_pick
+        settings = self.state.settings
+        lang = settings.ocr_language
+        if not text or not reward_pick.maybe_reward_text(text):
+            self._smart_rest(ctx, tree, shot, text)   # nothing price-like near the mouse: no network, carry on
+            return
+
+        def work():
+            try:
+                table, meta = reward_pick.priced_names(settings.league)
+            except Exception as exc:
+                print(f'[read] F6 rewards: no prices ({str(exc)[:80]})', flush=True)
+                return None
+            if not table:
+                return None
+            forms = reward_pick.name_forms(table)
+            near = reward_pick.find_choices(text, forms)
+            if not near:
+                return None
+            whole = winapi.ocr_shot(shot, ctx, lang, whole=True)
+            choices = reward_pick.find_choices(whole + '\n' + text, forms)
+            n = len({c['en'] for c in choices})
+            print(f'[read] F6 rewards: {len(near)} names near the mouse, {n} different on screen', flush=True)
+            if n < 2:
+                return None
+            return reward_pick.card_rows(reward_pick.rank(choices, table), meta)
+
+        def done(rows):
+            if rows:
+                self.state.status('보상 시세를 비교했어요 (게임 위 카드).')
+                self.card.show(ctx, rows, 25)
+                return
+            self._smart_rest(ctx, tree, shot, text)
+
+        def fail(exc):
+            print(f'[read] F6 rewards failed: {str(exc).splitlines()[0][:120]}', flush=True)
+            self._smart_rest(ctx, tree, shot, text)
+        run_bg(self.root, work, done, fail=fail, state=self.state, busy='보상 시세 확인 중...')
+
+    def _smart_rest(self, ctx, tree, shot, text):
+        from .. import builds_store
+        from ..passive.tree import CLASS_KO
+        card = self.state.settings.advice_card
+        pp = self.pages['패시브 길']
         copy_key = hotkey_for(self.state.settings, 'item', 'craft', 'copied') or 'Ctrl+V'
         if ocr_looks_like_item(text):
             if card:
@@ -689,12 +738,29 @@ class App:
         # nothing near the mouse: look for the level in the rest of the SAME picture, else show the key list
         lang = self.state.settings.ocr_language
 
-        def work():
-            return builds_store.level_from_text(winapi.ocr_shot(shot, ctx, lang, whole=True), words)
+        league = self.state.settings.league
 
-        def done(lv2):
+        def work():
+            whole = winapi.ocr_shot(shot, ctx, lang, whole=True)
+            lv2 = builds_store.level_from_text(whole, words)
+            if lv2:
+                return lv2, None
+            from ..market import reward_pick
+            try:                                   # a reward list away from the mouse (same picture)
+                rows, n = reward_pick.price_choices(whole, league)
+            except Exception as exc:
+                print(f'[read] F6 rewards (whole): no prices ({str(exc)[:80]})', flush=True)
+                rows = None
+            return None, rows
+
+        def done(r):
+            lv2, rows = r
             if lv2:
                 self._level_found(ctx, lv2)
+                return
+            if rows:
+                self.state.status('보상 시세를 비교했어요 (게임 위 카드).')
+                self.card.show(ctx, rows, 25)
                 return
             self.state.status('읽을 걸 못 찾았어요. 노드·레벨 숫자 위에 마우스를 올리고 눌러 주세요. 아이템은 복사해서.')
             if card:
