@@ -77,5 +77,45 @@ class Diag(unittest.TestCase):
         self.assertNotIn('something private', text)
 
 
+class RouteTrail(unittest.TestCase):
+    def test_dots_follow_the_route_and_skip_badges(self):
+        from poe2coach.passive.overlay_math import Fit
+        fit = Fit(1.0, 0.0, 0.0, 0.0)
+        trail = [[(0.0, 0.0), (50.0, 0.0), (100.0, 0.0)], [(100.0, 0.0), (100.0, 100.0), (100.0, 200.0)]]
+        dots = markers.plan_trail(trail, fit.to_screen, (-10, -10, 400, 400), 1.0, skip=[(100.0, 0.0)])
+        kinds = [d[0] for d in dots]
+        self.assertIn('node', kinds)
+        self.assertIn('line', kinds)
+        centres = [(bx + s / 2, by + s / 2) for _k, (bx, by), s in dots]
+        self.assertFalse(any(abs(x) < 1 and abs(y) < 1 for x, y in centres))         # taken start: no dot
+        self.assertFalse(any(abs(x - 100) < 5 and abs(y) < 5 for x, y in centres))   # under badge 1: no dot
+        self.assertTrue(any(abs(x - 100) < 2 and abs(y - 200) < 2 for x, y in centres))
+        off = markers.plan_trail(trail, fit.to_screen, (500, 500, 900, 900), 1.0)
+        self.assertEqual(off, [])
+        many = markers.plan_trail([[(0.0, float(i)) for i in range(0, 5000, 5)]], fit.to_screen,
+                                  (-10, -10, 9000, 9000), 1.0)
+        self.assertLessEqual(len(many), markers.DOTS)
+
+    def test_curved_links_follow_the_orbit(self):
+        import math
+        from test_overlay_align import load_tree
+        from poe2coach.passive.tree import arc_between, edge_points
+        t = load_tree()
+        if t is None:
+            self.skipTest('no tree file')
+        for a in t.normal:
+            for b in t.adj.get(a, ()):
+                arc = arc_between(t, a, b)
+                if arc:
+                    cx, cy, r, _s, _e = arc
+                    pts = edge_points(t, a, b, step=20)
+                    self.assertGreater(len(pts), 2)
+                    for x, y in pts:
+                        self.assertLess(abs(math.hypot(x - cx, y - cy) - r), 2.5)
+                    self.assertLess(math.hypot(pts[-1][0] - t.nodes[b].x, pts[-1][1] - t.nodes[b].y), 3)
+                    return
+        self.fail('no curved link found')
+
+
 if __name__ == '__main__':
     unittest.main()

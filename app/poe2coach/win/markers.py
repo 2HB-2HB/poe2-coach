@@ -19,7 +19,9 @@ GREEN = '#7dff8a'
 AQUA = '#72ebf5'
 FONT = 'Malgun Gothic'
 POOL = 8                 # step badges + goal badges
+DOTS = 48                # small dots that draw the route line between the badges
 ALPHA = 0.92
+DOT_ALPHA = 0.85
 
 
 def badge_box(x, y, size, screen):
@@ -51,10 +53,47 @@ def plan(steps, goals, fit_to_screen, screen, size, max_steps=3):
     return out[:POOL], off
 
 
+def plan_trail(trail, fit_to_screen, screen, scale=1.0, skip=(), limit=DOTS):
+    """Dots along the route, nearest part first: [(kind, (bx, by), size)]. kind 'node' = a node on the route
+    (bigger), 'line' = the line between nodes. trail = per step, world points from the taken neighbour to it.
+    skip = screen centres already covered by a numbered badge (no dot drawn under it)."""
+    left, top, right, bottom = screen
+    line_px, node_px = max(8, int(10 * scale)), max(14, int(18 * scale))
+    gap = max(16, int(24 * scale))
+    keep = max(20, int(30 * scale))
+    out, last = [], None
+
+    def free(x, y):
+        return all((x - sx) ** 2 + (y - sy) ** 2 > keep ** 2 for sx, sy in skip)
+
+    for seg in trail:
+        pts = [fit_to_screen(p) for p in seg]
+        for i, (x, y) in enumerate(pts):
+            is_node = i == len(pts) - 1
+            if not (left <= x <= right and top <= y <= bottom):
+                continue
+            if i == 0 and len(pts) > 1:
+                last = (x, y)                       # the taken neighbour: already lit in the game
+                continue
+            if not is_node and last and (x - last[0]) ** 2 + (y - last[1]) ** 2 < gap ** 2:
+                continue
+            if is_node and last and (x - last[0]) ** 2 + (y - last[1]) ** 2 < (gap * 0.5) ** 2:
+                out = [o for o in out if not (o[0] == 'line' and o[3] == last)]   # node wins over a line dot
+            last = (x, y)
+            if not free(x, y):
+                continue
+            size = node_px if is_node else line_px
+            out.append(('node' if is_node else 'line', (int(x - size / 2), int(y - size / 2)), size, (x, y)))
+            if len(out) >= limit:
+                return [o[:3] for o in out]
+    return [o[:3] for o in out]
+
+
 class Badges:
     def __init__(self, root: tk.Tk):
         self.root = root
         self.pool = []
+        self.dots = []
         self.note = None
         self.shown = False
 
@@ -82,23 +121,33 @@ class Badges:
             return
         self.pool = [self._window() for _ in range(POOL)]
         self.note = self._window()
+        self.dots = [self._window() for _ in range(DOTS)]
 
-    def _place(self, wc, x, y, wdt, hgt):
+    def _place(self, wc, x, y, wdt, hgt, alpha=ALPHA):
         w, _c = wc
         w.geometry(f'{wdt}x{hgt}+{x}+{y}')
         w.update_idletasks()
         w.lift()
         try:
-            w.attributes('-alpha', ALPHA)
+            w.attributes('-alpha', alpha)
             w.attributes('-topmost', True)
         except tk.TclError:
             pass
-        return winapi.float_on_top(w, x, y, wdt, hgt, alpha=ALPHA)
+        return winapi.float_on_top(w, x, y, wdt, hgt, alpha=alpha)
 
-    def show(self, items, note, screen, scale=1.0):
-        """items from plan(); note = one line of text for the corner badge."""
+    def show(self, items, note, screen, scale=1.0, trail=()):
+        """items from plan(); note = one line of text for the corner badge; trail from plan_trail()."""
         self.ensure()
         self.hide()
+        for wc, (kind, (bx, by), size) in zip(self.dots, trail):     # the line first, badges on top of it
+            _w, c = wc
+            c.delete('all')
+            c.configure(width=size, height=size, bg='#3a2a08' if kind == 'node' else BG)
+            if kind == 'node':
+                c.create_oval(1, 1, size - 1, size - 1, outline=GOLD, width=max(2, size // 6), fill='#3a2a08')
+            else:
+                c.create_oval(0, 0, size, size, outline='', fill=GOLD)
+            self._place(wc, bx, by, size, size, DOT_ALPHA)
         size = max(32, int(48 * scale))
         diag = ''
         for wc, (kind, text, (bx, by)) in zip(self.pool, items):
@@ -123,11 +172,12 @@ class Badges:
             d2 = self._place(self.note, screen[0] + 24, screen[1] + 80, wdt, hgt)
             diag = diag or d2
         self.shown = True
-        print(f'[overlay] badges shown: {len(items)} on screen ({diag})', flush=True)
+        print(f'[overlay] badges shown: {len(items)} on screen, route dots {min(len(trail), len(self.dots))} '
+              f'({diag})', flush=True)
         return True
 
     def hide(self):
-        for w, _c in self.pool + ([self.note] if self.note else []):
+        for w, _c in self.pool + self.dots + ([self.note] if self.note else []):
             try:
                 w.attributes('-alpha', 0.0)
                 w.geometry('10x10+-4000+-4000')

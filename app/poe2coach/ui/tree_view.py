@@ -42,28 +42,7 @@ def off_colour(n, raw=None):
         return C_OFF_ATTR
     return C_OFF_LINE
 
-
-def arc_between(tree, a, b):
-    """(cx, cy, r, start_deg, extent_deg) when a and b sit on the same orbit of the same group (the game draws
-    those links as curves), else None. Angles follow Tk: degrees counter-clockwise from 3 o'clock, y up."""
-    ra, rb = tree.raw.get(a) or {}, tree.raw.get(b) or {}
-    g = ra.get('group')
-    if g is None or g != rb.get('group') or not ra.get('orbit') or ra.get('orbit') != rb.get('orbit'):
-        return None
-    grp = tree.groups.get(str(g))
-    if not grp or 'x' not in grp:
-        return None
-    na, nb = tree.nodes[a], tree.nodes[b]
-    cx, cy = float(grp['x']), float(grp['y'])
-    r1, r2 = math.hypot(na.x - cx, na.y - cy), math.hypot(nb.x - cx, nb.y - cy)
-    if r1 < 1 or abs(r1 - r2) > max(2.0, r1 * 0.02):
-        return None
-    t1 = math.degrees(math.atan2(-(na.y - cy), na.x - cx))
-    t2 = math.degrees(math.atan2(-(nb.y - cy), nb.x - cx))
-    ext = (t2 - t1 + 180) % 360 - 180          # the short way round
-    if abs(ext) < 0.5:
-        return None
-    return cx, cy, (r1 + r2) / 2, t1, ext
+from ..passive.tree import arc_between  # noqa: E402  (moved; tests import it from here)
 
 
 class TreeWindow:

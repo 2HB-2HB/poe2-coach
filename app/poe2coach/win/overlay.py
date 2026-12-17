@@ -37,6 +37,7 @@ class Scene:
     need: int = 2                                   # clicks needed before fine tuning
     path_samples: list = field(default_factory=list)  # world points on the taken path (screenshot auto align)
     extras: list = field(default_factory=list)      # [(label, (wx, wy))] taken nodes the guide does not have
+    trail: list = field(default_factory=list)       # per step: world points along the game's line to it
 
 
 # key names shown on the overlay (the app fills these in from the settings)
@@ -438,6 +439,16 @@ class RouteOverlay:
         note += f'\n트리를 옮기면 {k["mark"]} 다시 맞추기 · {k["toggle"]} 끄기'
         return items, note
 
+    def trail_plan(self, screen, items):
+        """Gold dots along the whole route (game lines, curves included), under the numbered badges."""
+        from . import markers
+        centres = [(bx + s / 2, by + s / 2) for _k, _t, (bx, by) in items
+                   for s in (max(32, int(48 * self._scale(screen))),)]
+        trail = getattr(self.scene, 'trail', None) or []
+        if not trail:
+            return []
+        return markers.plan_trail(trail, self.fit.to_screen, screen, self._scale(screen), skip=centres)
+
     @staticmethod
     def _scale(screen):
         return max(0.75, min(2.0, (screen[3] - screen[1]) / 1440))
@@ -447,7 +458,7 @@ class RouteOverlay:
         ctx = winapi.game_window()
         screen = tuple(ctx[2:6]) if ctx else (0, 0, sw, sh)
         items, note = self.badge_plan(screen)
-        self._badges().show(items, note, screen, self._scale(screen))
+        self._badges().show(items, note, screen, self._scale(screen), trail=self.trail_plan(screen, items))
         if self._hide_job:
             self.root.after_cancel(self._hide_job)
         self._hide_job = self.root.after(self.seconds * 1000, self.hide)
@@ -716,12 +727,15 @@ def passive_scene(tree, class_name, allocated, steps, goals=(), title='패시브
     have = set(tree.reachable_allocated(class_name, allocated))
     taken = set(have)
     out = []
+    trail = []
+    from ..passive.tree import edge_points
     for key in steps:
         n = tree.nodes[key]
         prev = [m for m in tree.adj.get(key, ()) if m in have and m in tree.nodes]
         prev.sort(key=lambda m: (tree.nodes[m].x - n.x) ** 2 + (tree.nodes[m].y - n.y) ** 2)
         a = (tree.nodes[prev[0]].x, tree.nodes[prev[0]].y) if prev else None
         out.append((n.label, a, (n.x, n.y)))
+        trail.append(edge_points(tree, prev[0], key) if prev else [(n.x, n.y)])
         have.add(key)
     have = taken
     refs = tree.calibration_refs(class_name, allocated, list(steps) + list(goals))
@@ -738,7 +752,7 @@ def passive_scene(tree, class_name, allocated, steps, goals=(), title='패시브
     samples = snap.straight_edge_samples(tree, have)
     ex = [(tree.nodes[k].label, (tree.nodes[k].x, tree.nodes[k].y)) for k in extras if k in tree.nodes]
     return Scene(title, anchors, out, hl, marker_world=60, hints=hints, dots=dots, edges=edges,
-                 path_samples=samples, extras=ex)
+                 path_samples=samples, extras=ex, trail=trail)
 
 
 def atlas_scene(plan, start=0, count=12):
