@@ -21,6 +21,7 @@ def stat_text(s):
 
 class PassivePage(ttk.Frame):
     title = '패시브 길'
+    tab = '패시브 트리'
     icon = 'tree'
 
     def __init__(self, parent, state):

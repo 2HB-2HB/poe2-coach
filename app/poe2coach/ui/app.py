@@ -21,6 +21,11 @@ from .page_design import DesignPage
 from .page_settings import SettingsPage
 
 PAGES = [BuildPage, GuidePage, ItemPage, CraftPage, GemPage, PassivePage, AtlasPage, MarketPage, PatchPage, DesignPage, SettingsPage]
+# few top tabs, the pages as small tabs inside them (11 tabs in a row did not fit a small window)
+GROUPS = [('빌드', 'build', [BuildPage, GuidePage, GemPage, DesignPage]),
+          ('아이템·제작', 'craft', [ItemPage, CraftPage, MarketPage]),
+          ('트리', 'tree', [PassivePage, AtlasPage]),
+          ('설정·기타', 'settings', [SettingsPage, PatchPage])]
 
 
 def _theme(root):
@@ -30,7 +35,10 @@ def _theme(root):
     root.configure(bg=bg)
     st.configure('.', background=bg, foreground=fg, fieldbackground=COLORS['input'], font=FONT)
     st.configure('TNotebook', background=bg, borderwidth=0)
-    st.configure('TNotebook.Tab', background=panel, foreground=fg, padding=(12, 6))
+    st.configure('TNotebook.Tab', background=panel, foreground=fg, padding=(14, 6))
+    st.configure('Sub.TNotebook', background=bg, borderwidth=0)
+    st.configure('Sub.TNotebook.Tab', background=bg, foreground=COLORS['dim'], padding=(9, 4))
+    st.map('Sub.TNotebook.Tab', background=[('selected', '#2c2a26')], foreground=[('selected', COLORS['gold'])])
     st.map('TNotebook.Tab', background=[('selected', '#3a3226')], foreground=[('selected', COLORS['gold'])])
     st.configure('TButton', background='#34343f', foreground=fg, padding=(8, 4))
     st.map('TButton', background=[('active', '#46465a')])
@@ -144,11 +152,16 @@ class App:
         self.nb = ttk.Notebook(root)
         self.nb.pack(fill='both', expand=True)
         self.pages = {}
-        for cls in PAGES:
-            page = cls(self.nb, self.state)
-            img = self._icon(cls.icon)
-            self.nb.add(page, text=' ' + cls.title, image=img or '', compound='left')
-            self.pages[cls.title] = page
+        self.group_of = {}         # page title -> the small notebook it sits in
+        for name, icon, classes in GROUPS:
+            sub = ttk.Notebook(self.nb, style='Sub.TNotebook')
+            self.nb.add(sub, text=' ' + name, image=self._icon(icon) or '', compound='left')
+            for cls in classes:
+                page = cls(sub, self.state)
+                img = self._icon(cls.icon)
+                sub.add(page, text=' ' + getattr(cls, 'tab', cls.title), image=img or '', compound='left')
+                self.pages[cls.title] = page
+                self.group_of[cls.title] = sub
         ttk.Label(bar, textvariable=self.state.status_var, foreground=COLORS['dim']).pack(side='left')
         self.hk_label = ttk.Label(bar, text='', foreground=COLORS['dim'])
         self.hk_label.pack(side='right')
@@ -306,7 +319,9 @@ class App:
 
     def show(self, title, payload=None):
         page = self.pages[title]
-        self.nb.select(page)
+        sub = self.group_of[title]
+        self.nb.select(sub)
+        sub.select(page)
         if payload is not None and hasattr(page, 'receive'):
             page.receive(payload)
         return page
@@ -593,7 +608,8 @@ class App:
 
     def _current_page(self):
         try:
-            return self.root.nametowidget(self.nb.select())
+            sub = self.root.nametowidget(self.nb.select())
+            return self.root.nametowidget(sub.select())
         except Exception:
             return None
 

@@ -21,6 +21,7 @@ FRAMES = ['PSSkillFrame', 'PSSkillFrameActive', 'PSSkillFrameHighlighted',
           'NotableFrameUnallocated', 'NotableFrameAllocated', 'NotableFrameCanAllocate',
           'KeystoneFrameUnallocated', 'KeystoneFrameAllocated', 'KeystoneFrameCanAllocate',
           'JewelFrameUnallocated', 'JewelFrameAllocated', 'JewelFrameCanAllocate']
+QUIET = {'PSSkillFrame', 'NotableFrameUnallocated', 'KeystoneFrameUnallocated', 'JewelFrameUnallocated'}
 OUT = Path(__file__).resolve().parents[1] / 'app' / 'poe2coach' / 'data' / 'tree_art'
 
 
@@ -60,7 +61,7 @@ def main(src: Path, tree_json: Path | None):
         im = skills.crop((x, y, x + w, y + h)).resize((ICON, ICON), Image.LANCZOS)
         a = Image.new('RGBA', (ICON, ICON), (0, 0, 0, 0))
         a.paste(im, (0, 0), Image.composite(im.getchannel('A'), Image.new('L', (ICON, ICON), 0), mask))
-        dim = ImageEnhance.Brightness(ImageEnhance.Color(a).enhance(0.35)).enhance(0.45)
+        dim = ImageEnhance.Brightness(ImageEnhance.Color(a).enhance(0.0)).enhance(0.32)   # untaken: grey, dark
         for j, pic in enumerate((a, dim)):
             k = i * 2 + j
             sheet.paste(pic, ((k % cols) * ICON, (k // cols) * ICON))
@@ -70,7 +71,10 @@ def main(src: Path, tree_json: Path | None):
     fwhere = {}
     for i, name in enumerate(FRAMES):
         h, w, x, y = fr[name]
-        fsheet.paste(frames.crop((x, y, x + w, y + h)).resize((FRAME, FRAME), Image.LANCZOS), (i * FRAME, 0))
+        f = frames.crop((x, y, x + w, y + h)).resize((FRAME, FRAME), Image.LANCZOS)
+        if name in QUIET:                     # untaken frames: grey and dark, so the taken path stands out
+            f = ImageEnhance.Brightness(ImageEnhance.Color(f).enhance(0.0)).enhance(0.45)
+        fsheet.paste(f, (i * FRAME, 0))
         fwhere[name] = [i * FRAME, 0]
     OUT.mkdir(parents=True, exist_ok=True)
     sheet.quantize(colors=256, method=Image.Quantize.FASTOCTREE).save(OUT / "icons.png", optimize=True)

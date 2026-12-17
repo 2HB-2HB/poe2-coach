@@ -41,7 +41,7 @@ def main(src: Path, tree_file: Path):
         im = icons[name].resize((ICON, ICON), Image.LANCZOS)
         a = Image.new('RGBA', (ICON, ICON), (0, 0, 0, 0))
         a.paste(im, (0, 0), Image.composite(im.getchannel('A'), Image.new('L', (ICON, ICON), 0), mask))
-        dim = ImageEnhance.Brightness(ImageEnhance.Color(a).enhance(0.35)).enhance(0.45)
+        dim = ImageEnhance.Brightness(ImageEnhance.Color(a).enhance(0.0)).enhance(0.32)   # untaken: grey, dark
         for j, pic in enumerate((a, dim)):
             k = i * 2 + j
             sheet.paste(pic, ((k % cols) * ICON, (k // cols) * ICON))
@@ -52,9 +52,10 @@ def main(src: Path, tree_file: Path):
     fwhere = {}
     for i, name in enumerate(names):
         c = fz['coords'][name]
-        frames.paste(fsheet_src.crop((c['x'], c['y'], c['x'] + c['w'], c['y'] + c['h'])).resize((FRAME, FRAME),
-                                                                                              Image.LANCZOS),
-                     (i * FRAME, 0))
+        f = fsheet_src.crop((c['x'], c['y'], c['x'] + c['w'], c['y'] + c['h'])).resize((FRAME, FRAME), Image.LANCZOS)
+        if name.endswith('Unallocated') or name == 'PSSkillFrame':     # untaken: grey and dark
+            f = ImageEnhance.Brightness(ImageEnhance.Color(f).enhance(0.0)).enhance(0.45)
+        frames.paste(f, (i * FRAME, 0))
         fwhere[name] = [i * FRAME, 0]
     out = DATA / 'atlas_art'
     out.mkdir(parents=True, exist_ok=True)

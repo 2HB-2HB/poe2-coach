@@ -9,7 +9,7 @@ from tkinter import ttk
 from .. import paths
 from ..passive import atlas_tree as A
 from . import tree_art as tart
-from .common import TextBox, button, FONT, FONT_B
+from .common import TextBox, button, side_panel, FONT, FONT_B
 
 BG = '#11141b'
 C_ON = '#ddb475'
@@ -33,14 +33,13 @@ class AtlasTreeView:
         self.plan = self.t.connected(A.load_plan(self.league))
         self.win = tk.Frame(parent, bg=BG)
         self.win.pack(fill='both', expand=True)
-        side = ttk.Frame(self.win, padding=8, width=340)
-        side.pack(side='right', fill='y')
-        side.pack_propagate(False)
+        outer, side = side_panel(self.win, 320, '앱 안 아틀라스 트리')   # scrolls and folds in a small window
+        outer.pack(side='right', fill='y')
+        self.side_outer = outer
         self.c = tk.Canvas(self.win, bg=BG, highlightthickness=0)
         self.c.pack(side='left', fill='both', expand=True)
-        ttk.Label(side, text='앱 안 아틀라스 트리', font=FONT_B).pack(anchor='w')
         ttk.Label(side, text='노드를 누르면 길까지 같이 찍혀요 (다시 누르면 빼기). 계획은 리그별로 저장돼요. '
-                             '마우스를 올리면 효과·잠금 조건이 보여요.', wraplength=320,
+                             '마우스를 올리면 효과·잠금 조건이 보여요.', wraplength=280,
                   foreground='#aab6c5').pack(anchor='w', pady=(2, 6))
         ttk.Label(side, text='트리별 포인트 (찍은 수 / 최대)', font=FONT_B).pack(anchor='w')
         self.pts = tk.Listbox(side, height=9)
@@ -58,7 +57,7 @@ class AtlasTreeView:
         e.pack(side='left')
         e.bind('<Return>', lambda _e: self.search())
         button(r2, '찾기', self.search).pack(side='left', padx=4)
-        self.out = TextBox(side, height=14)
+        self.out = TextBox(side, height=10)
         self.out.pack(fill='both', expand=True, pady=(6, 0))
         self.hover_var = tk.StringVar(value='휠 = 확대, 끌기 = 이동, 클릭 = 찍기/빼기. 목록 두 번 클릭 = 그 트리로.')
         tk.Label(self.win, textvariable=self.hover_var, bg='#1e2530', fg='#e8edf3', font=FONT,
@@ -90,9 +89,9 @@ class AtlasTreeView:
         c.bind('<ButtonRelease-1>', self._release)
         c.bind('<Motion>', self._hover_at)
         c.bind('<Leave>', lambda _e: self.tip.place_forget())
-        c.bind('<MouseWheel>', lambda e: self.zoom(1.15 if e.delta > 0 else 1 / 1.15, e.x, e.y))
-        c.bind('<Button-4>', lambda e: self.zoom(1.15, e.x, e.y))
-        c.bind('<Button-5>', lambda e: self.zoom(1 / 1.15, e.x, e.y))
+        c.bind('<MouseWheel>', lambda e: self._user_zoom(1.15 if e.delta > 0 else 1 / 1.15, e.x, e.y))
+        c.bind('<Button-4>', lambda e: self._user_zoom(1.15, e.x, e.y))
+        c.bind('<Button-5>', lambda e: self._user_zoom(1 / 1.15, e.x, e.y))
         self._fitted = False
         c.bind('<Configure>', self._first_fit, add='+')
         self.win.after(60, self.show_all)
@@ -182,9 +181,14 @@ class AtlasTreeView:
 
     # ------------------------------------------------------------------ view
     def _first_fit(self, e):
-        if not self._fitted and e.width > 300 and e.height > 300:
-            self._fitted = True
-            self.win.after(20, self.show_all)
+        """Fit the whole atlas when the tab gets its size, and again when the window is resized,
+        until you zoom or drag by hand."""
+        if getattr(self, '_touched', False) or e.width <= 300 or e.height <= 300:
+            return
+        self._fitted = True
+        if getattr(self, '_fit_job', None):
+            self.win.after_cancel(self._fit_job)
+        self._fit_job = self.win.after(120, self.show_all)
 
     def _fit(self, keys):
         c, t = self.c, self.t
@@ -206,6 +210,7 @@ class AtlasTreeView:
         if not sel:
             return
         tree = self.tree_order[sel[0]]
+        self._touched = True
         self._fit([k for k, n in self.t.nodes.items() if n.tree == tree])
 
     def to_screen(self, wx, wy):
@@ -214,17 +219,33 @@ class AtlasTreeView:
         x0, y0, x1, y1 = self.c.coords(self.items[k])
         return (x0 + x1) / 2 + (wx - n.x) * self.scale, (y0 + y1) / 2 + (wy - n.y) * self.scale
 
-    def zoom(self, f, x, y):
+    def zoom(self, f, x, y, later=False):
         new = min(3.0, max(0.02, self.scale * f))
         f = new / self.scale
         if abs(f - 1) < 1e-9:
             return
         self.scale = new
         self.c.scale('all', x, y, f, f)
+        if getattr(self, '_settle_job', None):
+            self.win.after_cancel(self._settle_job)
+            self._settle_job = None
+        if later:                                  # mouse wheel: pictures once the wheel stops
+            self._settle_job = self.win.after(140, self._settle)
+        else:
+            self._settle()
+
+    def _settle(self):
+        self._settle_job = None
+        if not self.alive():
+            return
         size = max(8, int(14 * min(1.6, self.scale / 0.12)))
         for it in self.labels:
             self.c.itemconfigure(it, font=(FONT[0], min(size, 40), 'bold'))
         self._apply_art()
+
+    def _user_zoom(self, f, x, y):
+        self._touched = True
+        self.zoom(f, x, y, later=True)
 
     # ------------------------------------------------------------------ mouse
     def _node_at(self, x, y):
@@ -243,6 +264,7 @@ class AtlasTreeView:
         x, y, moved = self._drag
         if moved or abs(e.x - x) + abs(e.y - y) > 4:
             self.c.move('all', e.x - x, e.y - y)
+            self._touched = True
             self._drag = (e.x, e.y, True)
 
     def _release(self, e):

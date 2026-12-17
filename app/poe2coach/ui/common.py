@@ -335,6 +335,53 @@ class TextBox(ttk.Frame):
         self.write(s)
 
 
+def side_panel(parent, width=320, title=''):
+    """A right-hand panel that scrolls when the window is short and folds away (▶) to give the room back.
+    Returns (outer, inner): pack `outer`, put widgets in `inner`."""
+    outer = ttk.Frame(parent, width=width)
+    bar = ttk.Frame(outer)
+    bar.pack(fill='x')
+    cv = tk.Canvas(outer, highlightthickness=0, bg=COLORS['bg'], width=width - 18)
+    sb = ttk.Scrollbar(outer, orient='vertical', command=cv.yview)
+    cv.configure(yscrollcommand=sb.set)
+    inner = ttk.Frame(cv, padding=(8, 4, 4, 8))
+    wid = cv.create_window(0, 0, window=inner, anchor='nw')
+    inner.bind('<Configure>', lambda _e: cv.configure(scrollregion=cv.bbox('all')))
+    cv.bind('<Configure>', lambda e: cv.itemconfigure(wid, width=e.width))
+    sb.pack(side='right', fill='y')
+    cv.pack(side='left', fill='both', expand=True)
+    state = {'open': True}
+
+    def wheel(e):
+        if state.get('over'):
+            cv.yview_scroll(-1 if (getattr(e, 'delta', 0) > 0 or getattr(e, 'num', 0) == 4) else 1, 'units')
+    outer.bind('<Enter>', lambda _e: state.update(over=True))
+    outer.bind('<Leave>', lambda _e: state.update(over=False))
+    outer.bind_all('<MouseWheel>', wheel, add='+')
+    outer.bind_all('<Button-4>', wheel, add='+')
+    outer.bind_all('<Button-5>', wheel, add='+')
+
+    def toggle():
+        state['open'] = not state['open']
+        if state['open']:
+            sb.pack(side='right', fill='y')
+            cv.pack(side='left', fill='both', expand=True)
+            outer.configure(width=width)
+            btn.configure(text='패널 접기 ▶')
+        else:
+            cv.pack_forget()
+            sb.pack_forget()
+            outer.configure(width=30)
+            btn.configure(text='◀')
+    btn = ttk.Button(bar, text='패널 접기 ▶', command=toggle)
+    btn.pack(side='right')
+    if title:
+        ttk.Label(bar, text=title, font=FONT_B).pack(side='left', padx=6)
+    outer.pack_propagate(False)
+    outer.toggle = toggle
+    return outer, inner
+
+
 def button(parent, text, cmd, **kw):
     return ttk.Button(parent, text=text, command=cmd, **kw)
 

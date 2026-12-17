@@ -9,7 +9,7 @@ from tkinter import ttk, messagebox
 from .. import my_tree_store
 from ..passive import planner as tplan
 from . import tree_art as tart
-from .common import TextBox, button, run_bg, FONT, FONT_B
+from .common import TextBox, button, run_bg, side_panel, FONT, FONT_B
 
 BG = '#141820'
 C_REAL = '#f2cf5b'        # taken in game (and still in the plan): bright yellow like the website
@@ -17,7 +17,7 @@ C_NEW = '#7dc9be'         # planned, not taken yet
 C_DROP = '#f08a82'        # taken now, removed in the plan (refund)
 C_GUIDE = '#4f7a55'       # in the guide build, not taken
 C_OFF = '#2a313c'
-C_OFF_LINE = '#3a4352'
+C_OFF_LINE = '#2c333e'
 C_HI = '#ffffff'
 # nodes nobody took, by kind (dim, like the game's unlit tree)
 C_OFF_NOTABLE = '#6b5a35'
@@ -50,6 +50,16 @@ def stat_colour(n):
         if h > hits:
             best, hits = col, h
     return best
+
+
+def dim(col, keep=0.38):
+    """The colour pushed most of the way to the background (untaken nodes stay quiet, user ask 1.0.58)."""
+    a = [int(col[i:i + 2], 16) for i in (1, 3, 5)]
+    b = [int(BG[i:i + 2], 16) for i in (1, 3, 5)]
+    return '#' + ''.join(f'{int(b[i] + (a[i] - b[i]) * keep):02x}' for i in range(3))
+
+
+C_OFF_QUIET = '#3b4250'
 
 
 def off_colour(n, raw=None):
@@ -105,6 +115,9 @@ class TreeWindow:
         self._art_key = None
         self._hover = None
         self._drag = None
+        self._touched = False      # zoomed or dragged by hand: stop refitting on resize
+        self._settle_job = None    # pending width/picture update after zooming
+        self._width_key = None
         self._draw()
         self.recolor()
         self.win.after(50, self.show_all)
@@ -112,27 +125,31 @@ class TreeWindow:
             self._fitted = False
 
             def fit(e):
-                if not self._fitted and e.width > 300 and e.height > 300:
-                    self._fitted = True
-                    self.win.after(20, self.show_all)
+                if e.width > 300 and e.height > 300 and not self._touched:
+                    if self._fit_job:
+                        self.win.after_cancel(self._fit_job)
+                    self._fit_job = self.win.after(120, self.show_all)   # follows window resizes until you zoom
+            self._fit_job = None
             self.c.bind('<Configure>', fit, add='+')
 
     # ------------------------------------------------------------------ layout
     def _build_ui(self):
-        side = ttk.Frame(self.win, padding=8, width=380)
-        side.pack(side='right', fill='y')
-        side.pack_propagate(False)
+        outer, side = side_panel(self.win, 330, '앱 안 패시브 트리')
+        outer.pack(side='right', fill='y')
+        self.side_outer = outer
         self.c = tk.Canvas(self.win, bg=BG, highlightthickness=0)
         self.c.pack(side='left', fill='both', expand=True)
-        ttk.Label(side, text='앱 안 패시브 트리', font=FONT_B).pack(anchor='w')
         self.src_var = tk.StringVar()
-        ttk.Label(side, textvariable=self.src_var, wraplength=360, foreground='#aab6c5').pack(anchor='w', pady=(2, 6))
+        ttk.Label(side, textvariable=self.src_var, wraplength=290, foreground='#aab6c5').pack(anchor='w', pady=(2, 6))
+        self.colour_off = tk.BooleanVar(value=False)
+        ttk.Checkbutton(side, text='안 찍은 노드도 색으로 (힘·민첩·지능)', variable=self.colour_off,
+                        command=self.recolor).pack(anchor='w', pady=(0, 4))
         legend = tk.Canvas(side, height=76, bg=BG, highlightthickness=0)
         legend.pack(fill='x')
         for i, (col, txt, outline) in enumerate(((C_REAL, '게임에서 찍은 노드 (내 트리)', None),
                                                  (C_NEW, '계획: 새로 찍을 노드', None),
                                                  (BG, '계획: 환불할 노드', C_DROP),
-                                                 (C_GUIDE, '불러온 빌드에서 더 찍을 노드 (초록 길)', C_GUIDE_HI))):
+                                                 (C_GUIDE, '빌드에서 더 찍을 노드 (초록 길)', C_GUIDE_HI))):
             y = 10 + i * 18
             legend.create_oval(6, y - 6, 18, y + 6, fill=col, outline=outline or col, width=2)
             legend.create_text(26, y, text=txt, anchor='w', fill='#e8edf3', font=FONT)
@@ -143,20 +160,19 @@ class TreeWindow:
             ttk.Radiobutton(sv, text=txt, value=val, variable=self.show,
                             command=self.recolor).pack(side='left', padx=(0, 8))
         ttk.Label(side, text='클릭하면:', font=FONT_B).pack(anchor='w', pady=(6, 0))
-        ttk.Radiobutton(side, text='노드 찍기 (클릭 = 길까지 찍기 · 다시 클릭 = 빼기)', value='plan',
+        ttk.Radiobutton(side, text='노드 찍기 (길까지 · 다시 누르면 빼기)', value='plan',
                         variable=self.mode).pack(anchor='w')
-        ttk.Radiobutton(side, text='정보만 보기 (클릭 = 노드 정보 · 내 트리에서 몇 점인지)', value='view',
-                        variable=self.mode).pack(anchor='w')
-        ttk.Radiobutton(side, text='내 트리 고치기 (잘못 읽은 노드 넣기·빼기)', value='fix',
+        ttk.Radiobutton(side, text='정보만 보기', value='view', variable=self.mode).pack(anchor='w')
+        ttk.Radiobutton(side, text='내 트리 고치기 (잘못 읽은 노드)', value='fix',
                         variable=self.mode).pack(anchor='w')
         self.count_var = tk.StringVar()
         ttk.Label(side, textvariable=self.count_var, font=FONT_B, foreground=C_REAL,
-                  wraplength=360).pack(anchor='w', pady=(6, 2))
+                  wraplength=290).pack(anchor='w', pady=(6, 2))
         v = ttk.Frame(side)
         v.pack(fill='x', pady=2)
-        button(v, '전체 트리', self.show_all).pack(side='left')
+        button(v, '전체', self.show_all).pack(side='left')
         button(v, '내 트리로', self.center_on_start).pack(side='left', padx=4)
-        button(v, '고정 카드 모두 닫기', self.unpin_all).pack(side='left')
+        button(v, '카드 닫기', self.unpin_all).pack(side='left')
         r = ttk.Frame(side)
         r.pack(fill='x', pady=2)
         self.q = tk.StringVar()
@@ -204,9 +220,9 @@ class TreeWindow:
         self.tip_body = tk.Label(tb, bg='#10141b', fg='#e8edf3', font=FONT, anchor='w', justify='left',
                                  wraplength=380)
         self.tip_body.pack(fill='x', pady=(4, 0))
-        c.bind('<MouseWheel>', lambda e: self.zoom(1.15 if e.delta > 0 else 1 / 1.15, e.x, e.y))
-        c.bind('<Button-4>', lambda e: self.zoom(1.15, e.x, e.y))
-        c.bind('<Button-5>', lambda e: self.zoom(1 / 1.15, e.x, e.y))
+        c.bind('<MouseWheel>', lambda e: self._user_zoom(1.15 if e.delta > 0 else 1 / 1.15, e.x, e.y))
+        c.bind('<Button-4>', lambda e: self._user_zoom(1.15, e.x, e.y))
+        c.bind('<Button-5>', lambda e: self._user_zoom(1 / 1.15, e.x, e.y))
 
     def alive(self):
         try:
@@ -356,20 +372,41 @@ class TreeWindow:
         bx, by = self._origin()
         return (x - bx) / self.scale, (y - by) / self.scale
 
-    def zoom(self, f, x, y):
+    def zoom(self, f, x, y, later=False):
         new = min(2.0, max(0.02, self.scale * f))
         f = new / self.scale
         if abs(f - 1) < 1e-9:
             return
         self.scale = new
         self.c.scale('all', x, y, f, f)
+        if self._settle_job:
+            self.win.after_cancel(self._settle_job)
+            self._settle_job = None
+        if later:
+            # mouse wheel: line widths and picture sizes are the slow part (thousands of items), so do
+            # them once the wheel stops, not on every notch; zooming stays smooth on slower PCs
+            self._settle_job = self.win.after(140, self._settle)
+        else:
+            self._settle()
+
+    def _settle(self):
+        self._settle_job = None
+        if not self.alive():
+            return
         self._widths()
         self._apply_art()
 
-    def _widths(self):
+    def _user_zoom(self, f, x, y):
+        self._touched = True
+        self.zoom(f, x, y, later=True)
+
+    def _widths(self, force=False):
         """Lines thin when zoomed out; my tree's links twice as thick so the path stands out."""
         base = max(1, min(4, int(2 * math.sqrt(self.scale / 0.15))))
         lit = getattr(self, '_lit', set())
+        if not force and (base, id(lit)) == self._width_key:
+            return                                   # same widths as last time: nothing to touch
+        self._width_key = (base, id(lit))
         for key, it in self.edges.items():
             self.c.itemconfigure(it, width=base * 2 + 1 if key in lit else base)
 
@@ -389,7 +426,7 @@ class TreeWindow:
             elif both and k in self.guide:
                 self._set(k, C_GUIDE, C_GUIDE_HI, 'path', C_GUIDE_HI)
             else:
-                oc = off_colour(self.t.nodes[k], self.t.raw.get(k))
+                oc = self._off(k)
                 self._set(k, oc, oc, 'off', '')
         have_real = self.real | {self.start}
         have_plan = self.plan | {self.start}
@@ -408,7 +445,7 @@ class TreeWindow:
                 c.tag_raise(it)
             c.itemconfigure(it, **({'outline': col} if it in self.arcs else {'fill': col}))
         self._lit = lit
-        self._widths()
+        self._widths(force=True)
         for it in self.items.values():
             c.tag_raise(it)
         self._apply_art(force=True)
@@ -427,13 +464,13 @@ class TreeWindow:
 
     def _recolor_guide(self):
         """Only the imported build's tree, lit like the website view."""
-        c, t = self.c, self.t
+        c = self.c
         have = self.guide | {self.start}
         for k, it in self.items.items():
             if k in have:
                 self._set(k, C_REAL, C_REAL, 'on', '')
             else:
-                oc = off_colour(t.nodes[k], t.raw.get(k))
+                oc = self._off(k)
                 self._set(k, oc, oc, 'off', '')
         lit = set()
         for (a, b), it in self.edges.items():
@@ -444,7 +481,7 @@ class TreeWindow:
             col = C_REAL if on else C_OFF_LINE
             c.itemconfigure(it, **({'outline': col} if it in self.arcs else {'fill': col}))
         self._lit = lit
-        self._widths()
+        self._widths(force=True)
         for it in self.items.values():
             c.tag_raise(it)
         self._apply_art(force=True)
@@ -452,6 +489,13 @@ class TreeWindow:
             c.tag_raise(it)
         self.count_var.set(f'불러온 빌드 트리 {len(self.guide)}점 · 내 트리와 겹침 {len(self.guide & self.real)}점 '
                            f'· 더 찍을 것 {len(self.guide - self.real)}점')
+
+    def _off(self, k):
+        """Untaken node: quiet grey (default), or its dimmed stat colour when asked for."""
+        if getattr(self, 'colour_off', None) is not None and self.colour_off.get():
+            return dim(off_colour(self.t.nodes[k], self.t.raw.get(k)), 0.7)
+        n = self.t.nodes[k]
+        return '#4a4436' if (n.notable or n.keystone) else C_OFF_QUIET
 
     def _set(self, k, fill, outline, pic, ring):
         self._oval[k] = (fill, outline)
@@ -529,6 +573,7 @@ class TreeWindow:
         if not moved and abs(e.x - x0) + abs(e.y - y0) < 5:
             return
         self.c.move('all', e.x - lx, e.y - ly)
+        self._touched = True
         self._drag = (x0, y0, e.x, e.y, True)
 
     def _release(self, e):
