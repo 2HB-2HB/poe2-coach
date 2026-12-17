@@ -739,6 +739,10 @@ class App:
         aligned = pp.overlay is not None and pp.overlay.fit is not None and self.active_overlay is pp.overlay
         print(f'[read] F6: ocr {len(text or "")} chars, node names found {len(cands)}, arrows lined up {aligned}, '
               f'build {bool(self.state.build)}', flush=True)
+        if text and not cands:
+            # what a node card title would be: short lines only (game text near the mouse, at most 4, 24 chars)
+            short = [ln.strip()[:24] for ln in text.splitlines() if 2 <= len(ln.strip()) <= 24][:4]
+            print(f'[read] F6 short lines near mouse: {short}', flush=True)
         if aligned:
             # the tree was lined up before: the player moved/zoomed it and pressed the key once -> line up again
             if pp.overlay.realign(shot):
@@ -766,6 +770,8 @@ class App:
             lv2 = builds_store.level_from_text(whole, words)
             if lv2:
                 return lv2, None
+            if looks_like_tree_screen(whole):
+                return None, 'tree'
             from ..market import reward_pick
             try:                                   # a reward list away from the mouse (same picture)
                 rows, n = reward_pick.price_choices(whole, league)
@@ -778,6 +784,15 @@ class App:
             lv2, rows = r
             if lv2:
                 self._level_found(ctx, lv2)
+                return
+            if rows == 'tree':
+                # the passive tree is open but no node card was under the mouse (home test 1.0.50)
+                print('[read] F6: passive tree screen, no node under the mouse -> start marking', flush=True)
+                if not self.state.build:
+                    self.card.show(ctx, [('패시브 트리네요', 'title'),
+                                         ('화살표를 띄우려면 앱 빌드 탭에서 빌드를 먼저 불러와 주세요.', 'body')], 10)
+                    return
+                self._ask_marks(ctx, [], text, shot, '트리는 찾았는데, 마우스 밑에 노드 설명창이 없었어요.')
                 return
             if rows:
                 self.state.status('보상 시세를 비교했어요 (게임 위 카드).')
@@ -909,6 +924,13 @@ ITEM_WORDS = ('희귀도', '아이템 종류', 'Rarity', 'Item Class')
 def looks_like_item(text: str) -> bool:
     """Text copied from the game with Ctrl+C on an item."""
     return bool(text) and '--------' in text and any(w in text for w in ITEM_WORDS)
+
+
+def looks_like_tree_screen(text: str) -> bool:
+    """The game's passive tree window: its title and the point counters at the top right."""
+    flat = ''.join((text or '').split())
+    return '패시브스킬' in flat and ('스킬포인트' in flat or '전직포인트' in flat or '무기세트' in flat) \
+        or 'PassiveSkill' in flat and ('SkillPoints' in flat or 'AscendancyPoints' in flat)
 
 
 def ocr_looks_like_item(text: str) -> bool:

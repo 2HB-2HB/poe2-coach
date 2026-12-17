@@ -105,3 +105,11 @@ class LeagueAuto(unittest.TestCase):
         with mock.patch.object(prices, '_get', return_value=data):
             self.assertEqual(prices.current_league(), 'Conquerors of Wraeclast')
             self.assertEqual(prices.league_list()[0], 'Conquerors of Wraeclast')
+
+
+class TreeScreen(unittest.TestCase):
+    def test_tree_title_detected(self):
+        from poe2coach.ui.app import looks_like_tree_screen
+        self.assertTrue(looks_like_tree_screen('패시브 스킬\n스킬 포인트: 0\n무기 세트: 16 (16)'))
+        self.assertTrue(looks_like_tree_screen('패시브스킬 전직 포인트'))
+        self.assertFalse(looks_like_tree_screen('신성한 오브 x3\n완벽한 유동체'))
