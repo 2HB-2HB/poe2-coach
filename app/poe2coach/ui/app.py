@@ -679,7 +679,7 @@ class App:
             print(f'[read] F6 rewards: {len(near)} names near the mouse, {n} different on screen', flush=True)
             if n < 2:
                 return None
-            return reward_pick.card_rows(reward_pick.rank(choices, table), meta)
+            return reward_pick.card_rows(reward_pick.rank(choices, table), meta, settings_league=settings.league)
 
         def done(rows):
             if rows:

@@ -53,6 +53,14 @@ class RewardPick(unittest.TestCase):
         ranked = rp.rank(rp.find_choices('신성한 오브 x3\n신성한 오브\n완벽한 유동체 x1', self.forms), TABLE)
         self.assertEqual([(r['en'], r['count']) for r in ranked], [('Perfect Flux', 1), ('Divine Orb', 3)])
 
+    def test_other_league_gets_no_star(self):
+        ranked = rp.rank(rp.find_choices('신성한 오브 x3\n엑잘티드 오브 x5', self.forms), TABLE)
+        rows = rp.card_rows(ranked, dict(META, league='Conquerors of Wraeclast'), settings_league='Standard')
+        self.assertNotIn('★', ' '.join(r[0] for r in rows))
+        self.assertIn('설정 리그(Standard)', ' '.join(r[0] for r in rows))
+        rows = rp.card_rows(ranked, dict(META, league='Conquerors of Wraeclast'), settings_league='conquerorsofwraeclast')
+        self.assertIn('★', rows[1][0])
+
     def test_one_name_is_not_a_choice(self):
         self.assertFalse(rp.looks_like_choice('신성한 오브\n중첩 개수: 3/20', self.forms))
         self.assertTrue(rp.looks_like_choice('신성한 오브\n완벽한 유동체', self.forms))

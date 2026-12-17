@@ -134,9 +134,19 @@ def looks_like_choice(text: str, forms) -> bool:
     return len({c['en'] for c in find_choices(text, forms)}) >= 2
 
 
-def card_rows(ranked, meta, limit=8) -> list[tuple[str, str]]:
+def same_league(chosen: str, used: str) -> bool:
+    """'Conquerors of Wraeclast' == 'conquerorsofwraeclast' (poe.ninja URL form); Standard != a season league."""
+    a, b = (chosen or '').casefold().replace(' ', ''), (used or '').casefold().replace(' ', '')
+    return bool(a) and a == b
+
+
+def card_rows(ranked, meta, limit=8, settings_league=None) -> list[tuple[str, str]]:
     unit, rates = meta.get('unit') or 'divine', meta.get('rates') or {}
     rows = [('보상 시세 비교 (참고값)', 'title')]
+    other = settings_league is not None and not same_league(settings_league, meta.get('league'))
+    if other:
+        rows.append((f'설정 리그({settings_league})와 다른 리그 시세라 추천 표시 없이 참고만 하세요. 설정 탭에서 리그를 바꿔 주세요.',
+                     'warn'))
     sure = [r for r in ranked if r['total'] is not None and r['count_read']]
     single = [r for r in ranked if r['total'] is not None and not r['count_read']]
     n = 0
@@ -144,7 +154,7 @@ def card_rows(ranked, meta, limit=8) -> list[tuple[str, str]]:
         n += 1
         cnt = f' ×{r["count"]}' if r['count'] > 1 else ''
         price = prices.say_price(r['total'], unit, rates)
-        if n == 1:
+        if n == 1 and not other:
             rows.append((f'★ 개수까지 읽은 것 중 제일 비쌈: {r["shown"]}{cnt} = {price}', 'good'))
         else:
             rows.append((f'{n}. {r["shown"]}{cnt} = {price}', 'body'))
@@ -168,4 +178,4 @@ def price_choices(text: str, league: str):
     if len({c['en'] for c in choices}) < 2:
         return None, len(choices)
     ranked = rank(choices, table)
-    return card_rows(ranked, meta), len(ranked)
+    return card_rows(ranked, meta, settings_league=league), len(ranked)
