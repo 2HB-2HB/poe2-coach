@@ -400,10 +400,10 @@ class PassivePage(ttk.Frame):
         if self.state.app:
             self.state.app.smart_read()
 
-    def add_mark(self, ctx, text, shot):
-        self._marked(ctx, text, shot)
+    def add_mark(self, ctx, text, shot, cands=None):
+        self._marked(ctx, text, shot, cands)
 
-    def _marked(self, ctx, text, shot):
+    def _marked(self, ctx, text, shot, cands=None):
         from ..passive import triangulate as tri, snap
         t = self.tree()
         if not t or not self.marking:
@@ -411,7 +411,8 @@ class PassivePage(ttk.Frame):
         x, y = ctx[0], ctx[1]
         if shot:
             x, y = tri.snap_click(x, y, snap.rgb_reader(*shot), shot[0], shot[1])
-        cands = tri.nodes_from_ocr(t, text)
+        if cands is None:
+            cands = tri.nodes_from_ocr(t, text)
         self.marks.append(((x, y), cands))
         name = cands[0].label if cands else '(이름 못 읽음: 위치로 찾을게요)'
         k = len(self.marks)

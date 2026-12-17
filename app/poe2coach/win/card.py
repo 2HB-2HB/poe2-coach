@@ -147,10 +147,11 @@ class Card:
             if math.hypot(mouse[0] - self.anchor[0], mouse[1] - self.anchor[1]) > self.away:
                 self.hide()
 
-    def update(self, extra_rows, seconds=12):
-        """Add rows (e.g. the PoB2 comparison) to the card if it is still up."""
+    def update(self, extra_rows, seconds=12, drop=()):
+        """Add rows (e.g. the PoB2 comparison) to the card if it is still up. `drop` = texts of "working on it"
+        rows that this answer replaces (they must not stay on the card: home test 1.0.52)."""
         if self.visible and self.ctx:
-            rows = list(self.rows)
+            rows = [r for r in self.rows if r[0] not in drop]
             rows[1:1] = list(extra_rows)
             self.show(self.ctx, rows, seconds)
 

@@ -253,8 +253,11 @@ def translate(text: str) -> Translation:
     translated = 0
     affix_kind = None
     req_pending = False
+    section = 0
+    sections = {}                                   # section number -> [all its lines, its unknown lines]
     for line in raw[boundary:]:
         if SEPARATOR.fullmatch(line):
+            section += 1
             affix_kind = None
             req_pending = False
             out.append('--------')
@@ -297,10 +300,13 @@ def translate(text: str) -> Translation:
             continue
         if IGNORED.fullmatch(line):
             continue
+        sec = sections.setdefault(section, [0, []])
+        sec[0] += 1
         try:
             source = _rolled(line) if affix_kind else line
         except KoreanItemError:
             unknown.append(line)
+            sec[1].append(line)
             continue
         stat = translate_stat(source, t['stats'])
         if stat is not None:
@@ -310,8 +316,24 @@ def translate(text: str) -> Translation:
             translated += 1
         else:
             unknown.append(line)
+            sec[1].append(line)
             out.append('# 미확인: ' + line)
+    unknown = _not_description(rarity, sections, unknown, section)
+    if not unknown:
+        out = [ln for ln in out if not ln.startswith('# 미확인:')]
     return Translation('\n'.join(out), 'ko', translated, unknown, notes)
+
+
+def _not_description(rarity, sections, unknown, last):
+    """Unread lines that are only description, not mods (home test 1.0.52): a currency's how-to-use text and a
+    unique's flavour text (its last block, none of it a stat) must not make the coach say "판단 보류"."""
+    if rarity in ('Currency', 'Gem'):
+        return []
+    if rarity == 'Unique' and last in sections:
+        total, bad = sections[last]
+        if bad and len(bad) == total:
+            return [ln for ln in unknown if ln not in bad]
+    return unknown
 
 
 def strip_unknown(english: str) -> str:

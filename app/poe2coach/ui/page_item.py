@@ -189,19 +189,30 @@ class ItemPage(ttk.Frame):
         v = self.slot.get()
         return v[v.rfind('[') + 1:-1] if '[' in v else ''
 
-    def compare(self):
+    def compare(self, quiet=False):
+        """quiet = started by a game hotkey: no message boxes, and the in-game card always gets an answer."""
+        def stop(msg):
+            if quiet:
+                if self.state.app and hasattr(self.state.app, 'card_compare'):
+                    self.state.app.card_compare(None)
+            else:
+                messagebox.showinfo('비교', msg, parent=self)
         if not self.ev:
             self.run()
         if not self.ev:
-            return
+            return stop('아이템을 읽지 못했어요.')
         if not self.state.build_xml:
-            messagebox.showinfo('비교', '먼저 빌드 탭에서 빌드를 불러오세요.', parent=self)
-            return
+            return stop('먼저 빌드 탭에서 빌드를 불러오세요.')
         slot = self._slot_key()
         if not slot:
-            messagebox.showinfo('비교', '이 아이템을 낄 칸을 알 수 없어요.', parent=self)
-            return
-        eng = self.state.engine()
+            return stop('이 아이템을 낄 칸을 알 수 없어요.')
+        try:
+            eng = self.state.engine()
+        except Exception as exc:
+            if quiet:
+                self._compare_fail(str(exc))
+                return
+            raise
         item, xml = self.ev.item, self.state.build_xml
         run_bg(self, lambda: evaluate.compare(eng, xml, item, slot), self._compared,
                lambda m: self._compare_fail(m), state=self.state, busy='PoB2로 비교 중...')

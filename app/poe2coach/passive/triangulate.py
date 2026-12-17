@@ -179,7 +179,7 @@ def name_index(tree):
     return idx
 
 
-def nodes_from_ocr(tree, text, idx=None):
+def nodes_from_ocr(tree, text, idx=None, fuzzy=True):
     """Tree nodes whose name is a line of the OCR'd tooltip (exact first, then close matches)."""
     import difflib
     idx = idx or name_index(tree)
@@ -198,7 +198,30 @@ def nodes_from_ocr(tree, text, idx=None):
         m = difflib.get_close_matches(ln, keys, n=1, cutoff=0.84)
         if m:
             return idx[m[0]]
-    return []
+    # short Korean names (3-6 letters) with ONE letter misread, e.g. 굳센 피 read as 굳센 미: every node one edit
+    # away is a candidate; the 3-mark geometry picks the right one (or none), so a wrong guess cannot misplace it
+    near = []
+    for ln in (lines if fuzzy else []):
+        if not 3 <= len(ln) <= 6:
+            continue
+        for k in keys:
+            if abs(len(k) - len(ln)) <= 1 and len(k) >= 3 and _one_edit(ln, k):
+                near.extend(n for n in idx[k] if n not in near)
+    return near if 0 < len(near) <= 8 else []
+
+
+def _one_edit(a, b):
+    """True when a and b differ by exactly one letter changed, added or removed."""
+    if a == b:
+        return False
+    if len(a) > len(b):
+        a, b = b, a
+    i = 0
+    while i < len(a) and a[i] == b[i]:
+        i += 1
+    if len(a) == len(b):
+        return a[i + 1:] == b[i + 1:]
+    return a[i:] == b[i + 1:]
 
 
 def solve_marks(tree, marks, scale_range=(0.05, 0.6), tol_px=16.0):

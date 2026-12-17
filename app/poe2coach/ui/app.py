@@ -505,14 +505,14 @@ class App:
             else:
                 row = (r.get('note') or '공개 시세 없음', 'dim')
             if self.card.visible:
-                self.card.update([row])
+                self.card.update([row], drop=(PRICE_WAIT,))
             self.pages['시세'].refresh_runs()
 
         def fail(msg):
             if log:
                 loot_store.add_loot(name, it.rarity, None, '', '')
             if self.card.visible:
-                self.card.update([(f'시세 못 찾음: {msg[:60]}', 'dim')])
+                self.card.update([(f'시세 못 찾음: {msg[:60]}', 'dim')], drop=(PRICE_WAIT,))
             self.pages['시세'].refresh_runs()
         run_bg(self.root, work, done, fail, state=self.state, busy='시세 찾는 중...')
 
@@ -531,7 +531,7 @@ class App:
             if ev and ctx and self.state.settings.advice_card:
                 self.card.show(ctx, item_card_rows(ev, bool(self.state.build_xml and ev.slots)))
                 if self.state.build_xml and ev.slots:
-                    page.compare()                     # result comes back through card_compare()
+                    page.compare(quiet=True)           # result comes back through card_compare()
             return
         page = self.show('제작 코치', text)
         if ctx and self.state.settings.advice_card:
@@ -622,49 +622,79 @@ class App:
         except Exception:
             tree = None
         lang = self.state.settings.ocr_language
+        marking = self.pages['패시브 길'].marking
 
         def work():
             shot = winapi.grab(ctx)                # the only screen read of this key press
             if not shot:
-                return None, ''
+                return None, '', None
+            whole = None
             try:
                 text = winapi.ocr_shot(shot, ctx, lang)
+                if marking:
+                    # same picture, whole window: is the tree really open, and the node name if the tooltip
+                    # was away from the mouse (home test 1.0.52)
+                    whole = winapi.ocr_shot(shot, ctx, lang, whole=True)
             except Exception as exc:
                 print(f'[read] OCR failed: {str(exc).splitlines()[0][:120]}', flush=True)
                 self._ocr_broken = True
                 text = ''
-            return shot, text
+            return shot, text, whole
 
         def done(r):
             self._reading = False
-            shot, text = r if r else (None, '')
-            self._smart_done(ctx, tree, shot, text)
+            shot, text, whole = r if r else (None, '', None)
+            self._smart_done(ctx, tree, shot, text, whole)
 
         def fail(exc):
             self._reading = False
             self.state.status(f'화면을 읽지 못했어요: {exc}')
         run_bg(self.root, work, done, fail=fail, state=self.state, busy='화면 한 번 읽는 중...')
 
-    def _smart_done(self, ctx, tree, shot, text):
-        from .. import builds_store
-        from ..passive.tree import CLASS_KO
+    def _smart_done(self, ctx, tree, shot, text, whole=None):
         card = self.state.settings.advice_card
         pp = self.pages['패시브 길']
         if not shot:
             self.state.status('화면을 읽지 못했어요 (게임 창이 앞에 있어야 해요).')
             return
         if pp.marking:                             # in the middle of "hover 3 nodes"
-            from ..passive import triangulate as tri
-            words = list(CLASS_KO.values()) + list(CLASS_KO.keys())
-            lv = builds_store.level_from_text(text, words)
-            has_node = tree is not None and bool(tri.nodes_from_ocr(tree, text))
-            if lv and not has_node:
-                # the character sheet, not the tree (home test 1.0.41): read the level, keep the marks so far
-                print('[read] F6 while marking: level text, no node name -> level', flush=True)
-                self._level_found(ctx, lv)
-                return
-            pp.add_mark(ctx, text, shot)
+            self._marking_press(ctx, tree, shot, text, whole)
             return
+        self._after_marking_check(ctx, tree, shot, text, card, pp)
+
+    def _marking_press(self, ctx, tree, shot, text, whole):
+        """One F6 press while "hover 3 nodes" is running. Counts as a node only when it looks like the tree:
+        the character sheet / an item / another screen must not become node 2/3 (home test 1.0.52)."""
+        from .. import builds_store
+        from ..passive import triangulate as tri
+        from ..passive.tree import CLASS_KO
+        pp = self.pages['패시브 길']
+        words = list(CLASS_KO.values()) + list(CLASS_KO.keys())
+        cands = tri.nodes_from_ocr(tree, text) if tree is not None else []
+        where = 'near' if cands else ''
+        if not cands and whole and tree is not None:
+            cands = tri.nodes_from_ocr(tree, whole, fuzzy=False)
+            where = 'whole' if cands else ''
+        tree_open = looks_like_tree_screen(whole) if whole else None
+        lv = builds_store.level_from_text(text, words) or (builds_store.level_from_text(whole, words) if whole else None)
+        short = [ln.strip()[:24] for ln in (text or '').splitlines() if 2 <= len(ln.strip()) <= 24][:4]
+        print(f'[read] F6 marking: node name {"found " + where if cands else "not found"}, tree screen {tree_open}, '
+              f'level {bool(lv)}, ocr {len(text or "")}/{len(whole or "")} chars, short lines near mouse: {short}',
+              flush=True)
+        if not cands and tree_open is not True and (lv or ocr_looks_like_item(text)):
+            k = len(pp.marks)
+            if lv:
+                self._level_found(ctx, lv)
+            if self.state.settings.advice_card:
+                row = (f'패시브 트리가 안 열려 있어서 노드로 안 셌어요 (지금 {k}/3 그대로)', 'warn')
+                if lv and self.card.visible:
+                    self.card.update([row], 8)
+                else:
+                    self.card.show(ctx, [row, ('트리를 열고 노드에 마우스를 올린 뒤 다시 눌러 주세요.', 'body')], 8)
+            return
+        pp.add_mark(ctx, text if where != 'whole' else whole, shot, cands)
+
+    def _after_marking_check(self, ctx, tree, shot, text, card, pp):
         if pp.reader is not None and pp.reader.use_shot(shot):
             return                                 # "read my tree" was waiting for this press's picture
         if getattr(self, '_ocr_broken', False) and not text:
@@ -779,7 +809,11 @@ class App:
             if lv2:
                 return lv2, None
             if looks_like_tree_screen(whole):
-                return None, 'tree'
+                found = []
+                if tree is not None:
+                    from ..passive import triangulate as tri
+                    found = tri.nodes_from_ocr(tree, whole, fuzzy=False)
+                return None, ('tree', found, whole)
             from ..market import reward_pick
             try:                                   # a reward list away from the mouse (same picture)
                 rows, n = reward_pick.price_choices(whole, league)
@@ -793,12 +827,17 @@ class App:
             if lv2:
                 self._level_found(ctx, lv2)
                 return
-            if rows == 'tree':
-                # the passive tree is open but no node card was under the mouse (home test 1.0.50)
-                print('[read] F6: passive tree screen, no node under the mouse -> start marking', flush=True)
+            if isinstance(rows, tuple) and rows[0] == 'tree':
+                # the passive tree is open; the node card was not read near the mouse (home tests 1.0.50/1.0.52)
+                _t, found, whole = rows
+                print(f'[read] F6: passive tree screen, node name in the whole picture {bool(found)} '
+                      '-> start marking', flush=True)
                 if not self.state.build:
                     self.card.show(ctx, [('패시브 트리네요', 'title'),
                                          ('화살표를 띄우려면 앱 빌드 탭에서 빌드를 먼저 불러와 주세요.', 'body')], 10)
+                    return
+                if found:
+                    self._ask_marks(ctx, found, whole, shot, None)
                     return
                 self._ask_marks(ctx, [], text, shot, '트리는 찾았는데, 마우스 밑에 노드 설명창이 없었어요.')
                 return
@@ -821,7 +860,7 @@ class App:
         else:
             pp.start_marking(quiet=bool(cands), why=why)
         if cands:
-            pp.add_mark(ctx, text, shot)
+            pp.add_mark(ctx, text, shot, cands)
 
     def _level_found(self, ctx, lv):
         title = self.pages['빌드'].set_char_level(lv, source='화면에서 읽음')
@@ -872,8 +911,7 @@ class App:
                 src = self.state.input_summary()
                 if src:
                     rows.append((src.replace('계산 입력 · ', '기준: '), 'dim'))
-            self.card.rows = [r for r in self.card.rows if r[0] != 'PoB2로 비교 중...']
-            self.card.update(rows or [('PoB2 비교 결과에 DPS가 없어요', 'dim')])
+            self.card.update(rows or [('PoB2 비교 결과에 DPS가 없어요', 'dim')], drop=(COMPARE_WAIT,))
 
     def close(self):
         """Window X: to the tray when that is on (and a tray icon exists), else quit."""
@@ -961,18 +999,40 @@ def same_item(copied: str, ocr_text: str) -> bool:
     return False
 
 
+PRICE_WAIT = '시세 확인 중...'
+COMPARE_WAIT = '내 장비와 비교 중 (PoB2)...'
+
+
+def item_title(it):
+    """The item's own name for the card title (Korean when we know it)."""
+    from .. import datastore
+    name = it.name or it.base or ''
+    if name in ('Coach Candidate', 'Unknown Unique'):
+        name = it.base or ''
+    try:
+        ko = datastore.ko_name(name) if name.isascii() else name
+    except Exception:
+        ko = name
+    return ko or name or '아이템'
+
+
 def item_card_rows(ev, comparing):
-    """Conclusion first (what to do with it), then at most 4 mod lines; the rest is in the app."""
+    """Conclusion first (what to do with it), then at most 4 mod lines; the rest is in the app.
+    Rows ending in "..." are placeholders that the price / PoB2 answers replace (Card.update drop=)."""
     it = ev.item
+    priced = it.rarity in ('Unique', 'Currency')
     if comparing:
-        act = '내 장비와 비교 중 (PoB2)...'
-    elif it.rarity in ('Unique', 'Currency'):
-        act = '시세 확인 중...'
+        act = COMPARE_WAIT
+    elif priced:
+        act = PRICE_WAIT
     elif ev.slots:
         act = '비교 가능: 앱 아이템 평가 탭에서 내 빌드와 비교'
     else:
         act = '시세는 앱의 거래소 버튼으로 확인'
-    rows = [(ev.verdict or '아이템', 'title'), (act, 'gold')]
+    title = item_title(it) if (priced or not ev.verdict) else ev.verdict
+    rows = [(title, 'title'), (act, 'gold')]
+    if comparing and priced:
+        rows.append((PRICE_WAIT, 'dim'))
     if ev.unknown:
         rows.append((f'못 읽은 줄 {len(ev.unknown)}개: 판단 보류 (Ctrl+Alt+C로 다시 복사)', 'warn'))
     rows.append(('sep', 'sep'))
