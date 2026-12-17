@@ -85,9 +85,12 @@ class Pictures(unittest.TestCase):
         goal = t.find('Heavy Buffer')[0].key
         real = set(t.path_to('Ranger', [], goal)[:5])
 
+        asc = [k for k, raw in t.raw.items() if raw.get('ascendancyId') == 'Ranger1' and k in t.nodes]
+
         class B:
             class_name = 'Ranger'
-            nodes = sorted(real)
+            ascendancy = 'Deadeye'
+            nodes = sorted(real) + asc[:3]
             weapon_nodes = []
 
         class S:
@@ -114,6 +117,13 @@ class Pictures(unittest.TestCase):
             w = TreeWindow(Page(), S(), t, parent=f)
             root.update()
             self.assertTrue(w.embedded)
+            self.assertEqual(w.asc, set(asc))                     # ascendancy drawn in the centre circle
+            self.assertTrue(w.asc_taken)
+            title, kind, _stats = w.node_info(asc[0])
+            self.assertIn('전직 노드', kind)
+            before = set(w.plan)
+            w.click(asc[0])
+            self.assertEqual(w.plan, before)                      # shown, not planned
             w.zoom(0.3 / w.scale, 0, 0)
             self.assertIsNotNone(w._art_key)
             k = next(iter(real))

@@ -255,6 +255,7 @@ class TreeWindow:
                                width=2)
             self.items[k] = it
             self.by_item[it] = k
+        self._draw_ascendancy()
         s = t.nodes.get(self.start)
         if s is not None:
             self.start_item = c.create_oval(s.x - 90, s.y - 90, s.x + 90, s.y + 90, outline=C_REAL, width=3)
@@ -273,6 +274,50 @@ class TreeWindow:
                 self.pics[k] = (kind, raw.get('icon'), ic, fr, ring)
                 self.by_item[ic] = k
                 self.by_item[fr] = k
+
+    def _draw_ascendancy(self):
+        """The build's ascendancy tree inside the centre circle (like the website viewers). The game keeps those
+        nodes far outside the tree, so they are moved, as one piece, to the middle. Shown only, not planned."""
+        from ..build import planner as bplan
+        t, c = self.t, self.c
+        self.asc = set()
+        self.asc_taken = set()
+        b = self.state.build
+        aid = bplan.ascendancy_id(t, getattr(b, 'ascendancy', '') or '')
+        if not aid:
+            return
+        keys = [k for k, raw in t.raw.items() if raw.get('ascendancyId') == aid and k in t.nodes]
+        if not keys:
+            return
+        xs, ys = [t.nodes[k].x for k in keys], [t.nodes[k].y for k in keys]
+        ox, oy = -(min(xs) + max(xs)) / 2, -(min(ys) + max(ys)) / 2
+        r = max(max(xs) - min(xs), max(ys) - min(ys)) / 2 + 260
+        c.create_oval(-r, -r, r, r, fill='#1a2029', outline='#3a4352', width=3)
+        self.asc = set(keys)
+        self.asc_taken = {str(k) for k in (getattr(b, 'nodes', None) or [])} & self.asc
+        pos = {k: (t.nodes[k].x + ox, t.nodes[k].y + oy) for k in keys}
+        for a in keys:
+            raw = t.raw.get(a) or {}
+            for m in set(raw.get('in') or []) | set(raw.get('out') or []):     # the tree's own ascendancy links
+                if m in pos and a < m:
+                    starts = raw.get('isAscendancyStart') or (t.raw.get(m) or {}).get('isAscendancyStart')
+                    on = (a in self.asc_taken or starts) and (m in self.asc_taken or starts) and \
+                        (a in self.asc_taken or m in self.asc_taken)
+                    c.create_line(*pos[a], *pos[m], fill=C_REAL if on else C_OFF_LINE, width=4 if on else 2)
+        for k in keys:
+            n, raw = t.nodes[k], t.raw.get(k) or {}
+            x, y = pos[k]
+            if raw.get('isAscendancyStart'):
+                c.create_oval(x - 30, y - 30, x + 30, y + 30, fill='#2a313c', outline=C_REAL, width=3)
+                continue
+            rr = 40 if n.notable else 22
+            on = k in self.asc_taken
+            it = c.create_oval(x - rr, y - rr, x + rr, y + rr, fill=C_REAL if on else '#2a313c',
+                               outline=C_REAL if on else '#8a6a2c', width=3)
+            self.by_item[it] = k
+        name = next((a.get('name') for cl in (getattr(t, 'raw_classes', None) or [])
+                     for a in cl.get('ascendancies') or [] if a.get('id') == aid), aid)
+        c.create_text(0, -r + 90, text=name, fill=C_REAL, font=(FONT[0], 12, 'bold'))
 
     def show_all(self):
         """The whole tree in the window (like the website view); my tree stays lit."""
@@ -535,6 +580,9 @@ class TreeWindow:
 
     def click(self, k):
         t = self.t
+        if k in getattr(self, 'asc', ()):
+            self.show_details(k)                   # the ascendancy is shown, not planned here
+            return
         if self.show.get() == 'guide':
             # only the imported build is on screen: a click must not change a plan you can't see (review 1.0.47)
             self.show_details(k)
@@ -594,6 +642,10 @@ class TreeWindow:
         """(title, kind line, Korean stat lines) of a node for the hover card and the detail panel."""
         from .page_passive import stat_text
         n = self.t.nodes[k]
+        if k in getattr(self, 'asc', ()):
+            title = n.label + (f'  ({n.name})' if n.ko and n.name and n.name != n.ko else '')
+            kind = '전직 노드 · ' + ('빌드에서 찍음' if k in self.asc_taken else '빌드에서 안 찍음')
+            return title, kind, [stat_text(s) for s in n.stats]
         kind = '핵심 노드' if n.keystone else ('특출 노드' if n.notable else '일반 노드')
         where = []
         if k in self.real:
