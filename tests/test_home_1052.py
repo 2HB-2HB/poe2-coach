@@ -108,3 +108,47 @@ class Marking(unittest.TestCase):
 
 if __name__ == '__main__':
     unittest.main()
+
+
+class Review1217(unittest.TestCase):
+    """ChatGPT review 2026-12-17: unknown/empty screens keep k/3, late prices stay with their map,
+    no OCR'd text in the log or diag.txt."""
+
+    def test_unknown_or_empty_screen_keeps_count(self):
+        from test_overlay_align import load_tree
+        tree = load_tree()
+        if tree is None:
+            self.skipTest('tree-1.0.0.json not here (CI)')
+        m = Marking('fake')
+        m.tree = tree
+        for whole in ('인벤토리\n창고\n은신처', ''):
+            app, marks, cards, levels = m.fake()
+            m.press(app, '', whole)
+            self.assertEqual(marks, [], whole)
+
+    def test_late_price_stays_with_its_map(self):
+        import tempfile
+        from unittest import mock
+        with tempfile.TemporaryDirectory() as tmp, mock.patch.dict(os.environ, {'LOCALAPPDATA': tmp}):
+            from poe2coach import loot_store
+            a = loot_store.start_map(15, now=1000.0, league='L', unit='divine')
+            mid = loot_store.map_at_press()                   # F7 pressed in map A
+            b = loot_store.start_map(15, now=1100.0, league='L', unit='divine')
+            e = loot_store.add_loot('late', 'Currency', 2, 'divine', league='L', now=1101.0, map_id=mid)
+            self.assertEqual(e['map'], a['id'])
+            self.assertNotEqual(e['map'], b['id'])
+            loot_store.end_map(now=1200.0)
+            e = loot_store.add_loot('no map', 'Currency', 1, 'divine', league='L', now=1300.0, map_id=None)
+            self.assertNotIn('map', e)
+
+    def test_no_screen_text_in_diag(self):
+        import tempfile
+        from poe2coach import diag
+        from poe2coach.ui.app import short_line_stats
+        self.assertNotIn('비밀', short_line_stats('비밀문자열\n마나'))
+        with tempfile.TemporaryDirectory() as tmp:
+            log = Path(tmp) / 'log.txt'
+            log.write_text("[read] F6 short lines near mouse: ['비밀문자열', '마나']\n", encoding='utf-8')
+            tail = '\n'.join(diag.log_tail(log))
+        self.assertNotIn('비밀문자열', tail)
+        self.assertIn('(생략)', tail)

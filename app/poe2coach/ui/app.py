@@ -471,6 +471,7 @@ class App:
             return
         name = it.name or it.base or '?'
         league = self.state.settings.league
+        map_id = loot_store.map_at_press()       # the map this drop belongs to, even if the price comes late
 
         korean = self.state.settings.korean_trade
 
@@ -492,7 +493,7 @@ class App:
             other = bool(r.get('league')) and r['league'] != league
             if log:   # the loot log keeps values of the league set in the app only (review 14:20)
                 loot_store.add_loot(name, it.rarity, None if other else r.get('value'), r.get('unit'), r.get('source'),
-                                    league=league)
+                                    league=league, map_id=map_id)
             if other:
                 r = dict(r, note=((r.get('note') or '') + f' · 시세 탭 리그({league})가 아닌 {r["league"]} 참고값').strip(' ·'))
                 if r.get('line'):
@@ -510,7 +511,7 @@ class App:
 
         def fail(msg):
             if log:
-                loot_store.add_loot(name, it.rarity, None, '', '')
+                loot_store.add_loot(name, it.rarity, None, '', '', league=league, map_id=map_id)
             if self.card.visible:
                 self.card.update([(f'시세 못 찾음: {msg[:60]}', 'dim')], drop=(PRICE_WAIT,))
             self.pages['시세'].refresh_runs()
@@ -675,13 +676,14 @@ class App:
         if not cands and whole and tree is not None:
             cands = tri.nodes_from_ocr(tree, whole, fuzzy=False)
             where = 'whole' if cands else ''
-        tree_open = looks_like_tree_screen(whole) if whole else None
+        tree_open = looks_like_tree_screen(whole) if whole is not None else None
         lv = builds_store.level_from_text(text, words) or (builds_store.level_from_text(whole, words) if whole else None)
-        short = [ln.strip()[:24] for ln in (text or '').splitlines() if 2 <= len(ln.strip()) <= 24][:4]
         print(f'[read] F6 marking: node name {"found " + where if cands else "not found"}, tree screen {tree_open}, '
-              f'level {bool(lv)}, ocr {len(text or "")}/{len(whole or "")} chars, short lines near mouse: {short}',
+              f'level {bool(lv)}, ocr {len(text or "")}/{len(whole or "")} chars, {short_line_stats(text)}',
               flush=True)
-        if not cands and tree_open is not True and (lv or ocr_looks_like_item(text)):
+        # counts only with a node name or a screen we know is the tree; an empty or unknown screen keeps k/3
+        # (review 2026-12-17). Without a whole-window reading (OCR error) the old position-only mark stays.
+        if not cands and (tree_open is False or lv or ocr_looks_like_item(text)):
             k = len(pp.marks)
             if lv:
                 self._level_found(ctx, lv)
@@ -778,9 +780,7 @@ class App:
         print(f'[read] F6: ocr {len(text or "")} chars, node names found {len(cands)}, arrows lined up {aligned}, '
               f'build {bool(self.state.build)}', flush=True)
         if text and not cands:
-            # what a node card title would be: short lines only (game text near the mouse, at most 4, 24 chars)
-            short = [ln.strip()[:24] for ln in text.splitlines() if 2 <= len(ln.strip()) <= 24][:4]
-            print(f'[read] F6 short lines near mouse: {short}', flush=True)
+            print(f'[read] F6 near mouse: {short_line_stats(text)}', flush=True)
         if aligned:
             # the tree was lined up before: the player moved/zoomed it and pressed the key once -> line up again
             if pp.overlay.realign(shot):
@@ -970,6 +970,13 @@ ITEM_WORDS = ('희귀도', '아이템 종류', 'Rarity', 'Item Class')
 def looks_like_item(text: str) -> bool:
     """Text copied from the game with Ctrl+C on an item."""
     return bool(text) and '--------' in text and any(w in text for w in ITEM_WORDS)
+
+
+def short_line_stats(text):
+    """For the log: how many short lines (node-title-like) OCR found and their lengths. Never the text itself:
+    the log goes into diag.txt that the user shares (review 2026-12-17)."""
+    short = [len(ln.strip()) for ln in (text or '').splitlines() if 2 <= len(ln.strip()) <= 24][:6]
+    return f'short lines {len(short)} (letters {short})'
 
 
 def looks_like_tree_screen(text: str) -> bool:

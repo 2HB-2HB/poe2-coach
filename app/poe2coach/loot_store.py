@@ -40,14 +40,27 @@ def current_map(d=None):
     return d['maps'][-1] if d['maps'] and not d['maps'][-1].get('end') else None
 
 
-def add_loot(name, kind, value=None, unit='', source='', now=None, league='') -> dict:
-    """league = the league the price was asked for at the key press (a late answer keeps its own league)."""
+_PRESS = object()
+
+
+def map_at_press():
+    """Id of the map running when the key was pressed (None = no map). Give it to add_loot so a price that
+    comes back after the next map started still belongs to the map it was found in (review 2026-12-17)."""
+    m = current_map()
+    return m['id'] if m else None
+
+
+def add_loot(name, kind, value=None, unit='', source='', now=None, league='', map_id=_PRESS) -> dict:
+    """league = the league the price was asked for at the key press (a late answer keeps its own league).
+    map_id = map_at_press() taken at the key press; left out = the map running now."""
     d = load()
     e = {'t': now or time.time(), 'name': name, 'kind': kind, 'value': value, 'unit': unit, 'source': source,
          'league': league or ''}
-    m = current_map(d)
-    if m:
-        e['map'] = m['id']
+    if map_id is _PRESS:
+        m = current_map(d)
+        map_id = m['id'] if m else None
+    if map_id is not None:
+        e['map'] = map_id
     d['loot'].append(e)
     d['loot'] = d['loot'][-MAX_LOOT:]
     _save(d)

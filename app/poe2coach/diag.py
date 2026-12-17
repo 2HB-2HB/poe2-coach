@@ -37,7 +37,13 @@ def log_tail(path: Path, n=60) -> list:
         lines = path.read_text(encoding='utf-8', errors='replace').splitlines()
     except OSError:
         return []
-    return [ln for ln in lines if ln.startswith(TAGS)][-n:]
+    return [_no_screen_text(ln) for ln in lines if ln.startswith(TAGS)][-n:]
+
+
+def _no_screen_text(line):
+    """Older versions logged OCR'd game text ("short lines near mouse: [...]"); never put it in diag.txt."""
+    i = line.find('short lines near mouse:')
+    return line[:i] + 'short lines near mouse: (생략)' if i >= 0 else line
 
 
 def verdict(ok, text):
