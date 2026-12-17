@@ -137,6 +137,10 @@ class Window(unittest.TestCase):
                 self.assertTrue(stats)
                 self.assertIn(t.nodes[goal].label.lstrip('◇◆ '), ' '.join(w.mine_lb.get(0, 'end')) + title)
                 w.mode.set('plan')
+                w.show.set('guide')
+                w.click(goal)                                   # build-only view: info only, plan untouched
+                self.assertEqual(w.plan, real)
+                w.show.set('both')
                 w.click(goal)                                   # plan mode: path to the notable
                 self.assertIn(goal, w.plan)
                 self.assertTrue(real <= w.plan)

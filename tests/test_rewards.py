@@ -38,12 +38,20 @@ class RewardPick(unittest.TestCase):
     def test_rank_and_card(self):
         text = '신성한 오브 x3\n완벽한 유동체\n엑잘티드 오브 x5'
         ranked = rp.rank(rp.find_choices(text, self.forms), TABLE)
-        self.assertEqual([r['en'] for r in ranked], ['Perfect Flux', 'Divine Orb', 'Exalted Orb'])
+        # Perfect Flux has no count read: not ranked first even though one is worth more
+        self.assertEqual([r['en'] for r in ranked], ['Divine Orb', 'Exalted Orb', 'Perfect Flux'])
         rows = rp.card_rows(ranked, META)
         self.assertEqual(rows[1][1], 'good')
         self.assertIn('★', rows[1][0])
-        self.assertIn('완벽한 유동체', rows[1][0])
-        self.assertIn('×3', rows[2][0])
+        self.assertIn('신성한 오브 ×3', rows[1][0])
+        text_all = ' '.join(r[0] for r in rows)
+        self.assertIn('순위 제외', text_all)
+        self.assertNotIn('★', ' '.join(r[0] for r in rows[2:]))
+
+    def test_cut_copy_without_count_is_dropped(self):
+        # whole screen read "x3", a cut line near the mouse lost the count: one choice, not two
+        ranked = rp.rank(rp.find_choices('신성한 오브 x3\n신성한 오브\n완벽한 유동체 x1', self.forms), TABLE)
+        self.assertEqual([(r['en'], r['count']) for r in ranked], [('Perfect Flux', 1), ('Divine Orb', 3)])
 
     def test_one_name_is_not_a_choice(self):
         self.assertFalse(rp.looks_like_choice('신성한 오브\n중첩 개수: 3/20', self.forms))

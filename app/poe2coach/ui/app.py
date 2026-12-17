@@ -673,7 +673,8 @@ class App:
             if not near:
                 return None
             whole = winapi.ocr_shot(shot, ctx, lang, whole=True)
-            choices = reward_pick.find_choices(whole + '\n' + text, forms)
+            # the whole picture already holds the lines near the mouse: read it alone so nothing counts twice
+            choices = reward_pick.find_choices(whole, forms)
             n = len({c['en'] for c in choices})
             print(f'[read] F6 rewards: {len(near)} names near the mouse, {n} different on screen', flush=True)
             if n < 2:

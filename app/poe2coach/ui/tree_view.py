@@ -452,6 +452,11 @@ class TreeWindow:
 
     def click(self, k):
         t = self.t
+        if self.show.get() == 'guide':
+            # only the imported build is on screen: a click must not change a plan you can't see (review 1.0.47)
+            self.show_details(k)
+            self.hover_var.set('"불러온 빌드" 보기에서는 정보만 보여요. 찍으려면 "겹쳐 보기"나 "내 트리"로 바꿔 주세요.')
+            return
         if self.mode.get() == 'view':
             self.show_details(k)
             return

@@ -100,17 +100,20 @@ def find_choices(text: str, forms) -> list[dict]:
 
 
 def rank(choices, table) -> list[dict]:
-    """Same item on several lines = separate choices (different counts). Highest total first; unpriced last."""
-    out = []
-    seen = set()
+    """Highest total first. A choice whose count could not be read is not ranked (shown apart, review 1.0.47);
+    when the same item was also read WITH a count, the count-less copy is dropped as a duplicate."""
+    counted = {c['en'] for c in choices if c['count_read']}
+    out, seen = [], set()
     for ch in choices:
-        key = (ch['en'], ch['count'])
+        if not ch['count_read'] and ch['en'] in counted:
+            continue
+        key = (ch['en'], ch['count'], ch['count_read'])
         if key in seen:
             continue
         seen.add(key)
         value = table.get(ch['en'], (None, None))[0]
         out.append(dict(ch, each=value, total=value * ch['count'] if value is not None else None))
-    out.sort(key=lambda r: (r['total'] is None, -(r['total'] or 0)))
+    out.sort(key=lambda r: (r['total'] is None, not r['count_read'], -(r['total'] or 0)))
     return out
 
 
@@ -134,19 +137,24 @@ def looks_like_choice(text: str, forms) -> bool:
 def card_rows(ranked, meta, limit=8) -> list[tuple[str, str]]:
     unit, rates = meta.get('unit') or 'divine', meta.get('rates') or {}
     rows = [('보상 시세 비교 (참고값)', 'title')]
-    for i, r in enumerate(ranked[:limit]):
+    sure = [r for r in ranked if r['total'] is not None and r['count_read']]
+    single = [r for r in ranked if r['total'] is not None and not r['count_read']]
+    n = 0
+    for r in sure[:limit]:
+        n += 1
         cnt = f' ×{r["count"]}' if r['count'] > 1 else ''
-        guess = '' if r['count_read'] else ' (개수 못 읽음: 1개로 봄)'
-        if r['total'] is None:
-            rows.append((f'· {r["shown"]}{cnt}: 시세 없음', 'dim'))
-            continue
         price = prices.say_price(r['total'], unit, rates)
-        style = 'good' if i == 0 else 'body'
-        mark = '★ 제일 비쌈  ' if i == 0 else f'{i + 1}. '
-        rows.append((f'{mark}{r["shown"]}{cnt} = {price}{guess}', style))
+        if n == 1:
+            rows.append((f'★ 개수까지 읽은 것 중 제일 비쌈: {r["shown"]}{cnt} = {price}', 'good'))
+        else:
+            rows.append((f'{n}. {r["shown"]}{cnt} = {price}', 'body'))
+    if single:
+        rows.append(('개수를 못 읽은 것 (1개 값, 순위 제외):', 'dim'))
+        for r in single[:limit]:
+            rows.append((f'· {r["shown"]} = 1개당 {prices.say_price(r["each"], unit, rates)}', 'body'))
     rows.append((f'poe.ninja · {meta.get("league") or "?"} · {datetime.now().strftime("%H:%M")} · 화면 글자로 읽은 이름만 비교해요',
                  'dim'))
-    rows.append(('시세가 없는 보상(은총·사가·스킬 젬 등)은 목록에 없어요. 팔 수 있는지·필요한지는 직접 판단해 주세요.', 'dim'))
+    rows.append(('보상 목록 밖의 글자(인벤토리 등)가 섞일 수 있어요. 시세 없는 보상(은총·사가 등)은 빠져요.', 'dim'))
     return rows
 
 
