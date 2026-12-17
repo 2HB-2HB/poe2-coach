@@ -61,6 +61,8 @@ class Marking(unittest.TestCase):
     def setUpClass(cls):
         from test_overlay_align import load_tree
         cls.tree = load_tree()
+        if cls.tree is None:
+            raise unittest.SkipTest('tree-1.0.0.json not here (CI)')
 
     def fake(self):
         marks = []
