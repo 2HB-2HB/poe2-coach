@@ -121,6 +121,7 @@ class SettingsPage(ttk.Frame):
         ttk.Label(top, text=f'POE2 코치 {VERSION}', font=FONT_B).pack(side='left')
         button(top, '🔄 업데이트 확인', self.check_update).pack(side='left', padx=10)
         button(top, '💾 설정 저장', self.save).pack(side='left', padx=4)
+        button(top, '🩺 게임 연결 진단', self.open_diag).pack(side='left', padx=4)
         if winapi.IS_WIN and not winapi.is_elevated():
             button(top, '🛡 관리자 권한으로 다시 켜기', self.relaunch_admin).pack(side='left', padx=10)
         self.admin_always = tk.BooleanVar(value=winapi.runas_admin_flag())
@@ -206,6 +207,11 @@ class SettingsPage(ttk.Frame):
         t = TextBox(body, height=18)
         t.pack(fill='both', expand=True)
         t.set(HELP)
+
+    def open_diag(self):
+        from .diag_window import DiagWindow
+        if self.state.app:
+            DiagWindow(self.state.app)
 
     def relaunch_admin(self):
         if self.state.app:

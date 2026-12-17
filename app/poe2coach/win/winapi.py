@@ -303,10 +303,12 @@ def send_copy(ctx, advanced=True) -> bool:
     import time
     # Real key timing + hardware scan codes: the game reads keys once per frame, so a press that goes down and up
     # in the same microsecond (no scan code) can be missed, which leaves only Alt seen (advanced tooltip, no copy).
+    # 1.0.52: held a little longer (modifiers 30 ms apart, C held 70 ms) so even a 20-30 fps frame sees the
+    # whole combination; home logs showed about half of the copies doing nothing with the shorter timing.
     for k in keys:
         user.keybd_event(k, user.MapVirtualKeyW(k, 0) & 0xFF, 0, 0)
-        time.sleep(0.015)
-    time.sleep(0.035)
+        time.sleep(0.03)
+    time.sleep(0.07)
     for k in reversed(keys):
         user.keybd_event(k, user.MapVirtualKeyW(k, 0) & 0xFF, 2, 0)      # KEYEVENTF_KEYUP
         time.sleep(0.01)
@@ -444,23 +446,35 @@ def ocr_box(ctx, whole=False, shot=None):
     return box
 
 
-def bmp_bytes(shot, box) -> bytes:
-    """24-bit BMP of part of a (width, height, BGRA) screenshot (no extra screen read)."""
+def bmp_bytes(shot, box, zoom=1) -> bytes:
+    """24-bit BMP of part of a (width, height, BGRA) screenshot (no extra screen read).
+    zoom=2 doubles every pixel: Windows OCR reads the game's small tooltip letters much better that way."""
     import struct
     W, H, data = shot
     x0, y0, x1, y1 = box
     w, h = max(0, x1 - x0), max(0, y1 - y0)
     if not w or not h:
         raise ValueError('빈 영역')
-    pad = (-w * 3) % 4
+    zoom = 2 if zoom == 2 else 1
+    ow, oh = w * zoom, h * zoom
+    pad = (-ow * 3) % 4
     rows = []
     for yy in range(y1 - 1, y0 - 1, -1):            # bottom-up rows
         row = bytearray(data[(yy * W + x0) * 4:(yy * W + x1) * 4])
         del row[3::4]
-        rows.append(bytes(row) + b'\0' * pad)
+        if zoom == 2:
+            big = bytearray(len(row) * 2)
+            for c in range(3):
+                big[c::6] = row[c::3]
+                big[3 + c::6] = row[c::3]
+            row = big
+        line = bytes(row) + b'\0' * pad
+        rows.append(line)
+        if zoom == 2:
+            rows.append(line)
     pixels = b''.join(rows)
     head = struct.pack('<2sIHHI', b'BM', 54 + len(pixels), 0, 0, 54)
-    info = struct.pack('<IiiHHIIiiII', 40, w, h, 1, 24, 0, len(pixels), 2835, 2835, 0, 0)
+    info = struct.pack('<IiiHHIIiiII', 40, ow, oh, 1, 24, 0, len(pixels), 2835, 2835, 0, 0)
     return head + info + pixels
 
 
@@ -472,7 +486,7 @@ def ocr_shot(shot, ctx, language='ko-KR', whole=False) -> str:
     fd, path = tempfile.mkstemp(prefix='poe2-shot-', suffix='.bmp')
     try:
         with os.fdopen(fd, 'wb') as f:
-            f.write(bmp_bytes(shot, box))
+            f.write(bmp_bytes(shot, box, zoom=1 if whole else 2))
         script = Path(__file__).with_name('ocr.ps1')
         cmd = ['powershell.exe', '-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-File', str(script),
                '-X', '0', '-Y', '0', '-W', '1', '-H', '1', '-Language', language, '-ImagePath', path]

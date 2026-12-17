@@ -44,6 +44,9 @@ KEYS = {'toggle': 'F9', 'mark': 'F6'}
 # what the arrows show (the app fills these in from the settings)
 VIEW = {'steps': 3, 'diff': False}
 
+# the route badges (win/markers.py); the app creates them at start-up so their first map never steals focus
+BADGES = None
+
 PORTRAIT_R = 1500.0          # world units: the class portrait circle drawn over the tree centre
 DOT_COLORS = {'taken': GOLD, 'start': GREEN, 'notable': '#d8d0ff', 'node': AQUA}
 
@@ -401,10 +404,59 @@ class RouteOverlay:
 
     # ---------------------------------------------------------- drawing
     def show(self):
-        """Draw (or re-draw) with the last alignment. Returns False if not aligned yet.
-        Nothing is read from the screen here: after moving the tree the player presses the key once to realign."""
+        """Show the route with the last alignment. Returns False if not aligned yet.
+        Nothing is read from the screen here: after moving the tree the player presses the key once to realign.
+        1.0.52: small alpha badges (like the advice card, which is visible in game) instead of a full-screen
+        colour-key window (logged "visible" at home but never seen)."""
         if self.fit is None:
             return False
+        self.mode = 'shown'
+        self._show_preview(None)
+        if self.win is not None:
+            try:
+                self.win.withdraw()                # the alignment screen, if it was up
+            except tk.TclError:
+                pass
+        return self._show_badges()
+
+    def _badges(self):
+        global BADGES
+        if BADGES is None:
+            from .markers import Badges
+            BADGES = Badges(self.root)
+        return BADGES
+
+    def badge_plan(self, screen):
+        from . import markers
+        steps = [(label, b) for label, _a, b in self.scene.steps]
+        n = max(1, int(VIEW.get('steps') or 3))
+        items, off = markers.plan(steps, self.scene.highlights, self.fit.to_screen, screen,
+                                  size=max(32, int(48 * self._scale(screen))), max_steps=n)
+        k = KEYS
+        nxt = self.scene.steps[0][0] if self.scene.steps else ''
+        note = (f'다음 노드: {nxt}' if nxt else self.scene.title) + (f' (화면 밖 {off}개)' if off else '')
+        note += f'\n트리를 옮기면 {k["mark"]} 다시 맞추기 · {k["toggle"]} 끄기'
+        return items, note
+
+    @staticmethod
+    def _scale(screen):
+        return max(0.75, min(2.0, (screen[3] - screen[1]) / 1440))
+
+    def _show_badges(self):
+        sw, sh = self.root.winfo_screenwidth(), self.root.winfo_screenheight()
+        ctx = winapi.game_window()
+        screen = tuple(ctx[2:6]) if ctx else (0, 0, sw, sh)
+        items, note = self.badge_plan(screen)
+        self._badges().show(items, note, screen, self._scale(screen))
+        if self._hide_job:
+            self.root.after_cancel(self._hide_job)
+        self._hide_job = self.root.after(self.seconds * 1000, self.hide)
+        if self.on_done:
+            self.on_done(self.fit)
+        return True
+
+    def _show_full_window(self):
+        """The old full-screen drawing, kept only for the A/B/C display test comparison."""
         if self.win is None or not self.win.winfo_exists():
             self._make_window()
         self.mode = 'shown'
@@ -509,7 +561,9 @@ class RouteOverlay:
             list(self.scene.path_samples)
 
     def is_up(self):
-        """Something of this overlay is on screen right now (arrows, or the alignment screens)."""
+        """Something of this overlay is on screen right now (route badges, or the alignment screens)."""
+        if self.mode == 'shown' and BADGES is not None and BADGES.shown:
+            return True
         try:
             return self.win is not None and self.win.winfo_exists() and self.win.state() == 'normal'
         except tk.TclError:
@@ -517,6 +571,8 @@ class RouteOverlay:
 
     def hide(self):
         self._hide_job = None
+        if BADGES is not None:
+            BADGES.hide()
         if self.win is not None:
             try:
                 self.win.withdraw()
@@ -525,6 +581,8 @@ class RouteOverlay:
 
     def close(self):
         self._show_preview(None)
+        if BADGES is not None and self.mode == 'shown':
+            BADGES.hide()
         if self.win is not None:
             try:
                 self.win.destroy()

@@ -158,6 +158,13 @@ class App:
             self.card._ensure()      # map the card window now, while the coach is in front: mapping it the first
         except Exception:            # time during a game key press would pull focus away from the game
             pass
+        try:
+            from ..win import overlay as _ov
+            from ..win.markers import Badges
+            _ov.BADGES = Badges(root)
+            _ov.BADGES.ensure()      # the route badges too (same reason)
+        except Exception as exc:
+            print(f'[overlay] badges not ready: {exc}', flush=True)
         self.hotkeys = None
         self.apply_hotkeys()
         self.state.on_build(lambda: self.head_var.set(self.state.header()))
