@@ -181,3 +181,9 @@
 
 ### v1.0.49 배포 후속
 - [28e43a8 소스](https://github.com/2HB-2HB/poe2-coach/commit/28e43a8431f877d97d90a54bbfdfd2b50e9c896e), [설치 파일](https://github.com/2HB-2HB/poe2-coach/releases/expanded_assets/v1.0.49), [Issue #1 답변](https://github.com/2HB-2HB/poe2-coach/issues/1#issuecomment-7791746610) 확인. 다른 리그는 경고와 참고값으로만 표시하고 ★를 뺍니다. Standard 대 시즌 리그 및 동일 리그 URL 별칭 테스트가 추가됐습니다. 보상 영역 분리와 인벤토리 혼입 두 사례는 여전히 미해결이며 위 수용 기준을 유지합니다. 실게임 동작 미확인.
+
+## 2026-12-17 19:20 KST · v1.0.50
+
+- [v1.0.50](https://github.com/2HB-2HB/poe2-coach/releases/tag/v1.0.50) (`c7c3d7b`): 기존 `league_auto` 없는 Standard 설정은 시작 시 자동 선택 대상이며, poe.ninja가 반환한 첫 비하드코어 인덱스 리그를 사용합니다. 캐릭터 리그를 읽지 않습니다. 설정 마이그레이션과 선택 함수 테스트는 소스에서 확인했고, 실제 Windows 및 게임은 검증하지 않았습니다.
+- **회귀 체크: 맵 수익 집계의 리그·화폐 단위.** [F7 콜백](https://github.com/2HB-2HB/poe2-coach/commit/c7c3d7b22b5a020cf9949e167114149c8c1bf3fc)은 요청 리그와 다른 가격을 합산에서 제외하지만, [맵 원장](https://github.com/2HB-2HB/poe2-coach/blob/c7c3d7b22b5a020cf9949e167114149c8c1bf3fc/app/poe2coach/loot_store.py#L43-L97)은 맵에 리그를 저장하지 않고 최근 완료 10판을 한꺼번에 집계합니다. 획득 값·맵 비용의 단위도 확인하지 않고 더합니다. 서로 다른 리그에서 각각 올바르게 평가된 맵도 한 시간당 수익으로 섞일 수 있습니다.
+- **재현 제안:** 가짜 리그 A에서 한 판 완료 후 B로 전환해 한 판 완료, 맵 진행 중 A→B 전환(전환 전에 발행한 늦은 F7 응답 포함), 동일 리그에서 화폐 단위 불일치. 리그와 단위가 맞는 기록만 합산하고, 맥락이 없는 기존 기록은 삭제·재해석하지 말고 별도로 표시합니다. F6 동일 리그 보상/인벤토리 구분 검증은 여전히 별도입니다.
