@@ -127,7 +127,8 @@ class Window(unittest.TestCase):
                 w = TreeWindow(Page(), S(), t)
                 root.update()
                 self.assertEqual(w.plan, real)
-                self.assertEqual(w.mode.get(), 'view')          # opens in view mode: a click only shows info
+                self.assertEqual(w.mode.get(), 'plan')          # opens ready to click-click (user ask 1.0.47)
+                w.mode.set('view')                              # info mode: a click only shows info
                 w.click(goal)
                 self.assertEqual(w.plan, real)
                 self.assertIn(t.nodes[goal].label, w.out.text.get('1.0', 'end'))
