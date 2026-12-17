@@ -524,7 +524,7 @@ class App:
         for key, what in hotkey_sheet(self.state.settings):
             rows.append((f'{key}  {what}', 'gold' if what in ('화면 읽기', '복사한 아이템', '닫기/화살표') else 'body'))
         rows += [('sep', 'sep'),
-                 ('화면 읽기 = 누를 때 화면을 한 번만 읽어요: 패시브 노드(화살표 맞추기·다시 맞추기), 캐릭터 레벨', 'dim'),
+                 ('화면 읽기 = 누를 때 화면을 한 번만 읽어요: 패시브 노드(화살표 맞추기·다시 맞추기), 캐릭터 레벨, 보상 고르기(탐험 등) 시세 비교', 'dim'),
                  ('복사한 아이템 = 마우스 밑 아이템 평가·시세 (제작 중이면 제작 코치로)', 'dim'),
                  ('키는 앱 설정 탭에서 바꿀 수 있어요', 'dim')]
         return rows
