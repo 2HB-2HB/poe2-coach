@@ -107,3 +107,29 @@ class LootLog(unittest.TestCase):
         self.assertEqual(sm['unpriced'], 1)
         loot_store.add_loot('after', 'Currency', 5, now=t0 + 700)       # no map running: not counted
         self.assertAlmostEqual(loot_store.summary()['profit'], 28)
+
+
+class LootLeagues(unittest.TestCase):
+    """Review 19:20: maps of different leagues or units are not summed together; old records stay apart."""
+
+    def test_league_and_unit_kept_apart(self):
+        with tempfile.TemporaryDirectory() as tmp, mock.patch.dict(os.environ, {'LOCALAPPDATA': tmp}):
+            from poe2coach import loot_store
+            t0 = 2_000_000.0
+            loot_store.start_map(15, cost=0, now=t0)                                        # old record, no league
+            loot_store.add_loot('x', 'Currency', 9, 'divine', now=t0 + 10)
+            loot_store.end_map(now=t0 + 300)
+            loot_store.start_map(15, cost=1, now=t0 + 400, league='A', unit='divine')
+            loot_store.add_loot('Divine Orb', 'Currency', 3, 'divine', league='A', now=t0 + 410)
+            loot_store.add_loot('late answer', 'Currency', 50, 'divine', league='B', now=t0 + 420)   # asked in B
+            loot_store.add_loot('trade', 'Rare', 40, 'exalted', league='A', now=t0 + 430)            # other unit
+            loot_store.end_map(now=t0 + 1000)
+            loot_store.start_map(15, cost=0, now=t0 + 1100, league='B', unit='divine')
+            loot_store.add_loot('b', 'Currency', 7, 'divine', league='B', now=t0 + 1110)
+            loot_store.end_map(now=t0 + 1400)
+            a = loot_store.summary(league='A')
+            self.assertEqual(a['maps'], 1)
+            self.assertAlmostEqual(a['profit'], 2)                 # 3 - cost 1; B answer and exalted value left out
+            self.assertEqual(a['mismatched'], 2)
+            self.assertEqual(a['other_maps'], 2)                   # the old map and the B map
+            self.assertAlmostEqual(loot_store.summary(league='B')['profit'], 7)

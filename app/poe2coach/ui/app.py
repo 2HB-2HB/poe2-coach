@@ -491,7 +491,8 @@ class App:
         def done(r):
             other = bool(r.get('league')) and r['league'] != league
             if log:   # the loot log keeps values of the league set in the app only (review 14:20)
-                loot_store.add_loot(name, it.rarity, None if other else r.get('value'), r.get('unit'), r.get('source'))
+                loot_store.add_loot(name, it.rarity, None if other else r.get('value'), r.get('unit'), r.get('source'),
+                                    league=league)
             if other:
                 r = dict(r, note=((r.get('note') or '') + f' · 시세 탭 리그({league})가 아닌 {r["league"]} 참고값').strip(' ·'))
                 if r.get('line'):

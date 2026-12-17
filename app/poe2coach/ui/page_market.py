@@ -48,7 +48,7 @@ class MarketPage(ttk.Frame):
         ttk.Label(mr, text='경로석 티어').pack(side='left')
         self.tier = tk.IntVar(value=1)
         ttk.Spinbox(mr, from_=1, to=16, width=4, textvariable=self.tier).pack(side='left', padx=4)
-        ttk.Label(mr, text='들어간 비용').pack(side='left')
+        ttk.Label(mr, text='들어간 비용(디바인)').pack(side='left')
         self.cost = tk.DoubleVar(value=0)
         ttk.Entry(mr, textvariable=self.cost, width=6).pack(side='left', padx=4)
         button(mr, '맵 시작', self.map_start).pack(side='left', padx=4)
@@ -87,7 +87,7 @@ class MarketPage(ttk.Frame):
             cost = float(self.cost.get() or 0)
         except (tk.TclError, ValueError):
             cost = 0.0
-        loot_store.start_map(self.tier.get(), cost)
+        loot_store.start_map(self.tier.get(), cost, league=self.state.settings.league, unit='divine')
         self.failed.set(False)
         self.jackpot.set(False)
         self.back.set(0)
@@ -103,7 +103,7 @@ class MarketPage(ttk.Frame):
         import time as _t
         d = loot_store.load()
         cur = loot_store.current_map(d)
-        sm = loot_store.summary()
+        sm = loot_store.summary(league=self.state.settings.league)
         txt = ''
         if cur:
             mins = (_t.time() - cur['start']) / 60
@@ -112,7 +112,10 @@ class MarketPage(ttk.Frame):
             ph = sm.get('per_hour')
             txt += (f'최근 {sm["maps"]}판: 평균 {sm["minutes"] / max(1, sm["maps"]):.0f}분 · '
                     f'순이익 {fmt(sm["profit"])}' + (f' · 시간당 {fmt(ph)}' if ph is not None else '') +
-                    f' · 회수 경로석 {sm["back"]}개' + (f' · 시세 없는 획득 {sm["unpriced"]}개(합계에서 빠짐)' if sm['unpriced'] else ''))
+                    f' · 회수 경로석 {sm["back"]}개' + (f' · 시세 없는 획득 {sm["unpriced"]}개(합계에서 빠짐)' if sm['unpriced'] else '')
+                    + (f' · 리그·단위가 달라 빠진 값 {sm["mismatched"]}개' if sm.get('mismatched') else ''))
+            if sm.get('other_maps'):
+                txt += f' · 다른 리그/예전 기록 {sm["other_maps"]}판은 따로 둠'
             txt += ' (시세 단위 = poe.ninja 기준)'
         elif not cur:
             txt = '맵 시작 → 맵에서 F7로 아이템 확인 → 맵 끝을 누르면 판당·시간당 수익이 쌓여요.'
