@@ -145,7 +145,7 @@ def card_rows(ranked, meta, limit=8, settings_league=None) -> list[tuple[str, st
     rows = [('보상 시세 비교 (참고값)', 'title')]
     other = settings_league is not None and not same_league(settings_league, meta.get('league'))
     if other:
-        rows.append((f'설정 리그({settings_league})와 다른 리그 시세라 추천 표시 없이 참고만 하세요. 설정 탭에서 리그를 바꿔 주세요.',
+        rows.append((f'설정 리그({settings_league})와 다른 리그 시세라 추천 표시 없이 참고만 하세요. 시세 탭에서 리그를 바꿔 주세요.',
                      'warn'))
     sure = [r for r in ranked if r['total'] is not None and r['count_read']]
     single = [r for r in ranked if r['total'] is not None and not r['count_read']]

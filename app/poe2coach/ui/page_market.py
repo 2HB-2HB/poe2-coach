@@ -23,7 +23,11 @@ class MarketPage(ttk.Frame):
         r.pack(fill='x')
         ttk.Label(r, text='리그:').pack(side='left')
         self.league = tk.StringVar(value=state.settings.league)
-        ttk.Entry(r, textvariable=self.league, width=22).pack(side='left', padx=4)
+        self.league_box = ttk.Combobox(r, textvariable=self.league, width=26, values=[state.settings.league],
+                                       postcommand=self._fill_leagues)
+        self.league_box.pack(side='left', padx=4)
+        self.league_auto = tk.BooleanVar(value=state.settings.league_auto)
+        ttk.Checkbutton(r, text='자동 (지금 시즌 리그)', variable=self.league_auto).pack(side='left', padx=(0, 8))
         self.kr = tk.BooleanVar(value=state.settings.korean_trade)
         ttk.Checkbutton(r, text='카카오 한글 거래소로 열기', variable=self.kr).pack(side='left')
         button(r, '저장', self.save).pack(side='left', padx=4)
@@ -118,10 +122,27 @@ class MarketPage(ttk.Frame):
             f'{e["name"]}' + (f' {fmt(e["value"])}' if e.get('value') is not None else ' (시세 없음)') for e in reversed(last))
             if last else '')
 
+    def _fill_leagues(self):
+        """The list when the box opens (internet: poe.ninja's league list, nothing from the game)."""
+        try:
+            names = prices.league_list()
+        except prices.MarketError:
+            return
+        if names:
+            self.league_box.configure(values=names)
+
     def save(self):
-        self.state.settings.league = self.league.get().strip() or 'Standard'
+        chosen = self.league.get().strip() or 'Standard'
+        if self.league_auto.get() and chosen != self.state.settings.league:
+            self.league_auto.set(False)            # picked a league by hand: stop following the season
+        self.state.settings.league = chosen
+        self.state.settings.league_auto = bool(self.league_auto.get())
         self.state.settings.korean_trade = bool(self.kr.get())
         self.state.settings.save()
+        refresh = getattr(self.state, 'refresh_header', None)
+        if refresh:
+            refresh()
+        self.state.status(f'리그 저장: {chosen}' + (' (자동)' if self.state.settings.league_auto else ''))
 
     def receive(self, item):
         if item is None:

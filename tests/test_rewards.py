@@ -72,3 +72,36 @@ class RewardPick(unittest.TestCase):
 
 if __name__ == '__main__':
     unittest.main()
+
+
+class LeagueAuto(unittest.TestCase):
+    def _load(self, data):
+        import json
+        import tempfile
+        from unittest import mock
+        with tempfile.TemporaryDirectory() as tmp, mock.patch.dict(os.environ, {'LOCALAPPDATA': tmp, 'APPDATA': tmp}):
+            from poe2coach import paths
+            from poe2coach.ui import common
+            p = paths.settings_file()
+            p.parent.mkdir(parents=True, exist_ok=True)
+            p.write_text(json.dumps(data), encoding='utf-8')
+            return common.Settings.load()
+
+    def test_old_standard_default_follows_season(self):
+        self.assertTrue(self._load({'league': 'Standard'}).league_auto)
+
+    def test_typed_league_stays(self):
+        self.assertFalse(self._load({'league': 'Some League'}).league_auto)
+
+    def test_saved_choice_kept(self):
+        self.assertFalse(self._load({'league': 'Standard', 'league_auto': False}).league_auto)
+
+    def test_current_league_from_index(self):
+        from unittest import mock
+        from poe2coach.market import prices
+        data = {'economyLeagues': [{'name': 'HC X', 'hardcore': True, 'indexed': True},
+                                   {'name': 'Standard', 'indexed': False},
+                                   {'name': 'Conquerors of Wraeclast', 'indexed': True, 'hardcore': False}]}
+        with mock.patch.object(prices, '_get', return_value=data):
+            self.assertEqual(prices.current_league(), 'Conquerors of Wraeclast')
+            self.assertEqual(prices.league_list()[0], 'Conquerors of Wraeclast')

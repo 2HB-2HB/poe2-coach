@@ -85,6 +85,7 @@ def hotkey_sheet(settings) -> list:
 @dataclass
 class Settings:
     league: str = 'Standard'
+    league_auto: bool = True            # follow poe.ninja's current trade league (the season), not Standard
     korean_trade: bool = True
     trade_lookup: bool = True           # F7 on a rare/magic: one trade search + one fetch (asking prices)
     pob_dir: str = ''
@@ -121,6 +122,9 @@ class Settings:
             data = json.loads(p.read_text(encoding='utf-8'))
             s = cls(**{k: v for k, v in data.items() if k in cls.__dataclass_fields__})
             s.hotkeys = migrate_hotkeys(s.hotkeys)
+            if 'league_auto' not in data:
+                # old files: the untouched default 'Standard' follows the season; a league someone typed stays
+                s.league_auto = (s.league or 'Standard').strip().casefold() == 'standard'
             s.hotkey_layout = int(data.get('hotkey_layout', 0) or 0)
             if s.hotkey_layout < 2:
                 if s.hotkeys.get('toggle') == 'F8' and 'F9' not in s.hotkeys.values():

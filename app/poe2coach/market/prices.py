@@ -94,6 +94,26 @@ def ninja_league(league: str) -> str:
     return league
 
 
+def league_list() -> list:
+    """Trade leagues poe.ninja has prices for, current season first (softcore before hardcore)."""
+    data = _get(f'{NINJA}/poe2/api/data/index-state')
+    rows = [x for x in data.get('economyLeagues') or [] if isinstance(x, dict) and x.get('name')]
+    rows.sort(key=lambda x: (not x.get('indexed'), bool(x.get('hardcore'))))
+    return [x['name'] for x in rows]
+
+
+def current_league() -> str | None:
+    """The season league (first indexed softcore one), or None when poe.ninja can't be reached."""
+    try:
+        data = _get(f'{NINJA}/poe2/api/data/index-state')
+    except MarketError:
+        return None
+    for x in data.get('economyLeagues') or []:
+        if isinstance(x, dict) and x.get('indexed') and not x.get('hardcore') and x.get('name'):
+            return x['name']
+    return None
+
+
 def exchange(league: str, kind: str = 'Currency') -> dict:
     """{'Regal Orb': value, ...} in the primary unit (poe.ninja 2025+ format: lines carry ids, items carry names),
     plus '_unit' (e.g. 'divine') and '_rates' ({'exalted': 195.5, ...} = how many of each per 1 primary)."""

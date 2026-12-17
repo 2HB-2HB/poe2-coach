@@ -162,11 +162,13 @@ class App:
         self.apply_hotkeys()
         self.state.on_build(lambda: self.head_var.set(self.state.header()))
         self.head_var.set(self.state.header())
+        self.state.refresh_header = lambda: self.head_var.set(self.state.header())
         try:
             self.pages['빌드'].check_engine()
         except Exception:
             pass
         root.after(80, self._poll)
+        self.follow_league()
         from .updater import check_on_start
         try:
             check_on_start(self)
@@ -179,6 +181,24 @@ class App:
         root.bind('<Unmap>', self._on_unmap, add='+')
         if self.tray and self.state.settings.start_in_tray:
             root.after(300, self.hide_to_tray)
+
+    def follow_league(self):
+        """League on auto: ask poe.ninja (internet only, never the game) which league is the season and use it."""
+        s = self.state.settings
+        if not s.league_auto:
+            return
+
+        def done(lg):
+            if lg and lg != s.league and s.league_auto:
+                print(f'[app] league auto: {s.league} -> {lg}', flush=True)
+                s.league = lg
+                s.save()
+                self.head_var.set(self.state.header())
+                page = self.pages.get('시세')
+                if page is not None and hasattr(page, 'league'):
+                    page.league.set(lg)
+        from ..market import prices
+        run_bg(self.root, prices.current_league, done, fail=lambda _m: None)
 
     # ------------------------------------------------------------------ tray
     def start_tray(self):
@@ -466,9 +486,9 @@ class App:
             if log:   # the loot log keeps values of the league set in the app only (review 14:20)
                 loot_store.add_loot(name, it.rarity, None if other else r.get('value'), r.get('unit'), r.get('source'))
             if other:
-                r = dict(r, note=((r.get('note') or '') + f' · 설정 리그({league})가 아닌 {r["league"]} 참고값').strip(' ·'))
+                r = dict(r, note=((r.get('note') or '') + f' · 시세 탭 리그({league})가 아닌 {r["league"]} 참고값').strip(' ·'))
                 if r.get('line'):
-                    r['line'] += f' · 설정 리그({league})와 다름: 참고값'
+                    r['line'] += f' · 시세 탭 리그({league})와 다름: 참고값'
             if r.get('line'):
                 row = (r['line'], 'gold' if r.get('value') is not None else 'dim')
             elif r.get('value') is not None:
