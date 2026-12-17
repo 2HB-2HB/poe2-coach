@@ -1,0 +1,6 @@
+Passive tree and atlas tree pictures (app/poe2coach/data/tree_art, app/poe2coach/data/atlas_art)
+
+The node icons and frames are Path of Exile 2 game art (c) Grinding Gear Games, used in this unofficial fan tool
+for showing the trees. Passive tree pictures were taken from Path of Building Community (PoB2) TreeData/1_0;
+atlas tree pictures and layout from poe2db.tw's 1.0 atlas tree data. Rebuild with tools/tree_art.py and
+tools/atlas_art.py. This product isn't affiliated with or endorsed by Grinding Gear Games in any way.

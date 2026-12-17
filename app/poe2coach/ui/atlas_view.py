@@ -1,0 +1,362 @@
+"""In-app atlas passive tree: the main atlas tree and the league trees drawn like the game (icons in frames),
+click-click planning with a points count per tree, and a card for each node (Korean text, unlock rule).
+Nothing here reads the game screen."""
+from __future__ import annotations
+
+import tkinter as tk
+from tkinter import ttk
+
+from .. import paths
+from ..passive import atlas_tree as A
+from . import tree_art as tart
+from .common import TextBox, button, FONT, FONT_B
+
+BG = '#11141b'
+C_ON = '#ddb475'
+C_LINE = '#2f3744'
+C_LINE_ON = '#e0b56a'
+C_CAN = '#7dc9be'
+TREE_COLOUR = {'core': '#d9b26c', 'abyss': '#9d7ddc', 'breach': '#d86ad0', 'delirium': '#a9b0ba',
+               'expedition': '#5ea9e0', 'ritual': '#d9605a', 'temple': '#68c88a', 'unique_maps': '#e8e070'}
+KIND_KO = {'small': '일반', 'notable': '특출', 'keystone': '핵심'}
+
+
+def node_r(kind):
+    return {'keystone': 60, 'notable': 44, 'small': 26}.get(kind, 26)
+
+
+class AtlasTreeView:
+    def __init__(self, parent, state):
+        self.state = state
+        self.t = A.load()
+        self.league = state.settings.league or ''
+        self.plan = self.t.connected(A.load_plan(self.league))
+        self.win = tk.Frame(parent, bg=BG)
+        self.win.pack(fill='both', expand=True)
+        side = ttk.Frame(self.win, padding=8, width=340)
+        side.pack(side='right', fill='y')
+        side.pack_propagate(False)
+        self.c = tk.Canvas(self.win, bg=BG, highlightthickness=0)
+        self.c.pack(side='left', fill='both', expand=True)
+        ttk.Label(side, text='앱 안 아틀라스 트리', font=FONT_B).pack(anchor='w')
+        ttk.Label(side, text='노드를 누르면 길까지 같이 찍혀요 (다시 누르면 빼기). 계획은 리그별로 저장돼요. '
+                             '마우스를 올리면 효과·잠금 조건이 보여요.', wraplength=320,
+                  foreground='#aab6c5').pack(anchor='w', pady=(2, 6))
+        ttk.Label(side, text='트리별 포인트 (찍은 수 / 최대)', font=FONT_B).pack(anchor='w')
+        self.pts = tk.Listbox(side, height=9)
+        self.pts.pack(fill='x')
+        self.pts.bind('<Double-1>', lambda _e: self._goto_tree())
+        r = ttk.Frame(side)
+        r.pack(fill='x', pady=4)
+        button(r, '전체 보기', self.show_all).pack(side='left')
+        button(r, '계획 지우기', self.clear).pack(side='left', padx=4)
+        ttk.Label(side, text='찾기 (한글·영어)', font=FONT_B).pack(anchor='w', pady=(6, 0))
+        r2 = ttk.Frame(side)
+        r2.pack(fill='x')
+        self.q = tk.StringVar()
+        e = ttk.Entry(r2, textvariable=self.q, width=20)
+        e.pack(side='left')
+        e.bind('<Return>', lambda _e: self.search())
+        button(r2, '찾기', self.search).pack(side='left', padx=4)
+        self.out = TextBox(side, height=14)
+        self.out.pack(fill='both', expand=True, pady=(6, 0))
+        self.hover_var = tk.StringVar(value='휠 = 확대, 끌기 = 이동, 클릭 = 찍기/빼기. 목록 두 번 클릭 = 그 트리로.')
+        tk.Label(self.win, textvariable=self.hover_var, bg='#1e2530', fg='#e8edf3', font=FONT,
+                 anchor='w').place(x=8, y=8)
+        self.tip = tk.Frame(self.win, bg=C_ON, padx=1, pady=1)
+        tb = tk.Frame(self.tip, bg='#10141b', padx=10, pady=7)
+        tb.pack()
+        self.tip_title = tk.Label(tb, bg='#10141b', fg=C_ON, font=FONT_B, anchor='w', justify='left')
+        self.tip_title.pack(fill='x')
+        self.tip_kind = tk.Label(tb, bg='#10141b', fg='#8e9aab', font=FONT, anchor='w', justify='left')
+        self.tip_kind.pack(fill='x')
+        self.tip_body = tk.Label(tb, bg='#10141b', fg='#e8edf3', font=FONT, anchor='w', justify='left',
+                                 wraplength=380)
+        self.tip_body.pack(fill='x', pady=(4, 0))
+        root = self.c.winfo_toplevel()
+        self.art = getattr(root, '_atlas_art', None)
+        if self.art is None:
+            self.art = root._atlas_art = tart.Art(root, paths.DATA / 'atlas_art')
+        self.scale = 1.0
+        self.items, self.pics, self.edges, self.by_item, self.labels = {}, {}, {}, {}, []
+        self._art_key = None
+        self._drag = None
+        self._hover = None
+        self._draw()
+        self.recolor()
+        c = self.c
+        c.bind('<ButtonPress-1>', self._press)
+        c.bind('<B1-Motion>', self._motion)
+        c.bind('<ButtonRelease-1>', self._release)
+        c.bind('<Motion>', self._hover_at)
+        c.bind('<Leave>', lambda _e: self.tip.place_forget())
+        c.bind('<MouseWheel>', lambda e: self.zoom(1.15 if e.delta > 0 else 1 / 1.15, e.x, e.y))
+        c.bind('<Button-4>', lambda e: self.zoom(1.15, e.x, e.y))
+        c.bind('<Button-5>', lambda e: self.zoom(1 / 1.15, e.x, e.y))
+        self._fitted = False
+        c.bind('<Configure>', self._first_fit, add='+')
+        self.win.after(60, self.show_all)
+
+    # ------------------------------------------------------------------ drawing (world units, then scaled)
+    def _draw(self):
+        t, c = self.t, self.c
+        for a in t.adj:
+            for b in t.adj[a]:
+                if b <= a:
+                    continue
+                na, nb = t.nodes[a], t.nodes[b]
+                self.edges[(a, b)] = c.create_line(na.x, na.y, nb.x, nb.y, fill=C_LINE, width=2)
+        for tree in t.trees():                     # the name of each tree above its nodes
+            if tree == 'unique_maps':              # sits inside the main tree: no big title over it
+                continue
+            pts = [n for n in t.nodes.values() if n.tree == tree]
+            x = sum(n.x for n in pts) / len(pts)
+            y = min(n.y for n in pts) - 260
+            self.labels.append(c.create_text(x, y, text=t.name_of(tree), fill=TREE_COLOUR.get(tree, C_ON),
+                                             font=(FONT[0], 14, 'bold')))
+        for k, n in t.nodes.items():
+            r = node_r(n.kind)
+            it = c.create_oval(n.x - r, n.y - r, n.x + r, n.y + r, fill='#232a35', outline=C_LINE, width=2)
+            self.items[k] = it
+            self.by_item[it] = k
+            if self.art.ok:
+                kind = n.kind if n.kind in tart.FRAME_WORLD else 'small'
+                ic = c.create_image(n.x, n.y, state='hidden', tags=('pic',))
+                fr = c.create_image(n.x, n.y, state='hidden', tags=('pic',))
+                self.pics[k] = (kind, n.icon, ic, fr)
+                self.by_item[ic] = k
+                self.by_item[fr] = k
+
+    def _state(self, k):
+        if k in self.plan or k in self.t.starts:
+            return 'on'
+        if any(m in self.plan or m in self.t.starts for m in self.t.adj.get(k, ())):
+            return 'path'                         # can be taken next
+        return 'off'
+
+    def recolor(self):
+        c, t = self.c, self.t
+        have = self.plan | t.starts
+        for (a, b), it in self.edges.items():
+            on = a in have and b in have
+            c.itemconfigure(it, fill=C_LINE_ON if on else C_LINE, width=4 if on else 2)
+            if on:
+                c.tag_raise(it)
+        for k, it in self.items.items():
+            st = self._state(k)
+            col = TREE_COLOUR.get(t.nodes[k].tree, C_ON)
+            c.itemconfigure(it, fill=col if st == 'on' else '#232a35',
+                            outline=col if st != 'off' else C_LINE)
+            c.tag_raise(it)
+        self._art_key = None
+        self._apply_art()
+        self.pts.delete(0, 'end')
+        self.tree_order = [x for x in t.trees() if x != 'unique_maps']
+        for tree in self.tree_order:
+            mx = t.points.get(tree)
+            self.pts.insert('end', f'{t.name_of(tree)}: {t.used(self.plan, tree)}' + (f' / {mx}' if mx else ''))
+        self.tree_order.append('unique_maps')
+        self.pts.insert('end', f'{t.name_of("unique_maps")}: 지도에 들어가면 자동')
+
+    def _apply_art(self):
+        c = self.c
+        sizes = {kd: int(tart.FRAME_WORLD[kd] * self.scale) for kd in ('small', 'notable', 'keystone')}
+        on = bool(self.pics) and sizes['small'] >= 14
+        key = tuple(sizes.values()) if on else None
+        if key == self._art_key and key is not None:
+            return
+        self._art_key = key
+        if not on:
+            c.itemconfigure('pic', state='hidden')
+            for it in self.items.values():
+                c.itemconfigure(it, state='normal')
+            return
+        for k, (kind, icon, ic, fr) in self.pics.items():
+            st = self._state(k)
+            fimg = self.art.frame(kind, st, sizes[kind])
+            iimg = self.art.icon(icon, int(tart.ICON_WORLD[kind] * self.scale), bright=st != 'off')
+            c.itemconfigure(fr, image=fimg or '', state='normal' if fimg else 'hidden')
+            c.itemconfigure(ic, image=iimg or '', state='normal' if iimg else 'hidden')
+            c.itemconfigure(self.items[k], state='hidden' if (fimg or iimg) else 'normal')
+        c.tag_raise('pic')
+
+    # ------------------------------------------------------------------ view
+    def _first_fit(self, e):
+        if not self._fitted and e.width > 300 and e.height > 300:
+            self._fitted = True
+            self.win.after(20, self.show_all)
+
+    def _fit(self, keys):
+        c, t = self.c, self.t
+        w, h = max(200, c.winfo_width()), max(200, c.winfo_height())
+        xs = [t.nodes[k].x for k in keys]
+        ys = [t.nodes[k].y for k in keys]
+        span_x = max(max(xs) - min(xs), 1500) * 1.15
+        span_y = max(max(ys) - min(ys), 1500) * 1.15 + 500
+        self.zoom(min(w / span_x, h / span_y) / self.scale, 0, 0)
+        cx, cy = (min(xs) + max(xs)) / 2, (min(ys) + max(ys)) / 2
+        sx, sy = self.to_screen(cx, cy)
+        c.move('all', w / 2 - sx, h / 2 - sy)
+
+    def show_all(self):
+        self._fit(list(self.t.nodes))
+
+    def _goto_tree(self):
+        sel = self.pts.curselection()
+        if not sel:
+            return
+        tree = self.tree_order[sel[0]]
+        self._fit([k for k, n in self.t.nodes.items() if n.tree == tree])
+
+    def to_screen(self, wx, wy):
+        k = next(iter(self.items))
+        n = self.t.nodes[k]
+        x0, y0, x1, y1 = self.c.coords(self.items[k])
+        return (x0 + x1) / 2 + (wx - n.x) * self.scale, (y0 + y1) / 2 + (wy - n.y) * self.scale
+
+    def zoom(self, f, x, y):
+        new = min(3.0, max(0.02, self.scale * f))
+        f = new / self.scale
+        if abs(f - 1) < 1e-9:
+            return
+        self.scale = new
+        self.c.scale('all', x, y, f, f)
+        size = max(8, int(14 * min(1.6, self.scale / 0.12)))
+        for it in self.labels:
+            self.c.itemconfigure(it, font=(FONT[0], min(size, 40), 'bold'))
+        self._apply_art()
+
+    # ------------------------------------------------------------------ mouse
+    def _node_at(self, x, y):
+        for it in reversed(self.c.find_overlapping(x - 4, y - 4, x + 4, y + 4)):
+            k = self.by_item.get(it)
+            if k is not None:
+                return k
+        return None
+
+    def _press(self, e):
+        self._drag = (e.x, e.y, False)
+
+    def _motion(self, e):
+        if not self._drag:
+            return
+        x, y, moved = self._drag
+        if moved or abs(e.x - x) + abs(e.y - y) > 4:
+            self.c.move('all', e.x - x, e.y - y)
+            self._drag = (e.x, e.y, True)
+
+    def _release(self, e):
+        d, self._drag = self._drag, None
+        if d and not d[2]:
+            k = self._node_at(e.x, e.y)
+            if k:
+                self.click(k)
+
+    def click(self, k):
+        n = self.t.nodes[k]
+        self.show_info(k)
+        if n.tree == 'unique_maps' or k in self.t.starts:
+            return
+        new = self.t.toggle(self.plan, k)
+        if new == self.plan:
+            return
+        before = self.t.used(self.plan, n.tree)
+        self.plan = new
+        A.save_plan(self.plan, self.league)
+        self.recolor()
+        mx = self.t.points.get(n.tree)
+        used = self.t.used(self.plan, n.tree)
+        if mx and used > mx:
+            self.out.line(f'※ {self.t.name_of(n.tree)} 포인트 {used}/{mx}: 최대보다 많아요.', 'warn')
+        elif used != before:
+            self.out.line(f'{self.t.name_of(n.tree)}: {used}' + (f'/{mx}' if mx else '') + '점', 'dim')
+
+    def _hover_at(self, e):
+        k = self._node_at(e.x, e.y)
+        if k == self._hover:
+            if k:
+                self._place_tip(e.x, e.y)
+            return
+        self._hover = k
+        if not k:
+            self.tip.place_forget()
+            return
+        title, kind, body = self.node_card(k)
+        self.tip_title.configure(text=title)
+        self.tip_kind.configure(text=kind)
+        self.tip_body.configure(text=body)
+        self._place_tip(e.x, e.y)
+
+    def _place_tip(self, x, y):
+        self.tip.update_idletasks()
+        w, h = self.tip.winfo_reqwidth(), self.tip.winfo_reqheight()
+        cw, ch = self.c.winfo_width(), self.c.winfo_height()
+        px = x + 18 if x + 18 + w < cw else max(0, x - 18 - w)
+        py = min(max(0, y - 10), max(0, ch - h))
+        self.tip.place(x=px, y=py)
+        self.tip.lift()
+
+    def node_card(self, k):
+        n = self.t.nodes[k]
+        title = n.name + (f'  ({n.name_en})' if n.name_en and n.name_en != n.name else '')
+        st = {'on': '찍음', 'path': '바로 찍을 수 있음', 'off': '아직 못 찍음'}[self._state(k)]
+        if n.tree == 'unique_maps':
+            st = '지도에 들어가면 자동'
+        kind = f'{self.t.name_of(n.tree)} · {KIND_KO.get(n.kind, n.kind)} · {st}'
+        lines = list(n.stats)
+        for i, ch in enumerate(n.choices, 1):
+            lines.append(f'  선택 {i}: ' + ' / '.join(ch.get('kr') or ch.get('en') or []))
+        if n.unlock:
+            lines.append(f'잠금: {n.unlock}')
+        if n.area_level:
+            lines.append(f'지역 레벨 {n.area_level} 이상에서만 효과')
+        return title, kind, '\n'.join(lines) or '(효과 없음)'
+
+    def show_info(self, k):
+        title, kind, body = self.node_card(k)
+        self.out.clear()
+        self.out.line(title, 'big', 'gold')
+        self.out.line(kind, 'dim')
+        for ln in body.splitlines():
+            self.out.line(ln)
+
+    def search(self):
+        q = self.q.get().strip().casefold()
+        if not q:
+            return
+        hits = [k for k, n in self.t.nodes.items()
+                if q in n.name.casefold() or q in n.name_en.casefold() or any(q in s.casefold() for s in n.stats)]
+        self.out.clear()
+        if not hits:
+            self.out.line('못 찾았어요.', 'dim')
+            return
+        self.out.line(f'{len(hits)}개 찾음 (첫 번째로 이동)', 'dim')
+        for k in hits[:12]:
+            n = self.t.nodes[k]
+            self.out.line(f'{self.t.name_of(n.tree)} · {n.name}')
+        n = self.t.nodes[hits[0]]
+        if self.scale < 0.25:
+            self.zoom(0.3 / self.scale, 0, 0)
+        sx, sy = self.to_screen(n.x, n.y)
+        self.c.move('all', self.c.winfo_width() / 2 - sx, self.c.winfo_height() / 2 - sy)
+        it = self.items[hits[0]]
+        self.c.itemconfigure(it, state='normal', outline='#ffffff', width=6)
+        self.c.tag_raise(it)
+        self.win.after(1500, self.recolor)
+
+    def clear(self):
+        self.plan = set()
+        A.save_plan(self.plan, self.league)
+        self.recolor()
+
+    def alive(self):
+        try:
+            return bool(self.win.winfo_exists())
+        except tk.TclError:
+            return False
+
+    def close(self):
+        try:
+            self.win.destroy()
+        except tk.TclError:
+            pass

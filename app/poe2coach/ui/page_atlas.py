@@ -22,10 +22,19 @@ class AtlasPage(ttk.Frame):
         self.state = state
         self.plans = []
         self.overlay = None
-        ttk.Label(self, text='게임에서 아틀라스 트리를 열고 "새 경로 기록"을 누르세요. 기준 노드 A·B를 찍고, 찍을 노드를 '
+        # the atlas tree itself first, the old "record a route + arrows" tools on the second sub-tab
+        self.sub = ttk.Notebook(self)
+        self.sub.pack(fill='both', expand=True)
+        self.tree_tab = ttk.Frame(self.sub)
+        g = ttk.Frame(self.sub, padding=(0, 6, 0, 0))
+        self.sub.add(self.tree_tab, text='🗺 아틀라스 트리')
+        self.sub.add(g, text='경로 기록 · 게임 위 화살표 · 진행표')
+        self.tree_view = None
+        self.tree_tab.bind('<Map>', lambda _e: self.after(30, self._make_tree))       # drawn when first seen
+        ttk.Label(g, text='게임에서 아틀라스 트리를 열고 "새 경로 기록"을 누르세요. 기준 노드 A·B를 찍고, 찍을 노드를 '
                              '순서대로 누르면 저장돼요. 다음부터는 A·B만 다시 찍으면 화살표가 나와요.',
                   wraplength=900).pack(anchor='w')
-        r = ttk.Frame(self)
+        r = ttk.Frame(g)
         r.pack(fill='x', pady=6)
         button(r, '새 경로 기록', self.record).pack(side='left')
         button(r, '게임 위에 화살표 표시', self.show).pack(side='left', padx=6)
@@ -39,7 +48,7 @@ class AtlasPage(ttk.Frame):
         ttk.Spinbox(r, from_=1, to=60, width=4, textvariable=self.count).pack(side='left')
         button(r, 'exile.kr 아틀라스 빌드 보기', lambda: webbrowser.open('https://exile.kr/poe2/builds/pob-atlas')
                ).pack(side='right')
-        body = ttk.Frame(self)
+        body = ttk.Frame(g)
         body.pack(fill='both', expand=True)
         ttk.Label(body, text='저장된 경로', font=FONT_B).pack(anchor='w')
         self.lb = tk.Listbox(body, height=10)
@@ -48,6 +57,16 @@ class AtlasPage(ttk.Frame):
         self.out = TextBox(body, height=14)
         self.out.pack(fill='both', expand=True, pady=6)
         self.reload()
+
+    def _make_tree(self):
+        if self.tree_view is not None:
+            return
+        try:
+            from .atlas_view import AtlasTreeView
+            self.tree_view = AtlasTreeView(self.tree_tab, self.state)
+        except Exception as exc:                    # data missing etc.: the rest of the tab still works
+            print(f'[app] atlas tree not drawn: {str(exc)[:120]}', flush=True)
+            ttk.Label(self.tree_tab, text=f'아틀라스 트리를 그리지 못했어요: {exc}', wraplength=900).pack(anchor='w')
 
     def open_progress(self):
         ProgressWindow(self, self.state)

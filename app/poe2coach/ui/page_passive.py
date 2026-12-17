@@ -29,9 +29,20 @@ class PassivePage(ttk.Frame):
         self.goals = list(state.settings.passive_goal)
         self.steps = []
         self.overlay = None
-        ttk.Label(self, text='가고 싶은 특출/핵심 노드를 한글이나 영어로 찾아 목표에 넣으면, 지금 빌드에서 이어지는 '
+        # the tree itself first (like the website tree viewers), the route/game tools on the second sub-tab
+        self.sub = ttk.Notebook(self)
+        self.sub.pack(fill='both', expand=True)
+        self.tree_tab = ttk.Frame(self.sub)
+        g = ttk.Frame(self.sub, padding=(0, 6, 0, 0))
+        self.sub.add(self.tree_tab, text='🌳 패시브 트리')
+        self.sub.add(g, text='길 안내 · 게임 위 화살표')
+        self.tree_hint = ttk.Label(self.tree_tab, text='빌드 탭에서 빌드를 불러오면 여기에 패시브 트리가 그림으로 떠요.',
+                                   wraplength=900)
+        self.tree_hint.pack(anchor='w', padx=8, pady=8)
+        self.sub.bind('<<NotebookTabChanged>>', lambda _e: self._tree_tab_shown())
+        ttk.Label(g, text='가고 싶은 특출/핵심 노드를 한글이나 영어로 찾아 목표에 넣으면, 지금 빌드에서 이어지는 '
                              '다음 노드 순서를 알려 주고 게임 화면 위에 화살표로 보여 줘요.', wraplength=900).pack(anchor='w')
-        r = ttk.Frame(self)
+        r = ttk.Frame(g)
         r.pack(fill='x', pady=4)
         ttk.Label(r, text='노드 검색:').pack(side='left')
         self.q = tk.StringVar()
@@ -39,11 +50,11 @@ class PassivePage(ttk.Frame):
         e.pack(side='left', padx=4)
         e.bind('<Return>', lambda _e: self.search())
         button(r, '찾기', self.search).pack(side='left')
-        button(r, '🌳 패시브 트리 보기 (노드 정보 · 계획 · 딜)', self.open_tree_view).pack(side='left', padx=(14, 0))
+        button(r, '🌳 트리 그림으로 보기', self.open_tree_view).pack(side='left', padx=(14, 0))
         ttk.Label(r, text='한 번에 보여줄 개수').pack(side='left', padx=(14, 2))
         self.n = tk.IntVar(value=state.settings.route_points)
         ttk.Spinbox(r, from_=1, to=30, width=4, textvariable=self.n).pack(side='left')
-        body = ttk.Frame(self)
+        body = ttk.Frame(g)
         body.pack(fill='both', expand=True)
         lf = ttk.Frame(body)
         lf.pack(side='left', fill='y')
@@ -82,6 +93,8 @@ class PassivePage(ttk.Frame):
         self.after(300, self.fill_goals)
         self.after(400, self.load_saved)
         state.on_build(self.load_saved)
+        state.on_build(self._build_switched)
+        self.tree_tab.bind('<Map>', lambda _e: self.after(30, self._tree_tab_shown))   # drawn when first seen
 
     # ------------------------------------------------------------ my real tree, kept across restarts
     def cls(self):
@@ -159,14 +172,43 @@ class PassivePage(ttk.Frame):
         return list(b.nodes + b.weapon_nodes), '빌드(가이드) 트리'
 
     def open_tree_view(self):
-        t = self._need()
+        """Show the tree sub-tab (the tree is drawn there, inside the app)."""
+        self.sub.select(self.tree_tab)
+        self._tree_tab_shown(ask=True)
+
+    def _tree_tab_shown(self, ask=False):
+        if self.sub.select() != str(self.tree_tab) or not (ask or self.tree_tab.winfo_ismapped()):
+            return
+        if self.tree_view is not None and self.tree_view.alive():
+            if getattr(self.tree_view, 'cls', None) == self.cls():
+                return
+            self.tree_view.close()                  # another class: draw again
+            self.tree_view = None
+        if not self.state.build:
+            if ask:
+                self._need()
+            return
+        t = self._need() if ask else self._quiet_tree()
         if not t:
             return
         from .tree_view import TreeWindow
+        self.tree_hint.pack_forget()
+        self.tree_view = TreeWindow(self, self.state, t, parent=self.tree_tab)
+
+    def _quiet_tree(self):
+        try:
+            return self.state.get_tree()
+        except Exception:
+            return None
+
+    def _build_switched(self):
+        """Another build: the drawn tree belongs to the old one."""
         if self.tree_view is not None and self.tree_view.alive():
-            self.tree_view.lift()
-            return
-        self.tree_view = TreeWindow(self, self.state, t)
+            self.tree_view.close()
+        self.tree_view = None
+        if not self.state.build:
+            self.tree_hint.pack(anchor='w', padx=8, pady=8)
+        self.after(50, self._tree_tab_shown)
 
     def tree(self):
         try:

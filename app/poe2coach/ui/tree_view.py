@@ -8,6 +8,7 @@ from tkinter import ttk, messagebox
 
 from .. import my_tree_store
 from ..passive import planner as tplan
+from . import tree_art as tart
 from .common import TextBox, button, run_bg, FONT, FONT_B
 
 BG = '#141820'
@@ -46,7 +47,8 @@ from ..passive.tree import arc_between  # noqa: E402  (moved; tests import it fr
 
 
 class TreeWindow:
-    def __init__(self, page, state, tree):
+    def __init__(self, page, state, tree, parent=None):
+        """parent = a frame to live in (the 패시브 길 tab); None = its own window."""
         self.page, self.state, self.t = page, state, tree
         b = state.build
         self.cls = b.class_name
@@ -59,22 +61,42 @@ class TreeWindow:
         self.plan = tplan.connected(tree, self.cls, saved) if saved else set(self.real)
         self.mode = tk.StringVar(value='plan')
         self.show = tk.StringVar(value='both')      # both = my tree + what the guide still needs
-        self.win = tk.Toplevel(page.winfo_toplevel())
-        self.win.title(f'패시브 트리 · {tree.class_ko(self.cls) if hasattr(tree, "class_ko") else self.cls}')
-        sw, sh = self.win.winfo_screenwidth(), self.win.winfo_screenheight()
-        self.win.geometry(f'{max(1200, int(sw * 0.8))}x{max(800, int(sh * 0.85))}')
-        self.win.configure(bg=BG)
-        self.win.protocol('WM_DELETE_WINDOW', self.close)
+        self.embedded = parent is not None
+        if self.embedded:
+            self.win = tk.Frame(parent, bg=BG)
+            self.win.pack(fill='both', expand=True)
+        else:
+            self.win = tk.Toplevel(page.winfo_toplevel())
+            self.win.title(f'패시브 트리 · {tree.class_ko(self.cls) if hasattr(tree, "class_ko") else self.cls}')
+            sw, sh = self.win.winfo_screenwidth(), self.win.winfo_screenheight()
+            self.win.geometry(f'{max(1200, int(sw * 0.8))}x{max(800, int(sh * 0.85))}')
+            self.win.configure(bg=BG)
+            self.win.protocol('WM_DELETE_WINDOW', self.close)
         self._build_ui()
         self.items, self.edges, self.by_item = {}, {}, {}
         self.arcs = set()          # edge items drawn as curves (coloured with 'outline', not 'fill')
         self.pins = {}             # node key -> canvas window item of a pinned card
         self.scale = 1.0
+        root = self.c.winfo_toplevel()
+        self.art = getattr(root, '_tree_art', None)
+        if self.art is None:
+            self.art = root._tree_art = tart.Art(root)
+        self._look = {}            # node -> (picture state, ring colour or '') from the last recolor
+        self._oval = {}            # node -> (fill, outline) of the plain circle
+        self._art_key = None
         self._hover = None
         self._drag = None
         self._draw()
         self.recolor()
         self.win.after(50, self.show_all)
+        if self.embedded:                          # drawn before the tab had its size: fit once it has one
+            self._fitted = False
+
+            def fit(e):
+                if not self._fitted and e.width > 300 and e.height > 300:
+                    self._fitted = True
+                    self.win.after(20, self.show_all)
+            self.c.bind('<Configure>', fit, add='+')
 
     # ------------------------------------------------------------------ layout
     def _build_ui(self):
@@ -174,6 +196,8 @@ class TreeWindow:
             return False
 
     def lift(self):
+        if self.embedded:
+            return
         self.win.deiconify()
         self.win.lift()
 
@@ -215,6 +239,21 @@ class TreeWindow:
         s = t.nodes.get(self.start)
         if s is not None:
             self.start_item = c.create_oval(s.x - 90, s.y - 90, s.x + 90, s.y + 90, outline=C_REAL, width=3)
+        # game-like pictures (frame + icon) on top of the circles; shown once zoomed in enough
+        self.pics = {}
+        if self.art.ok:
+            for k in self.items:
+                n = t.nodes[k]
+                raw = t.raw.get(k) or {}
+                kind = tart.kind_of(n, raw)
+                rr = tart.FRAME_WORLD[kind] / 2 + 10
+                ring = c.create_oval(n.x - rr, n.y - rr, n.x + rr, n.y + rr, outline='', state='hidden',
+                                     tags=('pic',))
+                ic = c.create_image(n.x, n.y, state='hidden', tags=('pic',))
+                fr = c.create_image(n.x, n.y, state='hidden', tags=('pic',))       # frame over its icon
+                self.pics[k] = (kind, raw.get('icon'), ic, fr, ring)
+                self.by_item[ic] = k
+                self.by_item[fr] = k
 
     def show_all(self):
         """The whole tree in the window (like the website view); my tree stays lit."""
@@ -261,6 +300,7 @@ class TreeWindow:
         self.scale = new
         self.c.scale('all', x, y, f, f)
         self._widths()
+        self._apply_art()
 
     def _widths(self):
         """Lines thin when zoomed out; my tree's links twice as thick so the path stands out."""
@@ -277,15 +317,15 @@ class TreeWindow:
         c = self.c
         for k, it in self.items.items():
             if k in self.real and k in self.plan:
-                c.itemconfigure(it, fill=C_REAL, outline=C_REAL)
+                self._set(k, C_REAL, C_REAL, 'on', '')
             elif k in self.plan:
-                c.itemconfigure(it, fill=C_NEW, outline=C_NEW)
+                self._set(k, C_NEW, C_NEW, 'path', C_NEW)
             elif k in self.real:
-                c.itemconfigure(it, fill=BG, outline=C_DROP)
+                self._set(k, BG, C_DROP, 'off', C_DROP)
             elif both and k in self.guide:
-                c.itemconfigure(it, fill=C_GUIDE, outline=C_GUIDE_HI)
+                self._set(k, C_GUIDE, C_GUIDE_HI, 'path', C_GUIDE_HI)
             else:
-                c.itemconfigure(it, fill=C_OFF, outline=off_colour(self.t.nodes[k], self.t.raw.get(k)))
+                self._set(k, C_OFF, off_colour(self.t.nodes[k], self.t.raw.get(k)), 'off', '')
         have_real = self.real | {self.start}
         have_plan = self.plan | {self.start}
         lit = set()
@@ -306,6 +346,7 @@ class TreeWindow:
         self._widths()
         for it in self.items.values():
             c.tag_raise(it)
+        self._apply_art(force=True)
         for it in self.pins.values():
             c.tag_raise(it)
         self.refresh_mine()
@@ -325,9 +366,9 @@ class TreeWindow:
         have = self.guide | {self.start}
         for k, it in self.items.items():
             if k in have:
-                c.itemconfigure(it, fill=C_REAL, outline=C_REAL)
+                self._set(k, C_REAL, C_REAL, 'on', '')
             else:
-                c.itemconfigure(it, fill=C_OFF, outline=off_colour(t.nodes[k], t.raw.get(k)))
+                self._set(k, C_OFF, off_colour(t.nodes[k], t.raw.get(k)), 'off', '')
         lit = set()
         for (a, b), it in self.edges.items():
             on = a in have and b in have
@@ -340,10 +381,52 @@ class TreeWindow:
         self._widths()
         for it in self.items.values():
             c.tag_raise(it)
+        self._apply_art(force=True)
         for it in self.pins.values():
             c.tag_raise(it)
         self.count_var.set(f'불러온 빌드 트리 {len(self.guide)}점 · 내 트리와 겹침 {len(self.guide & self.real)}점 '
                            f'· 더 찍을 것 {len(self.guide - self.real)}점')
+
+    def _set(self, k, fill, outline, pic, ring):
+        self._oval[k] = (fill, outline)
+        self._look[k] = (pic, ring)
+        if not self._art_key:
+            self.c.itemconfigure(self.items[k], fill=fill, outline=outline)
+
+    def _apply_art(self, force=False):
+        """Zoomed in: game pictures (frame + icon, dim when not taken) with a coloured ring for planned /
+        guide / refund nodes. Zoomed out: plain coloured circles (pictures would be a few pixels)."""
+        c = self.c
+        sizes = {kd: int(tart.FRAME_WORLD[kd] * self.scale) for kd in tart.FRAME_WORLD}
+        on = bool(self.pics) and sizes['small'] >= 16
+        key = (tuple(tart.nearest(self.art.frame_tile, v)[0] for v in sizes.values()) if on else None)
+        if key == self._art_key and not force:
+            return
+        was = self._art_key
+        self._art_key = key
+        if not on:
+            if was or force:
+                c.itemconfigure('pic', state='hidden')
+                for k, it in self.items.items():
+                    fill, outline = self._oval.get(k, (C_OFF, C_OFF_LINE))
+                    c.itemconfigure(it, fill=fill, outline=outline, width=2, state='normal')
+            return
+        ring_w = max(2, int(10 * self.scale))
+        for k, (kind, icon, ic, fr, rg) in self.pics.items():
+            pic, ring = self._look.get(k, ('off', ''))
+            fimg = self.art.frame(kind, pic, sizes[kind])
+            iimg = self.art.icon(icon, int(tart.ICON_WORLD[kind] * self.scale), bright=pic != 'off')
+            c.itemconfigure(fr, image=fimg or '', state='normal' if fimg else 'hidden')
+            c.itemconfigure(ic, image=iimg or '', state='normal' if iimg else 'hidden')
+            c.itemconfigure(rg, outline=ring, width=ring_w, state='normal' if ring else 'hidden')
+            if fimg or iimg:
+                c.itemconfigure(self.items[k], state='hidden')
+            else:
+                fill, outline = self._oval.get(k, (C_OFF, C_OFF_LINE))
+                c.itemconfigure(self.items[k], fill=fill, outline=outline, width=2, state='normal')
+        c.tag_raise('pic')
+        for it in self.pins.values():
+            c.tag_raise(it)
 
     def real_changed(self):
         """The page read the game tree again (F6): show it."""

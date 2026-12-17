@@ -1,0 +1,129 @@
+"""Trees drawn as pictures inside the app (user ask 2026-12-18): passive tree in the 패시브 길 tab, atlas tree in
+the 아틀라스 tab, with game icons once zoomed in."""
+import os
+import sys
+import tempfile
+import unittest
+from unittest import mock
+
+sys.path.insert(0, os.path.join(os.path.dirname(__file__), '..', 'app'))
+sys.path.insert(0, os.path.dirname(__file__))
+
+
+class AtlasModel(unittest.TestCase):
+    def test_trees_points_and_planning(self):
+        from poe2coach.passive import atlas_tree as A
+        t = A.load()
+        self.assertEqual(len(t.starts), 7)
+        self.assertEqual(t.points['core'], 75)
+        k = next(k for k, n in t.nodes.items() if n.kind == 'keystone' and n.tree == 'core')
+        plan = t.toggle(set(), k)
+        self.assertIn(k, plan)
+        self.assertEqual(t.connected(plan), plan)            # the path to it came along
+        self.assertNotIn(k, t.toggle(plan, k))
+        um = next(k for k, n in t.nodes.items() if n.tree == 'unique_maps')
+        self.assertEqual(t.toggle(set(), um), set())          # free map nodes: nothing to plan
+        with tempfile.TemporaryDirectory() as tmp, mock.patch.dict(os.environ, {'LOCALAPPDATA': tmp}):
+            A.save_plan(plan, 'L')
+            self.assertEqual(A.load_plan('L'), plan)
+            self.assertEqual(A.load_plan('other'), set())
+
+
+class Pictures(unittest.TestCase):
+    def setUp(self):
+        import tkinter as tk
+        try:
+            self.root = tk.Tk()
+        except tk.TclError:
+            self.skipTest('no display')
+
+    def tearDown(self):
+        self.root.destroy()
+
+    def test_art_sizes(self):
+        from poe2coach.ui import tree_art as tart
+        from poe2coach import paths
+        for folder in (tart.ART, paths.DATA / 'atlas_art'):
+            art = tart.Art(self.root, folder)
+            self.assertTrue(art.ok, folder)
+            name = next(iter(art.icons))
+            img = art.icon(name, 24)
+            self.assertEqual(int(img.width()), 24)
+            self.assertIsNotNone(art.frame('notable', 'on', 56))
+        self.assertEqual(tart.nearest(48, 100)[0], 96)
+
+    def test_atlas_view_click_and_card(self):
+        import tkinter as tk
+        from poe2coach.ui.atlas_view import AtlasTreeView
+        from poe2coach.ui.common import Settings
+
+        class S:
+            settings = Settings()
+        with tempfile.TemporaryDirectory() as tmp, mock.patch.dict(os.environ, {'LOCALAPPDATA': tmp}):
+            f = tk.Frame(self.root)
+            f.pack(fill='both', expand=True)
+            v = AtlasTreeView(f, S())
+            self.root.update()
+            k = next(k for k, n in v.t.nodes.items() if n.kind == 'notable' and n.tree == 'abyss')
+            v.click(k)
+            self.assertIn(k, v.plan)
+            title, kind, body = v.node_card(k)
+            self.assertIn('심연', kind)
+            v.zoom(4.0, 10, 10)
+            v.zoom(4.0, 10, 10)
+            self.assertIsNotNone(v._art_key)                 # zoomed in: pictures
+            v.close()
+
+    def test_passive_tree_in_a_frame_with_pictures(self):
+        import tkinter as tk
+        from test_overlay_align import load_tree
+        t = load_tree()
+        if t is None:
+            self.skipTest('no tree file')
+        from poe2coach.ui.tree_view import TreeWindow
+        root = self.root
+        goal = t.find('Heavy Buffer')[0].key
+        real = set(t.path_to('Ranger', [], goal)[:5])
+
+        class B:
+            class_name = 'Ranger'
+            nodes = sorted(real)
+            weapon_nodes = []
+
+        class S:
+            build = B()
+            build_xml = b''
+            engine_ok = False
+            gear_put = 0
+
+            def status(self, _t):
+                pass
+
+        class Page:
+            read_nodes = set(real)
+            _saved_cls = None
+
+            def winfo_toplevel(self):
+                return root
+
+            def _saved_label(self):
+                pass
+        with tempfile.TemporaryDirectory() as tmp, mock.patch.dict(os.environ, {'LOCALAPPDATA': tmp}):
+            f = tk.Frame(root)
+            f.pack(fill='both', expand=True)
+            w = TreeWindow(Page(), S(), t, parent=f)
+            root.update()
+            self.assertTrue(w.embedded)
+            w.zoom(0.3 / w.scale, 0, 0)
+            self.assertIsNotNone(w._art_key)
+            k = next(iter(real))
+            _kind, _icon, ic, fr, _rg = w.pics[k]
+            self.assertEqual(w.c.itemcget(fr, 'state'), 'normal')
+            w.zoom(0.05 / w.scale, 0, 0)                      # zoomed out: plain circles again
+            self.assertIsNone(w._art_key)
+            self.assertEqual(w.c.itemcget(w.items[k], 'state'), 'normal')
+            w.close()
+
+
+if __name__ == '__main__':
+    unittest.main()
