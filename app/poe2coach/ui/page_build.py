@@ -16,6 +16,15 @@ from ..craft import moddb
 from .common import TextBox, button, run_bg, fmt, FONT, FONT_BIG, FONT_B, FlowFrame, COLORS
 
 TILES = [('CombinedDPS', 'DPS'), ('TotalEHP', '실질 생존력(EHP)'), ('Life', '생명력'), ('Res', '원소 저항 (화/냉/번)')]
+SHEET = [
+    ('공격', [('AverageHit', '타격당 평균 피해'), ('Speed', '초당 공격·시전'), ('CritChance', '치명타 확률'),
+            ('HitChance', '명중 확률')]),
+    ('방어', [('Armour', '방어도'), ('Evasion', '회피'), ('EnergyShield', '에너지 보호막'), ('ChaosResist', '카오스 저항')]),
+    ('자원', [('Mana', '마나'), ('Spirit', '정신력 (남음/전체)'), ('LifeRegenRecovery', '초당 생명력 회복'),
+            ('MovementSpeed', '이동 속도')]),
+    ('능력치', [('Str', '힘 (필요)'), ('Dex', '민첩 (필요)'), ('Int', '지능 (필요)'), ('BlockChance', '막기 확률')]),
+]
+PCT = {'CritChance', 'HitChance', 'ChaosResist', 'BlockChance'}
 SHOW_STATS = [('CombinedDPS', '주력 스킬 DPS'), ('TotalEHP', '실질 생존력(EHP)'), ('Life', '생명력'),
               ('EnergyShield', '에너지 보호막'), ('Mana', '마나'), ('Spirit', '정신력'),
               ('FireResist', '화염 저항'), ('ColdResist', '냉기 저항'), ('LightningResist', '번개 저항'),
@@ -99,7 +108,22 @@ class BuildPage(ttk.Frame):
             v = tk.Label(f, text='-', bg=COLORS['panel'], fg=COLORS['gold'], font=FONT_BIG, anchor='w')
             v.pack(anchor='w')
             self.tiles[key] = v
-        self.out = TextBox(self, height=6)
+        # fixed character-sheet grid (user: the stat list is always the same, so no scrolling text)
+        sheet = tk.Frame(self, bg=COLORS['panel'], highlightthickness=1, highlightbackground=COLORS['line'],
+                         padx=10, pady=6)
+        sheet.pack(fill='x', pady=(6, 0))
+        self.sheet = {}
+        for col, (title, rows) in enumerate(SHEET):
+            sheet.columnconfigure(col * 2 + 1, weight=1)
+            tk.Label(sheet, text=title, bg=COLORS['panel'], fg=COLORS['gold'], font=FONT_B, anchor='w').grid(
+                row=0, column=col * 2, columnspan=2, sticky='w', padx=(0 if col == 0 else 14, 0))
+            for r, (key, label) in enumerate(rows, 1):
+                tk.Label(sheet, text=label, bg=COLORS['panel'], fg=COLORS['dim'], font=FONT, anchor='w').grid(
+                    row=r, column=col * 2, sticky='w', padx=(0 if col == 0 else 14, 8))
+                v = tk.Label(sheet, text='-', bg=COLORS['panel'], fg=COLORS['fg'], font=FONT_B, anchor='e')
+                v.grid(row=r, column=col * 2 + 1, sticky='e')
+                self.sheet[key] = v
+        self.out = TextBox(self, height=2)                    # notes only (stage, warnings, calc messages)
         self.out.pack(fill='x', pady=(6, 4))
         # game-like view: skill panel (gems + support sockets) and the equipment layout
         vis = ttk.Panedwindow(self, orient='horizontal')
@@ -394,15 +418,16 @@ class BuildPage(ttk.Frame):
             return {g.name for grp in s.groups for g in grp.gems}
 
         def gear(s):
-            return {slot: item_name(it.text)[1] for slot, it in (s.items or {}).items()}
+            return {slot: (item_name(it.text)[1], it.text) for slot, it in (s.items or {}).items()}
         ga, gb = gems(a), gems(b)
         ia, ib = gear(a), gear(b)
         titles = [r[1] for r in self.stage_rows] if self.stage_rows else []
         return {'from': titles[i - 1] if i - 1 < len(titles) else f'{i}단계',
                 'to': titles[i] if i < len(titles) else f'{i + 1}단계',
                 'gems_in': sorted(gb - ga), 'gems_out': sorted(ga - gb),
-                'gear': sorted((slot, ia.get(slot), ib.get(slot)) for slot in set(ia) | set(ib)
-                               if ia.get(slot) != ib.get(slot)),
+                'gear': sorted((slot, (ia.get(slot) or ('', ''))[0], (ib.get(slot) or ('', ''))[0],
+                                (ib.get(slot) or ('', ''))[1]) for slot in set(ia) | set(ib)
+                               if (ia.get(slot) or ('',))[0] != (ib.get(slot) or ('',))[0]),
                 'points': len(b.nodes) - len(a.nodes)}
 
     def toggle_import(self, show=None):
@@ -428,8 +453,7 @@ class BuildPage(ttk.Frame):
         asc = '' if s.ascendancy in ('', 'None') else s.ascendancy
         src = '내 캐릭터' if self.mine.get() else '참고 빌드'
         self.head_var.set(f'{datastore.ko_name(s.main_skill)} {asc or cls} · {src} · 빌드 레벨 {s.level}')
-        o.line(f'{cls} {asc}  레벨 {s.level}', 'big', 'gold')
-        o.line(f'주력 스킬: {datastore.ko_name(s.main_skill)} · 패시브 {len(s.nodes)}개 · 트리 버전 {s.tree_version or "?"}')
+        self.head_var.set(self.head_var.get() + f' · {cls} · 패시브 {len(s.nodes)}개')
         if s.tree_version and not s.tree_version.startswith('1_0'):
             o.line(f'※ 이 빌드는 예전 패시브 트리({s.tree_version.replace("_", ".")})로 저장돼 있어요. PoB2 계산은 그 트리로 '
                    '하지만, 패시브 길(게임 화살표)은 1.0 트리 기준이라 일부 노드가 다를 수 있어요. '
@@ -440,19 +464,44 @@ class BuildPage(ttk.Frame):
         self.item_box.line('장비 칸을 누르면 그 아이템 옵션이 여기 나와요.', 'dim')
         stats = stats or (self.state.build_stats or {}).get('stats') or s.stats
         self._fill_tiles(stats or {})
+        self._fill_sheet(stats or {})
+        if self.game_builds:
+            o.line('※ 게임 빌드 파일(.build)에는 장비 옵션 수치가 없어서 저항·생명력·방어가 실제보다 낮게 나와요. '
+                   '참고용으로 보세요 (내 장비를 등록하면 그 수치로 계산해요).', 'warn')
         if not stats:
-            o.line()
             if self.state.engine_ok is False:
-                o.line('능력치: 계산 엔진 미연결 (위 "PoB2 계산 엔진" 상태를 보세요). 고장이 아니라 아직 계산을 못 한 거예요.', 'warn')
+                o.line('능력치: 계산 엔진 미연결 (아래 "PoB2 계산 엔진" 상태를 보세요). 고장이 아니라 아직 계산을 못 한 거예요.', 'warn')
             else:
                 o.line('능력치: 아직 계산 안 함 ("빌드 계산 (PoB2)")', 'dim')
-        if stats:
-            o.line()
-            o.line('그 밖의 능력치' + (' (PoB2 계산)' if self.state.build_stats else ' (빌드 파일에 저장된 값, 위 4칸도 같음)'), 'bold')
-            shown = {'CombinedDPS', 'TotalEHP', 'Life', 'FireResist', 'ColdResist', 'LightningResist'}  # in the tiles
-            for k, ko in SHOW_STATS:
-                if k in stats and k not in shown:
-                    o.line(f'  {ko}: {fmt(stats[k])}')
+        else:
+            o.line('능력치 출처: ' + ('PoB2 계산' if self.state.build_stats else '빌드 파일에 저장된 값'), 'dim')
+
+    def _fill_sheet(self, stats):
+        for key, lab in self.sheet.items():
+            v = stats.get(key)
+            col = COLORS['fg']
+            if key == 'MovementSpeed':
+                m = stats.get('EffectiveMovementSpeedMod')
+                txt = f'{(m - 1) * 100:+.0f}%' if m is not None else '-'
+            elif key == 'Spirit':
+                u = stats.get('SpiritUnreserved')
+                txt = (f'{fmt(u)} / {fmt(v)}' if u is not None else fmt(v)) if v is not None else '-'
+                if u is not None and u < 0:
+                    col = COLORS['bad']
+            elif key in ('Str', 'Dex', 'Int'):
+                req = stats.get('Req' + key)
+                txt = (f'{v:.0f}' + (f' ({req:.0f})' if req else '')) if v is not None else '-'
+                if v is not None and req and v < req:
+                    col = COLORS['bad']
+            elif key in PCT:
+                txt = f'{v:.0f}%' if v is not None else '-'
+                if key == 'ChaosResist' and v is not None and v < 0:
+                    col = COLORS['bad']
+            elif key == 'Speed':
+                txt = f'{v:.2f}' if v is not None else '-'
+            else:
+                txt = fmt(v) if v is not None else '-'
+            lab.configure(text=txt, fg=col if v is not None or key == 'MovementSpeed' and txt != '-' else COLORS['dim'])
 
     def _fill_tiles(self, stats):
         for key, lab in self.tiles.items():

@@ -342,3 +342,52 @@ class StageDelta(unittest.TestCase):
             self.assertIsNone(p._delta(0, a))
         finally:
             root.destroy()
+
+
+class GuideCards(unittest.TestCase):
+    def test_stage_titles_and_ranges(self):
+        from poe2coach.builds_store import range_from_title
+        self.assertEqual(range_from_title('1. Levels 1 to 14'), (1, 14))      # the list number is not a level
+        self.assertEqual(range_from_title('3. Levels 28 to 40'), (28, 40))
+        try:
+            from poe2coach.ui.guide_cards import short_stage
+        except ImportError:
+            self.skipTest('no tkinter')
+        self.assertEqual(short_stage(['1. Levels 1 to 14', '2. Levels 15 to 27']), ['1~14', '15~27'])
+        self.assertEqual(short_stage(['42~59레벨 · lvl 42-59 - [1.0] Ice Shot Deadeye Level',
+                                      '60레벨+ · lvl 60+ - [1.0] Ice Shot Deadeye Levelin']),
+                         ['42~59레벨 · lvl 42-59', '60레벨+ · lvl 60+'])
+
+    def test_check_moves_card_to_done(self):
+        import os
+        import tempfile
+        import tkinter as tk
+        os.environ['LOCALAPPDATA'] = tempfile.mkdtemp()
+        try:
+            root = tk.Tk()
+        except tk.TclError:
+            self.skipTest('no display')
+        try:
+            from poe2coach.guides import Guide, Tip
+            from poe2coach.ui.common import AppState
+            from poe2coach.ui.page_guide import GuidePage
+            from poe2coach.ui.guide_cards import load_done, tip_key, gems_in
+            st = AppState(root)
+            p = GuidePage(root, st)
+            t1 = Tip(1, 20, '젬', 'Ice Shot + Fork', '', ('Ice Shot', 'Fork'))
+            t2 = Tip(1, 20, '장비', '활: 이중시위 활', '', (), 'Dualstring Bow')
+            p.all = [Guide('t', '테스트', [t1, t2])]
+            p.pick['values'] = ['테스트']
+            p.pick.current(0)
+            p.level.set(10)
+            p.show()
+            todo = next(s for s in p.cards.sections if s[0].startswith('지금 할 것'))[2]
+            self.assertEqual(len(todo), 2)
+            p._toggle_done(t1)
+            self.assertIn(tip_key(t1), load_done('t'))
+            todo = next(s for s in p.cards.sections if s[0].startswith('지금 할 것'))[2]
+            done = next(s for s in p.cards.sections if s[0] == '한 것')[2]
+            self.assertEqual((todo, done), ([t2], [t1]))
+            self.assertEqual(gems_in(t1), ['Ice Shot', 'Fork'])
+        finally:
+            root.destroy()

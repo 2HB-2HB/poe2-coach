@@ -1,14 +1,17 @@
 """레벨 가이드 탭: 가이드 팁을 지금 캐릭터 레벨에 맞춰 보여주기 (+ PoB 빌드 안 작성자 메모)."""
 from __future__ import annotations
 
+import re
 import tkinter as tk
 import webbrowser
 from tkinter import ttk, messagebox, simpledialog, filedialog
 
 from .. import guides
+from ..guides import Tip
 from ..build.pob_code import SLOT_KO
 from .gem_board import ko
-from .common import TextBox, button, FONT_B, FlowFrame
+from .common import TextBox, button, FONT_B, FlowFrame, COLORS
+from .guide_cards import Timeline, Cards, load_done, save_done, tip_key, short_stage
 
 KIND_TAG = {'젬': 'blue', '장비': 'gold', '패시브': 'good', '퀘스트': 'warn'}
 
@@ -36,10 +39,15 @@ class GuidePage(ttk.Frame):
         button(top, '원문 열기', self.open_url).pack(side='left', padx=4)
         button(top, '내 가이드 만들기(붙여넣기)', self.make_own).pack(side='right')
         button(top, '가이드 파일 불러오기', self.import_file).pack(side='right', padx=4)
-        self.out = TextBox(self, height=20)
-        self.out.pack(fill='both', expand=True, pady=6)
-        self.notes_lbl = ttk.Label(self, text='불러온 PoB 빌드 안의 작성자 메모', font=FONT_B)
-        self.notes = TextBox(self, height=9)          # shown only when the build has notes (UI review)
+        self.head = ttk.Label(self, text='', font=FONT_B, foreground=COLORS['gold'])
+        self.head.pack(anchor='w', pady=(6, 0))
+        self.timeline = Timeline(self, self._pick_level)
+        self.timeline.pack(fill='x', pady=(2, 2))
+        self.cards = Cards(self, self._toggle_done)
+        self.cards.pack(fill='both', expand=True, pady=(2, 6))
+        self.done = set()
+        self.notes_lbl = button(self, '작성자 메모 (PoB 빌드 안) ▸', self.toggle_notes)
+        self.notes = TextBox(self, height=9)          # folded; the button shows only when the build has notes
         state.on_build(self.on_build)
         self.reload()
         self.on_build()
@@ -67,13 +75,20 @@ class GuidePage(ttk.Frame):
             self.level.set(b.level)
         text = guides.pob_notes(self.state.build_xml) if self.state.build_xml else ''
         self.notes.set(text or '')
-        if text and not self.notes.winfo_manager():
+        if text and not self.notes_lbl.winfo_manager():
             self.notes_lbl.pack(anchor='w')
-            self.notes.pack(fill='both', expand=False)
-        elif not text and self.notes.winfo_manager():
+        elif not text:
             self.notes_lbl.pack_forget()
             self.notes.pack_forget()
         self.show()
+
+    def toggle_notes(self):
+        if self.notes.winfo_manager():
+            self.notes.pack_forget()
+            self.notes_lbl.configure(text='작성자 메모 (PoB 빌드 안) ▸')
+        else:
+            self.notes.pack(fill='both', expand=False, after=self.notes_lbl)
+            self.notes_lbl.configure(text='작성자 메모 (PoB 빌드 안) ▾')
 
     def from_build(self):
         if self.state.build:
@@ -85,71 +100,91 @@ class GuidePage(ttk.Frame):
         if g and g.url:
             webbrowser.open(g.url)
 
-    def show(self):
+    def _pick_level(self, lv):
+        self.level.set(lv)
+        self.show()
+
+    def _toggle_done(self, tip):
         g = self.guide()
-        o = self.out
-        o.clear()
         if not g:
-            if getattr(self.state, 'stage_delta', None):
-                self._delta()
-                o.line()
-            o.line('불러온 가이드가 없어요. "가이드 파일 불러오기"나 "내 가이드 만들기"로 넣을 수 있어요.', 'dim')
             return
+        k = tip_key(tip)
+        self.done.symmetric_difference_update({k})
+        save_done(g.id, self.done)
+        self.show(keep_scroll=True)
+
+    def _stages(self):
+        """[(lo, hi, short label)] of the build's stages (from the build tab), for the timeline."""
+        bp = self.state.app.pages.get('빌드') if getattr(self.state, 'app', None) else None
+        if bp is None or not getattr(bp, 'stage_rows', None) or len(bp.stage_rows) < 2:
+            return []
+        try:
+            ranges = bp.stage_ranges()
+        except Exception:                                   # noqa: BLE001
+            return []
+        titles = short_stage([t for _i, t in bp.stage_rows])
+        out = []
+        for r, t in zip(ranges, titles):
+            if r:
+                out.append((r[0], min(r[1], 100), re.sub(r'^\d+\.\s*', '', t)))
+        return out
+
+    def _delta_cards(self):
+        """Guide build stages: what changes from the stage before, as picture cards (UI review + user ask)."""
+        d = getattr(self.state, 'stage_delta', None)
+        if not d:
+            return None, []
+        a, b = short_stage([d['from'], d['to']])
+        cards = []
+        if d['gems_in']:
+            cards.append(Tip(1, 100, '젬', '새 젬: ' + ', '.join(ko(x) for x in d['gems_in']), '',
+                             tuple(d['gems_in'])))
+        if d['gems_out']:
+            cards.append(Tip(1, 100, '젬', '빼는 젬: ' + ', '.join(ko(x) for x in d['gems_out']), '',
+                             tuple(d['gems_out'])))
+        for slot, old, new, text in d['gear']:
+            cards.append(Tip(1, 100, '장비', f'{SLOT_KO.get(slot, slot)}: {old or "(없음)"} → {new or "(뺌)"}',
+                             '', (), text))
+        if d['points']:
+            cards.append(Tip(1, 100, '패시브', f'패시브 {d["points"]:+d}점 (패시브 트리 탭에서 길 확인)'))
+        return f'이전 단계 대비 바뀌는 것: {a} → {b}', cards
+
+    def show(self, keep_scroll=False):
+        g = self.guide()
         try:
             lv = int(self.level.get())
         except (tk.TclError, ValueError):
             lv = 1
-        o.line(g.title, 'big', 'gold')
-        src = ' · '.join(x for x in (g.author, f'게임 {g.game_version} 기준' if g.game_version else '') if x)
-        if src:
-            o.line(src, 'dim')
-        if g.note:
-            o.line(g.note, 'dim')
-        now, soon, always = g.for_level(lv)
-        self._delta()
-        o.line()
-        o.line(f'▶ 지금 레벨 {lv}', 'big')
-        for t in now or []:
-            self._tip(t)
-        if not now:
-            o.line('  이 레벨에 딱 맞는 팁은 없어요.', 'dim')
-        if soon:
-            o.line()
-            o.line('곧 (5레벨 안)', 'bold')
-            for t in soon:
-                self._tip(t)
-        if always:
-            o.line()
-            o.line('항상 챙길 것', 'bold')
-            for t in always:
-                self._tip(t)
-
-    def _delta(self):
-        """Guide build stages: what changes from the stage before, first (UI review)."""
-        d = getattr(self.state, 'stage_delta', None)
-        if not d:
+        stages = self._stages()
+        dtitle, dcards = self._delta_cards()
+        if not g:
+            self.head.configure(text='불러온 가이드가 없어요. "가이드 파일 불러오기"나 "내 가이드 만들기"로 넣을 수 있어요.')
+            self.timeline.set(lv, stages, [])
+            self.cards.set([(dtitle, COLORS['gold'], dcards, False)] if dcards else [], set())
             return
-        o = self.out
-        o.line()
-        o.line(f'▶ 이전 단계 대비 바뀌는 것 ({d["from"]} → {d["to"]})', 'big')
-        if d['gems_in']:
-            o.line('  새 젬: ' + ', '.join(ko(x) for x in d['gems_in']), 'good')
-        if d['gems_out']:
-            o.line('  빼는 젬: ' + ', '.join(ko(x) for x in d['gems_out']), 'warn')
-        for slot, old, new in d['gear']:
-            o.line(f'  장비 {SLOT_KO.get(slot, slot)}: {old or "(없음)"} → {new or "(뺌)"}', 'gold')
-        if d['points']:
-            o.line(f'  패시브 {d["points"]:+d}점', 'blue')
-        if not (d['gems_in'] or d['gems_out'] or d['gear'] or d['points']):
-            o.line('  빌드 파일 기준으로는 바뀌는 게 없어요.', 'dim')
-        o.line('  (빌드 탭에서 고른 단계 기준 · 내 캐릭터에 이미 했는지는 몰라요)', 'dim')
-
-    def _tip(self, t):
-        o = self.out
-        o.write(f'  [{t.kind or "팁"}] ', KIND_TAG.get(t.kind, 'dim'))
-        if t.when and not t.text.startswith(t.when):
-            o.write(f'({t.when}) ', 'dim')
-        o.line(t.text)
+        self.done = load_done(g.id)
+        src = ' · '.join(x for x in (g.author, f'게임 {g.game_version} 기준' if g.game_version else '') if x)
+        self.head.configure(text=g.title + (f'   ({src})' if src else ''))
+        marks = [(t.min, {'젬': '#7fb8ff', '장비': '#e8b64c'}.get(t.kind, '#6fd08c'))
+                 for t in g.tips if not (t.min <= 1 and t.max >= 100)]
+        self.timeline.set(lv, stages, marks)
+        now, soon, always = g.for_level(lv)
+        todo = [t for t in now + always if tip_key(t) not in self.done]
+        done = [t for t in now + always if tip_key(t) in self.done]
+        sections = []
+        if dcards:
+            sections.append((dtitle, COLORS['gold'], dcards, False))
+        sections.append((f'지금 할 것 (레벨 {lv})', COLORS['gold'], todo, False))
+        if not todo:
+            sections.append(('', COLORS['dim'], '이 레벨에 남은 할 일이 없어요. 위 막대에서 다른 레벨을 눌러 볼 수 있어요.', False))
+        sections.append(('곧 (5레벨 안)', COLORS['blue'], soon, False))
+        sections.append(('한 것', COLORS['good'], done, True))
+        sections.append(('', COLORS['dim'], '카드를 누르면 ✔ 한 것으로 표시돼요 (다시 누르면 취소). '
+                                            '내 캐릭터에 했는지는 코치가 몰라서 직접 체크해요.', False))
+        y = self.cards.c.yview()[0]
+        self.cards.set(sections, self.done)
+        if keep_scroll:
+            self.cards.c.yview_moveto(y)
 
     def import_file(self):
         path = filedialog.askopenfilename(parent=self, title='가이드 파일(.json) 고르기',

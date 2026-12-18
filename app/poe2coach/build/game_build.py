@@ -246,15 +246,19 @@ def guide_from(builds: list):
     def gname(gid):
         g = gems.get(_norm_gem(gid))
         return datastore.ko_name(g['name']) if g else gid.rsplit('/', 1)[-1].replace('SkillGem', '').replace('SupportGem', '')
-    merged = {}                       # (kind, text) -> [min, max, when]
 
-    def add(kind, text, a, b, when):
+    def gen(gid):
+        g = gems.get(_norm_gem(gid))
+        return g['name'] if g else ''
+    merged = {}                       # (kind, text) -> [min, max, when, gems, item]
+
+    def add(kind, text, a, b, when, gem_en=(), item=''):
         k = (kind, text)
         if k in merged:
             merged[k][0] = min(merged[k][0], a)
             merged[k][1] = max(merged[k][1], b)
         else:
-            merged[k] = [a, b, when]
+            merged[k] = [a, b, when, tuple(x for x in gem_en if x), item]
     for gb in builds:
         lo, hi = gb.level_range
         for s in gb.skills:
@@ -263,19 +267,20 @@ def guide_from(builds: list):
             if s['text']:
                 text += f' — {s["text"]}'
             # shown while this stage lasts (the file is one stage of the guide)
-            add('젬', text, max(a, lo), max(max(a, lo), hi), f'{a}레벨~')
+            add('젬', text, max(a, lo), max(max(a, lo), hi), f'{a}레벨~',
+                [gen(s['id'])] + [gen(x) for x in s['supports']])
         for g in gb.gear:
             if not g['text']:
                 continue
             a, b = g['level_interval']
             mods = ' / '.join(_ko_mod(m) for m in g['mods'])
             text = f'{slot_ko.get(g["slot"], g["slot"])}: {datastore.ko_name(g["base"])}' + (f' — {mods}' if mods else '')
-            add('장비', text, max(a, lo), max(max(a, lo), hi), f'{a}레벨~')
+            add('장비', text, max(a, lo), max(max(a, lo), hi), f'{a}레벨~', item=g['base'])
         for pid, _ws, t in gb.passives:
             if t:
                 add('패시브', t, lo, hi, '')
-    for (kind, text), (a, b, when) in merged.items():
-        tips.append(Tip(a, b, kind, text, when))
+    for (kind, text), (a, b, when, gem_en, item) in merged.items():
+        tips.append(Tip(a, b, kind, text, when, gem_en, item))
     tips.sort(key=lambda t: (t.min, t.kind))
     first = builds[0] if builds else None
     return Guide('gamebuild:' + (first.name if first else ''), f'빌드 파일: {first.author if first else ""} '

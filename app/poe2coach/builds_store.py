@@ -127,8 +127,9 @@ def delete(bid):
 
 def range_from_title(title: str):
     """'Levels 15 to 27' / '레벨 15-27' / '1-14 · ...' -> (15, 27); '레벨 60+' -> (60, 100); else None."""
-    nums = [int(n) for n in re.findall(r'\d+', title or '') if 1 <= int(n) <= 100]
-    if re.search(r'\d+\s*\+', title or '') and nums:
+    title = re.sub(r'^\s*\d+\.\s+', '', title or '')          # PoB list number '3. Levels 28 to 40'
+    nums = [int(n) for n in re.findall(r'\d+', title) if 1 <= int(n) <= 100]
+    if re.search(r'\d+\s*\+', title) and nums:
         return nums[0], 100
     if len(nums) >= 2:
         return min(nums[:2]), max(nums[:2])

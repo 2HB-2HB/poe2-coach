@@ -24,6 +24,8 @@ class Tip:
     kind: str
     text: str
     when: str = ''
+    gems: tuple = ()           # English gem names (first = the skill) when known, for icons
+    item: str = ''             # English item base / unique name when known, for its picture
 
 
 @dataclass
@@ -54,7 +56,8 @@ class Guide:
 
 def _from_dict(d, builtin=False, path=None) -> Guide:
     tips = [Tip(int(t.get('min', 1)), int(t.get('max', 100)), str(t.get('kind', '')), str(t['text']),
-                str(t.get('when', ''))) for t in d.get('tips', []) if t.get('text')]
+                str(t.get('when', '')), tuple(t.get('gems') or ()), str(t.get('item') or ''))
+            for t in d.get('tips', []) if t.get('text')]
     return Guide(str(d.get('id') or d.get('title')), str(d.get('title', '가이드')), tips, str(d.get('author', '')),
                  str(d.get('url', '')), str(d.get('game_version', '')), str(d.get('note', '')), builtin, path)
 
