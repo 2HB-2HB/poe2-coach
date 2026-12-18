@@ -118,16 +118,61 @@ def rank(choices, table) -> list[dict]:
     return out
 
 
+_LEVEL = re.compile(r'\((\d{1,2})\s*레벨\)|\(Level (\d{1,2})\)')
+
+
+def short_name(shown: str) -> str:
+    """'마석학 유동체 (18레벨)' -> '마석학 유동체 (18Lv)' (the tag next to a row is small)."""
+    return _LEVEL.sub(lambda m: f'({m.group(1) or m.group(2)}Lv)', shown or '')
+
+
+def row_tags(rows, forms, table, meta, unpriced=True) -> list[dict]:
+    """One price tag per reward row on screen, from the OCR lines WITH their positions (same picture).
+    rows = [(left, top, right, bottom, text)]. A row gets a tag when a priced name is on it; the count on the
+    row ('1x', '2x') and a gem level in the name ('(18레벨)' = its own poe.ninja entry) give the total.
+    The single highest total gets best=True (only among rows whose count was read)."""
+    unit, rates = meta.get('unit') or 'divine', meta.get('rates') or {}
+    tags = []
+    for l, t, r, b, text in rows:
+        found = find_choices(text, forms)
+        if not found and unpriced:
+            known = find_choices(text, _offline_forms())       # a reward name poe.ninja has no price for
+            if known:
+                ch = known[0]
+                tags.append({'box': (l, t, r, b), 'en': ch['en'], 'count': ch['count'],
+                             'count_read': ch['count_read'], 'total': None,
+                             'label': short_name(ch['shown']), 'price': '시세 없음'})
+            continue
+        if not found:
+            continue
+        ch = found[0]                                   # one reward per row
+        each = table.get(ch['en'], (None, None))[0]
+        total = each * ch['count'] if each is not None else None
+        cnt = f'{ch["count"]}x ' if ch['count_read'] and ch['count'] > 1 else ''
+        tags.append({'box': (l, t, r, b), 'en': ch['en'], 'count': ch['count'], 'count_read': ch['count_read'],
+                     'total': total,
+                     'label': f'{cnt}{short_name(ch["shown"])}',
+                     'price': prices.say_short(total, unit, rates) if total is not None else '시세 없음'})
+    sure = [g for g in tags if g['total'] is not None and g['count_read']]
+    if len(tags) >= 2 and sure:
+        max(sure, key=lambda g: g['total'])['best'] = True
+    return tags
+
+
 _offline = None
+
+
+def _offline_forms():
+    global _offline
+    if _offline is None:
+        _offline = name_forms(set((datastore.ko_names().get('bases') or {}).values()) | set(ALIASES.values()))
+    return _offline
 
 
 def maybe_reward_text(text: str) -> bool:
     """Cheap check without the network: does the text name any currency-like thing we know in Korean/English?
     (Every base name; the priced list is fetched only when this says yes.)"""
-    global _offline
-    if _offline is None:
-        _offline = name_forms(set((datastore.ko_names().get('bases') or {}).values()) | set(ALIASES.values()))
-    return bool(find_choices(text, _offline))
+    return bool(find_choices(text, _offline_forms()))
 
 
 def looks_like_choice(text: str, forms) -> bool:

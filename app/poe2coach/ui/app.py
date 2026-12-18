@@ -240,6 +240,13 @@ class App:
             _ov.BADGES.ensure()      # the route badges too (same reason)
         except Exception as exc:
             print(f'[overlay] badges not ready: {exc}', flush=True)
+        self.price_tags = None
+        try:
+            from ..win.price_tags import PriceTags
+            self.price_tags = PriceTags(root)
+            self.price_tags.ensure()  # reward-row price tags (same reason)
+        except Exception as exc:
+            print(f'[card] price tags not ready: {exc}', flush=True)
         self.hotkeys = None
         self.apply_hotkeys()
         self.state.on_build(lambda: self.head_var.set(self.state.header()))
@@ -468,6 +475,8 @@ class App:
             return
         if name == 'card_close':
             self.card.hide()
+            if self.price_tags is not None:
+                self.price_tags.hide()
             if self.active_overlay:
                 self.active_overlay.hide()
             return
@@ -694,6 +703,8 @@ class App:
         pp = self.pages['패시브 길']
         if self.card.same_spot(ctx) and not pp.marking:
             self.card.hide()                       # pressed again without moving = close
+            if self.price_tags is not None:
+                self.price_tags.hide()
             return
         if getattr(self, '_reading', False):
             return                                 # still working on the last press
@@ -702,6 +713,8 @@ class App:
         if ov is not None and ov.is_up() and ov.mode == 'shown':
             ov.hide()                              # our arrows must not be in the picture
         self.card.hide()
+        if self.price_tags is not None:
+            self.price_tags.hide()                 # nor our price tags
         self.root.after(160, lambda: self._smart_capture(ctx))
 
     def _whole_text(self, shot, ctx, lang):
@@ -709,9 +722,15 @@ class App:
         memo = getattr(self, '_whole_memo', None)
         if memo and memo[0] is shot:
             return memo[1]
-        whole = winapi.ocr_shot(shot, ctx, lang, whole=True)
-        self._whole_memo = (shot, whole)
+        res = winapi.ocr_shot(shot, ctx, lang, whole=True, boxes=True)   # line positions come with the same OCR
+        whole, rows = res if isinstance(res, tuple) else (res, [])
+        self._whole_memo = (shot, whole, rows)
         return whole
+
+    def _whole_rows(self, shot):
+        """Line positions of the whole-window OCR of this picture (from _whole_text; no new read)."""
+        memo = getattr(self, '_whole_memo', None)
+        return memo[2] if memo and memo[0] is shot and len(memo) > 2 else []
 
     def _smart_capture(self, ctx):
         try:
@@ -850,12 +869,23 @@ class App:
                 omens = reward_pick.tier_choices(whole)
                 return reward_pick.tier_rows(omens, '시세가 잡힌 이름이 2개 미만이라 범용 순서로 보여줘요.',
                                              near=near_names) if len(omens) >= 2 else None
+            tags = reward_pick.row_tags(self._whole_rows(shot), forms, table, meta)
+            if not reward_pick.same_league(settings.league, meta.get('league')):
+                for g in tags:
+                    g.pop('best', None)                # other league's prices: no "pick this" mark
+            self._reward_tags = tags if len(tags) >= 2 else []
             return reward_pick.card_rows(reward_pick.rank(choices, table), meta, settings_league=settings.league,
                                          near=near_names)
 
         def done(rows):
             if rows:
                 self.state.status('보상 시세를 비교했어요 (게임 위 카드).')
+                tags = getattr(self, '_reward_tags', None) or []
+                self._reward_tags = []
+                if tags and self.price_tags is not None and getattr(self.state.settings, 'reward_tags', True):
+                    l, t, r, b = ctx[2:6]
+                    self.price_tags.show(tags, (l, t, r, b), 25)
+                    rows = rows[:1] + [('목록 옆에 줄마다 시세를 띄웠어요. 금색 테두리 = 제일 비싼 것.', 'gold')] + rows[1:]
                 self.card.show(ctx, rows, 25)
                 return
             self._smart_rest(ctx, tree, shot, text)

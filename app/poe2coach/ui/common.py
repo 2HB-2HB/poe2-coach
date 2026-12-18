@@ -95,6 +95,7 @@ class Settings:
     overlay_seconds: int = 15
     ocr_language: str = 'ko-KR'
     advice_card: bool = True
+    reward_tags: bool = True          # F6 on a reward list: price tag beside each row
     last_build_code: str = ''
     passive_goal: list = field(default_factory=list)
     route_points: int = 8

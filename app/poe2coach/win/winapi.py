@@ -478,8 +478,24 @@ def bmp_bytes(shot, box, zoom=1) -> bytes:
     return head + info + pixels
 
 
-def ocr_shot(shot, ctx, language='ko-KR', whole=False) -> str:
-    """Text from an already taken screenshot (Windows OCR on a temp picture; the screen is not read again)."""
+def parse_ocr_boxes(out: str, box, zoom=1):
+    """'l<TAB>t<TAB>r<TAB>b<TAB>text' lines from ocr.ps1 -Boxes -> (plain text, [(l, t, r, b, text)] in screen px)."""
+    rows = []
+    for line in (out or '').splitlines():
+        parts = line.split('\t', 4)
+        if len(parts) != 5:
+            continue
+        try:
+            l, t, r, b = (int(v) for v in parts[:4])
+        except ValueError:
+            continue
+        rows.append((box[0] + l // zoom, box[1] + t // zoom, box[0] + r // zoom, box[1] + b // zoom, parts[4]))
+    return '\n'.join(r[4] for r in rows), rows
+
+
+def ocr_shot(shot, ctx, language='ko-KR', whole=False, boxes=False):
+    """Text from an already taken screenshot (Windows OCR on a temp picture; the screen is not read again).
+    boxes=True: (text, [(left, top, right, bottom, line text)]) with screen positions of each line."""
     import tempfile
     import os
     box = ocr_box(ctx, whole, shot)
@@ -490,6 +506,8 @@ def ocr_shot(shot, ctx, language='ko-KR', whole=False) -> str:
         script = Path(__file__).with_name('ocr.ps1')
         cmd = ['powershell.exe', '-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-File', str(script),
                '-X', '0', '-Y', '0', '-W', '1', '-H', '1', '-Language', language, '-ImagePath', path]
+        if boxes:
+            cmd.append('-Boxes')
         res = subprocess.run(cmd, capture_output=True, timeout=20,
                              creationflags=getattr(subprocess, 'CREATE_NO_WINDOW', 0))
     finally:
@@ -500,7 +518,10 @@ def ocr_shot(shot, ctx, language='ko-KR', whole=False) -> str:
     if res.returncode:
         raise RuntimeError('Windows 글자 인식(OCR)에 실패했어요. 설정 > 시간 및 언어 > 언어에서 한국어 "광학 문자 인식"이 '
                            '설치돼 있는지 확인하세요.\n' + res.stderr.decode('utf-8', 'replace')[:200])
-    return res.stdout.decode('utf-8-sig', 'replace').strip()
+    out = res.stdout.decode('utf-8-sig', 'replace').strip()
+    if boxes:
+        return parse_ocr_boxes(out, box, 1 if whole else 2)
+    return out
 
 
 # ------------------------------------------------------------------ advice card

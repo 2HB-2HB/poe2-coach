@@ -1,4 +1,4 @@
-param([int]$X,[int]$Y,[int]$W,[int]$H,[string]$Language='ko-KR',[long]$GameHandle=0,[string]$ImagePath='')
+param([int]$X,[int]$Y,[int]$W,[int]$H,[string]$Language='ko-KR',[long]$GameHandle=0,[string]$ImagePath='',[switch]$Boxes)
 $ErrorActionPreference='Stop'
 [Console]::OutputEncoding=[System.Text.UTF8Encoding]::new($false)
 Add-Type -AssemblyName System.Drawing,System.Runtime.WindowsRuntime
@@ -42,7 +42,16 @@ try {
  $decoder=Await-WinRT ([Windows.Graphics.Imaging.BitmapDecoder]::CreateAsync($stream)) ([Windows.Graphics.Imaging.BitmapDecoder])
  $software=Await-WinRT ($decoder.GetSoftwareBitmapAsync()) ([Windows.Graphics.Imaging.SoftwareBitmap])
  $result=Await-WinRT ($engine.RecognizeAsync($software)) ([Windows.Media.Ocr.OcrResult])
- [string]::Join("`n",@($result.Lines | ForEach-Object {$_.Text}))
+ if ($Boxes) {
+  # one line per text line: left, top, right, bottom (pixels of the picture) TAB text
+  [string]::Join("`n",@($result.Lines | Where-Object {$_.Words.Count -gt 0} | ForEach-Object {
+   $l=[double]::MaxValue;$t=[double]::MaxValue;$r=0.0;$b=0.0
+   foreach($w in $_.Words){$q=$w.BoundingRect; if($q.X -lt $l){$l=$q.X}; if($q.Y -lt $t){$t=$q.Y}; if($q.X+$q.Width -gt $r){$r=$q.X+$q.Width}; if($q.Y+$q.Height -gt $b){$b=$q.Y+$q.Height}}
+   ("{0}`t{1}`t{2}`t{3}`t{4}" -f [int]$l,[int]$t,[int]$r,[int]$b,$_.Text)
+  }))
+ } else {
+  [string]::Join("`n",@($result.Lines | ForEach-Object {$_.Text}))
+ }
 } finally {
  foreach($obj in @($software,$stream,$gfx,$bmp)) {if($obj -is [IDisposable]) { $obj.Dispose() }}
  if($own -and (Test-Path -LiteralPath $path)) { Remove-Item -LiteralPath $path -Force }

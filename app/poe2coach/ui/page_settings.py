@@ -165,6 +165,11 @@ class SettingsPage(ttk.Frame):
         self.card = tk.BooleanVar(value=s.advice_card)
         ttk.Checkbutton(o, text='단축키로 읽은 결과를 마우스 옆 작은 카드로도 보여주기', variable=self.card).pack(side='left',
                                                                                               padx=12)
+        rt = ttk.Frame(body)
+        rt.pack(fill='x', pady=(4, 0))
+        self.reward_tags = tk.BooleanVar(value=s.reward_tags)
+        ttk.Checkbutton(rt, text='보상 목록에서 F6: 줄마다 옆에 시세 띄우기 (제일 비싼 줄은 금색 테두리)',
+                        variable=self.reward_tags).pack(side='left')
         cp = ttk.Frame(body)
         cp.pack(fill='x', pady=(4, 0))
         self.send_copy = tk.BooleanVar(value=s.send_copy)
@@ -292,6 +297,7 @@ class SettingsPage(ttk.Frame):
         s.hotkeys = combos
         s.overlay_seconds = int(self.secs.get())
         s.advice_card = bool(self.card.get())
+        s.reward_tags = bool(self.reward_tags.get())
         s.overlay_steps = max(1, min(8, int(self.steps.get() or 3)))
         s.show_guide_diff = bool(self.diff.get())
         s.send_copy = bool(self.send_copy.get())

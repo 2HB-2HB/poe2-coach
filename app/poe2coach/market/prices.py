@@ -176,6 +176,21 @@ def say_price(value: float, unit: str, rates: dict) -> str:
     return main
 
 
+def say_short(value: float, unit: str, rates: dict) -> str:
+    """Short form for a small tag: '9.7 ex', '1 div (412 ex)', '0.3 c'."""
+    ex = rates.get('exalted') if unit != 'exalted' else 1.0
+    if unit == 'divine':
+        if value >= 1:
+            return f'{_num(value)} div' + (f' ({_num(value * ex)} ex)' if ex else '')
+        if ex:
+            v = value * ex
+            if v >= 0.1:
+                return f'{_num(v)} ex'
+            ch = rates.get('chaos')
+            return f'{_num(value * ch)} c' if ch else f'{_num(v)} ex'
+    return f'{_num(value)} {UNIT_KO.get(unit, unit)}'
+
+
 def unique_price(league: str, item: Item):
     kind = UNIQUE_TYPES.get(item.item_class)
     if not kind:
