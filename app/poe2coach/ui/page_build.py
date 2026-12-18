@@ -28,13 +28,21 @@ class BuildPage(ttk.Frame):
     def __init__(self, parent, state):
         super().__init__(parent, padding=10)
         self.state = state
-        ttk.Label(self, text='1. PoB2(Path of Building 2)에서 "내보내기 → 코드 복사"한 빌드 코드를 붙여 넣으세요.',
+        # import area: shown until a build is loaded, then folded behind "빌드 가져오기·바꾸기" (UI review)
+        self.import_box = ttk.Frame(self)
+        self.import_box.pack(fill='x')
+        ttk.Label(self.import_box, text='PoB2(Path of Building 2)에서 "내보내기 → 코드 복사"한 빌드 코드를 붙여 넣으세요.',
                   font=FONT_BIG).pack(anchor='w')
-        self.code = TextBox(self, height=3, readonly=False)
+        self.code = TextBox(self.import_box, height=3, readonly=False)
         self.code.pack(fill='x', pady=4)
+        self.import_open = True
         row = ttk.Frame(self)
         row.pack(fill='x')
-        button(row, '클립보드에서 붙여넣기', self.paste).pack(side='left')
+        self.import_row = row
+        self.import_btn = button(row, '빌드 가져오기·바꾸기 ▸', self.toggle_import)
+        self.paste_btn = button(row, '클립보드에서 붙여넣기', self.paste)
+        self.paste_btn.pack(side='left')
+        self.import_btn_shown = False
         button(row, '빌드 불러오기', self.load).pack(side='left', padx=6)
         button(row, '이 빌드로 계산(PoB2)', self.calc).pack(side='left')
         button(row, '게임 빌드 파일(.build) 열기', self.open_game_builds).pack(side='left', padx=6)
@@ -333,12 +341,25 @@ class BuildPage(ttk.Frame):
         self.state.set_build(xml, pob_code.summary(xml))
         self.show_summary()
 
+    def toggle_import(self, show=None):
+        show = (not self.import_open) if show is None else show
+        if show and not self.import_open:
+            self.import_box.pack(fill='x', before=self.import_row)
+        elif not show and self.import_open:
+            self.import_box.pack_forget()
+        self.import_open = show
+        self.import_btn.configure(text='빌드 가져오기·바꾸기 ' + ('▾' if show else '▸'))
+
     def show_summary(self, stats=None):
         s = self.state.build
         o = self.out
         o.clear()
         if not s:
             return
+        if not self.import_btn_shown:                   # a build is open: the code box folds away
+            self.import_btn.pack(side='left', before=self.paste_btn, padx=(0, 6))
+            self.import_btn_shown = True
+            self.toggle_import(False)
         cls = CLASS_KO.get(s.class_name, s.class_name)
         asc = '' if s.ascendancy in ('', 'None') else s.ascendancy
         o.line(f'{cls} {asc}  레벨 {s.level}', 'big', 'gold')
@@ -408,7 +429,12 @@ class BuildPage(ttk.Frame):
         skip = ('Rarity', 'Item Class', 'Implicits', 'Quality', 'LevelReq', 'Sockets', 'Rune')
         lines = [ln for ln in it.text.splitlines()[1:] if ln.strip() and not ln.startswith(skip)]
         for ln in lines[2 if rarity in ('UNIQUE', 'RARE') else 1:]:
-            o.line('  ' + moddb.ko_line(ln))
+            tags = re.findall(r'\{(\w+)[^}]*\}', ln)
+            text = re.sub(r'^(\{[^}]*\})+', '', ln).strip()
+            if not text or text.startswith(('Item Level', 'Unique ID', 'Variant', 'Selected', 'Has ', 'Catalyst')):
+                continue
+            label = ' (룬)' if 'rune' in tags else (' (인챈트)' if 'enchant' in tags else (' (고유)' if 'implicit' in tags else ''))
+            o.line('  ' + moddb.ko_line(text) + label, 'dim' if label else ())
 
     def next_stage_nodes(self):
         """Passive nodes of the next stage (for the passive-path tab), or None."""

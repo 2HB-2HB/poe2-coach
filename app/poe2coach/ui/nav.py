@@ -27,7 +27,8 @@ class Nav(tk.Frame):
             h.pack(fill='x', pady=(10, 2))
             self.heads.append((h, gname))
             for title, shown, icon_name in pages:
-                row = tk.Frame(self, bg=COLORS['panel'], cursor='hand2')
+                row = tk.Frame(self, bg=COLORS['panel'], cursor='hand2', takefocus=1, highlightthickness=1,
+                               highlightbackground=COLORS['panel'], highlightcolor=COLORS['gold'])
                 row.pack(fill='x')
                 bar = tk.Frame(row, bg=COLORS['panel'], width=3)
                 bar.pack(side='left', fill='y')
@@ -40,9 +41,19 @@ class Nav(tk.Frame):
                     w.bind('<Button-1>', lambda _e, t=title: self.on_pick(t))
                     w.bind('<Enter>', lambda _e, t=title: self._hover(t, True))
                     w.bind('<Leave>', lambda _e, t=title: self._hover(t, False))
+                # keyboard: Tab reaches each page, Enter/Space opens it, the focused row is outlined in gold
+                for key in ('<Return>', '<space>', '<KP_Enter>'):
+                    row.bind(key, lambda _e, t=title: self.on_pick(t))
+                row.bind('<FocusIn>', lambda _e, t=title: self._hover(t, True))
+                row.bind('<FocusOut>', lambda _e, t=title: self._hover(t, False))
+                row.bind('<Up>', lambda _e: (_e.widget.tk_focusPrev().focus_set(), 'break')[1])
+                row.bind('<Down>', lambda _e: (_e.widget.tk_focusNext().focus_set(), 'break')[1])
                 self.rows[title] = (row, bar, lab, shown)
         self.fold_btn = tk.Label(self, text='◀ 메뉴 접기', bg=COLORS['panel'], fg=COLORS['dim'], font=FONT,
-                                 cursor='hand2', anchor='w', padx=12, pady=6)
+                                 cursor='hand2', anchor='w', padx=12, pady=6, takefocus=1, highlightthickness=1,
+                                 highlightbackground=COLORS['panel'], highlightcolor=COLORS['gold'])
+        for key in ('<Return>', '<space>'):
+            self.fold_btn.bind(key, lambda _e: self.fold(not self.folded))
         self.fold_btn.pack(side='bottom', fill='x')
         self.fold_btn.bind('<Button-1>', lambda _e: self.fold(not self.folded))
 
