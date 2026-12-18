@@ -92,6 +92,38 @@ class Art:
         x, y = self.frames[name]
         return self._cut(self.frame_sheet, x, y, self.frame_tile, px)
 
+    def node(self, kind, state, icon_path, frame_px, bright=True):
+        """(frame picture, icon picture) that fit each other. The icon tile is 0.68 of the frame tile (the
+        game's icon-to-frame size for every node kind), so both are cut with the SAME zoom/subsample step and
+        always keep their proportions (picking each size on its own let icons spill over their frames)."""
+        if not self.ok or frame_px < 8:
+            return None, None
+        _size, z, sub = nearest(self.frame_tile, frame_px)
+        fimg = None
+        name = FRAME_NAME[kind][STATES.index(state)]
+        if name in self.frames:
+            fx, fy = self.frames[name]
+            fimg = self._cut_step(self.frame_sheet, fx, fy, self.frame_tile, z, sub)
+        pos = self.icons.get(icon_path or '')
+        if not pos or not ICON_WORLD.get(kind):
+            return fimg, None
+        x, y = (pos[0], pos[1]) if bright else (pos[2], pos[3])
+        return fimg, self._cut_step(self.icon_sheet, x, y, self.icon_tile, z, sub)
+
+    def _cut_step(self, sheet, x, y, tile, z, s):
+        key = (str(sheet), x, y, z, s)
+        img = self.cache.get(key)
+        if img is None:
+            img = tk.PhotoImage(master=self.root)
+            args = ['-from', x, y, x + tile, y + tile]
+            if z > 1:
+                args += ['-zoom', z]
+            elif s > 1:
+                args += ['-subsample', s]
+            self.root.tk.call(img, 'copy', sheet, *args)
+            self.cache[key] = img
+        return img
+
     def combo(self, frame_img, icon_img):
         """Icon with its frame on top, as ONE picture (half the picture items to draw when zoomed in)."""
         if frame_img is None or icon_img is None:

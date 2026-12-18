@@ -48,9 +48,16 @@ class Pictures(unittest.TestCase):
             self.assertTrue(art.ok, folder)
             name = next(iter(art.icons))
             img = art.icon(name, 24)
-            self.assertEqual(int(img.width()), 24)
+            self.assertLessEqual(abs(int(img.width()) - 24), 3)
             self.assertIsNotNone(art.frame('notable', 'on', 56))
         self.assertEqual(tart.nearest(48, 100)[0], 96)
+        # passive tree: icon and frame always keep the game's proportion (home test 1.0.61: icons spilled over)
+        art = tart.Art(self.root)
+        name = next(iter(art.icons))
+        for px in range(16, 400, 7):
+            fimg, iimg = art.node('notable', 'on', name, px)
+            ratio = iimg.width() / fimg.width()
+            self.assertTrue(0.6 <= ratio <= 0.75, (px, ratio))
 
     def test_atlas_view_click_and_card(self):
         import tkinter as tk

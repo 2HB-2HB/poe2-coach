@@ -368,6 +368,22 @@ class BuildPage(ttk.Frame):
         s = pob_code.summary(xml)
         return self.stage_rows[i + 1][1], s.nodes + s.weapon_nodes
 
+    def all_stage_nodes(self):
+        """[(stage title, passive nodes)] for every stage of the loaded build, earliest first ([] if none)."""
+        out = []
+        for i, (spec, title) in enumerate(self.stage_rows or []):
+            try:
+                if self.game_builds:
+                    from ..build import game_build
+                    xml, _n = game_build.to_pob_xml(self.game_builds[i], self.state.get_tree())
+                else:
+                    xml = pob_code.with_stage(self.base_xml, spec, *pob_code.matching_sets(self.base_xml, spec))
+                s = pob_code.summary(xml)
+                out.append((title, s.nodes + s.weapon_nodes))
+            except Exception as exc:
+                print(f'[tree] stage {i + 1} unread: {str(exc)[:80]}', flush=True)
+        return out
+
     def calc(self, quiet=False):
         if not self.state.build_xml:
             if not quiet:

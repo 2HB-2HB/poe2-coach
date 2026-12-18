@@ -15,7 +15,7 @@ from pathlib import Path
 
 from PIL import Image, ImageDraw, ImageEnhance
 
-ICON = 48          # icon tile (px)
+ICON = 76          # icon tile (px): 112 x 0.68, the game's icon-to-frame size, so icon and frame share size steps
 FRAME = 112        # frame tile (px)
 FRAMES = ['PSSkillFrame', 'PSSkillFrameActive', 'PSSkillFrameHighlighted',
           'NotableFrameUnallocated', 'NotableFrameAllocated', 'NotableFrameCanAllocate',

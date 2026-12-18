@@ -119,7 +119,10 @@ class TreeWindow:
         self._settle_job = None    # pending width/picture update after zooming
         self._wheel, self._wheel_job = None, None
         self._width_key = None
+        self.order = {}            # node -> (number, stage number): build take order (passive/order.py)
+        self.order_items = {}      # node -> canvas items of its number badge (in view only)
         self._draw()
+        self._make_order()
         self.recolor()
         self.win.after(50, self.show_all)
         if self.embedded:                          # drawn before the tab had its size: fit once it has one
@@ -190,6 +193,16 @@ class TreeWindow:
         self.mine_lb.pack(fill='x')
         self.mine_lb.bind('<Double-1>', lambda _e: self.goto_mine())
         self.mine_keys = []
+        ttk.Label(side, text='빌드 찍는 순서 (두 번 클릭 = 그 노드로 이동)', font=FONT_B).pack(anchor='w', pady=(8, 0))
+        self.show_order = tk.BooleanVar(value=True)
+        ttk.Checkbutton(side, text='확대하면 노드 위에 순서 번호', variable=self.show_order,
+                        command=lambda: self._apply_art(force=True)).pack(anchor='w')
+        self.order_lb = tk.Listbox(side, height=7)
+        self.order_lb.pack(fill='x')
+        self.order_lb.bind('<Double-1>', lambda _e: self.goto_order())
+        self.order_keys = []
+        self.order_var = tk.StringVar()
+        ttk.Label(side, textvariable=self.order_var, wraplength=290, foreground='#8e9aab').pack(anchor='w')
         ttk.Label(side, text='추천 (두 번 클릭 = 계획에 넣기)', font=FONT_B).pack(anchor='w', pady=(8, 0))
         self.rank_lb = tk.Listbox(side, height=5)
         self.rank_lb.pack(fill='x')
@@ -465,6 +478,7 @@ class TreeWindow:
         for it in self.pins.values():
             c.tag_raise(it)
         self.refresh_mine()
+        self.refresh_order()
         add, drop = len(self.plan - self.real), len(self.real - self.plan)
         self.count_var.set(f'내 트리 {len(self.real)}점 · 계획 {len(self.plan)}점 (새로 {add} · 환불 {drop})')
         if self.from_build:
@@ -547,6 +561,7 @@ class TreeWindow:
         if not on:
             for k in list(self.shown):
                 self._drop_pic(k)
+            self._order_badges(set())
             return
         view = self._in_view()
         for k in [k for k in self.shown if k not in view]:
@@ -555,8 +570,7 @@ class TreeWindow:
         for k in view:
             kind, icon = self.pics[k]
             pic, ring = self._look.get(k, ('off', ''))
-            fimg = self.art.frame(kind, pic, sizes[kind])
-            iimg = self.art.icon(icon, int(tart.ICON_WORLD[kind] * self.scale), bright=pic != 'off')
+            fimg, iimg = self.art.node(kind, pic, icon, sizes[kind], bright=pic != 'off')
             look = (fimg, iimg, ring, ring_w)
             got = self.shown.get(k)
             if got and got[3] == look:
@@ -585,6 +599,7 @@ class TreeWindow:
             c.itemconfigure(self.items[k], state='hidden' if img else 'normal')
             self.shown[k] = [None, fr, rg, look]
         c.tag_raise('pic')
+        self._order_badges(view)
         for it in self.pins.values():
             c.tag_raise(it)
 
@@ -795,6 +810,77 @@ class TreeWindow:
             self.mine_lb.insert('end', '(아직 찍은 특출·핵심 노드가 없어요)')
         self.mine_lb.insert('end', f'일반 노드 {small}개')
 
+    def _make_order(self):
+        """Number the build's nodes in a takeable order: stage by stage, nearest notable path first."""
+        from ..passive import order as porder
+        stages = []
+        try:
+            bp = self.state.app.pages.get('빌드') if getattr(self.state, 'app', None) else None
+            stages = [set(n) & self.t.normal for _t, n in (bp.all_stage_nodes() if bp else [])]
+        except Exception as exc:
+            print(f'[tree] stages unread: {str(exc)[:80]}', flush=True)
+        stages = [st for st in stages if st] or ([self.guide] if self.guide else [])
+        self.stage_count = len(stages)
+        try:
+            seq = porder.take_order(self.t, self.cls, stages)
+        except Exception as exc:
+            print(f'[tree] take order failed: {str(exc)[:80]}', flush=True)
+            seq = []
+        self.order = {k: (i, st) for i, (k, st) in enumerate(seq, 1)}
+
+    def refresh_order(self):
+        """The list: the next nodes of the build order that are not in my tree yet."""
+        t = self.t
+        todo = [(num, st, k) for k, (num, st) in self.order.items() if k not in self.real]
+        todo.sort()
+        self.order_keys = [k for _n, _s, k in todo]
+        self.order_lb.delete(0, 'end')
+        for num, st, k in todo[:60]:
+            n = t.nodes[k]
+            mark = '◆ ' if n.keystone else ('◇ ' if n.notable else '· ')
+            stage = f'  [{st}단계]' if self.stage_count > 1 else ''
+            self.order_lb.insert('end', f'{num}. {mark}{n.label}{stage}')
+        if not self.order:
+            self.order_lb.insert('end', '(불러온 빌드가 없어요)')
+        elif not todo:
+            self.order_lb.insert('end', '빌드 노드를 다 찍었어요')
+        self.order_var.set(
+            (f'빌드 단계 {self.stage_count}개를 앞 단계부터, ' if self.stage_count > 1 else '')
+            + '가까운 특출 노드까지 길을 먼저 찍는 순서예요. 빌드 파일에는 찍은 순서가 없어서 앱이 정한 추천 순서예요.')
+
+    def goto_order(self):
+        sel = self.order_lb.curselection()
+        if sel and sel[0] < len(self.order_keys):
+            self.center_on(self.order_keys[sel[0]])
+
+    def _order_badges(self, view):
+        """Small numbers on the build's nodes in view (only when zoomed in enough to read them)."""
+        c = self.c
+        want = set()
+        if self.show_order.get() and self._art_key and self.show.get() != 'mine':
+            want = {k for k in view if k in self.order and k not in self.real}
+        for k in [k for k in self.order_items if k not in want]:
+            for it in self.order_items.pop(k):
+                c.delete(it)
+        size = max(8, min(13, int(60 * self.scale)))
+        for k in want:
+            x0, y0, x1, y1 = c.coords(self.items[k])
+            x, y = x1, y0
+            num = str(self.order[k][0])
+            if k in self.order_items:
+                bg, tx = self.order_items[k]
+                r = size * (0.6 + 0.3 * len(num))
+                c.coords(bg, x - r, y - size * 0.8, x + r, y + size * 0.8)
+                c.coords(tx, x, y)
+                c.itemconfigure(tx, font=(FONT[0], size, 'bold'))
+            else:
+                r = size * (0.6 + 0.3 * len(num))
+                bg = c.create_oval(x - r, y - size * 0.8, x + r, y + size * 0.8, fill='#10141b', outline=C_GUIDE_HI,
+                                   width=1, tags=('ordernum',))
+                tx = c.create_text(x, y, text=num, fill='#f4f0dc', font=(FONT[0], size, 'bold'), tags=('ordernum',))
+                self.order_items[k] = (bg, tx)
+        c.tag_raise('ordernum')
+
     def center_on(self, k):
         it = self.items.get(k)
         if it is None:
@@ -869,6 +955,7 @@ class TreeWindow:
             return
         eng = self.state.engine()
         self.refresh_mine()
+        self.refresh_order()
         add, drop = len(self.plan - self.real), len(self.real - self.plan)
 
         def done(res):
