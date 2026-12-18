@@ -6,13 +6,14 @@
 from __future__ import annotations
 
 import json
+import re
 import tkinter as tk
 from tkinter import ttk, messagebox
 
 from .. import paths
 from ..craft import coach, moddb, recipes as R
 from ..items import reader
-from .common import TextBox, button, FONT_BIG, FONT_B, COLORS, FlowFrame
+from .common import TextBox, button, FONT, FONT_BIG, FONT_B, COLORS, FlowFrame
 
 PRESETS = [('생명력+저항', ('life', 'res')), ('이동 속도', ('move',)), ('물리 무기', ('phys', 'aspd')),
            ('투사체', ('proj',)), ('치명타', ('crit',)), ('에너지 보호막', ('es',)), ('주문', ('spell',))]
@@ -113,10 +114,37 @@ class CraftPage(ttk.Frame):
         hdr = ttk.Frame(right)
         hdr.pack(fill='x')
         ttk.Label(hdr, text='코치', font=FONT_B).pack(side='left')
-        self.details = tk.BooleanVar(value=False)
-        ttk.Checkbutton(hdr, text='자세히 보기 (다른 방법·제작법·전체 흐름)', variable=self.details,
-                        command=lambda: self.item and self.advise()).pack(side='right')
-        self.out = TextBox(right, height=30)
+        self.view = tk.StringVar(value='step')
+        for val, txt in (('all', '전체 보기'), ('step', '단계별 보기')):
+            ttk.Radiobutton(hdr, text=txt, value=val, variable=self.view,
+                            command=lambda: self.item and self.advise()).pack(side='right', padx=(6, 0))
+        self.bar = tk.Canvas(right, height=34, bg=COLORS['bg'], highlightthickness=0)
+        self.bar.pack(fill='x', pady=(4, 2))
+        self.bar.bind('<Configure>', lambda _e: self._draw_bar())
+        self.stage_no = 0
+        self.chips = FlowFrame(right)
+        self.chips.pack(fill='x')
+        self.card = tk.Frame(right, bg=COLORS['panel'], highlightthickness=2, highlightbackground=COLORS['gold'],
+                             padx=10, pady=8)
+        self.card.pack(fill='x', pady=4)
+        self.c_now = tk.Label(self.card, bg=COLORS['panel'], fg=COLORS['gold'], font=FONT_BIG, anchor='w',
+                              justify='left', text='아이템을 붙여 넣고 원하는 옵션을 고르세요.')
+        self.c_now.pack(fill='x')
+        self.c_lines = []
+        for col in (COLORS['fg'], COLORS['blue'], COLORS['good'], COLORS['bad']):
+            lb = tk.Label(self.card, bg=COLORS['panel'], fg=col, font=FONT, anchor='w', justify='left')
+            self.c_lines.append(lb)
+        cb = tk.Frame(self.card, bg=COLORS['panel'])
+        cb.pack(fill='x', pady=(6, 0))
+        self.c_cb = cb
+        button(cb, '✔ 했어요 → 결과 붙여넣기 (다음 단계)', self.next_step).pack(side='top', anchor='w')
+        self.c_hint = tk.Label(cb, bg=COLORS['panel'], fg=COLORS['dim'], font=FONT, anchor='w',
+                               text='게임에서 결과 아이템을 Ctrl+Alt+C로 복사한 뒤 누르세요 (F10이면 자동)', justify='left')
+        self.c_hint.pack(side='top', anchor='w', pady=(4, 0))
+        self.card.bind('<Configure>', lambda e: [lb.configure(wraplength=max(200, e.width - 30))
+                                                for lb in [self.c_now, self.c_hint] + self.c_lines])
+        self.open_secs = {'아이템 상태'}
+        self.out = TextBox(right, height=18)
         self.out.pack(fill='both', expand=True)
 
     # ------------------------------------------------------------ input
@@ -131,7 +159,16 @@ class CraftPage(ttk.Frame):
         self.read_item(auto_advise=True)
 
     def next_step(self):
-        self.paste()
+        try:
+            clip = self.clipboard_get()
+        except tk.TclError:
+            clip = ''
+        if 'Item Class' not in clip and '아이템 종류' not in clip and 'Rarity' not in clip and '아이템 희귀도' not in clip:
+            self.c_hint.configure(text='클립보드에 아이템이 없어요. 게임에서 결과 아이템을 Ctrl+Alt+C로 복사하고 다시 누르세요.',
+                                  fg=COLORS['warn'])
+            return
+        self.c_hint.configure(text='결과를 읽었어요. 아래가 다음 단계예요.', fg=COLORS['good'])
+        self.inp.set(clip)
         self.read_item(auto_advise=True)
 
     def read_item(self, auto_advise=False):
@@ -192,15 +229,13 @@ class CraftPage(ttk.Frame):
         if run and self.item:
             self.advise()
 
-    def _show_recipe(self, state):
+    def _show_recipe(self, state, steps=True):
         r = self._recipe()
         if not r:
             return
-        tier_ko = self.recipe_tier.get()
-        tier = next((k for k, v in R.TIER_KO.items() if v == tier_ko), None) or (r['tiers'][0]['tier'] if r['tiers'] else '')
+        tier = self._tier()
         o = self.out
-        o.line()
-        o.line(f'📖 제작법: {r["slot_kr"]} · {r["archetype"]}', 'big', 'gold')
+        o.line(f'📖 제작법: {r["slot_kr"]} · {r["archetype"]}', 'bold', 'gold')
         o.line(f'예산 {R.TIER_KO.get(tier, tier)} ({R.tier_cost(r, tier)}, 12/15 시세 기준) · 신뢰도 {r.get("confidence", "")}', 'dim')
         b = r.get('base', {})
         if b:
@@ -216,9 +251,11 @@ class CraftPage(ttk.Frame):
             o.line('있으면 좋음: ' + ' / '.join(t['nice']), 'dim')
         for w in r.get('warnings', []) or []:
             o.line('  ! ' + w, 'warn')
-        for sv in R.steps_view(r, tier, state, getattr(self, '_recipe_base', '')):
+        now = getattr(self, 'recipe_now', -1)
+        for sv in (R.steps_view(r, tier, None, getattr(self, '_recipe_base', '')) if steps else []):
+            sv.now = sv.index - 1 == now
             mark = '▶' if sv.now else f'{sv.index}.'
-            o.line(f'  {mark} {sv.text}' + ('   ← 지금 여기(추정)' if sv.now else ''), 'gold' if sv.now else ())
+            o.line(f'  {mark} {sv.text}' + ('   ← 지금' if sv.now else ''), 'gold' if sv.now else ())
             extra = []
             if sv.uses:
                 extra.append('사용: ' + ', '.join(sv.uses))
@@ -430,6 +467,8 @@ class CraftPage(ttk.Frame):
             o.line()
         return state
 
+    STAGES = ('베이스', '마법', '희귀', '채우기', '훼손', '마무리')
+
     def advise(self):
         if not self.item:
             self.read_item()
@@ -437,22 +476,231 @@ class CraftPage(ttk.Frame):
                 return
         state = coach.analyze(self.item, self.targets(), self.state.settings.craft_owned)
         plan = coach.plan(state)
+        r = self._recipe()
+        tier = self._tier()
+        self.recipe_now = coach.follow_recipe(plan, r, tier)        # one answer for the card and the recipe
         self.last_plan = plan
-        self.last_short = coach.short(plan)
+        self.last_short = a = coach.short(plan)
+        self.stage_no = self._stage_of(plan)
+        self._draw_bar()
+        self._fill_chips(plan)
+        self._fill_card(plan, a)
         o = self.out
         o.clear()
-        self._answer(plan, self.last_short)
-        o.line()
-        self.show_item(state, clear=False)
-        if self.details.get():
-            self._details(plan, state)
-        else:
-            o.line()
-            o.line('(다른 방법, 제작법 단계, 전체 흐름, 복구표는 위 "자세히 보기"를 켜면 나와요)', 'dim')
+        if self.view.get() == 'all':
+            self._all_steps(plan, state, r, tier)
+        self._sections(plan, state, a)
         self.state.status(f'제작 코치: {plan.verdict}')
         sim_win = getattr(self, '_sim', None)
         if sim_win is not None and sim_win.win.winfo_exists():
             sim_win.show()
+
+    def _tier(self):
+        r = self._recipe()
+        if not r:
+            return ''
+        tier_ko = self.recipe_tier.get()
+        return next((k for k, v in R.TIER_KO.items() if v == tier_ko), None) or (r['tiers'][0]['tier'] if r['tiers'] else '')
+
+    # ---- top: stage bar, wanted-mod chips, the one "do this now" card
+    def _stage_of(self, plan):
+        st = plan.state
+        if plan.verdict == '완성':
+            return 6
+        if st.rarity == 'Normal':
+            return 1
+        if st.rarity == 'Magic':
+            return 2
+        if st.rarity != 'Rare':
+            return 0
+        free = st.free('prefix') + st.free('suffix')
+        if free <= 1 or st.desecrated:
+            return 5
+        return 3 if len(st.slots) <= 4 else 4
+
+    def _draw_bar(self):
+        c = self.bar
+        c.delete('all')
+        w = max(300, c.winfo_width())
+        n = len(self.STAGES)
+        step = w / n
+        for i, name in enumerate(self.STAGES, 1):
+            x0, x1 = (i - 1) * step + 2, i * step - 2
+            now, done = i == self.stage_no, i < self.stage_no
+            fill = COLORS['gold'] if now else (COLORS['button_hi'] if done else COLORS['panel'])
+            fg = '#1a1405' if now else (COLORS['fg'] if done else COLORS['dim'])
+            c.create_rectangle(x0, 4, x1, 30, fill=fill, outline=COLORS['line'])
+            label = f'{i} {name}' if step >= 64 else (name if now else str(i))
+            c.create_text((x0 + x1) / 2, 17, text=('✔' if done and step >= 80 else '') + label, fill=fg,
+                          font=(FONT[0], 9, 'bold') if now else (FONT[0], 9))
+
+    @staticmethod
+    def _chip_text(label):
+        t = re.sub(r'\(?[+-]?[\d.]+-[\d.]+\)?', '', label or '')
+        t = re.sub(r'[~()]', '', t)
+        t = re.sub(r'\s+', ' ', t).strip() or label
+        return t if len(t) <= 20 else t[:19] + '…'
+
+    def _fill_chips(self, plan):
+        for w in self.chips.winfo_children():
+            w.destroy()
+        st = plan.state
+        if not st.targets:
+            return
+        missing = {id(t) for t in st.missing()}
+        ttk.Label(self.chips, text=f'목표 {len(st.targets) - len(missing)}/{len(st.targets)}:').pack(side='left')
+        for t in st.targets:
+            ok = id(t) not in missing
+            tk.Label(self.chips, text=('✔ ' if ok else '✖ ') + self._chip_text(t.label or t.group),
+                     bg='#1f3a29' if ok else COLORS['input'], fg=COLORS['good'] if ok else COLORS['dim'],
+                     font=FONT, padx=6, pady=1).pack(side='left', padx=2, pady=1)
+        self.chips._reflow(force=True)
+
+    def _fill_card(self, plan, a):
+        for lb in self.c_lines:
+            lb.pack_forget()
+        self.c_cb.pack_forget()
+        tag = VERDICT_TAG.get(plan.verdict, 'gold')
+        col = {'good': COLORS['good'], 'bad': COLORS['bad'], 'warn': COLORS['warn']}.get(tag, COLORS['gold'])
+        if a['done']:
+            col = COLORS['good']
+        uses = a['uses']
+        now = a['now']
+        if uses and not a['done']:
+            now = '지금 할 것: ' + now
+        self.c_now.configure(text=now, fg=col)
+        self.card.configure(highlightbackground=col)
+        lines = [a['why'], ('준비물: ' + ', '.join(uses)) if uses else '',
+                 ('되면 → ' + a['ok']) if a['ok'] else '', ('안 되면 → ' + a['fail']) if a['fail'] else '']
+        if a['odds']:
+            lines[0] = (lines[0] + '\n' if lines[0] else '') + '기대: ' + a['odds']
+        for lb, text in zip(self.c_lines, lines):
+            if text:
+                lb.configure(text=text)
+                lb.pack(fill='x', anchor='w')
+        if not a['done'] and plan.options:
+            self.c_cb.pack(fill='x', pady=(6, 0))
+        self.c_hint.configure(text='게임에서 결과 아이템을 Ctrl+Alt+C로 복사한 뒤 누르세요 (F10이면 자동)', fg=COLORS['dim'])
+
+    # ---- below: everything else, folded (click a heading to open)
+    def _section(self, title, writer, count=None):
+        o = self.out
+        t = o.text
+        key = 'sec_' + str(abs(hash(title)) % 10 ** 8)
+        opened = title in self.open_secs
+        head = ('▾ ' if opened else '▸ ') + title + (f' ({count})' if count else '')
+        t.configure(state='normal')
+        hstart = t.index('end-1c')
+        t.insert('end', head + '\n', ('bold', 'hdr', key + '_h'))
+        t.configure(state='disabled')
+        start = t.index('end-1c')
+        writer()
+        o.line()
+        end = t.index('end-1c')
+        t.tag_add(key, start, end)
+        t.tag_configure(key, elide=not opened)
+        t.tag_bind(key + '_h', '<Button-1>', lambda _e, k=key, ti=title, hs=hstart: self._toggle(k, ti, hs))
+        t.tag_bind(key + '_h', '<Enter>', lambda _e: t.configure(cursor='hand2'))
+        t.tag_bind(key + '_h', '<Leave>', lambda _e: t.configure(cursor=''))
+
+    def _toggle(self, key, title, hstart):
+        t = self.out.text
+        opened = title not in self.open_secs
+        (self.open_secs.add if opened else self.open_secs.discard)(title)
+        t.tag_configure(key, elide=not opened)
+        t.configure(state='normal')
+        t.delete(hstart, f'{hstart}+1c')
+        t.insert(hstart, '▾' if opened else '▸', ('bold', 'hdr', key + '_h'))
+        t.configure(state='disabled')
+
+    def _all_steps(self, plan, state, r, tier):
+        """전체 보기: every step at once (the chosen recipe, else the general route), done ✔ / now ▶ / later ○."""
+        o = self.out
+        if r:
+            o.line(f'📖 {r["slot_kr"]} · {r["archetype"]}', 'bold', 'gold')
+            o.line(f'예산 {R.TIER_KO.get(tier, tier)} ({R.tier_cost(r, tier)}) · 신뢰도 {r.get("confidence", "")}', 'dim')
+            now = getattr(self, 'recipe_now', -1)
+            for sv in R.steps_view(r, tier, None, getattr(self, '_recipe_base', '')):
+                i = sv.index - 1
+                if now >= 0 and i < now:
+                    o.line(f'  ✔ {sv.text}', 'dim')
+                elif i == now:
+                    o.line(f'  ▶ {sv.text}   ← 지금', 'gold')
+                else:
+                    o.line(f'  ○ {sv.text}')
+                bits = []
+                if sv.uses:
+                    bits.append('사용: ' + ', '.join(sv.uses))
+                if sv.omens:
+                    bits.append('징조: ' + ', '.join(sv.omens))
+                if sv.cond:
+                    bits.append('조건: ' + sv.cond)
+                if bits:
+                    o.line('      ' + ' · '.join(bits), 'blue' if i == now else 'dim')
+                if sv.on_fail and i == now:
+                    o.line('      실패하면: ' + sv.on_fail, 'bad')
+            if now < 0 and plan.options:
+                o.line('  (코치 추천은 이 제작법 밖의 방법이에요: 위 카드대로 하세요)', 'warn')
+            if r.get('finish'):
+                o.line('  ○ 마무리: ' + ' → '.join(f['do'] for f in r['finish']))
+        elif plan.route:
+            o.line(f'전체 흐름 ({plan.stage} 기준)', 'bold', 'gold')
+            for text, mark in plan.route:
+                o.line(('  ▶ ' if mark == 'now' else '  ✔ ' if mark == 'done' else '  ○ ') + text
+                       + ('   ← 지금' if mark == 'now' else ''), 'gold' if mark == 'now' else ('dim' if mark == 'done' else ()))
+        o.line()
+
+    def _sections(self, plan, state, a):
+        o = self.out
+        self._section('아이템 상태', lambda: self.show_item(state, clear=False))
+        for p in state.problems[:2]:
+            o.line('! ' + p, 'warn')
+        stop = coach.stop_check(plan)
+        if stop:
+            def w_stop():
+                for name, text, style in stop:
+                    o.write(f'  {name}: ', 'bold')
+                    o.line(text, style)
+            self._section('여기서 멈출까? (끼기 · 계속 · 사기)', w_stop)
+        if len(plan.options) > 1:
+            def w_other():
+                for opt in plan.options[1:7]:
+                    o.write(f'  · {opt.title}', ())
+                    o.write(f'  — {opt.odds_text}', 'dim')
+                    if opt.p_loss:
+                        o.write(f', 잃을 위험 {opt.p_loss * 100:.0f}%', 'dim')
+                    o.line()
+                best = plan.best
+                if best and best.note:
+                    o.line('참고: ' + best.note, 'dim')
+                if best and not best.verified:
+                    o.line('※ 추천 방법에 게임에서 확인 안 된 규칙이 섞여 있어요.', 'warn')
+            self._section('다른 방법', w_other, len(plan.options) - 1)
+        if self._recipe() and self.view.get() != 'all':
+            self._section('제작법 자세히 (출처·베이스·목표)', lambda: self._show_recipe(state))
+        elif self._recipe():
+            self._section('제작법 출처·베이스·목표', lambda: self._show_recipe(state, steps=False))
+        if plan.finish:
+            self._section('마무리 순서', lambda: [o.line(f'  {i}. {t}') for i, t in enumerate(plan.finish, 1)])
+        if plan.recovery:
+            self._section('망했을 때 (지금 아이템에 맞는 것)', lambda: [o.line('  · ' + t, 'dim') for t in plan.recovery])
+
+        def w_rules():
+            for x in plan.stop_rules:
+                o.line('  · ' + x, 'dim')
+            for t in plan.tips:
+                o.line('  · ' + t, 'dim')
+        self._section('멈춰야 할 때 · 제작 팁', w_rules)
+
+        def w_odds():
+            from ..craft import moddb as _m
+            o.line('"기대" 확률은 이번에 오브 한 개를 썼을 때 원하는 속성이 하나라도 붙을 확률이에요.', 'dim')
+            if self.item and _m.has_real_weights(self.item.base):
+                o.line('poe2db.tw에 실린 옵션별 출현 가중치로 계산한 추정값이에요 (GGG 공식 수치가 아니라 커뮤니티 데이터). '
+                       '훼손 후보는 가중치가 공개 안 돼서 일반 속성 + 군주 전용 속성이 같은 확률로 나온다고 가정해요.', 'dim')
+            else:
+                o.line('이 베이스는 가중치 데이터가 없어서 "붙을 수 있는 옵션 수"로 낸 대략값이에요 (같은 확률로 가정).', 'dim')
+        self._section('확률은 어떻게 계산했나', w_odds)
 
     def open_sim(self):
         """Practice window: pick a base and item level, use currency on a virtual item, the coach follows along."""
@@ -464,88 +712,3 @@ class CraftPage(ttk.Frame):
             return sim_win
         self._sim = SimWindow(self)
         return self._sim
-
-    def _answer(self, plan, a):
-        """Short, direct answer centred on the chosen mods."""
-        o = self.out
-        tag = VERDICT_TAG.get(plan.verdict, 'gold')
-        o.line(('지금: ' if a['uses'] else '') + a['now'], 'big', 'good' if a['done'] else tag)
-        if a['uses']:
-            o.line('준비물: ' + ', '.join(a['uses']), 'blue')
-        if a['why']:
-            o.line(a['why'])
-        if a['odds']:
-            o.line(a['odds'], 'bold')
-        if a['ok']:
-            o.line('되면 → ' + a['ok'], 'good')
-        if a['fail']:
-            o.line('안 되면 → ' + a['fail'], 'bad')
-        st = plan.state
-        if st.targets:
-            got = len(st.targets) - len(a['left'])
-            o.line(f'원하는 속성 {len(st.targets)}개 중 {got}개 붙음' + (': 남은 것 ' + ', '.join(a['left']) if a['left'] else ''),
-                   'dim')
-        for p in st.problems[:2]:
-            o.line('! ' + p, 'warn')
-        stop = coach.stop_check(plan)
-        if stop:
-            o.line()
-            o.line('여기서 멈출까?', 'bold')
-            for name, text, style in stop:
-                o.write(f'  {name}: ', 'bold')
-                o.line(text, style)
-
-    def _details(self, plan, state):
-        o = self.out
-        if len(plan.options) > 1:
-            o.line()
-            o.line('다른 방법', 'bold')
-            for opt in plan.options[1:7]:
-                o.write(f'  · {opt.title}', ())
-                o.write(f'  — {opt.odds_text}', 'dim')
-                if opt.p_loss:
-                    o.write(f', 잃을 위험 {opt.p_loss * 100:.0f}%', 'dim')
-                o.line()
-        best = plan.best
-        if best and best.note:
-            o.line('참고: ' + best.note, 'dim')
-        if best and not best.verified:
-            o.line('※ 이 방법은 아직 게임에서 확인 안 된 규칙이 섞여 있어요.', 'warn')
-        self._show_recipe(state)
-        if plan.finish:
-            o.line()
-            o.line('마무리 순서', 'bold')
-            for i, t in enumerate(plan.finish, 1):
-                o.line(f'  {i}. {t}')
-        if plan.recovery:
-            o.line()
-            o.line('망했을 때 (지금 아이템에 맞는 것)', 'bold')
-            for t in plan.recovery:
-                o.line('  · ' + t, 'dim')
-        if plan.route:
-            o.line()
-            o.line(f'전체 흐름 ({plan.stage} 기준, 아이템 레벨로 판단)', 'bold')
-            for text, mark in plan.route:
-                if mark == 'now':
-                    o.line('  ▶ ' + text + '  ← 지금 여기', 'gold')
-                elif mark == 'done':
-                    o.line('  ✔ ' + text, 'dim')
-                else:
-                    o.line('  · ' + text)
-        o.line()
-        o.line('멈춰야 할 때', 'bold')
-        for x in plan.stop_rules:
-            o.line('  · ' + x, 'dim')
-        if plan.tips:
-            o.line()
-            o.line('제작 팁', 'bold')
-            for t in plan.tips:
-                o.line('  · ' + t, 'dim')
-        o.line()
-        from ..craft import moddb as _m
-        if self.item and _m.has_real_weights(self.item.base):
-            o.line('확률: poe2db.tw에 실린 옵션별 출현 가중치로 계산한 추정값이에요 (GGG 공식 수치가 아니라 커뮤니티 데이터). 훼손 후보는 가중치가 공개 안 돼서 '
-                   '일반 속성 + 군주 전용 속성(1.0 데이터)이 같은 확률로 나온다고 가정해요.', 'dim')
-        else:
-            o.line('확률: 이 베이스는 가중치 데이터가 없어서 "붙을 수 있는 옵션 수"로 낸 대략값이에요 (같은 확률로 가정). '
-                   '훼손은 후보 3개 중 고른다고 봐요.', 'dim')

@@ -8,22 +8,10 @@ from __future__ import annotations
 import tkinter as tk
 from tkinter import ttk, messagebox
 
-from .. import datastore
 from ..build import pob_code, gem_fit
-from .common import TextBox, button, run_bg, fmt, signed_pct, FONT, FONT_B, COLORS
+from .common import TextBox, button, run_bg, fmt, signed_pct, FONT_B, COLORS
 
-GEM_COL = {'str': ('#b8453a', '#e07a6e'), 'dex': ('#3f9a4a', '#77cf7f'), 'int': ('#3d6fc4', '#7ea6ec'),
-           '': ('#8a8f99', '#c4c8cf')}
-ROW_H = 92
-
-
-def ko(name: str) -> str:
-    return datastore.ko_name(name) or name
-
-
-def both(name: str) -> str:
-    k = ko(name)
-    return k if k == name else f'{k} ({name})'
+from .gem_board import SkillBoard, ko, both, parts
 
 
 class GemPage(ttk.Frame):
@@ -50,22 +38,12 @@ class GemPage(ttk.Frame):
         ttk.Label(top, text='스킬 젬과 보조 칸', font=FONT_B).pack(side='left')
         self.edited_lbl = ttk.Label(top, text='', foreground=COLORS['gold'])
         self.edited_lbl.pack(side='left', padx=8)
-        button(top, '원래대로', self.reset).pack(side='right')
-        button(top, '빌드에 적용', self.apply).pack(side='right', padx=4)
-        cv_box = ttk.Frame(left)
-        cv_box.pack(fill='both', expand=True)
-        self.cv = tk.Canvas(cv_box, bg=COLORS['bg'], highlightthickness=0)
-        sb = ttk.Scrollbar(cv_box, orient='vertical', command=self.cv.yview)
-        self.cv.configure(yscrollcommand=sb.set)
-        self.cv.pack(side='left', fill='both', expand=True)
-        sb.pack(side='left', fill='y')
-        self.cv.bind('<Button-1>', self._click)
-        self.cv.bind('<Motion>', self._hover)
-        self.cv.bind('<MouseWheel>', lambda e: self.cv.yview_scroll(-1 if e.delta > 0 else 1, 'units'))
-        self.cv.bind('<Button-4>', lambda e: self.cv.yview_scroll(-1, 'units'))
-        self.cv.bind('<Button-5>', lambda e: self.cv.yview_scroll(1, 'units'))
-        self.cv.bind('<Configure>', lambda _e: self.draw())
-        self.hits = {}              # canvas item -> (group, socket or 0 for the skill gem)
+        self.board = SkillBoard(left, on_click=self._pick, on_hover=self._hover)
+        self.board.pack(fill='both', expand=True)
+        bb = ttk.Frame(left)
+        bb.pack(fill='x', pady=(4, 0))
+        button(bb, '빌드에 적용', self.apply).pack(side='left')
+        button(bb, '원래대로', self.reset).pack(side='left', padx=4)
         self.hint = ttk.Label(left, text='', foreground=COLORS['dim'], wraplength=560, justify='left')
         self.hint.pack(anchor='w', fill='x', pady=(4, 0))
 
@@ -119,9 +97,7 @@ class GemPage(ttk.Frame):
 
     @staticmethod
     def _parts(g):
-        """(active gem or None, [support gems in order])"""
-        act = next((x for x in g.gems if not x.support), None)
-        return act, [x for x in g.gems if x.support]
+        return parts(g)
 
     def used_elsewhere(self, name, gi):
         """POE2: each support gem can be socketed once. Group numbers that already use this support."""
@@ -140,75 +116,9 @@ class GemPage(ttk.Frame):
         self.show_sel()
 
     def draw(self):
-        c = self.cv
-        c.delete('all')
-        self.hits = {}
-        groups = [g for g in self.groups() if any(not x.support for x in g.gems)]
-        if not groups:
-            c.create_text(20, 30, anchor='w', text='빌드를 불러오면 스킬 젬이 여기 나와요.', fill=COLORS['dim'], font=FONT)
-            c.configure(scrollregion=(0, 0, 400, 100))
-            return
-        main = getattr(self.state.build, 'main_group', None)
-        y = 10
-        width = max(420, c.winfo_width())
-        for g in groups:
-            act, sups = self._parts(g)
-            data = gem_fit.gem_data(act.gem_id, act.name) if act else None
-            dark, light = GEM_COL[gem_fit.colour(data)]
-            chosen_row = self.sel[0] == g.index
-            c.create_rectangle(6, y, width - 8, y + ROW_H - 8, fill=COLORS['panel'],
-                               outline=COLORS['gold'] if chosen_row else COLORS['line'], width=2 if chosen_row else 1)
-            # skill gem: a hexagon like the game's gem
-            cx, cy, r = 42, y + 30, 20
-            pts = [cx - r, cy, cx - r / 2, cy - r * 0.87, cx + r / 2, cy - r * 0.87, cx + r, cy, cx + r / 2,
-                   cy + r * 0.87, cx - r / 2, cy + r * 0.87]
-            it = c.create_polygon(pts, fill=dark, outline=light, width=2)
-            self.hits[it] = (g.index, 0)
-            name = both(act.name) if act else g.title
-            off = '' if act is None or act.enabled else '  (꺼짐)'
-            c.create_text(72, y + 20, anchor='w', text=name + off, fill=COLORS['fg'], font=FONT_B)
-            lv = f'레벨 {act.level}' + (f' · 품질 {act.quality}' if act and act.quality else '') if act else ''
-            c.create_text(72, y + 38, anchor='w', text=lv + ('   ★ 주 스킬' if g.index == main else ''),
-                          fill=COLORS['dim'], font=FONT)
-            # support sockets under it
-            sx = 72
-            for si in range(1, gem_fit.MAX_SUPPORTS + 1):
-                x0, y0 = sx + (si - 1) * 36, y + 52
-                sup = sups[si - 1] if si <= len(sups) else None
-                picked = self.sel == (g.index, si)
-                if sup is not None:
-                    sd = gem_fit.gem_data(sup.gem_id, sup.name)
-                    d2, l2 = GEM_COL[gem_fit.colour(sd)]
-                    fill, line = (d2, l2) if sup.enabled else ('#3a3f48', l2)
-                else:
-                    fill, line = COLORS['input'], '#4a5568'
-                it = c.create_oval(x0, y0, x0 + 26, y0 + 26, fill=fill, outline=COLORS['gold'] if picked else line,
-                                   width=3 if picked else 2)
-                self.hits[it] = (g.index, si)
-                if sup is None:
-                    t = c.create_text(x0 + 13, y0 + 13, text='+', fill='#6b7689', font=FONT_B)
-                    self.hits[t] = (g.index, si)
-                if si > 1:
-                    c.create_line(x0 - 10, y0 + 13, x0, y0 + 13, fill='#4a5568', width=2)
-            if sups:
-                names = ', '.join(ko(s.name) for s in sups)
-                c.create_text(sx + gem_fit.MAX_SUPPORTS * 36 + 6, y + 65, anchor='w', text=names, fill=COLORS['dim'],
-                              font=(FONT[0], 9), width=max(80, width - (sx + gem_fit.MAX_SUPPORTS * 36 + 20)))
-            y += ROW_H
-        c.configure(scrollregion=(0, 0, width, y + 10))
+        self.board.set(self.groups(), getattr(self.state.build, 'main_group', None), self.sel)
 
-    def _item_at(self, e):
-        x, y = self.cv.canvasx(e.x), self.cv.canvasy(e.y)
-        for it in reversed(self.cv.find_overlapping(x - 2, y - 2, x + 2, y + 2)):
-            if it in self.hits:
-                return self.hits[it]
-        return None
-
-    def _click(self, e):
-        hit = self._item_at(e)
-        if not hit:
-            return
-        gi, si = hit
+    def _pick(self, gi, si):
         g = self._group(gi)
         if g is None:
             return
@@ -222,8 +132,7 @@ class GemPage(ttk.Frame):
         self.fill_cands()
         self.show_sel()
 
-    def _hover(self, e):
-        hit = self._item_at(e)
+    def _hover(self, hit):
         if not hit:
             self.hint.configure(text='')
             return
@@ -390,7 +299,11 @@ class GemPage(ttk.Frame):
             if my != self._calc_id:
                 return                                    # a newer change is being calculated
             self._show_pair(res)
-        run_bg(self, lambda: eng.evaluate([base, work]), done, state=self.state, busy='젬 바꾼 결과 계산 중...')
+        def fail(msg):
+            if my == self._calc_id:
+                self.out.clear()
+                self.out.line('PoB2 계산을 못 했어요: ' + msg, 'bad')
+        run_bg(self, lambda: eng.evaluate([base, work]), done, fail, state=self.state, busy='젬 바꾼 결과 계산 중...')
 
     def _show_pair(self, res):
         o = self.out
@@ -428,6 +341,7 @@ class GemPage(ttk.Frame):
             return
         eng = self.state.engine()
         run_bg(self, lambda: eng.evaluate([xml] + variants), lambda res: self._show_rank(picks, res),
+               lambda msg: (self.out.clear(), self.out.line('PoB2 계산을 못 했어요: ' + msg, 'bad')),
                state=self.state, busy=f'PoB2로 {len(picks)}개 비교 중...')
 
     def _show_rank(self, picks, res):

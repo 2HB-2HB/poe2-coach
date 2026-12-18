@@ -161,7 +161,7 @@ def moddb_real_default(o) -> bool:
 
 def odds_line(o) -> str:
     """The odds sentence for the card/answer: a % only when it is backed by real weights."""
-    what = '쓸모없는 속성이 지워질' if '지울 확률' in (o.note or '') else '원하는 속성이 붙을'
+    what = '이번 한 번에 쓸모없는 속성이 지워질' if '지울 확률' in (o.note or '') else '이번 한 번에 원하는 속성이 하나라도 붙을'
     if verified_odds(o):
         txt = f'{what} 확률 약 {o.p_progress * 100:.0f}%'
         if o.counts and len(o.counts) >= 5 and o.counts[4]:
@@ -906,6 +906,47 @@ def _fracture_option(state: State, options):
     options.append(o)
 
 
+def _option_matches_step(o: Option, step: dict) -> bool:
+    """Does a coach option do what a recipe step says? (same currency; an essence option matches an essence step)"""
+    use = set(step.get('use', []))
+    omens = {GLOSSARY_REVERSE.get(x, x[5:] if x.startswith('omen_') else x) for x in step.get('omen', [])}
+    main = o.key.split('+')[0].split(':')[0]
+    if main == 'essence' or main.startswith('perfect_essence'):
+        if not any(u.startswith('ess:') for u in use):
+            return False
+    elif main not in use:
+        return False
+    keys = set(o.keys or ())
+    return not omens or bool(keys & omens) or not (keys - {main})
+
+
+def follow_recipe(plan: Plan, recipe: dict | None, tier: str) -> int:
+    """One answer for the top card and the recipe steps: the recipe step the item is at decides which coach option
+    comes first when the coach has an option for it; otherwise the step that matches the coach's best option is
+    marked. Returns the 0-based step index that is "now" (-1 = the coach's answer is outside this recipe)."""
+    from . import recipes as R
+    if not recipe or not plan.options:
+        return -1
+    t = next((x for x in recipe.get('tiers', []) if x.get('tier') == tier), None)
+    steps = (t or {}).get('steps') or []
+    if not steps:
+        return -1
+    st = plan.state
+    free = st.free('prefix') + st.free('suffix') if st.rarity != 'Normal' else 6
+    now = R.guess_step(steps, st.rarity, free, bool(st.desecrated))
+    if 0 <= now < len(steps):
+        hit = next((o for o in plan.options if _option_matches_step(o, steps[now])), None)
+        if hit is not None:
+            plan.options.remove(hit)
+            plan.options.insert(0, hit)
+            return now
+    best = plan.best
+    for i, step in enumerate(steps):
+        if i >= max(0, now) and _option_matches_step(best, step):
+            return i
+    return -1
+
+
 def short(plan: Plan) -> dict:
     """The short, direct answer for the top of the panel and the in-game card.
 
@@ -945,6 +986,9 @@ GLOSSARY_KEY = {'sinistral_exaltation': 'omen_sinistral_exalt', 'dextral_exaltat
                 'dextral_annulment': 'omen_dextral_annul', 'sinistral_crystallisation': 'omen_sinistral_crystal',
                 'dextral_crystallisation': 'omen_dextral_crystal', 'sinistral_necromancy': 'omen_sinistral_necro',
                 'dextral_necromancy': 'omen_dextral_necro', 'abyssal_echoes': 'omen_echoes'}
+
+
+GLOSSARY_REVERSE = {v: k for k, v in GLOSSARY_KEY.items()}
 
 
 def material_cost(keys) -> tuple:

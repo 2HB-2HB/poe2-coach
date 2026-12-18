@@ -1,0 +1,130 @@
+"""Game-like skill panel: each skill gem (hexagon, gem colour) with its support sockets in a row.
+Used by the 젬 tab (edit) and the 빌드 tab (view). Drawing only; clicks report (group number, socket number),
+socket 0 = the skill gem itself."""
+from __future__ import annotations
+
+import tkinter as tk
+from tkinter import ttk
+
+from .. import datastore
+from ..build import gem_fit
+from .common import FONT, FONT_B, COLORS
+
+GEM_COL = {'str': ('#b8453a', '#e07a6e'), 'dex': ('#3f9a4a', '#77cf7f'), 'int': ('#3d6fc4', '#7ea6ec'),
+           '': ('#8a8f99', '#c4c8cf')}
+ROW_H = 118
+
+
+def ko(name: str) -> str:
+    return datastore.ko_name(name) or name
+
+
+def both(name: str) -> str:
+    k = ko(name)
+    return k if k == name else f'{k} ({name})'
+
+
+def parts(g):
+    """(active gem or None, [support gems in order])"""
+    act = next((x for x in g.gems if not x.support), None)
+    return act, [x for x in g.gems if x.support]
+
+
+class SkillBoard(ttk.Frame):
+    def __init__(self, parent, on_click=None, on_hover=None, empty='빌드를 불러오면 스킬 젬이 여기 나와요.'):
+        super().__init__(parent)
+        self.on_click, self.on_hover, self.empty = on_click, on_hover, empty
+        self.groups, self.main, self.sel = [], None, (None, None)
+        self.cv = tk.Canvas(self, bg=COLORS['bg'], highlightthickness=0)
+        sb = ttk.Scrollbar(self, orient='vertical', command=self.cv.yview)
+        self.cv.configure(yscrollcommand=sb.set)
+        self.cv.pack(side='left', fill='both', expand=True)
+        sb.pack(side='left', fill='y')
+        self.cv.bind('<Button-1>', self._click)
+        self.cv.bind('<Motion>', self._hover)
+        self.cv.bind('<MouseWheel>', lambda e: self.cv.yview_scroll(-1 if e.delta > 0 else 1, 'units'))
+        self.cv.bind('<Button-4>', lambda e: self.cv.yview_scroll(-1, 'units'))
+        self.cv.bind('<Button-5>', lambda e: self.cv.yview_scroll(1, 'units'))
+        self.cv.bind('<Configure>', lambda _e: self.draw())
+        self.hits = {}
+
+    def set(self, groups, main=None, sel=(None, None)):
+        self.groups, self.main, self.sel = list(groups or []), main, sel
+        self.draw()
+
+    def group(self, gi):
+        return next((g for g in self.groups if g.index == gi), None)
+
+    def _item_at(self, e):
+        x, y = self.cv.canvasx(e.x), self.cv.canvasy(e.y)
+        for it in reversed(self.cv.find_overlapping(x - 2, y - 2, x + 2, y + 2)):
+            if it in self.hits:
+                return self.hits[it]
+        return None
+
+    def _click(self, e):
+        hit = self._item_at(e)
+        if hit and self.on_click:
+            self.on_click(*hit)
+
+    def _hover(self, e):
+        if self.on_hover:
+            self.on_hover(self._item_at(e))
+
+    def draw(self):
+        c = self.cv
+        c.delete('all')
+        self.hits = {}
+        groups = [g for g in self.groups if any(not x.support for x in g.gems)]
+        if not groups:
+            c.create_text(20, 30, anchor='w', text=self.empty, fill=COLORS['dim'], font=FONT)
+            c.configure(scrollregion=(0, 0, 400, 100))
+            return
+        main = self.main
+        y = 10
+        width = max(260, c.winfo_width())
+        for g in groups:
+            act, sups = parts(g)
+            data = gem_fit.gem_data(act.gem_id, act.name) if act else None
+            dark, light = GEM_COL[gem_fit.colour(data)]
+            chosen_row = self.sel[0] == g.index
+            c.create_rectangle(6, y, width - 8, y + ROW_H - 8, fill=COLORS['panel'],
+                               outline=COLORS['gold'] if chosen_row else COLORS['line'], width=2 if chosen_row else 1)
+            # skill gem: a hexagon like the game's gem
+            cx, cy, r = 42, y + 30, 20
+            pts = [cx - r, cy, cx - r / 2, cy - r * 0.87, cx + r / 2, cy - r * 0.87, cx + r, cy, cx + r / 2,
+                   cy + r * 0.87, cx - r / 2, cy + r * 0.87]
+            it = c.create_polygon(pts, fill=dark, outline=light, width=2)
+            self.hits[it] = (g.index, 0)
+            name = both(act.name) if act else g.title
+            off = '' if act is None or act.enabled else '  (꺼짐)'
+            c.create_text(72, y + 20, anchor='w', text=name + off, fill=COLORS['fg'], font=FONT_B)
+            lv = f'레벨 {act.level}' + (f' · 품질 {act.quality}' if act and act.quality else '') if act else ''
+            c.create_text(72, y + 38, anchor='w', text=lv + ('   ★ 주 스킬' if g.index == main else ''),
+                          fill=COLORS['dim'], font=FONT)
+            # support sockets under it
+            sx = 72
+            for si in range(1, gem_fit.MAX_SUPPORTS + 1):
+                x0, y0 = sx + (si - 1) * 36, y + 52
+                sup = sups[si - 1] if si <= len(sups) else None
+                picked = self.sel == (g.index, si)
+                if sup is not None:
+                    sd = gem_fit.gem_data(sup.gem_id, sup.name)
+                    d2, l2 = GEM_COL[gem_fit.colour(sd)]
+                    fill, line = (d2, l2) if sup.enabled else ('#3a3f48', l2)
+                else:
+                    fill, line = COLORS['input'], '#4a5568'
+                it = c.create_oval(x0, y0, x0 + 26, y0 + 26, fill=fill, outline=COLORS['gold'] if picked else line,
+                                   width=3 if picked else 2)
+                self.hits[it] = (g.index, si)
+                if sup is None:
+                    t = c.create_text(x0 + 13, y0 + 13, text='+', fill='#6b7689', font=FONT_B)
+                    self.hits[t] = (g.index, si)
+                if si > 1:
+                    c.create_line(x0 - 10, y0 + 13, x0, y0 + 13, fill='#4a5568', width=2)
+            if sups:
+                names = ', '.join(ko(s.name) for s in sups)
+                c.create_text(sx, y + 81, anchor='nw', text=names, fill=COLORS['dim'], font=(FONT[0], 9),
+                              width=max(80, width - sx - 16))
+            y += ROW_H
+        c.configure(scrollregion=(0, 0, width, y + 10))

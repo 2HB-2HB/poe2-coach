@@ -10,7 +10,10 @@ from ..build import pob_code
 from ..engine import pob
 from ..passive.tree import CLASS_KO
 from .. import datastore, builds_store
-from .common import TextBox, button, run_bg, fmt, FONT_BIG, FlowFrame
+from .gem_board import SkillBoard, parts, both
+from .paperdoll import Paperdoll, item_name
+from ..craft import moddb
+from .common import TextBox, button, run_bg, fmt, FONT_BIG, FONT_B, FlowFrame
 
 SHOW_STATS = [('CombinedDPS', '주력 스킬 DPS'), ('TotalEHP', '실질 생존력(EHP)'), ('Life', '생명력'),
               ('EnergyShield', '에너지 보호막'), ('Mana', '마나'), ('Spirit', '정신력'),
@@ -27,7 +30,7 @@ class BuildPage(ttk.Frame):
         self.state = state
         ttk.Label(self, text='1. PoB2(Path of Building 2)에서 "내보내기 → 코드 복사"한 빌드 코드를 붙여 넣으세요.',
                   font=FONT_BIG).pack(anchor='w')
-        self.code = TextBox(self, height=4, readonly=False)
+        self.code = TextBox(self, height=3, readonly=False)
         self.code.pack(fill='x', pady=4)
         row = ttk.Frame(self)
         row.pack(fill='x')
@@ -65,8 +68,25 @@ class BuildPage(ttk.Frame):
         self.base_xml = None
         self.stage_rows = []
         self.game_builds = []          # when .build files are loaded: one GameBuild per stage
-        self.out = TextBox(self, height=18)
-        self.out.pack(fill='both', expand=True, pady=8)
+        self.out = TextBox(self, height=7)
+        self.out.pack(fill='x', pady=(8, 4))
+        # game-like view: skill panel (gems + support sockets) and the equipment layout
+        vis = ttk.Panedwindow(self, orient='horizontal')
+        vis.pack(fill='both', expand=True, pady=(0, 6))
+        sk = ttk.Frame(vis)
+        vis.add(sk, weight=3)
+        ttk.Label(sk, text='스킬 (누르면 젬 화면에서 바꿔 볼 수 있어요)', font=FONT_B).pack(anchor='w')
+        self.skills = SkillBoard(sk, on_click=self._skill_clicked, on_hover=self._skill_hover)
+        self.skills.pack(fill='both', expand=True)
+        self.skill_hint = ttk.Label(sk, text='', foreground='#9a978f')
+        self.skill_hint.pack(anchor='w')
+        eq = ttk.Frame(vis)
+        vis.add(eq, weight=2)
+        ttk.Label(eq, text='장비 (누르면 옵션이 아래에 나와요)', font=FONT_B).pack(anchor='w')
+        self.doll = Paperdoll(eq, on_pick=self._item_clicked, height=300)
+        self.doll.pack(fill='both', expand=True)
+        self.item_box = TextBox(eq, height=6)
+        self.item_box.pack(fill='x')
         eng = ttk.LabelFrame(self, text='PoB2 계산 엔진', padding=6)
         eng.pack(fill='x')
         self.engine_var = tk.StringVar(value='확인 전')
@@ -327,19 +347,10 @@ class BuildPage(ttk.Frame):
             o.line(f'※ 이 빌드는 예전 패시브 트리({s.tree_version.replace("_", ".")})로 저장돼 있어요. PoB2 계산은 그 트리로 '
                    '하지만, 패시브 길(게임 화살표)은 1.0 트리 기준이라 일부 노드가 다를 수 있어요. '
                    'PoB2에서 트리를 1.0으로 바꿔 다시 복사하면 가장 정확해요.', 'warn')
-        o.line()
-        o.line('스킬 그룹', 'bold')
-        for g in s.groups:
-            mark = '★ ' if g.index == s.main_group else '  '
-            gems = ', '.join(datastore.ko_name(x.name) + f' {x.level}' for x in g.gems if x.enabled)
-            o.line(f'{mark}{g.index}. {datastore.ko_name(g.title)}: {gems}', 'dim' if not g.enabled else ())
-            if g.label and g.label != g.title:
-                o.line(f'      메모: {g.label}', 'dim')
-        o.line()
-        o.line('장비', 'bold')
-        for slot, it in s.items.items():
-            name = next((ln for ln in it.text.splitlines() if ln and not ln.startswith(('Rarity', 'Item Class'))), '')
-            o.line(f'  {pob_code.SLOT_KO.get(slot, slot)}: {datastore.ko_name(name)}')
+        self.skills.set(s.groups, s.main_group)
+        self.doll.set(s.items)
+        self.item_box.clear()
+        self.item_box.line('장비 칸을 누르면 그 아이템 옵션이 여기 나와요.', 'dim')
         stats = stats or (self.state.build_stats or {}).get('stats') or s.stats
         if not stats:
             o.line()
@@ -353,6 +364,51 @@ class BuildPage(ttk.Frame):
             for k, ko in SHOW_STATS:
                 if k in stats:
                     o.line(f'  {ko}: {fmt(stats[k])}')
+
+    # ------------------------------------------------------------ game-like panels
+    def _skill_clicked(self, gi, si):
+        gem_page = self.state.app.pages.get('젬') if getattr(self.state, 'app', None) else None
+        if gem_page is None:
+            return
+        self.state.app.show('젬')
+        g = gem_page._group(gi)
+        if g is not None:
+            _act, sups = parts(g)
+            gem_page._pick(gi, si if si else min(len(sups) + 1, 5))
+
+    def _skill_hover(self, hit):
+        if not hit:
+            self.skill_hint.configure(text='')
+            return
+        g = self.skills.group(hit[0])
+        if g is None:
+            return
+        act, sups = parts(g)
+        if hit[1] == 0 and act:
+            txt = f'{both(act.name)} · 레벨 {act.level}' + ('' if g.enabled else ' (꺼짐)')
+        elif 0 < hit[1] <= len(sups):
+            x = sups[hit[1] - 1]
+            txt = f'보조: {both(x.name)} · 레벨 {x.level}' + ('' if x.enabled else ' (꺼짐)')
+        else:
+            txt = '빈 보조 칸'
+        if g.label and g.label != g.title:
+            txt += f' · 메모: {g.label}'
+        self.skill_hint.configure(text=txt)
+
+    def _item_clicked(self, slot):
+        s = self.state.build
+        it = s.items.get(slot) if s else None
+        o = self.item_box
+        o.clear()
+        if it is None:
+            o.line(f'{pob_code.SLOT_KO.get(slot, slot)}: 비어 있어요.', 'dim')
+            return
+        rarity, name = item_name(it.text)
+        o.line(f'{pob_code.SLOT_KO.get(slot, slot)}: {name.replace(chr(10), " · ")}', 'bold', 'gold')
+        skip = ('Rarity', 'Item Class', 'Implicits', 'Quality', 'LevelReq', 'Sockets', 'Rune')
+        lines = [ln for ln in it.text.splitlines()[1:] if ln.strip() and not ln.startswith(skip)]
+        for ln in lines[2 if rarity in ('UNIQUE', 'RARE') else 1:]:
+            o.line('  ' + moddb.ko_line(ln))
 
     def next_stage_nodes(self):
         """Passive nodes of the next stage (for the passive-path tab), or None."""
