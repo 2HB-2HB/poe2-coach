@@ -1,0 +1,1001 @@
+{
+ "_about": "앗지리의 사원 방 자료 (게임 자료, poe2db.tw 기준). 1.0에서 방 수치 변경은 못 찾았지만 게임에서 확인 전까지 추정.",
+ "grid": 9,
+ "generator_range": {
+  "1": 3,
+  "2": 4,
+  "3": 5,
+  "4": 5
+ },
+ "types": {
+  "Path": {
+   "en": "Path",
+   "kr": "길",
+   "icon": null,
+   "kind": "room",
+   "tiers": {
+    "1": {
+     "en": "Path",
+     "kr": "길",
+     "effects": [
+      "숨겨진 상자 수 40% 증가"
+     ]
+    }
+   }
+  },
+  "Garrison": {
+   "en": "Garrison",
+   "kr": "수비실",
+   "icon": "RoomIcons_IconGarrison.png",
+   "kind": "room",
+   "tiers": {
+    "1": {
+     "en": "Guardhouse",
+     "kr": "위병소",
+     "effects": [
+      "몬스터 수 8 % 증가"
+     ]
+    },
+    "2": {
+     "en": "Barracks",
+     "kr": "주둔지",
+     "effects": [
+      "몬스터 수 12 % 증가",
+      "일반 몬스터의 효율 10 % 증가"
+     ]
+    },
+    "3": {
+     "en": "Hall of War",
+     "kr": "전쟁의 전당",
+     "effects": [
+      "몬스터 수 16 % 증가",
+      "일반 몬스터의 효율 15 % 증가"
+     ]
+    },
+    "4": {
+     "en": "Warrior Assembly",
+     "kr": "전사 집회",
+     "effects": [
+      "몬스터 수 20 % 증가",
+      "일반 몬스터의 효율 18 % 증가"
+     ]
+    }
+   }
+  },
+  "Commander": {
+   "en": "Commander",
+   "kr": "지휘관",
+   "icon": "RoomIcons_IconCommander.png",
+   "kind": "room",
+   "tiers": {
+    "1": {
+     "en": "Commander's Chamber",
+     "kr": "지휘관의 방",
+     "effects": [
+      "희귀 몬스터의 효율 10 % 증가",
+      "퀴폴라틀의 메달리온 또는 우로모티의 메달리온 이 나올 수 있음"
+     ]
+    },
+    "2": {
+     "en": "Commander's Hall",
+     "kr": "지휘관의 전당",
+     "effects": [
+      "희귀 몬스터의 효율 25 % 증가",
+      "퀴폴라틀의 메달리온 또는 우로모티의 메달리온 이 나올 수 있음"
+     ]
+    },
+    "3": {
+     "en": "Commander's Headquarters",
+     "kr": "지휘관의 본부",
+     "effects": [
+      "희귀 몬스터의 효율 35 % 증가",
+      "우로모티의 메달리온 또는 잔티피의 메달리온 이 나올 수 있음"
+     ]
+    },
+    "4": {
+     "en": "Commander's Station",
+     "kr": "지휘관 주둔지",
+     "effects": [
+      "희귀 몬스터의 효율 40 % 증가",
+      "우로모티의 메달리온 또는 잔티피의 메달리온 이 나올 수 있음"
+     ]
+    }
+   }
+  },
+  "Armoury": {
+   "en": "Armoury",
+   "kr": "갑주 창고",
+   "icon": "RoomIcons_IconArmoury.png",
+   "kind": "room",
+   "tiers": {
+    "1": {
+     "en": "Depot",
+     "kr": "창고",
+     "effects": [
+      "인간형 몬스터의 효율 10 % 증가",
+      "장비 포함"
+     ]
+    },
+    "2": {
+     "en": "Arsenal",
+     "kr": "병기창",
+     "effects": [
+      "인간형 몬스터의 효율 25 % 증가",
+      "장비 포함"
+     ]
+    },
+    "3": {
+     "en": "Gallery",
+     "kr": "회랑",
+     "effects": [
+      "인간형 몬스터의 효율 35 % 증가",
+      "희귀 장비 포함"
+     ]
+    },
+    "4": {
+     "en": "Royal Reserves",
+     "kr": "왕실 비축고",
+     "effects": [
+      "인간형 몬스터의 효율 40 % 증가",
+      "희귀 장비 포함"
+     ]
+    }
+   }
+  },
+  "Smithy": {
+   "en": "Smithy",
+   "kr": "대장간",
+   "icon": "RoomIcons_IconSmithy.png",
+   "kind": "room",
+   "tiers": {
+    "1": {
+     "en": "Bronzeworks",
+     "kr": "청동세공실",
+     "effects": [
+      "발전기 1개 범위 안이어야 작동",
+      "상자의 아이템 희귀도 15 % 증폭",
+      "사용 시 장비 퀄리티 를 올려 주는 제련 작업대 포함",
+      "퀴폴라틀의 메달리온 또는 우로모티의 메달리온 이 나올 수 있음"
+     ]
+    },
+    "2": {
+     "en": "Chamber of Iron",
+     "kr": "방어구의 방",
+     "effects": [
+      "발전기 1개 범위 안이어야 작동",
+      "상자의 아이템 희귀도 30 % 증폭",
+      "사용 시 장비 에 증강물 홈을 추가해 주는 제련 기계 장치 포함",
+      "퀴폴라틀의 메달리온 또는 우로모티의 메달리온 이 나올 수 있음"
+     ]
+    },
+    "3": {
+     "en": "Golden Forge",
+     "kr": "황금 대장간",
+     "effects": [
+      "발전기 1개 범위 안이어야 작동",
+      "상자의 아이템 희귀도 45 % 증폭",
+      "사용 시 이미 퀄리티 가 20%인 장비 아이템의 퀄리티 를 증가시키는 걸작 제련소 포함",
+      "주앗탈로틀리의 메달리온 , 하욕시의 메달리온 , 우로모티의 메달리온 , 에스타준티의 메달리온 또는 잔티피의 메달리온 이 나올 수 있음"
+     ]
+    },
+    "4": {
+     "en": "Immaculate Forge",
+     "kr": "완전무결한 대장간",
+     "effects": [
+      "발전기 1개 범위 안이어야 작동",
+      "상자의 아이템 희귀도 50 % 증폭",
+      "사용 시 이미 퀄리티 가 20%인 장비 아이템의 퀄리티 를 증가시키는 걸작 제련소 포함",
+      "고유 보스가 주입기를 추가로 떨어뜨림",
+      "주앗탈로틀리의 메달리온 , 하욕시의 메달리온 , 우로모티의 메달리온 , 에스타준티의 메달리온 또는 잔티피의 메달리온 이 나올 수 있음"
+     ]
+    }
+   }
+  },
+  "Generator": {
+   "en": "Generator",
+   "kr": "발전기",
+   "icon": "RoomIcons_IconGenerator.png",
+   "kind": "room",
+   "tiers": {
+    "1": {
+     "en": "Dynamo",
+     "kr": "발전기",
+     "effects": [
+      "구조물 몬스터의 효율 10 % 증가",
+      "주변의 방에 동력 을 공급하며, 방 등급이 높아지면 거리가 증가함"
+     ]
+    },
+    "2": {
+     "en": "Shrine of Empowerment",
+     "kr": "강화의 성소",
+     "effects": [
+      "구조물 몬스터의 효율 25 % 증가",
+      "주변의 방에 동력 을 공급하며, 방 등급이 높아지면 거리가 증가함"
+     ]
+    },
+    "3": {
+     "en": "Solar Nexus",
+     "kr": "태양의 연결부",
+     "effects": [
+      "구조물 몬스터의 효율 35 % 증가",
+      "지역에 왕실 거상 1 마리 추가 등장",
+      "주변의 방에 동력 을 공급하며, 방 등급이 높아지면 거리가 증가함"
+     ]
+    },
+    "4": {
+     "en": "Infinite Horizon",
+     "kr": "무한한 지평선",
+     "effects": [
+      "구조물 몬스터의 효율 40 % 증가",
+      "지역에 왕실 거상 1 마리 추가 등장",
+      "주변의 방에 동력 을 공급하며, 방 등급이 높아지면 거리가 증가함"
+     ]
+    }
+   }
+  },
+  "Spymaster": {
+   "en": "Spymaster",
+   "kr": "첩보대장",
+   "icon": "RoomIcons_IconViperSpymaster.png",
+   "kind": "room",
+   "tiers": {
+    "1": {
+     "en": "Spymaster's Study",
+     "kr": "첩보대장의 서재",
+     "effects": [
+      "골렘 가공소 방 효과 8% 증가",
+      "다른 첩보대장을 쓰러뜨려 방 등급을 증가시킬 수 있음",
+      "주앗탈로틀리의 메달리온 , 퀴폴라틀의 메달리온 또는 우로모티의 메달리온 이 나올 수 있음"
+     ]
+    },
+    "2": {
+     "en": "Hall of Shadows",
+     "kr": "그림자의 전당",
+     "effects": [
+      "골렘 가공소 방 효과 15% 증가",
+      "다른 첩보대장을 쓰러뜨려 방 등급을 증가시킬 수 있음",
+      "주앗탈로틀리의 메달리온 , 퀴폴라틀의 메달리온 또는 우로모티의 메달리온 이 나올 수 있음"
+     ]
+    },
+    "3": {
+     "en": "Omnipresent Panopticon",
+     "kr": "편재의 원형 감옥",
+     "effects": [
+      "지역에 사슬에서 풀려난 야수 1 마리 추가 등장",
+      "골렘 가공소 방 효과 22% 증가",
+      "다른 첩보대장을 쓰러뜨려 방 등급을 증가시킬 수 있음",
+      "주앗탈로틀리의 메달리온 , 우로모티의 메달리온 또는 푸후알테의 메달리온 이 나올 수 있음"
+     ]
+    },
+    "4": {
+     "en": "Espionage Core",
+     "kr": "첩보 중심부",
+     "effects": [
+      "지역에 사슬에서 풀려난 야수 1 마리 추가 등장",
+      "골렘 가공소 방 효과 25% 증가",
+      "주앗탈로틀리의 메달리온 , 우로모티의 메달리온 또는 푸후알테의 메달리온 이 나올 수 있음"
+     ]
+    }
+   }
+  },
+  "Legion Barracks": {
+   "en": "Legion Barracks",
+   "kr": "군단 주둔지",
+   "icon": "RoomIcons_IconViperLegionBarracks.png",
+   "kind": "room",
+   "tiers": {
+    "2": {
+     "en": "Viper's Loyals",
+     "kr": "독사의 충신들",
+     "effects": [
+      "희귀 몬스터 무리 수 25% 증가",
+      "퀴폴라틀의 메달리온 또는 우로모티의 메달리온 이 나올 수 있음"
+     ]
+    },
+    "3": {
+     "en": "Elite Legion",
+     "kr": "정예 군단",
+     "effects": [
+      "희귀 몬스터 무리 수 35% 증가",
+      "주앗탈로틀리의 메달리온 , 하욕시의 메달리온 , 우로모티의 메달리온 , 에스타준티의 메달리온 또는 잔티피의 메달리온 이 나올 수 있음"
+     ]
+    },
+    "4": {
+     "en": "Unmatched Legionnaires",
+     "kr": "대적할 자 없는 군단병",
+     "effects": [
+      "희귀 몬스터 무리 수 40% 증가",
+      "주앗탈로틀리의 메달리온 , 하욕시의 메달리온 , 우로모티의 메달리온 , 에스타준티의 메달리온 또는 잔티피의 메달리온 이 나올 수 있음"
+     ]
+    }
+   }
+  },
+  "Synthflesh Lab": {
+   "en": "Synthflesh Lab",
+   "kr": "인조육체 연구소",
+   "icon": "RoomIcons_IconSynthflesh.png",
+   "kind": "room",
+   "tiers": {
+    "1": {
+     "en": "Prosthetic Research",
+     "kr": "보철물 연구실",
+     "effects": [
+      "발전기 1개 범위 안이어야 작동",
+      "몬스터가 주는 경험치 10 % 증가"
+     ]
+    },
+    "2": {
+     "en": "Synthflesh Sanctum",
+     "kr": "인조육체 지성소",
+     "effects": [
+      "발전기 1개 범위 안이어야 작동",
+      "몬스터가 주는 경험치 20 % 증가"
+     ]
+    },
+    "3": {
+     "en": "Crucible of Transcendence",
+     "kr": "초월의 용광로",
+     "effects": [
+      "발전기 1개 범위 안이어야 작동",
+      "몬스터가 주는 경험치 30 % 증가"
+     ]
+    },
+    "4": {
+     "en": "Supremacy of Function",
+     "kr": "기능의 우월함",
+     "effects": [
+      "발전기 1개 범위 안이어야 작동",
+      "몬스터가 주는 경험치 35 % 증가"
+     ]
+    }
+   }
+  },
+  "Flesh Surgeon": {
+   "en": "Flesh Surgeon",
+   "kr": "살점 의사",
+   "icon": "RoomIcons_IconFleshSurgeon.png",
+   "kind": "room",
+   "tiers": {
+    "1": {
+     "en": "Surgeon's Ward",
+     "kr": "의사의 병동",
+     "effects": [
+      "고유 몬스터의 효율 10 % 증가",
+      "퀴폴라틀의 메달리온 또는 우로모티의 메달리온 이 나올 수 있음"
+     ]
+    },
+    "2": {
+     "en": "Surgeon's Theatre",
+     "kr": "의사의 극장",
+     "effects": [
+      "고유 몬스터의 효율 20 % 증가",
+      "퀴폴라틀의 메달리온 또는 우로모티의 메달리온 이 나올 수 있음"
+     ]
+    },
+    "3": {
+     "en": "Surgeon's Symphony",
+     "kr": "의사의 교향곡",
+     "effects": [
+      "고유 몬스터의 효율 30 % 증가",
+      "팔다리 개조 를 가능하게 하는 초월 장치 포함",
+      "주앗탈로틀리의 메달리온 , 하욕시의 메달리온 , 우로모티의 메달리온 , 에스타준티의 메달리온 또는 잔티피의 메달리온 이 나올 수 있음"
+     ]
+    },
+    "4": {
+     "en": "Surgical Glory",
+     "kr": "수술의 영광",
+     "effects": [
+      "고유 몬스터의 효율 35 % 증가",
+      "팔다리 개조 를 가능하게 하는 초월 장치 포함, 두 번 사용 가능",
+      "주앗탈로틀리의 메달리온 , 하욕시의 메달리온 , 우로모티의 메달리온 , 에스타준티의 메달리온 또는 잔티피의 메달리온 이 나올 수 있음"
+     ]
+    }
+   }
+  },
+  "Transcendent Barracks": {
+   "en": "Transcendent Barracks",
+   "kr": "초월적 주둔지",
+   "icon": "RoomIcons_IconTranscendentBarracks.png",
+   "kind": "room",
+   "tiers": {
+    "2": {
+     "en": "Steelflesh Quarters",
+     "kr": "강철살점 구역",
+     "effects": [
+      "발전기 1개 범위 안이어야 작동",
+      "마법 몬스터 무리 수 25% 증가"
+     ]
+    },
+    "3": {
+     "en": "Collective Legion",
+     "kr": "집단적 군단",
+     "effects": [
+      "발전기 1개 범위 안이어야 작동",
+      "마법 몬스터 무리 수 35% 증가"
+     ]
+    },
+    "4": {
+     "en": "Chamber of the Perfected",
+     "kr": "완벽자의 방",
+     "effects": [
+      "발전기 1개 범위 안이어야 작동",
+      "마법 몬스터 무리 수 40% 증가"
+     ]
+    }
+   }
+  },
+  "Alchemy Lab": {
+   "en": "Alchemy Lab",
+   "kr": "연금술 연구소",
+   "icon": "RoomIcons_IconAlchemyLab.png",
+   "kind": "room",
+   "tiers": {
+    "1": {
+     "en": "Chamber of Souls",
+     "kr": "영혼의 방",
+     "effects": [
+      "몬스터가 떨어뜨리는 아이템의 희귀도 10 % 증가",
+      "퀴폴라틀의 메달리온 또는 우로모티의 메달리온 이 나올 수 있음"
+     ]
+    },
+    "2": {
+     "en": "Core Machinarium",
+     "kr": "핵심 기계실",
+     "effects": [
+      "몬스터가 떨어뜨리는 아이템의 희귀도 25 % 증가",
+      "퀴폴라틀의 메달리온 또는 우로모티의 메달리온 이 나올 수 있음"
+     ]
+    },
+    "3": {
+     "en": "Grand Phylactory",
+     "kr": "대성구실",
+     "effects": [
+      "이 지역에서 발견하는 골드 50 % 증가",
+      "몬스터가 떨어뜨리는 아이템의 희귀도 35 % 증가",
+      "사용 시 영혼 핵 에 속성을 부여하는 영혼 핵 고취기 포함",
+      "장치 사용 시 방이 불안정해짐",
+      "주앗탈로틀리의 메달리온 , 하욕시의 메달리온 , 우로모티의 메달리온 , 에스타준티의 메달리온 또는 잔티피의 메달리온 이 나올 수 있음"
+     ]
+    },
+    "4": {
+     "en": "Decorous Phylactory",
+     "kr": "품위 있는 성구실",
+     "effects": [
+      "이 지역에서 발견하는 골드 60 % 증가",
+      "몬스터가 떨어뜨리는 아이템의 희귀도 40 % 증가",
+      "사용 시 영혼 핵 에 속성을 부여하는 영혼 핵 고취기 포함",
+      "장치 사용 시 방이 불안정해짐",
+      "고유 보스가 영혼 핵을 추가로 떨어뜨림",
+      "주앗탈로틀리의 메달리온 , 하욕시의 메달리온 , 우로모티의 메달리온 , 에스타준티의 메달리온 또는 잔티피의 메달리온 이 나올 수 있음"
+     ]
+    }
+   }
+  },
+  "Thaumaturge": {
+   "en": "Thaumaturge",
+   "kr": "마석학자",
+   "icon": "RoomIcons_IconThaumaturge.png",
+   "kind": "room",
+   "tiers": {
+    "1": {
+     "en": "Thaumaturge's Laboratory",
+     "kr": "마석학자의 실험실",
+     "effects": [
+      "마석학자 방 효과 8% 증가",
+      "퀴폴라틀의 메달리온 또는 우로모티의 메달리온 이 나올 수 있음"
+     ]
+    },
+    "2": {
+     "en": "Thaumaturge's Cuttery",
+     "kr": "마석학자의 절단실",
+     "effects": [
+      "마석학자 방 효과 15% 증가",
+      "사용 시 스킬 젬의 퀄리티 를 증가시키는 젬 가공 기계 장치 포함",
+      "퀴폴라틀의 메달리온 또는 우로모티의 메달리온 이 나올 수 있음"
+     ]
+    },
+    "3": {
+     "en": "Thaumaturge's Cathedral",
+     "kr": "마석학자의 대성당",
+     "effects": [
+      "지역에 쿼드릴라 병장 1 마리 추가 등장",
+      "마석학자 방 효과 22% 증가",
+      "사용 시 타락한 스킬 젬을 예측 불가능하게 변경하는 젬 타락기 포함",
+      "장치 사용 시 방이 불안정해짐",
+      "주앗탈로틀리의 메달리온 , 하욕시의 메달리온 , 우로모티의 메달리온 , 에스타준티의 메달리온 또는 푸후알테의 메달리온 이 나올 수 있음"
+     ]
+    },
+    "4": {
+     "en": "Thaumaturge's Culmination",
+     "kr": "마석학자의 고조",
+     "effects": [
+      "지역에 쿼드릴라 병장 1 마리 추가 등장",
+      "마석학자 방 효과 25% 증가",
+      "사용 시 타락한 스킬 젬을 예측 불가능하게 변경하는 젬 타락기 포함",
+      "장치 사용 시 방이 불안정해짐",
+      "주앗탈로틀리의 메달리온 , 하욕시의 메달리온 , 우로모티의 메달리온 , 에스타준티의 메달리온 또는 푸후알테의 메달리온 이 나올 수 있음"
+     ]
+    }
+   }
+  },
+  "Golem Works": {
+   "en": "Golem Works",
+   "kr": "골렘 가공소",
+   "icon": "RoomIcons_IconGolemWorks.png",
+   "kind": "room",
+   "tiers": {
+    "1": {
+     "en": "Workshop",
+     "kr": "작업장",
+     "effects": [
+      "발전기 2개 범위 안이어야 작동",
+      "첩보대장 방 효과 8% 증가",
+      "퀴폴라틀의 메달리온 또는 우로모티의 메달리온 이 나올 수 있음"
+     ]
+    },
+    "2": {
+     "en": "Automaton Lab",
+     "kr": "오토마톤 제조실",
+     "effects": [
+      "발전기 2개 범위 안이어야 작동",
+      "첩보대장 방 효과 15% 증가",
+      "퀴폴라틀의 메달리온 또는 우로모티의 메달리온 이 나올 수 있음"
+     ]
+    },
+    "3": {
+     "en": "Stone Legion",
+     "kr": "돌 군단",
+     "effects": [
+      "발전기 2개 범위 안이어야 작동",
+      "지역에 왕실 파수꾼 1 마리 추가 등장",
+      "첩보대장 방 효과 22% 증가",
+      "퀴폴라틀의 메달리온 , 우로모티의 메달리온 , 또는 푸후알테의 메달리온 이 나올 수 있음"
+     ]
+    },
+    "4": {
+     "en": "Precision of Science",
+     "kr": "과학의 정밀함",
+     "effects": [
+      "발전기 2개 범위 안이어야 작동",
+      "지역에 왕실 파수꾼 1 마리 추가 등장",
+      "첩보대장 방 효과 25% 증가",
+      "퀴폴라틀의 메달리온 , 우로모티의 메달리온 , 또는 푸후알테의 메달리온 이 나올 수 있음"
+     ]
+    }
+   }
+  },
+  "Corruption Chamber": {
+   "en": "Corruption Chamber",
+   "kr": "타락의 방",
+   "icon": "RoomIcons_IconCorruption.png",
+   "kind": "room",
+   "tiers": {
+    "1": {
+     "en": "Crimson Hall",
+     "kr": "진홍색 전당",
+     "effects": [
+      "희귀 몬스터 추가 속성 확률 10%",
+      "사용 시 아이템을 타락 시키는 타락의 제단 포함"
+     ]
+    },
+    "2": {
+     "en": "Catalyst of Corruption",
+     "kr": "타락의 기폭제",
+     "effects": [
+      "희귀 몬스터 추가 속성 확률 25%",
+      "사용 시 아이템을 타락 시키는 타락의 제단 포함"
+     ]
+    },
+    "3": {
+     "en": "Locus of Corruption",
+     "kr": "타락의 현장",
+     "effects": [
+      "지역에 타락한 흉물 1 마리 추가 등장",
+      "희귀 몬스터 추가 속성 확률 35%",
+      "사용 시 타락한 장비 또는 주얼을 예측 불가능하게 변경하는 타락의 제단 포함",
+      "장치 사용 시 방이 불안정해짐"
+     ]
+    },
+    "4": {
+     "en": "Rapture of Corruption",
+     "kr": "타락의 휴거",
+     "effects": [
+      "지역에 타락한 흉물 1 마리 추가 등장",
+      "희귀 몬스터 추가 속성 확률 40%",
+      "사용 시 타락한 장비 또는 주얼을 예측 불가능하게 변경하는 타락의 제단 포함",
+      "장치 사용 시 방이 불안정해짐"
+     ]
+    }
+   }
+  },
+  "Treasure Vault": {
+   "en": "Treasure Vault",
+   "kr": "보물 금고실",
+   "icon": "RoomIcons_IconVault.png",
+   "kind": "special",
+   "tiers": {
+    "1": {
+     "en": "Sealed Vault",
+     "kr": "봉인된 금고실",
+     "effects": [
+      "몬스터가 떨어뜨리는 아이템의 희귀도 25 % 증가",
+      "주위의 방에 따라 여러 가지 값나가는 상자 포함",
+      "중앙 금고실이 열리면 방이 불안정해짐"
+     ]
+    }
+   }
+  },
+  "Sacrificial Chamber": {
+   "en": "Sacrificial Chamber",
+   "kr": "희생의 방",
+   "icon": "RoomIcons_IconSacrificialChamber.png",
+   "kind": "room",
+   "tiers": {
+    "1": {
+     "en": "Altar of Sacrifice",
+     "kr": "희생의 제단",
+     "effects": [
+      "희귀 상자 수량 15 % 증가",
+      "고유 아이템 포함",
+      "퀴폴라틀의 메달리온 또는 우로모티의 메달리온 이 나올 수 있음"
+     ]
+    },
+    "2": {
+     "en": "Hall of Offerings",
+     "kr": "공물의 전당",
+     "effects": [
+      "희귀 상자 수량 30 % 증가",
+      "고유 아이템 포함",
+      "퀴폴라틀의 메달리온 또는 우로모티의 메달리온 이 나올 수 있음"
+     ]
+    },
+    "3": {
+     "en": "Apex of Oblation",
+     "kr": "봉헌의 정점",
+     "effects": [
+      "희귀 상자 수량 45 % 증가",
+      "지역에 고위 사제 1 명 추가 등장",
+      "고유 아이템 포함",
+      "사용 시 타락한 고유 아이템에 속성을 부여하는 형태학 기계 장치 포함",
+      "장치 사용 시 방이 불안정해짐",
+      "주앗탈로틀리의 메달리온 , 하욕시의 메달리온 , 우로모티의 메달리온 , 에스타준티의 메달리온 또는 잔티피의 메달리온 이 나올 수 있음"
+     ]
+    },
+    "4": {
+     "en": "Empyrean of Blood",
+     "kr": "피의 천공",
+     "effects": [
+      "희귀 상자 수량 50 % 증가",
+      "지역에 고위 사제 1 명 추가 등장",
+      "고유 아이템 포함",
+      "사용 시 타락한 고유 아이템에 속성을 부여하는 형태학 기계 장치 포함",
+      "장치 사용 시 방이 불안정해짐",
+      "주앗탈로틀리의 메달리온 , 하욕시의 메달리온 , 우로모티의 메달리온 , 에스타준티의 메달리온 또는 잔티피의 메달리온 이 나올 수 있음"
+     ]
+    }
+   }
+  },
+  "Architect's Chamber": {
+   "en": "Architect's Chamber",
+   "kr": "건축가의 방",
+   "icon": "RoomIcons_IconArchitect.png",
+   "kind": "special",
+   "tiers": {
+    "1": {
+     "en": "Architect's Chamber",
+     "kr": "건축가의 방",
+     "effects": [
+      "건축가 처치 시 지포카도의 콘솔을 사용해 다양한 제한된 방 배치 가능",
+      "건축가 처치 시 메달리온 도 해제됨",
+      "우로모티의 메달리온 , 조펙의 메달리온 , 아즈카파의 메달리온 , 푸후알테의 메달리온 또는 잔티피의 메달리온 이 나올 수 있음"
+     ]
+    }
+   }
+  },
+  "Entrance": {
+   "en": "Entrance",
+   "kr": "현관",
+   "icon": null,
+   "kind": "fixed",
+   "tiers": {
+    "1": {
+     "en": "Foyer",
+     "kr": "현관",
+     "effects": []
+    }
+   }
+  },
+  "Currency Vault": {
+   "en": "Currency Vault",
+   "kr": "화폐 금고실",
+   "icon": "RoomIcons_IconRewardCurrency.png",
+   "kind": "restricted",
+   "tiers": {
+    "1": {
+     "en": "Kishara's Vault",
+     "kr": "키샤라의 금고실",
+     "effects": [
+      "화폐가 들어 있는 희귀 보물 창고 상자 포함",
+      "방에 들어갈 수 있게 되면 방이 불안정해짐"
+     ]
+    }
+   }
+  },
+  "Lineage Gems Vault": {
+   "en": "Lineage Gems Vault",
+   "kr": "혈통 젬 금고실",
+   "icon": "RoomIcons_IconRewardGem.png",
+   "kind": "restricted",
+   "tiers": {
+    "1": {
+     "en": "Vault of Reverence",
+     "kr": "숭배의 금고실",
+     "effects": [
+      "무작위 혈통 보조 젬 이 들어 있는 역사적인 상자 포함",
+      "방에 들어갈 수 있게 되면 방이 불안정해짐"
+     ]
+    }
+   }
+  },
+  "Augments Vault": {
+   "en": "Augments Vault",
+   "kr": "증강물 금고실",
+   "icon": "RoomIcons_IconRewardSocketable.png",
+   "kind": "restricted",
+   "tiers": {
+    "1": {
+     "en": "Jiquani's Vault",
+     "kr": "지콰니의 금고실",
+     "effects": [
+      "룬 이 들어 있는 룬 은닉함 포함",
+      "방에 들어갈 수 있게 되면 방이 불안정해짐"
+     ]
+    }
+   }
+  },
+  "Tablets Vault": {
+   "en": "Tablets Vault",
+   "kr": "서판 금고실",
+   "icon": "RoomIcons_IconRewardTablet.png",
+   "kind": "restricted",
+   "tiers": {
+    "1": {
+     "en": "Tablet Research Vault",
+     "kr": "서판 연구 금고실",
+     "effects": [
+      "서판 을 타락 시킬 수 있게 해 주는 타락한 선도자 장치 포함",
+      "방에 들어갈 수 있게 되면 방이 불안정해짐"
+     ]
+    }
+   }
+  },
+  "Uniques Vault": {
+   "en": "Uniques Vault",
+   "kr": "고유 금고실",
+   "icon": "RoomIcons_IconRewardUnique.png",
+   "kind": "restricted",
+   "tiers": {
+    "1": {
+     "en": "Ancient Reliquary Vault",
+     "kr": "고대의 성유물 보관실 금고실",
+     "effects": [
+      "고유 아이템이 들어 있는 성유물 보관실 전시물 포함",
+      "방에 들어갈 수 있게 되면 방이 불안정해짐"
+     ]
+    }
+   }
+  },
+  "Royal Access Chamber": {
+   "en": "Royal Access Chamber",
+   "kr": "왕실 전실",
+   "icon": "RoomIcons_IconAccessChamber.png",
+   "kind": "restricted",
+   "tiers": {
+    "1": {
+     "en": "Royal Access Chamber",
+     "kr": "왕실 전실",
+     "effects": [
+      "완료 시 앗지리의 석실에 갈 수 있음",
+      "방에 들어갈 수 있게 되면 방이 불안정해짐"
+     ]
+    }
+   }
+  },
+  "Extraction Chamber": {
+   "en": "Extraction Chamber",
+   "kr": "추출실",
+   "icon": "RoomIcons_IconRewardExtract.png",
+   "kind": "restricted",
+   "tiers": {
+    "1": {
+     "en": "Extraction Chamber",
+     "kr": "추출실",
+     "effects": [
+      "사용 시 장비 아이템을 파괴하고 홈에 장착된 증강물 을 돌려받을 수 있는 추출 작업대 포함",
+      "방에 들어갈 수 있게 되면 방이 불안정해짐"
+     ]
+    }
+   }
+  },
+  "Sacrifice Room": {
+   "en": "Sacrifice Room",
+   "kr": "희생실",
+   "icon": "RoomIcons_SacrificeRoom.png",
+   "kind": "special",
+   "tiers": {
+    "1": {
+     "en": "Sacrifice Room",
+     "kr": "희생실",
+     "effects": []
+    }
+   }
+  },
+  "Atziri's Chamber": {
+   "en": "Atziri's Chamber",
+   "kr": "앗지리의 석실",
+   "icon": "RoomIcons_IconAtziri.png",
+   "kind": "fixed",
+   "tiers": {
+    "1": {
+     "en": "Atziri's Chamber",
+     "kr": "앗지리의 석실",
+     "effects": [
+      "해제하려면 왕실 전실을 완료하십시오"
+     ]
+    }
+   }
+  },
+  "Terraforming Research: Water": {
+   "en": "Terraforming Research: Water",
+   "kr": "테라포밍 연구: 물",
+   "icon": "RoomIcons_IconBiomeWater.png",
+   "kind": "restricted",
+   "tiers": {
+    "1": {
+     "en": "Terraforming Research: Water",
+     "kr": "테라포밍 연구: 물",
+     "effects": [
+      "지역이 물 지역으로도 간주됨",
+      "방이 들어갈 수 있게 되면 불안정해짐"
+     ]
+    }
+   }
+  },
+  "Terraforming Research: Mountain": {
+   "en": "Terraforming Research: Mountain",
+   "kr": "테라포밍 연구: 산",
+   "icon": "RoomIcons_IconBiomeMountain.png",
+   "kind": "restricted",
+   "tiers": {
+    "1": {
+     "en": "Terraforming Research: Mountain",
+     "kr": "테라포밍 연구: 산",
+     "effects": [
+      "지역이 산 지역으로도 간주됨",
+      "방이 들어갈 수 있게 되면 불안정해짐"
+     ]
+    }
+   }
+  },
+  "Terraforming Research: Grass": {
+   "en": "Terraforming Research: Grass",
+   "kr": "테라포밍 연구: 풀",
+   "icon": "RoomIcons_IconBiomeGrass.png",
+   "kind": "restricted",
+   "tiers": {
+    "1": {
+     "en": "Terraforming Research: Grass",
+     "kr": "테라포밍 연구: 풀",
+     "effects": [
+      "지역이 풀 지역으로도 간주됨",
+      "방이 들어갈 수 있게 되면 불안정해짐"
+     ]
+    }
+   }
+  },
+  "Terraforming Research: Forest": {
+   "en": "Terraforming Research: Forest",
+   "kr": "테라포밍 연구: 숲",
+   "icon": "RoomIcons_IconBiomeForest.png",
+   "kind": "restricted",
+   "tiers": {
+    "1": {
+     "en": "Terraforming Research: Forest",
+     "kr": "테라포밍 연구: 숲",
+     "effects": [
+      "지역이 숲 지역으로도 간주됨",
+      "방이 들어갈 수 있게 되면 불안정해짐"
+     ]
+    }
+   }
+  },
+  "Terraforming Research: Swamp": {
+   "en": "Terraforming Research: Swamp",
+   "kr": "테라포밍 연구: 늪",
+   "icon": "RoomIcons_IconBiomeSwamp.png",
+   "kind": "restricted",
+   "tiers": {
+    "1": {
+     "en": "Terraforming Research: Swamp",
+     "kr": "테라포밍 연구: 늪",
+     "effects": [
+      "지역이 늪 지역으로도 간주됨",
+      "방이 들어갈 수 있게 되면 불안정해짐"
+     ]
+    }
+   }
+  },
+  "Terraforming Research: Desert": {
+   "en": "Terraforming Research: Desert",
+   "kr": "테라포밍 연구: 사막",
+   "icon": "RoomIcons_IconBiomeDesert.png",
+   "kind": "restricted",
+   "tiers": {
+    "1": {
+     "en": "Terraforming Research: Desert",
+     "kr": "테라포밍 연구: 사막",
+     "effects": [
+      "지역이 사막 지역으로도 간주됨",
+      "방이 들어갈 수 있게 되면 불안정해짐"
+     ]
+    }
+   }
+  }
+ },
+ "medallions": [
+  {
+   "en": "Juatalotli's Medallion",
+   "kr": "주앗탈로틀리의 메달리온",
+   "effect": "다음 방 불안정화 1회 방지 (잠금)",
+   "icon": "MedallionPreventDeletionOfRoom.png"
+  },
+  {
+   "en": "Hayoxi's Medallion",
+   "kr": "하욕시의 메달리온",
+   "effect": "제한된 방 무작위 변경",
+   "icon": "MedallionRerollRewardRoom.png"
+  },
+  {
+   "en": "Quipolatl's Medallion",
+   "kr": "퀴폴라틀의 메달리온",
+   "effect": "방 등급 +1 (중첩 안 됨)",
+   "icon": "MedallionLevelUpRoom.png"
+  },
+  {
+   "en": "Uromoti's Medallion",
+   "kr": "우로모티의 메달리온",
+   "effect": "특정 방 추가",
+   "icon": "MedallionBonusRoom.png"
+  },
+  {
+   "en": "Xopec's Medallion",
+   "kr": "조펙의 메달리온",
+   "effect": "수정 한도 +6 (0.5부터 기본 60이라 사실상 불필요)",
+   "icon": "MedallionIncreaseMaxTokens.png"
+  },
+  {
+   "en": "Azcapa's Medallion",
+   "kr": "아즈카파의 메달리온",
+   "effect": "메달리온 한도 +1 (0.5부터 기본 6이라 사실상 불필요)",
+   "icon": "MedallionIncreaseMaxMedallions.png"
+  },
+  {
+   "en": "Estazunti's Medallion",
+   "kr": "에스타준티의 메달리온",
+   "effect": "건축가 처치 후 제한된 방 카드 1장 추가 배치",
+   "icon": "MedallionExtraRewardRoom.png"
+  },
+  {
+   "en": "Puhuarte's Medallion",
+   "kr": "푸후알테의 메달리온",
+   "effect": "배치 가능한 방 카드 리롤 (제한된 방 제외)",
+   "icon": "MedallionRerollRemainingRewardRoom.png"
+  },
+  {
+   "en": "Zantipi's Medallion",
+   "kr": "잔티피의 메달리온",
+   "effect": "사원 경로석 속성 +1 (사원 10개 열 때마다 1씩 감소, 최대 8)",
+   "icon": "MedallionRandomWaystoneModifier.png"
+  }
+ ]
+}

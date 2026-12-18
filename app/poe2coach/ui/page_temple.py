@@ -1,0 +1,399 @@
+"""바알 사원(앗지리의 사원) 탭: 9x9 방 배치를 앱 안에서 찍어 넣고, 받은 방 카드 6장을 어디에 놓으면 좋은지
+목표별로 추천해요. 게임 화면은 읽지 않아요(사원 콘솔 스크린샷을 받으면 화면 읽기를 붙일 자리만 있어요).
+
+칸은 게임처럼 마름모로 그려요. 현관·앗지리 석실 위치는 아직 확인 전이라 오른쪽 클릭으로 옮길 수 있어요."""
+from __future__ import annotations
+
+import tkinter as tk
+from tkinter import ttk
+
+from .. import temple as T
+from ..paths import DATA
+from .common import COLORS, FONT, FONT_B, FlowFrame, button, side_panel
+
+H = 26                    # half diagonal of one diamond cell (px) before the window is measured
+ERASE = '__erase__'
+NONE = '(없음)'
+TIER_COL = {1: '#9aa3b2', 2: '#7fb8ff', 3: '#e8b64c', 4: '#ff8a5c'}
+PATH_FILL, ROOM_FILL, EMPTY_FILL = '#5a4a30', '#25324a', '#171d28'
+
+
+class TemplePage(ttk.Frame):
+    title = '바알 사원'
+    icon = 'decision'
+
+    def __init__(self, parent, state):
+        super().__init__(parent, padding=10)
+        self.state = state
+        saved = T.load()
+        self.grid_ = saved['grid']
+        self.history = []
+        self.pick = 'Path'
+        self.recs = []
+        self.focus_rec = None
+        self.hover = None
+        self._icons = {}
+
+        ttk.Label(self, text='바알 사원(앗지리의 사원) 배치 도우미: 지금 사원 모습을 칸에 찍어 넣고, 받은 방 카드를 '
+                             '오른쪽에 고르면 "이 카드 → 이 칸"을 추천해요. 규칙과 점수는 커뮤니티 규칙 기반 추정이에요.',
+                  wraplength=1100).pack(anchor='w')
+        top = FlowFrame(self)
+        top.pack(fill='x', pady=6)
+        ttk.Label(top, text='목표').pack(side='left')
+        self.goal_names = {v[0]: k for k, v in T.GOALS.items()}
+        self.goal = tk.StringVar(value=T.GOALS[saved['goal']][0])
+        cb = ttk.Combobox(top, textvariable=self.goal, values=list(self.goal_names), width=24, state='readonly')
+        cb.pack(side='left', padx=4)
+        cb.bind('<<ComboboxSelected>>', lambda _e: self.changed())
+        ttk.Label(top, text='  최고 등급').pack(side='left')
+        self.cap = tk.StringVar(value=str(self.grid_.max_tier))
+        cap = ttk.Combobox(top, textvariable=self.cap, values=['3', '4'], width=3, state='readonly')
+        cap.pack(side='left', padx=4)
+        cap.bind('<<ComboboxSelected>>', lambda _e: self._set_cap())
+        ttk.Label(top, text='(4등급은 사원 아틀라스 노드를 찍었을 때)', foreground=COLORS['dim']).pack(side='left')
+        button(top, '되돌리기', self.undo).pack(side='left', padx=(16, 4))
+        button(top, '전부 지우기', self.clear).pack(side='left')
+        self.rules = tk.BooleanVar(value=True)
+        ttk.Checkbutton(top, text='놓을 때 규칙 검사', variable=self.rules).pack(side='left', padx=12)
+        self.idea = tk.StringVar()
+        ttk.Label(self, textvariable=self.idea, foreground=COLORS['gold']).pack(anchor='w')
+
+        body = ttk.Frame(self)
+        body.pack(fill='both', expand=True)
+        # ---- left: room palette
+        left = ttk.Frame(body, width=190)
+        left.pack(side='left', fill='y')
+        left.pack_propagate(False)
+        ttk.Label(left, text='놓을 방 (클릭해서 고르기)', font=FONT_B).pack(anchor='w')
+        pal = tk.Frame(left, bg=COLORS['panel'])
+        pal.pack(fill='both', expand=True, pady=4)
+        pcv = tk.Canvas(pal, bg=COLORS['panel'], highlightthickness=0, width=170)
+        psb = ttk.Scrollbar(pal, orient='vertical', command=pcv.yview)
+        pcv.configure(yscrollcommand=psb.set)
+        psb.pack(side='right', fill='y')
+        pcv.pack(side='left', fill='both', expand=True)
+        inner = tk.Frame(pcv, bg=COLORS['panel'])
+        pcv.create_window(0, 0, window=inner, anchor='nw')
+        inner.bind('<Configure>', lambda _e: pcv.configure(scrollregion=pcv.bbox('all')))
+        self.pal_rows = {}
+        kinds = [('room', '방'), ('special', '특수'), ('restricted', '제한된 방 (건축가 처치 후)')]
+        self._pal_row(inner, ERASE, '지우개 (칸 비우기)', None)
+        for kind, label in kinds:
+            tk.Label(inner, text=label, bg=COLORS['panel'], fg=COLORS['dim'], font=FONT, anchor='w'
+                     ).pack(fill='x', pady=(8, 0), padx=4)
+            for t in T.card_types():
+                if T.types()[t]['kind'] == kind:
+                    self._pal_row(inner, t, T.kr(t), self.room_icon(t, 2))
+        # ---- right: cards + suggestions
+        outer, side = side_panel(body, width=360, title='받은 방 카드')
+        outer.pack(side='right', fill='y')
+        # ---- centre: the grid
+        mid = ttk.Frame(body)
+        mid.pack(side='left', fill='both', expand=True, padx=8)
+        self.h, self.ox = H, 20
+        self.cv = tk.Canvas(mid, width=18 * H + 40, height=18 * H + 40, bg=COLORS['bg'], highlightthickness=0)
+        self.cv.pack(fill='both', expand=True)
+        self.cv.bind('<Configure>', self._resize)
+        self.cv.bind('<Button-1>', self.click)
+        self.cv.bind('<Button-3>', self.menu)
+        self.cv.bind('<Motion>', self.motion)
+        self.cv.bind('<Leave>', lambda _e: self._show_info(None))
+        self.msg = tk.StringVar()
+        ttk.Label(mid, textvariable=self.msg, foreground=COLORS['warn']).pack(anchor='w')
+        self.info = tk.Text(mid, height=6, bg=COLORS['panel'], fg=COLORS['fg'], font=FONT, relief='flat',
+                            wrap='word', state='disabled')
+        self.info.pack(fill='x', pady=4)
+        ttk.Label(mid, text='왼쪽 클릭 = 고른 방 놓기 · 오른쪽 클릭 = 지우기/등급 정하기/현관·석실 옮기기 · '
+                            '초록 테두리 = 놓을 수 있는 칸 · 금색 번호 = 추천 순서',
+                  foreground=COLORS['dim'], wraplength=600).pack(anchor='w')
+        ttk.Label(mid, text='게임 화면에서 읽기: 사원 콘솔 스크린샷을 받으면 붙일 예정 (지금은 직접 찍어 넣기)',
+                  foreground=COLORS['dim']).pack(anchor='w', pady=(4, 0))
+        self.card_vars = []
+        names = [NONE] + [T.kr(t) for t in T.card_types()]
+        for i, c in enumerate(saved['cards']):
+            v = tk.StringVar(value=T.kr(c) if c else NONE)
+            row = ttk.Frame(side)
+            row.pack(fill='x', pady=1)
+            ttk.Label(row, text=f'카드 {i + 1}', width=6).pack(side='left')
+            box = ttk.Combobox(row, textvariable=v, values=names, width=22, state='readonly')
+            box.pack(side='left')
+            box.bind('<<ComboboxSelected>>', lambda _e: self.changed())
+            self.card_vars.append(v)
+        button(side, '카드 비우기', self.clear_cards).pack(anchor='w', pady=4)
+        ttk.Label(side, text='추천 (위가 좋아요, 추정)', font=FONT_B).pack(anchor='w', pady=(8, 2))
+        self.rec_box = ttk.Frame(side)
+        self.rec_box.pack(fill='x')
+        self._mark_pick()
+        self.changed()
+
+    # ------------------------------------------------------------------ pictures
+    def room_icon(self, t, sub=2):
+        key = (t, sub)
+        if key not in self._icons:
+            name = T.types().get(t, {}).get('icon')
+            img = None
+            if name:
+                try:
+                    img = tk.PhotoImage(file=str(DATA / 'temple' / 'icons' / name))
+                    if sub > 1:
+                        img = img.subsample(sub)
+                except tk.TclError:
+                    img = None
+            self._icons[key] = img
+        return self._icons[key]
+
+    def _pal_row(self, parent, t, text, img):
+        lab = tk.Label(parent, text=' ' + text, image=img or '', compound='left', anchor='w', bg=COLORS['panel'],
+                       fg=COLORS['fg'], font=FONT, padx=4, pady=1, cursor='hand2')
+        lab.image = img
+        lab.pack(fill='x')
+        lab.bind('<Button-1>', lambda _e: self.set_pick(t))
+        self.pal_rows[t] = lab
+
+    def set_pick(self, t):
+        self.pick = t
+        self._mark_pick()
+        self.draw()
+
+    def _mark_pick(self):
+        for t, lab in self.pal_rows.items():
+            lab.configure(bg=COLORS['button_hi'] if t == self.pick else COLORS['panel'])
+
+    # ------------------------------------------------------------------ geometry
+    def _resize(self, e):
+        h = max(16, min((e.width - 40) // 18, (e.height - 20) // 18, 40))
+        ox = max(20, (e.width - 18 * h) // 2)
+        if (h, ox) != (self.h, self.ox):
+            self.h, self.ox = h, ox
+            self.draw()
+
+    def centre(self, cell):
+        r, c = cell
+        return self.ox + self.h * 9 + (c - r) * self.h, 20 + self.h + (c + r) * self.h
+
+    def cell_at(self, x, y):
+        # invert the 45 degree turn: u = c - r, v = c + r
+        u = (x - self.ox - self.h * 9) / self.h
+        v = (y - 20 - self.h) / self.h
+        c, r = round((u + v) / 2), round((v - u) / 2)
+        if 0 <= r < T.N and 0 <= c < T.N:
+            cx, cy = self.centre((r, c))
+            if abs(x - cx) + abs(y - cy) <= self.h:
+                return (r, c)
+        return None
+
+    # ------------------------------------------------------------------ drawing
+    def draw(self):
+        cv, g = self.cv, self.grid_
+        cv.delete('all')
+        ev = T.evaluate(g)
+        legal = set()
+        if self.pick and self.pick != ERASE:
+            legal = {(r, c) for r in range(T.N) for c in range(T.N) if T.can_place(g, (r, c), self.pick)[0]}
+        for r in range(T.N):
+            for c in range(T.N):
+                cell = (r, c)
+                x, y = self.centre(cell)
+                t = g.type_at(cell)
+                fill = EMPTY_FILL if t is None else (PATH_FILL if t in T.CONNECT else ROOM_FILL)
+                if t in T.FIXED:
+                    fill = '#4a2a2a' if t == "Atziri's Chamber" else '#3a3a24'
+                outline = COLORS['line']
+                width = 1
+                if cell in legal:
+                    outline, width = COLORS['good'], 2
+                e = ev.get(cell)
+                if e and e['powered'] is False:
+                    outline, width = COLORS['bad'], 2
+                if cell == self.hover:
+                    outline, width = '#ffffff', 2
+                pts = (x, y - self.h + 1, x + self.h - 1, y, x, y + self.h - 1, x - self.h + 1, y)
+                cv.create_polygon(*pts, fill=fill, outline=outline, width=width)
+                if t is None:
+                    continue
+                img = self.room_icon(t, 2 if self.h >= 24 else 3)
+                if img:
+                    cv.create_image(x, y - 2, image=img)
+                elif t == 'Path':
+                    cv.create_text(x, y, text='길', fill='#d8c8a0', font=FONT)
+                elif t == 'Entrance':
+                    cv.create_text(x, y, text='현관', fill=COLORS['fg'], font=FONT_B)
+                if e and t not in T.CONNECT:
+                    cv.create_text(x, y + self.h - 10, text=str(e['tier']), fill=TIER_COL.get(e['tier'], COLORS['fg']),
+                                   font=(FONT[0], 9, 'bold'))
+                if t not in T.CONNECT and t not in T.FIXED and T.exposure(g, cell) >= 1.0:
+                    cv.create_text(x + self.h - 12, y, text='·', fill=COLORS['bad'], font=FONT_B)
+        # generator range of the hovered generator
+        if self.hover and g.type_at(self.hover) == 'Generator' and self.hover in ev:
+            rng = T.gen_range(ev[self.hover]['tier'])
+            for r in range(T.N):
+                for c in range(T.N):
+                    if abs(r - self.hover[0]) + abs(c - self.hover[1]) <= rng:
+                        x, y = self.centre((r, c))
+                        cv.create_oval(x - 3, y - 3, x + 3, y + 3, fill=COLORS['blue'], outline='')
+        # suggestions: gold numbers
+        for i, rec in enumerate(self.recs, 1):
+            x, y = self.centre(rec['cell'])
+            big = self.focus_rec == i - 1
+            rad = 11 if big else 9
+            cv.create_oval(x - rad, y - rad, x + rad, y + rad, fill=COLORS['gold'], outline='#fff' if big else '')
+            cv.create_text(x, y, text=str(i), fill='#141923', font=(FONT[0], 9, 'bold'))
+
+    # ------------------------------------------------------------------ actions
+    def _remember(self):
+        self.history.append(self.grid_.to_dict())
+        del self.history[:-50]
+
+    def click(self, e):
+        cell = self.cell_at(e.x, e.y)
+        if cell is None:
+            return
+        g = self.grid_
+        if self.pick == ERASE:
+            if cell in g.cells:
+                self._remember()
+                g.remove(cell)
+                self.changed()
+            return
+        if cell in (g.entrance, g.atziri):
+            self.msg.set('현관·석실은 오른쪽 클릭 메뉴로 옮겨 줘')
+            return
+        if self.rules.get():
+            g0 = g.copy()
+            g0.remove(cell)                 # replacing a room: check the spot as if it were empty
+            ok, why = T.can_place(g0, cell, self.pick)
+            if not ok:
+                self.msg.set(f'여기는 안 돼: {why} (게임 그대로 옮겨 적는 중이면 "놓을 때 규칙 검사"를 꺼 줘)')
+                return
+        self._remember()
+        g.place(cell, self.pick)
+        self.msg.set('')
+        self.changed()
+
+    def menu(self, e):
+        cell = self.cell_at(e.x, e.y)
+        if cell is None:
+            return
+        g = self.grid_
+        m = tk.Menu(self, tearoff=0, bg=COLORS['panel'], fg=COLORS['fg'], activebackground=COLORS['button_hi'])
+        if cell in g.cells:
+            m.add_command(label='지우기', command=lambda: self._do(lambda: g.remove(cell)))
+            m.add_command(label='등급 자동 (이웃으로 계산)', command=lambda: self._set_tier(cell, None))
+            for k in range(1, 5):
+                m.add_command(label=f'{k}등급으로 정하기', command=lambda k=k: self._set_tier(cell, k))
+            m.add_separator()
+        if cell not in (g.entrance, g.atziri):
+            m.add_command(label='현관을 여기로', command=lambda: self._do(lambda: g.move_fixed('entrance', cell)))
+            m.add_command(label='앗지리 석실을 여기로', command=lambda: self._do(lambda: g.move_fixed('atziri', cell)))
+        rec = next((r for r in self.recs if r['cell'] == cell), None)
+        if rec:
+            m.add_separator()
+            m.add_command(label=f'추천대로 {T.kr(rec["card"])} 놓기', command=lambda: self.place_rec(rec))
+        try:
+            m.tk_popup(e.x_root, e.y_root)
+        finally:
+            m.grab_release()
+
+    def _do(self, fn):
+        self._remember()
+        fn()
+        self.changed()
+
+    def _set_tier(self, cell, k):
+        self._do(lambda: self.grid_.cells[cell].update(tier=k))
+
+    def _set_cap(self):
+        self._do(lambda: setattr(self.grid_, 'max_tier', int(self.cap.get())))
+
+    def undo(self):
+        if self.history:
+            self.grid_ = T.Grid.from_dict(self.history.pop())
+            self.cap.set(str(self.grid_.max_tier))
+            self.changed()
+
+    def clear(self):
+        self._do(lambda: self.grid_.cells.clear())
+
+    def clear_cards(self):
+        for v in self.card_vars:
+            v.set(NONE)
+        self.changed()
+
+    def place_rec(self, rec):
+        if self.grid_.taken(rec['cell']):
+            return
+        self._remember()
+        self.grid_.place(rec['cell'], rec['card'])
+        # the card is used: take it out of the hand
+        for v in self.card_vars:
+            if T.find_type(v.get()) == rec['card']:
+                v.set(NONE)
+                break
+        self.changed()
+
+    # ------------------------------------------------------------------ refresh
+    def cards(self):
+        return [T.find_type(v.get()) or '' for v in self.card_vars]
+
+    def goal_key(self):
+        return self.goal_names.get(self.goal.get(), 'atziri')
+
+    def changed(self):
+        goal = self.goal_key()
+        self.idea.set('목표 요령: ' + T.GOALS[goal][1])
+        self.recs = T.recommend(self.grid_, self.cards(), goal)
+        self.focus_rec = None
+        self._fill_recs()
+        self.draw()
+        try:
+            T.save(self.grid_, self.cards(), goal)
+        except OSError:
+            pass
+
+    def _fill_recs(self):
+        for w in self.rec_box.winfo_children():
+            w.destroy()
+        if not any(self.cards()):
+            ttk.Label(self.rec_box, text='위에서 받은 카드를 골라 줘.', foreground=COLORS['dim']).pack(anchor='w')
+            return
+        if not self.recs:
+            ttk.Label(self.rec_box, text='놓을 수 있는 칸이 없어. 길부터 이어 줘.', foreground=COLORS['warn']
+                      ).pack(anchor='w')
+            return
+        for i, rec in enumerate(self.recs):
+            f = tk.Frame(self.rec_box, bg=COLORS['panel'], cursor='hand2')
+            f.pack(fill='x', pady=2)
+            img = self.room_icon(rec['card'], 2)
+            head = tk.Label(f, text=f' {i + 1}. {T.kr(rec["card"])}  (점수 {rec["gain"]:+.1f})', image=img or '',
+                            compound='left', anchor='w', bg=COLORS['panel'], fg=COLORS['gold'], font=FONT_B)
+            head.image = img
+            head.pack(fill='x')
+            note = tk.Label(f, text='  ' + ' · '.join(rec['notes']), anchor='w', justify='left', wraplength=300,
+                            bg=COLORS['panel'], fg=COLORS['fg'], font=FONT)
+            note.pack(fill='x')
+            b = button(f, '이 칸에 놓기', lambda r=rec: self.place_rec(r))
+            b.pack(anchor='e', padx=4, pady=2)
+            for w in (f, head, note):
+                w.bind('<Enter>', lambda _e, k=i: self._focus(k))
+                w.bind('<Button-1>', lambda _e, k=i: self._focus(k))
+
+    def _focus(self, k):
+        if self.focus_rec != k:
+            self.focus_rec = k
+            self.draw()
+
+    def motion(self, e):
+        cell = self.cell_at(e.x, e.y)
+        if cell != self.hover:
+            self.hover = cell
+            self._show_info(cell)
+            self.draw()
+
+    def _show_info(self, cell):
+        lines = T.cell_lines(self.grid_, cell) if cell else []
+        if cell:
+            lines.insert(0, f'칸 ({cell[0] + 1}, {cell[1] + 1})')
+        self.info.configure(state='normal')
+        self.info.delete('1.0', 'end')
+        self.info.insert('end', '\n'.join(lines))
+        self.info.configure(state='disabled')
