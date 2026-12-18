@@ -185,7 +185,8 @@ class BuildPage(ttk.Frame):
         vis.add(eq, weight=2)
         ttk.Label(eq, text='장비 (올리면 옵션 · 누르면 아래에 · 오른쪽 클릭 = 빼고 계산)', font=FONT_B).pack(anchor='w')
         self.doll = Paperdoll(eq, on_pick=self._item_clicked, on_remove=self._item_removed, height=300)
-        self._doll_base, self._doll_xml = None, None
+        self._preview = None                    # equipment taken off: a preview in this tab only
+        state.on_build(self._build_changed)
         self.doll.pack(fill='both', expand=True)
         self.item_box = TextBox(eq, height=6)
         self.item_box.pack(fill='x')
@@ -487,7 +488,11 @@ class BuildPage(ttk.Frame):
         self.import_btn.configure(text='빌드 가져오기·바꾸기 ' + ('▾' if show else '▸'))
 
     def show_summary(self, stats=None):
-        s = self.state.build
+        pv = self._preview
+        if pv is not None and pv['base'] is not self.state.build_xml:   # another build / stage / gem change
+            self._preview = pv = None
+            self.doll.removed = set()
+        s = pv['s'] if pv else self.state.build
         o = self.out
         o.clear()
         if not s:
@@ -506,20 +511,23 @@ class BuildPage(ttk.Frame):
                    '하지만, 패시브 길(게임 화살표)은 1.0 트리 기준이라 일부 노드가 다를 수 있어요. '
                    'PoB2에서 트리를 1.0으로 바꿔 다시 복사하면 가장 정확해요.', 'warn')
         self.skills.set(s.groups, s.main_group)
-        if self.state.build_xml is not self._doll_xml:   # another build / stage: nothing taken off any more
-            self.doll.removed, self._doll_base, self._doll_xml = set(), None, None
         self.doll.set(s.items)
         if self.doll.removed:
-            self.head_var.set(self.head_var.get() + f' · 장비 {len(self.doll.removed)}칸 뺀 미리보기 (저장된 빌드는 그대로)')
+            self.head_var.set(self.head_var.get() + f' · 장비 {len(self.doll.removed)}칸 뺀 미리보기 (이 화면만, 다른 탭은 원래 빌드)')
         self.item_box.clear()
         self.item_box.line('장비 칸을 누르면 그 아이템 옵션이 여기 나와요.', 'dim')
-        stats = stats or (self.state.build_stats or {}).get('stats') or s.stats
+        if pv:
+            stats = pv['stats']
+            if stats is None:
+                o.line('장비 뺀 미리보기: PoB2 계산 중...', 'dim')
+        else:
+            stats = stats or (self.state.build_stats or {}).get('stats') or s.stats
         self._fill_tiles(stats or {})
         self._fill_sheet(stats or {})
         if self.game_builds:
             o.line('※ 게임 빌드 파일(.build)에는 장비 옵션 수치가 없어서 저항·생명력·방어가 실제보다 낮게 나와요. '
                    '참고용으로 보세요 (내 장비를 등록하면 그 수치로 계산해요).', 'warn')
-        if not stats:
+        if not stats and not pv:
             if self.state.engine_ok is False:
                 o.line('능력치: 계산 엔진 미연결 (아래 "PoB2 계산 엔진" 상태를 보세요). 고장이 아니라 아직 계산을 못 한 거예요.', 'warn')
             else:
@@ -631,26 +639,53 @@ class BuildPage(ttk.Frame):
             o.line('  ' + moddb.ko_line(text) + label, 'dim' if label else ())
 
     def _item_removed(self, slot):
-        """Right-click on the equipment panel: calculate without that item (slot=None: put all back)."""
-        base = self._doll_base if self.doll.removed else self.state.build_xml
+        """Right-click on the equipment panel: calculate without that item (slot=None: put all back).
+        A preview inside this tab only: the shared working build (gems, passives, other tabs) stays untouched."""
+        base = self.state.build_xml
         if not base:
             return
         removed = set() if slot is None else self.doll.removed | {slot}
-        xml = pob_code.without_items(base, removed) if removed else base
+        if not removed:
+            self._preview = None
+            self.doll.removed = set()
+            self.show_summary()
+            self.state.status('뺀 장비를 모두 되돌렸어요.')
+            return
+        xml = pob_code.without_items(base, removed)
         try:
             summary = pob_code.summary(xml)
         except Exception as exc:                          # noqa: BLE001
             messagebox.showwarning('장비', str(exc), parent=self)
             return
-        self._doll_base, self._doll_xml = (base, xml) if removed else (None, None)
+        self._preview = {'xml': xml, 's': summary, 'stats': None, 'base': base}
         self.doll.removed = removed
-        self.state.set_build(xml, summary, gear=False, delta=getattr(self.state, 'stage_delta', None))
-        self.calc(quiet=True)                             # PoB2 again for the build without (or with back) the items
-        if removed:
-            names = ', '.join(pob_code.SLOT_KO.get(x, x) for x in sorted(removed))
-            self.state.status(f'{names} 빼고 계산 중이에요. 장비 칸 오른쪽 클릭 → "뺀 장비 모두 되돌리기"로 원래대로.')
-        else:
-            self.state.status('뺀 장비를 모두 되돌렸어요.')
+        self.show_summary()
+        self._calc_preview(self._preview)
+        names = ', '.join(pob_code.SLOT_KO.get(x, x) for x in sorted(removed))
+        self.state.status(f'{names} 빼고 계산 중이에요 (이 화면에서만 보는 미리보기). '
+                          '장비 칸 오른쪽 클릭 → "뺀 장비 모두 되돌리기"로 원래대로.')
+
+    def _build_changed(self):
+        """Another tab changed the working build (gem, passive, gear): the equipment preview ends, items are back."""
+        if self._preview is not None and self._preview['base'] is not self.state.build_xml:
+            self.show_summary()
+
+    def _calc_preview(self, pv):
+        eng = self.state.engine()
+        if eng is None:
+            return
+
+        def done(res):
+            if self._preview is not pv:                   # put back / another build meanwhile: old answer
+                return
+            if res.get('error'):
+                self.state.status('미리보기 계산 실패: ' + str(res.get('message') or res['error'])[:120])
+                return
+            pv['stats'] = res.get('stats') or {}
+            self.show_summary()
+        run_bg(self, lambda: eng.evaluate([pv['xml']])[0], done,
+               fail=lambda exc: self.state.status(f'미리보기 계산 실패: {exc}'), state=self.state,
+               busy='장비 뺀 미리보기 PoB2 계산 중...')
 
     def next_stage_nodes(self):
         """Passive nodes of the next stage (for the passive-path tab), or None."""
