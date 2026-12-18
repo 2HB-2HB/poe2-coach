@@ -480,7 +480,10 @@ class TreeWindow:
         self.refresh_mine()
         self.refresh_order()
         add, drop = len(self.plan - self.real), len(self.real - self.plan)
-        self.count_var.set(f'내 트리 {len(self.real)}점 · 계획 {len(self.plan)}점 (새로 {add} · 환불 {drop})')
+        if self.from_build:      # nothing read from the game yet: the lit tree is the build's, not mine (review P0)
+            self.count_var.set(f'내 트리 미등록 · 참고 빌드 트리 {len(self.real)}점 · 계획 {len(self.plan)}점')
+        else:
+            self.count_var.set(f'내 트리 {len(self.real)}점 · 계획 {len(self.plan)}점 (새로 {add} · 환불 {drop})')
         if self.from_build:
             self.src_var.set('게임에서 읽은 내 트리가 아직 없어서 빌드(가이드) 트리로 시작했어요. '
                              '게임에서 화살표를 맞추고 F6을 누르면 내 트리가 저장돼요.')
@@ -831,15 +834,18 @@ class TreeWindow:
     def refresh_order(self):
         """The list: the next nodes of the build order that are not in my tree yet."""
         t = self.t
-        todo = [(num, st, k) for k, (num, st) in self.order.items() if k not in self.real]
+        # only the CURRENT stage's nodes: a node an earlier stage used and this stage refunds is not "next" (review)
+        todo = [(num, st, k) for k, (num, st) in self.order.items() if k not in self.real and k in self.guide]
         todo.sort()
         self.order_keys = [k for _n, _s, k in todo]
         self.order_lb.delete(0, 'end')
-        for num, st, k in todo[:60]:
+        for i, (num, st, k) in enumerate(todo[:60]):
             n = t.nodes[k]
             mark = '◆ ' if n.keystone else ('◇ ' if n.notable else '· ')
             stage = f'  [{st}단계]' if self.stage_count > 1 else ''
-            self.order_lb.insert('end', f'{num}. {mark}{n.label}{stage}')
+            self.order_lb.insert('end', ('▶ ' if i < 3 else '') + f'{num}. {mark}{n.label}{stage}')
+            if i < 3:                                          # the next three first (review UI/UX)
+                self.order_lb.itemconfigure('end', foreground=C_REAL)
         if not self.order:
             self.order_lb.insert('end', '(불러온 빌드가 없어요)')
         elif not todo:
@@ -858,7 +864,7 @@ class TreeWindow:
         c = self.c
         want = set()
         if self.show_order.get() and self._art_key and self.show.get() != 'mine':
-            want = {k for k in view if k in self.order and k not in self.real}
+            want = {k for k in view if k in self.order and k not in self.real and k in self.guide}
         for k in [k for k in self.order_items if k not in want]:
             for it in self.order_items.pop(k):
                 c.delete(it)

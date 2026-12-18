@@ -29,43 +29,72 @@ GROUPS = [('빌드', 'build', [BuildPage, GuidePage, GemPage, DesignPage]),
 
 
 def _theme(root):
+    """Dark navy theme: blocks told apart by brightness, thin quiet borders (ChatGPT UI review 2026-12-18),
+    gold only for the selected tab and the one main action."""
     st = ttk.Style(root)
     st.theme_use('clam')
-    bg, fg, panel = COLORS['bg'], COLORS['fg'], COLORS['panel']
+    bg, fg, panel, line = COLORS['bg'], COLORS['fg'], COLORS['panel'], COLORS['line']
+    btn, btn_hi, inp = COLORS['button'], COLORS['button_hi'], COLORS['input']
     root.configure(bg=bg)
-    st.configure('.', background=bg, foreground=fg, fieldbackground=COLORS['input'], font=FONT)
-    st.configure('TNotebook', background=bg, borderwidth=0)
-    st.configure('TNotebook.Tab', background=panel, foreground=fg, padding=(14, 6))
-    st.configure('Sub.TNotebook', background=bg, borderwidth=0)
-    st.configure('Sub.TNotebook.Tab', background=bg, foreground=COLORS['dim'], padding=(9, 4))
-    st.map('Sub.TNotebook.Tab', background=[('selected', '#2c2a26')], foreground=[('selected', COLORS['gold'])])
-    st.map('TNotebook.Tab', background=[('selected', '#3a3226')], foreground=[('selected', COLORS['gold'])])
-    st.configure('TButton', background='#34343f', foreground=fg, padding=(8, 4))
-    st.map('TButton', background=[('active', '#46465a')])
-    st.configure('TLabelframe', background=bg)
+    st.configure('.', background=bg, foreground=fg, fieldbackground=inp, font=FONT,
+                 bordercolor=line, lightcolor=panel, darkcolor=panel, troughcolor=bg, focuscolor=COLORS['gold'])
+    st.configure('TFrame', background=bg)
+    st.configure('TNotebook', background=bg, borderwidth=0, bordercolor=line, lightcolor=bg, darkcolor=bg)
+    st.configure('TNotebook.Tab', background=panel, foreground=COLORS['dim'], padding=(14, 6), bordercolor=line,
+                 lightcolor=panel, darkcolor=panel)
+    st.map('TNotebook.Tab', background=[('selected', '#2b2a24')], foreground=[('selected', COLORS['gold'])],
+           lightcolor=[('selected', '#2b2a24')])
+    st.configure('Sub.TNotebook', background=bg, borderwidth=0, lightcolor=bg, darkcolor=bg)
+    st.configure('Sub.TNotebook.Tab', background=bg, foreground=COLORS['dim'], padding=(9, 4), bordercolor=bg,
+                 lightcolor=bg, darkcolor=bg)
+    st.map('Sub.TNotebook.Tab', background=[('selected', panel)], foreground=[('selected', COLORS['gold'])],
+           bordercolor=[('selected', line)])
+    st.configure('TButton', background=btn, foreground=fg, padding=(8, 4), bordercolor=line, lightcolor=btn,
+                 darkcolor=btn, focuscolor=btn)
+    st.map('TButton', background=[('active', btn_hi), ('pressed', btn_hi)], lightcolor=[('active', btn_hi)],
+           darkcolor=[('active', btn_hi)], bordercolor=[('focus', COLORS['gold'])])
+    st.configure('TLabelframe', background=bg, bordercolor=line, lightcolor=bg, darkcolor=bg)
     st.configure('TLabelframe.Label', background=bg, foreground=COLORS['gold'])
-    st.configure('Treeview', background=COLORS['input'], fieldbackground=COLORS['input'], foreground=fg, rowheight=22)
-    st.configure('Treeview.Heading', background=panel, foreground=fg)
+    st.configure('Treeview', background=inp, fieldbackground=inp, foreground=fg, rowheight=22, bordercolor=line)
+    st.configure('Treeview.Heading', background=panel, foreground=fg, bordercolor=line, lightcolor=panel,
+                 darkcolor=panel)
     st.map('Treeview', background=[('selected', '#4a3f2a')])
-    st.configure('TCombobox', fieldbackground=COLORS['input'], foreground=fg, background='#34343f',
-                 arrowcolor=fg, selectbackground=COLORS['input'], selectforeground=fg)
+    st.configure('TCombobox', fieldbackground=inp, foreground=fg, background=btn, arrowcolor=fg,
+                 selectbackground=inp, selectforeground=fg, bordercolor=line, lightcolor=inp, darkcolor=inp)
     # readonly comboboxes (단계, 제작법, 예산...) were grey on light grey: keep them dark with light text
     st.map('TCombobox',
-           fieldbackground=[('readonly', COLORS['input']), ('disabled', COLORS['panel'])],
+           fieldbackground=[('readonly', inp), ('disabled', panel)],
            foreground=[('readonly', fg), ('disabled', COLORS['dim'])],
-           background=[('readonly', '#34343f'), ('active', '#46465a')],
-           selectbackground=[('readonly', COLORS['input'])],
+           background=[('readonly', btn), ('active', btn_hi)],
+           selectbackground=[('readonly', inp)],
            selectforeground=[('readonly', fg)],
-           arrowcolor=[('disabled', COLORS['dim'])])
-    st.configure('TSpinbox', fieldbackground=COLORS['input'], foreground=fg, arrowcolor=fg, background='#34343f')
-    st.configure('TCheckbutton', background=bg, foreground=fg)
+           arrowcolor=[('disabled', COLORS['dim'])],
+           bordercolor=[('focus', COLORS['gold'])])
+    st.configure('TSpinbox', fieldbackground=inp, foreground=fg, arrowcolor=fg, background=btn, bordercolor=line,
+                 lightcolor=inp, darkcolor=inp)
+    st.configure('TCheckbutton', background=bg, foreground=fg, indicatorbackground=inp, indicatorforeground=fg)
     st.map('TCheckbutton', background=[('active', bg)])
-    st.configure('TEntry', fieldbackground=COLORS['input'], foreground=fg, insertcolor=fg)
-    root.option_add('*TCombobox*Listbox.background', COLORS['input'])
+    st.configure('TRadiobutton', background=bg, foreground=fg, indicatorbackground=inp, indicatorforeground=fg)
+    st.map('TRadiobutton', background=[('active', bg)])
+    st.configure('TEntry', fieldbackground=inp, foreground=fg, insertcolor=fg, bordercolor=line, lightcolor=inp,
+                 darkcolor=inp)
+    st.map('TEntry', bordercolor=[('focus', COLORS['gold'])])
+    for sb in ('Vertical.TScrollbar', 'Horizontal.TScrollbar'):
+        st.configure(sb, background=panel, troughcolor=bg, bordercolor=bg, lightcolor=panel, darkcolor=panel,
+                     arrowcolor=COLORS['dim'], gripcount=0)
+        st.map(sb, background=[('active', btn_hi)])
+    root.option_add('*TCombobox*Listbox.background', inp)
     root.option_add('*TCombobox*Listbox.foreground', fg)
-    root.option_add('*Listbox.background', COLORS['input'])
+    root.option_add('*Listbox.background', inp)
     root.option_add('*Listbox.foreground', fg)
     root.option_add('*Listbox.selectBackground', '#4a3f2a')
+    root.option_add('*Listbox.borderWidth', 0)
+    root.option_add('*Listbox.highlightThickness', 1)
+    root.option_add('*Listbox.highlightBackground', line)
+    root.option_add('*Listbox.highlightColor', COLORS['gold'])
+    root.option_add('*Text.highlightThickness', 1)
+    root.option_add('*Text.highlightBackground', line)
+    root.option_add('*Text.highlightColor', line)
     root.option_add('*Font', FONT)
 
 
@@ -143,7 +172,7 @@ class App:
         top.pack(fill='x')
         ttk.Label(top, textvariable=self.head_var, foreground=COLORS['gold'], padding=(10, 4, 10, 0)).pack(side='left')
         # always visible on every tab: is the game window found (F-keys only work when it is)
-        self.game_badge = ttk.Label(top, text='○ 게임 창 못 찾음 (게임을 켜고 앞에 두면 바뀌어요)',
+        self.game_badge = ttk.Label(top, text='○ 게임 창 미감지',
                                     foreground=COLORS['warn'], padding=(10, 4, 10, 0))
         self.game_badge.pack(side='right')
         # the status bar goes in before the tabs so a tall tab can never push it off the window
@@ -1109,15 +1138,29 @@ def compare_rows(res, unread=0):
         return []
     a = dps['pct'] or 0
     b = (ehp['pct'] or 0) if ehp else 0
-    if a > 1 and b > -3:
+    # an elemental resistance that was capped and drops under the cap: check that before swapping (review UI/UX)
+    res_drop = []
+    for r in res.get('rows', []):
+        if r['key'] in ('FireResist', 'ColdResist', 'LightningResist'):
+            try:
+                if float(r['before']) >= 75 > float(r['after']):
+                    res_drop.append(f'{r["name"]} {float(r["after"]):.0f}%')
+            except (TypeError, ValueError):
+                pass
+    if res_drop and a > 1:
+        head, style = '장착 전 저항 확인', 'warn'
+    elif a > 1 and b > -3:
         head, style = '교체 추천', 'good'
     elif a < -1 and b < 1:
         head, style = '지금 장비가 더 좋아요', 'bad'
     else:
         head, style = '장단점 있음', 'warn'
     if unread:
-        return [(f'확정 보류: 못 읽은 줄 {unread}개 (참고: DPS {a:+.1f}% · 생존 {b:+.1f}%)', 'warn')]
-    return [(f'{head}  ·  DPS {a:+.1f}%  ·  생존 {b:+.1f}%', style)]
+        return [(f'판단 보류: 못 읽은 줄 {unread}개 (참고: DPS {a:+.1f}% · 생존 {b:+.1f}%)', 'warn')]
+    out = [(f'{head}  ·  DPS {a:+.1f}%  ·  생존 {b:+.1f}%', style)]
+    if res_drop:
+        out.append(('저항 상한 아래로: ' + ', '.join(res_drop), 'warn'))
+    return out
 
 
 def craft_card_rows(plan, a, key='F7'):

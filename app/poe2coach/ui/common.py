@@ -16,8 +16,9 @@ from .. import paths
 FONT = ('Malgun Gothic', 10)
 FONT_B = ('Malgun Gothic', 10, 'bold')
 FONT_BIG = ('Malgun Gothic', 13, 'bold')
-COLORS = {'bg': '#1b1b22', 'panel': '#24242d', 'fg': '#e8e6e3', 'dim': '#9a978f', 'gold': '#e8b64c',
-          'good': '#6fd08c', 'bad': '#ef6b6b', 'warn': '#f0c060', 'blue': '#7fb8ff', 'input': '#2d2d38'}
+COLORS = {'bg': '#141923', 'panel': '#1b2230', 'fg': '#e8e6e3', 'dim': '#9aa3b2', 'gold': '#e8b64c',
+          'good': '#6fd08c', 'bad': '#ef6b6b', 'warn': '#f0c060', 'blue': '#7fb8ff', 'input': '#1f2738',
+          'line': '#303b4e', 'button': '#263042', 'button_hi': '#33405a'}
 
 DEFAULT_HOTKEYS = {
     # the four everyday keys (bare F-keys are only taken while POE2 is the window in front)
