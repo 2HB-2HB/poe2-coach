@@ -109,6 +109,16 @@ class Tiers(unittest.TestCase):
         g.place((2, 5), 'Generator')
         self.assertTrue(T.evaluate(g)[(2, 3)]['powered'])
 
+    def test_garrison_needs_both_kinds_for_t3(self):
+        g = self.g
+        g.place((5, 3), 'Garrison')
+        g.place((5, 2), 'Commander')
+        g.place((4, 3), 'Commander')
+        self.assertEqual(T.evaluate(g)[(5, 3)]['tier'], 2)          # two commanders: still T2
+        g.remove((4, 3))
+        g.place((4, 3), 'Armoury')
+        self.assertEqual(T.evaluate(g)[(5, 3)]['tier'], 3)          # commander + armoury
+
     def test_alchemy_two_thaumaturges(self):
         g = self.g
         g.place((5, 3), 'Alchemy Lab')

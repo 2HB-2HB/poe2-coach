@@ -12,7 +12,10 @@ Rules used (community rules, still to be checked in game, so suggestions are lab
   or a room they upgrade / that upgrades them. Rooms do not carry the path on.
 - Not allowed: a Garrison with more than one Armoury or more than one Spymaster next to it, a Corruption chamber
   with more than one Thaumaturge next to it.
-- Tiers from neighbours (UPGRADES), Commander 2/3 neighbours -> T2/T3, Alchemy lab 1/2 Thaumaturges -> T2/T3,
+- Garrison / Armoury: T2 with either upgrader kind, T3 with both. Corruption: T2 with a Sacrificial + a
+  Thaumaturge, T3 with two of each. Golem works: +1 per generator in range (max +2). (Best table found, not
+  confirmed for 1.0; 1.0 notes change no temple rules.)
+- Other tiers from neighbours (UPGRADES), Commander 2/3 neighbours -> T2/T3, Alchemy lab 1/2 Thaumaturges -> T2/T3,
   Legion and Transcendent barracks start at T2. Smithy / Synthflesh / Transcendent need 1 powered generator in
   range, Golem works 2. Generator range (Manhattan) by its tier: 3/4/5/5. Highest tier 3 unless the temple atlas
   node for tier 4 is taken (setting).
@@ -287,6 +290,19 @@ def evaluate(g: Grid) -> dict:
             n = count(cell, UPGRADES[t])
             tier = 1 + min(2, n)
             why.append(f'마석학자 이웃 {n}개 (1개=2등급, 2개=3등급)')
+        elif t in ('Garrison', 'Armoury'):
+            # one of each upgrader kind counts: T2 with either, T3 with both
+            a, b = UPGRADES[t]
+            na, nb = count(cell, (a,)), count(cell, (b,))
+            tier = 1 + (na > 0) + (nb > 0)
+            why.append(f'{kr(a)} {"있음" if na else "없음"} · {kr(b)} {"있음" if nb else "없음"} (하나면 2등급, 둘 다면 3등급)')
+        elif t == 'Corruption Chamber':
+            ns, nt = count(cell, ('Sacrificial Chamber',)), count(cell, ('Thaumaturge',))
+            tier = 1 + (ns >= 1 and nt >= 1) + (ns >= 2 and nt >= 2)
+            why.append(f'희생의 방 {ns}개 · 마석학자 {nt}개 (둘 다 1개=2등급, 둘 다 2개=3등급)')
+        elif t == 'Golem Works':
+            tier = 1 + min(2, gcount) if on else 1
+            why.append('범위 안 발전기 1개마다 +1등급 (최대 +2)')
         elif t == 'Flesh Surgeon':
             n = count(cell, UPGRADES[t])
             tier = 1 + n
@@ -300,7 +316,7 @@ def evaluate(g: Grid) -> dict:
                 why.append('(전력 없는 이웃은 등급을 못 올려줘)')
         else:
             tier = BASE_TIER.get(t, 1)
-            if t in ('Spymaster', 'Sacrificial Chamber', 'Golem Works'):
+            if t in ('Spymaster', 'Sacrificial Chamber'):
                 why.append('등급은 게임 안에서 올라가: 오른쪽 클릭으로 정해 줘')
         manual = v.get('tier')
         if manual:

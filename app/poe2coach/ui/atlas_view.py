@@ -16,7 +16,8 @@ BG = '#11141b'
 C_ON = '#ddb475'
 C_LINE = '#2f3744'
 C_LINE_ON = '#e0b56a'
-C_CAN = '#7dc9be'
+C_CAN = '#5fd3ff'           # can be taken next: cyan dashed ring (taken = filled gold)
+C_NUM = '#3d7be0'           # take-order number bubbles: blue with white digits
 TREE_COLOUR = {'core': '#d9b26c', 'abyss': '#9d7ddc', 'breach': '#d86ad0', 'delirium': '#a9b0ba',
                'expedition': '#5ea9e0', 'ritual': '#d9605a', 'temple': '#68c88a', 'unique_maps': '#e8e070'}
 KIND_KO = {'small': '일반', 'notable': '특출', 'keystone': '핵심'}
@@ -68,6 +69,15 @@ class AtlasTreeView:
         self.show_nums = tk.BooleanVar(value=True)
         ttk.Checkbutton(side, text='트리 위에 찍는 순서 번호 보이기', variable=self.show_nums,
                         command=self._draw_nums).pack(anchor='w')
+        legend = tk.Canvas(side, height=62, bg=BG, highlightthickness=0)
+        legend.pack(fill='x', pady=(4, 0))
+        legend.create_oval(6, 4, 18, 16, fill='#232a35', outline=C_ON, width=3)
+        legend.create_text(26, 10, text='찍은 노드 (금색 실선 테두리)', anchor='w', fill='#e8edf3', font=FONT)
+        legend.create_oval(6, 23, 18, 35, fill='#232a35', outline=C_CAN, width=2, dash=(3, 2))
+        legend.create_text(26, 29, text='다음에 찍을 수 있는 노드 (하늘색 점선)', anchor='w', fill='#e8edf3', font=FONT)
+        legend.create_oval(4, 40, 20, 56, fill=C_NUM, outline='#ffffff')
+        legend.create_text(12, 48, text='1', fill='#ffffff', font=(FONT[0], 8, 'bold'))
+        legend.create_text(26, 48, text='찍는 순서 번호 (파란 동그라미)', anchor='w', fill='#e8edf3', font=FONT)
         ttk.Label(side, text='찾기 (한글·영어)', font=FONT_B).pack(anchor='w', pady=(6, 0))
         r2 = ttk.Frame(side)
         r2.pack(fill='x')
@@ -164,10 +174,11 @@ class AtlasTreeView:
             st = self._state(k)
             col = TREE_COLOUR.get(t.nodes[k].tree, C_ON)
             c.itemconfigure(it, fill=col if st == 'on' else '#232a35',
-                            outline=col if st != 'off' else C_LINE)
+                            outline='#fff3d6' if st == 'on' else C_LINE, width=3 if st == 'on' else 2)
             c.tag_raise(it)
         self._art_key = None
         self._apply_art()
+        self._draw_can()
         self._draw_nums()
         self.pts.delete(0, 'end')
         self.tree_order = [x for x in t.trees() if x != 'unique_maps']
@@ -262,6 +273,7 @@ class AtlasTreeView:
         for it in self.labels:
             self.c.itemconfigure(it, font=(FONT[0], min(size, 40), 'bold'))
         self._apply_art()
+        self._draw_can()
         self._draw_nums()
 
     def _user_zoom(self, f, x, y):
@@ -341,6 +353,26 @@ class AtlasTreeView:
             self.tip._at = None
             self._hover = None
 
+    def _draw_can(self):
+        """Rings drawn over the node pictures so the two states never look alike (the game art gives both a
+        blue frame): taken = solid gold ring, can be taken next = cyan dashed ring."""
+        c = self.c
+        c.delete('can')
+        for k in self.items:
+            st = self._state(k)
+            if st == 'off':
+                continue
+            n = self.t.nodes[k]
+            x, y = self.to_screen(n.x, n.y)
+            fw = tart.FRAME_WORLD.get(n.kind if n.kind in tart.FRAME_WORLD else 'small', 0)
+            r = max(node_r(n.kind) * 1.2, fw / 2) * self.scale + 3      # just outside the drawn frame
+            if st == 'on':
+                c.create_oval(x - r, y - r, x + r, y + r, outline=C_ON, width=3, tags=('can',))
+            else:                                  # a bit wider, so it stands clear of the game's blue frame
+                r2 = r + 5
+                c.create_oval(x - r2, y - r2, x + r2, y + r2, outline=C_CAN, width=3, dash=(5, 4), tags=('can',))
+        c.tag_raise('can')
+
     def _draw_nums(self):
         """Take-order numbers on planned nodes (per tree: 1, 2, 3 ... in each tree), only when zoomed in enough."""
         c = self.c
@@ -355,10 +387,13 @@ class AtlasTreeView:
                 continue
             seen[n.tree] = seen.get(n.tree, 0) + 1
             x, y = self.to_screen(n.x, n.y)
-            r = node_r(n.kind) * self.scale
-            bx, by = x + r * 0.75, y - r * 0.75
-            c.create_oval(bx - 8, by - 8, bx + 8, by + 8, fill='#10141b', outline=C_ON, width=1, tags=('num',))
-            c.create_text(bx, by, text=str(seen[n.tree]), fill=C_ON, font=(FONT[0], size, 'bold'), tags=('num',))
+            fw = tart.FRAME_WORLD.get(n.kind if n.kind in tart.FRAME_WORLD else 'small', 0)
+            r = max(node_r(n.kind) * 1.2, fw / 2) * self.scale + 3
+            rb = max(8, size)                      # badge outside the gold ring (top-right), never on the icon
+            bx, by = x + r * 0.71 + rb * 0.75, y - r * 0.71 - rb * 0.75
+            c.create_oval(bx - rb, by - rb, bx + rb, by + rb, fill=C_NUM, outline='#ffffff', width=1, tags=('num',))
+            c.create_text(bx, by, text=str(seen[n.tree]), fill='#ffffff', font=(FONT[0], size, 'bold'),
+                          tags=('num',))
         c.tag_raise('num')
 
     def order_of(self, k):
