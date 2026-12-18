@@ -39,6 +39,7 @@ class Evaluation:
     compare: dict | None = None
     compare_error: str = ''
     verdict: str = ''
+    value: dict | None = None                         # market.value_mods.check: money mods for this slot
 
 
 def slots_for(item: Item) -> list:
@@ -58,7 +59,7 @@ def read(text: str) -> Evaluation:
     tr = getattr(item, 'translation', None)
     for m in item.mods:
         ev.lines.append((m.label, moddb.ko_line(m.text), m.text,
-                         f'{m.tier}등급' if m.tier else ''))
+                         f'게임 티어 {m.tier}' if m.tier else ''))
     ev.unknown = list(getattr(item, 'unknown_lines', []) or (tr.unknown_lines if tr else []))
     ev.slots = slots_for(item)
     b = moddb.base(item.base) if item.base else None
@@ -68,6 +69,12 @@ def read(text: str) -> Evaluation:
         ev.base_note = f'{datastore.ko_name(b.name)} ({b.name}) · 종류 {b.type}' + (
             f' · 아이템 레벨 {item.item_level}' if item.item_level else ' · 아이템 레벨 미확인')
         ev.craft_note = craft_value(item)
+        if item.rarity in ('Rare', 'Magic'):
+            from .market import value_mods
+            try:
+                ev.value = value_mods.check(item)
+            except Exception:
+                ev.value = None
     ev.verdict = quick_verdict(ev)
     return ev
 
@@ -104,11 +111,14 @@ def quick_verdict(ev: Evaluation) -> str:
     if it.rarity == 'Unique':
         return '고유 아이템: 시세 버튼으로 가격을 먼저 보세요.'
     if it.rarity == 'Rare':
-        tiers = [m.tier for m in it.mods if m.tier]
-        good = sum(1 for t in tiers if t <= 2)
-        if tiers:
-            return f'희귀: 1~2등급 옵션 {good}개 / 등급이 보이는 옵션 {len(tiers)}개. 빌드에 끼워 비교해 보세요.'
-        return '희귀: Ctrl+Alt+C로 복사하면 옵션 등급까지 보여요.'
+        # rank from the top of our mod data (1 = best roll). The game's "Tier: N" counts the other way in POE2.
+        from .market import value_mods
+        ranks = [value_mods.top_rank(it, m)[0] for m in it.mods if m.kind not in ('implicit', 'rune', 'enchant')]
+        known = [r for r in ranks if r]
+        if known:
+            good = sum(1 for r in known if r <= 2)
+            return f'희귀: 최고·두 번째 단계 옵션 {good}개 / 알아본 옵션 {len(known)}개. 빌드에 끼워 비교해 보세요.'
+        return '희귀: 옵션 단계를 알아보지 못했어요. 앱에서 내 빌드와 비교해 보세요.'
     if it.rarity in ('Normal', 'Magic'):
         return '제작 재료 후보예요. 제작 코치로 보내 보세요.'
     return ''

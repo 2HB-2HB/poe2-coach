@@ -182,6 +182,13 @@ class ItemPage(ttk.Frame):
         o.line('한줄 평가: ' + ev.verdict, 'bold')
         if ev.craft_note:
             o.line('제작 관점: ' + ev.craft_note)
+        if ev.value:
+            from ..market import value_mods
+            o.line()
+            o.line('이 부위에서 값나가는 옵션 (시세 아님 · 상위 1 = 그 옵션의 최고 단계):', 'bold')
+            o.line('  ' + ev.value['verdict'], ev.value['style'])
+            for text, style in value_mods.short_rows(ev.value, limit=8):
+                o.line('  ' + text, style)
         if not self.state.build_xml:
             o.line('빌드 탭에서 빌드를 불러오면 지금 장비와 DPS/생존력을 비교할 수 있어요.', 'dim')
 

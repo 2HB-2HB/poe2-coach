@@ -1059,6 +1059,12 @@ def item_card_rows(ev, comparing):
     if ev.unknown:
         rows.append((f'못 읽은 줄 {len(ev.unknown)}개: 판단 보류 (Ctrl+Alt+C로 다시 복사)', 'warn'))
     rows.append(('sep', 'sep'))
+    if ev.value:                       # rare gear: the slot's money mods instead of the raw mod list
+        from ..market import value_mods
+        rows.append((ev.value['verdict'], ev.value['style']))
+        rows.extend(value_mods.short_rows(ev.value, limit=4))
+        rows.append(('이 부위 비싼 옵션 기준 (시세 아님 · 상위 1~2 = 그 옵션의 최고·두 번째 단계)', 'dim'))
+        return rows
     lines = [(label, ko, note) for label, ko, _en, note in ev.lines if label not in ('고정', '룬', '인챈트')]
     for label, ko, note in lines[:4]:
         rows.append((f'{ko}' + (f'  · {note}' if note else ''), SIDE_STYLE.get(label, 'body')))
