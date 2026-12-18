@@ -49,6 +49,12 @@ def en_to_ko_names():
     for group in ('bases', 'classes', 'uniques', 'gems'):
         for ko, en in names[group].items():
             out.setdefault(en, ko)
+    try:                                   # 1.0 gems the translation data lacks (Korean client names via poe2db)
+        for en, ko in load('ko_gem_names_poe2db.json').items():
+            if not en.startswith('_'):
+                out.setdefault(en, ko)
+    except OSError:
+        pass
     return out
 
 

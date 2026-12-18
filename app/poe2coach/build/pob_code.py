@@ -289,6 +289,17 @@ def with_gem(xml: bytes, group: int, index: int | None, gem: dict, level: int, q
     return ET.tostring(root, encoding='utf-8')
 
 
+def remove_gem(xml: bytes, group: int, index: int) -> bytes:
+    """Take gem #index (1-based) out of the group (the socket becomes empty)."""
+    root = ET.fromstring(xml)
+    skill = _skill_nodes(root)[group - 1]
+    gems = skill.findall('Gem')
+    if not 1 <= index <= len(gems):
+        raise ValueError('젬 위치가 그룹에 없어요.')
+    skill.remove(gems[index - 1])
+    return ET.tostring(root, encoding='utf-8')
+
+
 def without_gem(xml: bytes, group: int, index: int) -> bytes:
     root = ET.fromstring(xml)
     skills = _skill_nodes(root)

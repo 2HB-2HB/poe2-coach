@@ -191,14 +191,6 @@ class TreeWindow:
         button(v, '전체', self.show_all).pack(side='left')
         button(v, '내 트리로', self.center_on_start).pack(side='left', padx=4)
         button(v, '카드 닫기', self.unpin_all).pack(side='left')
-        dr = ttk.Frame(side)
-        dr.pack(fill='x', pady=2)
-        ttk.Label(dr, text='그리기:').pack(side='left')
-        self.draw_var = tk.StringVar(value=getattr(getattr(self.state, 'settings', None), 'tree_draw', 'picture'))
-        for val, txt in (('picture', '그림 한 장'), ('canvas', '예전 방식')):
-            ttk.Radiobutton(dr, text=txt, value=val, variable=self.draw_var,
-                            command=self._switch_draw).pack(side='left', padx=(2, 4))
-        button(dr, '속도 재기', self.speed_test).pack(side='right')
         r = ttk.Frame(side)
         r.pack(fill='x', pady=2)
         self.q = tk.StringVar()
@@ -424,50 +416,6 @@ class TreeWindow:
         bx, by = self._origin()
         x, y, r = bx + n.x * self.scale, by + n.y * self.scale, node_radius(n) * self.scale
         return x - r, y - r, x + r, y + r
-
-    def _switch_draw(self):
-        """Change how the tree is drawn (saved), then draw it again."""
-        mode = self.draw_var.get()
-        settings = getattr(self.state, 'settings', None)
-        if settings is None or mode == self.draw_mode:
-            return
-        settings.tree_draw = mode
-        try:
-            settings.save()
-        except OSError:
-            pass
-        if hasattr(self.page, 'redraw_tree'):
-            self.win.after_idle(self.page.redraw_tree)
-
-    def speed_test(self):
-        """Zoom in and out a few times and drag, timing each frame including the screen update. Result is shown
-        here and written to log.txt, so the two drawing modes can be compared on this PC."""
-        if not self.alive():
-            return
-        w, h = self.c.winfo_width(), self.c.winfo_height()
-        times = {'zoom': [], 'drag': []}
-        for i in range(8):
-            t0 = time.perf_counter()
-            self.zoom(1.15 if i % 2 else 1 / 1.15, w / 2, h / 2, later=True)
-            self.c.update_idletasks()
-            times['zoom'].append((time.perf_counter() - t0) * 1000)
-        for i in range(8):
-            t0 = time.perf_counter()
-            dx = 40 if i < 4 else -40
-            self.c.move('all', dx, 0)
-            if self.raster and not self.raster.covers():
-                self._render()
-            self.c.update_idletasks()
-            times['drag'].append((time.perf_counter() - t0) * 1000)
-        self._settle()
-        z = sum(times['zoom']) / len(times['zoom'])
-        d = sum(times['drag']) / len(times['drag'])
-        name = '그림 한 장' if self.raster else '예전 방식'
-        print(f'[perf] passive tree speed test: mode={"picture" if self.raster else "canvas"} '
-              f'size={w}x{h} zoom avg={z:.0f}ms max={max(times["zoom"]):.0f}ms '
-              f'drag avg={d:.0f}ms max={max(times["drag"]):.0f}ms', flush=True)
-        self.hover_var.set(f'속도 ({name}, {w}x{h}): 확대 한 번 {z:.0f}ms · 끌기 한 번 {d:.0f}ms '
-                           f'(작을수록 부드러워요. 30ms 아래면 매끄러워요)')
 
     # ------------------------------------------------------------------ one-picture background (tree_raster)
     def _render(self, fast=False):
