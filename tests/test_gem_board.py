@@ -180,3 +180,58 @@ class GemTooltips(unittest.TestCase):
         text = ' '.join(t for _k, t in ice['lines'])
         self.assertIn('레벨', text)
         self.assertNotIn('[1]', text)                  # internal stat ids are dropped
+
+
+class LateResults(unittest.TestCase):
+    """A slow PoB2 answer for an older request must not land on the current screen."""
+
+    def setUp(self):
+        import os
+        import tempfile
+        import tkinter as tk
+        os.environ['LOCALAPPDATA'] = tempfile.mkdtemp()
+        try:
+            self.root = tk.Tk()
+        except tk.TclError:
+            self.skipTest('no display')
+        from poe2coach.ui import page_gem
+        from poe2coach.ui.common import AppState
+        self.calls = []
+        self._orig = page_gem.run_bg
+        page_gem.run_bg = lambda root, work, done, fail=None, **kw: self.calls.append((done, fail))
+        self.page_gem = page_gem
+        self.state = AppState(self.root)
+        self.state.engine = lambda: None
+        xml = pob_code.decode(FIXTURE.read_text(encoding='utf-8').strip())
+        self.state.set_build(xml, pob_code.summary(xml), gear=False)
+        self.page = page_gem.GemPage(self.root, self.state)
+        self.page.refresh()
+
+    def tearDown(self):
+        self.page_gem.run_bg = self._orig
+        self.root.destroy()
+
+    def text(self):
+        return self.page.out.text.get('1.0', 'end')
+
+    def test_old_rank_dropped_after_slot_change_and_old_pair_after_undo(self):
+        p = self.page
+        gi = self.state.build.main_group
+        p._pick(gi, 1)
+        p.lb.selection_set(['0', '1'])
+        p.rank()
+        rank_done, rank_fail = self.calls[-1]
+        p._pick(gi, 2)                                   # user moved on to another socket
+        rank_fail('늦은 오류')
+        rank_done([{'error': True, 'message': '늦은 결과'}])
+        self.assertNotIn('늦은', self.text())
+        # change a gem -> pair calc starts; undo before it answers
+        p.lb.selection_set(['0'])
+        p.insert()
+        self.assertEqual(len(self.calls), 2)              # the change started its own calculation
+        pair_done, pair_fail = self.calls[-1]
+        p.reset()
+        pair_done([{'error': True, 'message': '늦은 비교'}, {}])
+        pair_fail('늦은 비교 오류')
+        self.assertIn('원래 빌드로 되돌렸어요', self.text())
+        self.assertNotIn('늦은', self.text())

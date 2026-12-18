@@ -120,7 +120,14 @@ class GemPage(ttk.Frame):
         return [g.index for g in self.groups() if g.index != gi and any(x.support and x.name == name for x in g.gems)]
 
     # ------------------------------------------------------------------ board
+    def _new_request(self) -> int:
+        """Every calculation, undo, apply and build change gets a new number; a late answer from an older one
+        is dropped, so the result box only shows the last thing asked for."""
+        self._calc_id += 1
+        return self._calc_id
+
     def refresh(self):
+        self._new_request()
         self.work = None
         self.sel = (None, None)
         b = self.state.build
@@ -316,6 +323,7 @@ class GemPage(ttk.Frame):
         self.calc()
 
     def reset(self):
+        self._new_request()
         self.work = None
         self.edited_lbl.configure(text='')
         self.draw()
@@ -330,6 +338,7 @@ class GemPage(ttk.Frame):
             self.out.line('바꾼 게 없어요.', 'dim')
             return
         xml = self.work
+        self._new_request()
         try:
             summary = pob_code.summary(xml)
         except Exception as exc:
@@ -344,18 +353,20 @@ class GemPage(ttk.Frame):
         base, work = self.state.build_xml, self.work
         if not base or not work:
             return
-        self._calc_id += 1
-        my = self._calc_id
+        my = self._new_request()
         eng = self.state.engine()
         self.out.clear()
         self.out.line('PoB2로 계산 중...', 'dim')
 
+        def current():
+            return my == self._calc_id and self.work is work and self.state.build_xml is base
+
         def done(res):
-            if my != self._calc_id:
-                return                                    # a newer change is being calculated
-            self._show_pair(res)
+            if current():                                 # else a newer change / undo / build replaced it
+                self._show_pair(res)
+
         def fail(msg):
-            if my == self._calc_id:
+            if current():
                 self.out.clear()
                 self.out.line('PoB2 계산을 못 했어요: ' + msg, 'bad')
         run_bg(self, lambda: eng.evaluate([base, work]), done, fail, state=self.state, busy='젬 바꾼 결과 계산 중...')
@@ -401,8 +412,22 @@ class GemPage(ttk.Frame):
             messagebox.showwarning('젬', str(exc), parent=self)
             return
         eng = self.state.engine()
-        run_bg(self, lambda: eng.evaluate([xml] + variants), lambda res: self._show_rank(picks, res),
-               lambda msg: (self.out.clear(), self.out.line('PoB2 계산을 못 했어요: ' + msg, 'bad')),
+        my, sel = self._new_request(), self.sel
+        self.out.clear()
+        self.out.line(f'PoB2로 후보 {len(picks)}개 비교 중...', 'dim')
+
+        def current():
+            return my == self._calc_id and self.sel == sel and self.xml() == xml
+
+        def done(res):
+            if current():
+                self._show_rank(picks, res)
+
+        def fail(msg):
+            if current():
+                self.out.clear()
+                self.out.line('PoB2 계산을 못 했어요: ' + msg, 'bad')
+        run_bg(self, lambda: eng.evaluate([xml] + variants), done, fail,
                state=self.state, busy=f'PoB2로 {len(picks)}개 비교 중...')
 
     def _show_rank(self, picks, res):
