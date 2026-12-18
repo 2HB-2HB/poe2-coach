@@ -45,7 +45,7 @@ def implicit_ko(b) -> str:
 class SimWindow:
     """One window per craft page. `page` is the CraftPage (receive(text), last_short)."""
 
-    def __init__(self, page, rng=None):
+    def __init__(self, page, rng=None, parent=None):
         self.page = page
         self.rng = rng or random.Random()
         self.item = None
@@ -54,14 +54,20 @@ class SimWindow:
         self.all_bases = sim.bases_for_sim()
         self._labels = {}
 
-        self.win = win = tk.Toplevel(page)
-        win.title('🧪 제작 시뮬레이션')
-        win.configure(bg=COLORS['bg'])
-        win.geometry('560x680')
-        win.transient(page.winfo_toplevel())
+        if parent is not None:                    # inside the craft page (the work bench shows the item)
+            self.win = win = ttk.Frame(parent)
+            win.pack(fill='both', expand=True)
+            self.embedded = True
+        else:
+            self.win = win = tk.Toplevel(page)
+            win.title('🧪 제작 시뮬레이션')
+            win.configure(bg=COLORS['bg'])
+            win.geometry('560x680')
+            win.transient(page.winfo_toplevel())
+            self.embedded = False
         from .game_icons import Icons
         self.icons = Icons(win)
-        f = ttk.Frame(win, padding=8)
+        f = ttk.Frame(win, padding=4 if parent is not None else 8)
         f.pack(fill='both', expand=True)
 
         ttk.Label(f, text='① 베이스와 아이템 레벨 고르기', font=FONT_B).pack(anchor='w')
@@ -128,8 +134,8 @@ class SimWindow:
 
         self.coach = ttk.Label(f, text='', foreground=COLORS['gold'], wraplength=520, justify='left')
         self.coach.pack(anchor='w', fill='x', pady=(6, 2))
-        ttk.Label(f, text='③ 지금 아이템', font=FONT_B).pack(anchor='w', pady=(4, 0))
-        self.box = TextBox(f, height=14)
+        ttk.Label(f, text='쓴 것 · 기록' if self.embedded else '③ 지금 아이템', font=FONT_B).pack(anchor='w', pady=(4, 0))
+        self.box = TextBox(f, height=6 if self.embedded else 14)
         self.box.pack(fill='both', expand=True)
         ttk.Label(f, text='연습용이에요. 옵션 확률은 코치와 같은 값(poe2db, 없으면 추정)으로 굴려요. '
                           '훼손·분열·제련의 징표는 아직 시뮬레이션하지 않아요. 원하는 옵션은 제작 코치 화면 왼쪽에서 고르세요.',
@@ -246,7 +252,11 @@ class SimWindow:
         """Hand the item to the crafting coach (like a game copy) and redraw."""
         if self.item:
             try:
-                self.page.receive(sim.to_text(self.item))
+                self.page._sim_note = True        # the work bench marks it as a practice item
+                try:
+                    self.page.receive(sim.to_text(self.item))
+                finally:
+                    self.page._sim_note = False
             except Exception as exc:          # the coach must never break the practice window
                 self.coach.configure(text=f'코치가 읽지 못했어요: {exc}', foreground=COLORS['bad'])
                 self.show()
@@ -262,6 +272,18 @@ class SimWindow:
             self.coach.configure(text='')
             return
         b = moddb.base(it.base)
+        if self.embedded:                         # the item itself is drawn in the work bench above
+            o.line(f'{RARITY_KO.get(it.rarity, it.rarity)} · 접두 {it.count("prefix")}/{sim.LIMIT.get(it.rarity, 0)} · '
+                   f'접미 {it.count("suffix")}/{sim.LIMIT.get(it.rarity, 0)} (위 작업대에 게임처럼 보여요)',
+                   RARITY_TAG.get(it.rarity, ''))
+            if it.used:
+                def name_(k):
+                    return omen_ko(k[5:]) if k.startswith('omen:') else '에센스' if k == 'essence' else sim.currency_ko(k)
+                o.line('쓴 것: ' + ', '.join(f'{name_(k)} {n}개' for k, n in it.used.items()), 'dim')
+            for line in reversed(it.log[-8:]):
+                o.line('· ' + line, 'dim')
+            self._coach_line()
+            return
         head = datastore.ko_name(it.base) or it.base
         o.line(f'{head} · {it.base}  ({b.type if b else "?"}, 요구 레벨 {b.level if b else "?"})', 'bold')
         if implicit_ko(b):
@@ -289,6 +311,9 @@ class SimWindow:
             o.line('기록', 'bold')
             for line in reversed(it.log[-12:]):
                 o.line('· ' + line, 'dim')
+        self._coach_line()
+
+    def _coach_line(self):
         a = getattr(self.page, 'last_short', None)
         if a and getattr(self.page, 'item', None) is not None and self.page.chosen:
             txt = '코치: ' + (('지금 ' if a.get('uses') else '') + a.get('now', ''))

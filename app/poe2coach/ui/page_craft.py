@@ -49,38 +49,53 @@ class CraftPage(ttk.Frame):
         self.chosen = {}          # (group, side) -> min_tier or None
         self.history = []
 
-        top = ttk.Frame(self)
-        top.pack(fill='x')
-        ttk.Label(top, text='① 만들 아이템: 게임에서 마우스 올리고 F10 (또는 Ctrl+Alt+C로 복사 → 붙여넣기)',
+        # ---- work bench: the item as the game shows it (big picture + tooltip) beside "what to do now"
+        bench = ttk.Frame(self)
+        bench.pack(fill='x')
+        self.bench = bench
+        bl = ttk.Frame(bench)
+        bl.pack(side='left', fill='y', anchor='n')
+        ttk.Label(bl, text='① 만들 아이템 (게임에서 마우스 올리고 F10, 또는 Ctrl+Alt+C로 복사해서 붙여넣기)',
                   font=FONT_B).pack(anchor='w')
-        self.inp = TextBox(top, height=2, readonly=False)        # small: once read, the item card takes its place
+        self.icons = Icons(self)
+        from .item_view import ItemView
+        self.iview = ItemView(bl, self.icons)
+        self.iview.pack(anchor='w', pady=(4, 4))
+        self.inp = TextBox(bl, height=2, readonly=False)        # only while there is no item
         self.inp.pack(fill='x', pady=3)
-        self.card_item = tk.Frame(top, bg='#0f1219', highlightthickness=1, highlightbackground=COLORS['line'],
-                                  padx=10, pady=6)
-        r = FlowFrame(top)
+        self.card_item = self.iview                              # old name (tests)
+        r = FlowFrame(bl)
         r.pack(fill='x')
         self.top_row = r
         button(r, '클립보드에서 붙여넣기', self.paste).pack(side='left')
-        button(r, '아이템 읽기', self.read_item).pack(side='left', padx=6)
-        button(r, '🧪 시뮬레이션 (가상으로 만들어 보기)', self.open_sim).pack(side='left', padx=6)
+        button(r, '아이템 읽기', self.read_item).pack(side='left', padx=4)
+        self.other_btn = button(r, '다른 아이템', self._new_input)
+        self.other_btn.pack(side='left', padx=4)
+        button(r, '거래소에서 비슷한 매물', self.buy_similar).pack(side='left', padx=4)
         self.owned_btn = button(r, '가진 징조·재료 ▾', self.edit_owned)    # not shown (user: not needed); kept
         self.owned_panel = None                                                  # for old settings / tests
         self._owned_job = None
         self.owned_hits = {}
-        self.icons = Icons(self)
-        button(r, '거래소에서 비슷한 매물 보기', self.buy_similar).pack(side='right', padx=6)
         self.owned_label = ttk.Label(r, text='', foreground=COLORS['dim'])
         self._owned_text()
+        br = ttk.Frame(bench)
+        br.pack(side='left', fill='both', expand=True, padx=(16, 0), anchor='n')
+        self.bench_right = br
 
         mid = ttk.Panedwindow(self, orient='horizontal')
         mid.pack(fill='both', expand=True, pady=6)
         self.mid = mid
-        left = ttk.Frame(mid)
+        self.tabs = ttk.Notebook(mid)
+        left = ttk.Frame(self.tabs, padding=(0, 4, 0, 0))
+        self.sim_tab = ttk.Frame(self.tabs, padding=(0, 4, 0, 0))
+        self.tabs.add(left, text=' ② 원하는 옵션 고르기 ')
+        self.tabs.add(self.sim_tab, text=' 🧪 시뮬레이션 (가상으로 만들어 보기) ')
+        self.tabs.bind('<<NotebookTabChanged>>', lambda _e: self._tab_changed())
         right = ttk.Frame(mid)
-        mid.add(left, weight=2)
-        mid.add(right, weight=3)
+        mid.add(self.tabs, weight=3)
+        mid.add(right, weight=2)
 
-        ttk.Label(left, text='② 원하는 옵션 고르기 (두 번 클릭 = 선택/해제)', font=FONT_B).pack(anchor='w')
+        ttk.Label(left, text='두 번 클릭 = 선택/해제', foreground=COLORS['dim']).pack(anchor='w')
         pr = ttk.Frame(left)
         pr.pack(fill='x', pady=2)
         ttk.Label(pr, text='빠른 선택:').pack(side='left')
@@ -125,18 +140,18 @@ class CraftPage(ttk.Frame):
 
         hdr = ttk.Frame(right)
         hdr.pack(fill='x')
-        ttk.Label(hdr, text='코치', font=FONT_B).pack(side='left')
+        ttk.Label(hdr, text='코치 자세히', font=FONT_B).pack(side='left')
         self.view = tk.StringVar(value='step')
         for val, txt in (('all', '전체 보기'), ('step', '단계별 보기')):
             ttk.Radiobutton(hdr, text=txt, value=val, variable=self.view,
                             command=lambda: self.item and self.advise()).pack(side='right', padx=(6, 0))
-        self.bar = tk.Canvas(right, height=34, bg=COLORS['bg'], highlightthickness=0)
+        self.bar = tk.Canvas(self.bench_right, height=34, bg=COLORS['bg'], highlightthickness=0)
         self.bar.pack(fill='x', pady=(4, 2))
         self.bar.bind('<Configure>', lambda _e: self._draw_bar())
         self.stage_no = 0
-        self.chips = FlowFrame(right)
+        self.chips = FlowFrame(self.bench_right)
         self.chips.pack(fill='x')
-        self.card = tk.Frame(right, bg=COLORS['panel'], highlightthickness=2, highlightbackground=COLORS['gold'],
+        self.card = tk.Frame(self.bench_right, bg=COLORS['panel'], highlightthickness=2, highlightbackground=COLORS['gold'],
                              padx=10, pady=8)
         self.card.pack(fill='x', pady=4)
         self.c_now = tk.Label(self.card, bg=COLORS['panel'], fg=COLORS['gold'], font=FONT_BIG, anchor='w',
@@ -169,55 +184,25 @@ class CraftPage(ttk.Frame):
     RARITY_COL = {'Unique': '#c8803c', 'Rare': '#e3c75a', 'Magic': '#7ea6ec', 'Normal': '#c8ccd2'}
 
     def _show_item_card(self, item, b):
-        """The read item as a small game-like card (name, base, implicit, mods) instead of the raw text box."""
-        c = self.card_item
-        for w in c.winfo_children():
-            w.destroy()
-        col = self.RARITY_COL.get(item.rarity, COLORS['fg'])
-        pic = None
+        """The read item in the work bench, drawn like the game's item window (big picture + tooltip)."""
+        want, sides = set(), {}
         try:
-            pic = self.icons.item(f'Rarity: {item.rarity or "Normal"}\n{item.base}', (72, 96))
-        except Exception:                                   # noqa: BLE001 (no Pillow / no art: text only)
-            pic = None
-        if pic is not None:
-            tk.Label(c, image=pic, bg='#10141b', highlightthickness=1, highlightbackground=col,
-                     width=80, height=104).pack(side='left', padx=(0, 12), anchor='n')
-        info = tk.Frame(c, bg=c['bg'])
-        info.pack(side='left', fill='x', expand=True, anchor='n')
-        head = tk.Frame(info, bg=c['bg'])
-        head.pack(fill='x')
-        ko_base = datastore_ko(item.base)
-        title = item.name if item.rarity in ('Rare', 'Unique') and item.name != item.base else ko_base
-        tk.Label(head, text=title, bg=c['bg'], fg=col, font=FONT_B).pack(side='left')
-        if title != ko_base:
-            tk.Label(head, text='  ' + ko_base, bg=c['bg'], fg=COLORS['dim'], font=FONT).pack(side='left')
-        tk.Label(head, text=f'   아이템 레벨 {item.item_level or "?"}', bg=c['bg'], fg=COLORS['dim'],
-                 font=FONT).pack(side='left')
-        button(head, '다른 아이템', self._new_input).pack(side='right')
-        body = tk.Frame(info, bg=c['bg'])
-        body.pack(fill='x')
-        rows = []
-        for m in item.mods:
-            if m.kind in ('implicit', 'enchant', 'rune'):
-                rows.append((moddb.ko_line(m.text), COLORS['blue']))
-        if b and b.implicit and (not rows or any(not re.search('[가-힣]', t) for t, _c in rows)):
-            rows = [(x, COLORS['blue']) for x in moddb.ko_implicit(b).split(' / ') if x]   # Korean client wording
-        for m in item.mods:
-            if m.kind not in ('implicit', 'enchant', 'rune'):
-                side = {'prefix': '접두 ', 'suffix': '접미 '}.get(m.affix or '', '')
-                rows.append((side + moddb.ko_line(m.text), COLORS['fg']))
-        if not rows:
-            rows.append(('(옵션 없음)', COLORS['dim']))
-        half = (len(rows) + 1) // 2 if len(rows) > 4 else len(rows)      # two columns when long
-        for i, (text, fg) in enumerate(rows):
-            tk.Label(body, text=text, bg=c['bg'], fg=fg, font=FONT, anchor='w').grid(
-                row=i % half, column=i // half, sticky='w', padx=(0, 24))
+            st = coach.analyze(item, self.targets())
+            bad = {id(x) for x in st.unwanted()}
+            for x in st.slots:
+                if x.side:
+                    sides[x.text] = x.side
+                if st.targets and id(x) not in bad:
+                    want.add(x.text)
+        except Exception:                                   # noqa: BLE001 (drawing must not fail on odd items)
+            pass
+        note = '🧪 시뮬레이션 가상 아이템 (게임 아이템 아님)' if getattr(self, '_sim_note', False) else ''
+        self.iview.set(item, b, want, note=note, sides=sides)
         self.inp.pack_forget()
-        if not c.winfo_manager():
-            c.pack(fill='x', pady=3, before=self.top_row)
 
     def _new_input(self):
-        self.card_item.pack_forget()
+        self.item = None
+        self.iview.set(None)
         self.inp.set('')
         self.inp.pack(fill='x', pady=3, before=self.top_row)
         self.inp.text.focus_set()
@@ -609,6 +594,7 @@ class CraftPage(ttk.Frame):
         self._draw_bar()
         self._fill_chips(plan)
         self._fill_card(plan, a)
+        self._show_item_card(self.item, state.base)               # ✔ on the mods that meet a wanted option
         o = self.out
         o.clear()
         if self.view.get() == 'all':
@@ -841,12 +827,18 @@ class CraftPage(ttk.Frame):
         self._section('확률은 어떻게 계산했나', w_odds)
 
     def open_sim(self):
-        """Practice window: pick a base and item level, use currency on a virtual item, the coach follows along."""
+        """Practice tab (same screen): pick a base and item level, use currency on a virtual item; the work bench
+        above shows it like the game's item window and the coach follows along."""
+        self.tabs.select(self.sim_tab)
+        return self._ensure_sim()
+
+    def _ensure_sim(self):
         from .craft_sim import SimWindow
         sim_win = getattr(self, '_sim', None)
-        if sim_win is not None and sim_win.win.winfo_exists():
-            sim_win.win.deiconify()
-            sim_win.win.lift()
-            return sim_win
-        self._sim = SimWindow(self)
+        if sim_win is None or not sim_win.win.winfo_exists():
+            self._sim = SimWindow(self, parent=self.sim_tab)
         return self._sim
+
+    def _tab_changed(self):
+        if self.tabs.select() == str(self.sim_tab):
+            self._ensure_sim()

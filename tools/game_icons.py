@@ -243,6 +243,47 @@ def main(cache: Path, src: Path | None = None):
     currency_sheet(cache)
 
 
+BIG = 64                  # px per inventory cell for the large item pictures (craft coach work bench)
+
+
+def big_sheet(cache: Path):
+    """items_big.webp + items_big.json: base items (not uniques) at BIG px per cell, full colour (no palette),
+    for the craft coach's large item picture. WebP keeps it small; Pillow reads it (Tk alone can't)."""
+    items = {}
+    for p in ITEM_PAGES:
+        for url, name in BASE_ROW.findall(page(p, cache)):
+            items.setdefault(html.unescape(name).strip(), url)
+    done, xy, placed = {}, {}, []
+    x = y = shelf = 0
+    W = 2048
+    for name, url in sorted(items.items()):
+        if url not in done:
+            im = picture(url, cache)
+            if im is None:
+                continue
+            cw, ch = max(1, round(im.width / 106)), max(1, round(im.height / 106))
+            im = im.convert('RGBA').resize((cw * BIG, ch * BIG), Image.LANCZOS)
+            if x + im.width > W:
+                x, y, shelf = 0, y + shelf, 0
+            placed.append((im, x, y))
+            done[url] = [x, y, im.width, im.height]
+            x += im.width
+            shelf = max(shelf, im.height)
+        xy[name] = done[url]
+    sheet = Image.new('RGBA', (W, y + shelf), (0, 0, 0, 0))
+    for im, px, py in placed:
+        sheet.paste(im, (px, py))
+    sheet.save(OUT / 'items_big.webp', 'WEBP', quality=88, method=6)
+    (OUT / 'items_big.json').write_text(json.dumps({'cell': BIG, 'items': xy,
+                                                    'credit': 'Path of Exile 2 art (c) Grinding Gear Games, from poe2db.tw'},
+                                                   ensure_ascii=False, separators=(',', ':'), sort_keys=True),
+                                        encoding='utf-8')
+    print(len(xy), 'base names /', len(placed), 'pictures ->', OUT / 'items_big.webp', sheet.size)
+
+
 if __name__ == '__main__':
+    if len(sys.argv) > 1 and sys.argv[1] == 'big':
+        big_sheet(Path(sys.argv[2]) if len(sys.argv) > 2 else Path('/tmp/poe2db_icons'))
+        sys.exit(0)
     main(Path(sys.argv[1]) if len(sys.argv) > 1 else Path('/tmp/poe2db_icons'),
          Path(sys.argv[2]) if len(sys.argv) > 2 else None)

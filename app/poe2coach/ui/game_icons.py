@@ -97,6 +97,20 @@ def currency_meta() -> dict:
     return _cur
 
 
+_big = None
+
+
+def big_meta() -> dict:
+    """items_big.json: base name -> [x, y, w, h] in items_big.webp (64 px per inventory cell)."""
+    global _big
+    if _big is None:
+        try:
+            _big = json.loads((DIR / 'items_big.json').read_text(encoding='utf-8'))
+        except (OSError, ValueError):
+            _big = {'cell': 64, 'items': {}}
+    return _big
+
+
 class Icons:
     """Per Tk root: cuts and caches PhotoImages. size = (w, h) box to fit into."""
 
@@ -157,6 +171,15 @@ class Icons:
         if not k:
             return None
         return self._cut('items.png', meta()['items'][k], box)
+
+    def item_big(self, base, box):
+        """Large, full-colour picture of a base item (craft coach); falls back to the small sheet."""
+        rect = big_meta()['items'].get(base or '')
+        if rect and Image is not None:
+            img = self._cut('items_big.webp', rect, box)
+            if img is not None:
+                return img
+        return self.item(f'Rarity: Normal\n{base}', box) if base else None
 
     def currency(self, en_name, size=32, dim=False):
         m = currency_meta()
