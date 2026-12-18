@@ -1079,6 +1079,8 @@ def stop_check(plan: Plan) -> list:
     best = plan.best
     if plan.verdict == '완성':
         rows.append(('계속 제작', '필요 없어요. 다 붙었어요 (마무리만).', 'dim'))
+    elif plan.verdict == '희귀 재화 필요':
+        rows.append(('계속 제작', '일반 재화로는 방법 없음. 희귀 재화를 이미 가졌을 때만 아래 💎 방법으로.', 'dim'))
     elif best:
         gain = '얻는 것: ' + odds_line(best).split(' · 이미 있는')[0]
         loss = (f'잃을 수 있는 것: 이미 있는 원하는 속성을 잃을 위험 {best.p_loss * 100:.0f}%' if best.p_loss

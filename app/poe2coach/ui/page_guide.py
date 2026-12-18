@@ -6,7 +6,7 @@ import tkinter as tk
 import webbrowser
 from tkinter import ttk, messagebox, simpledialog, filedialog
 
-from .. import guides
+from .. import datastore, guides
 from ..guides import Tip
 from ..build.pob_code import SLOT_KO
 from .gem_board import ko
@@ -155,7 +155,11 @@ class GuidePage(ttk.Frame):
                              '', (), text))
         if d['points']:
             cards.append(Tip(1, 100, '패시브', f'참고 빌드 패시브 {d["points"]:+d}점 차이 (패시브 트리 탭에서 길 확인)'))
-        return f'참고 빌드 단계 차이: {a} → {b} (빌드 파일끼리 비교, 실제 장착·남은 포인트 아님)', cards
+        bname = ''
+        if self.state.build is not None:
+            bname = datastore.ko_name(self.state.build.main_skill) if self.state.build.main_skill else ''
+        who = f'지금 불러온 빌드{f"({bname})" if bname else ""}'
+        return f'{who} 단계 차이: {a} → {b} (빌드 파일끼리 비교, 이 가이드 내용 아님 · 실제 장착·남은 포인트 아님)', cards
 
     def show(self, keep_scroll=False):
         g = self.guide()
@@ -175,7 +179,12 @@ class GuidePage(ttk.Frame):
         real = self._real()
         who = (f'내 캐릭터 레벨 {real}' if real else '내 캐릭터 레벨 미등록 (F6 또는 빌드 탭에서 등록)') + \
             ('' if real == lv else f' · 레벨 {lv} 미리보기')
+        from .. import builds_store
+        if builds_store.current() is None:
+            who += ' · 저장 안 된 빌드라 ✔ 기록은 캐릭터 구분 없이 이 가이드 공통'
         self.head.configure(text=g.title + (f'   ({src})' if src else '') + '\n' + who)
+        if not any(g is x for x in self.state.extra_guides):
+            stages = []                                   # the build's stage band belongs to the build's own guide
         marks = [(t.min, {'젬': '#7fb8ff', '장비': '#e8b64c'}.get(t.kind, '#6fd08c'))
                  for t in g.tips if not (t.min <= 1 and t.max >= 100)]
         self.timeline.set(lv, stages, marks, self._real())
@@ -183,13 +192,16 @@ class GuidePage(ttk.Frame):
         todo = [t for t in now + always if tip_key(t) not in self.done]
         done = [t for t in now + always if tip_key(t) in self.done]
         sections = []
-        if dcards:
+        from_build = any(g is x for x in self.state.extra_guides)    # this guide came with the loaded build
+        if dcards and from_build:
             sections.append((dtitle, COLORS['gold'], dcards, False))
         sections.append(((f'지금 할 것 (레벨 {lv})' if real == lv else f'레벨 {lv}에서 할 것 (미리보기)'),
                          COLORS['gold'], todo, False))
         if not todo:
             sections.append(('', COLORS['dim'], '이 레벨에 남은 할 일이 없어요. 위 막대에서 다른 레벨을 눌러 볼 수 있어요.', False))
         sections.append(('곧 (5레벨 안)', COLORS['blue'], soon, False))
+        if dcards and not from_build:                    # another guide: the build's own changes, folded and named
+            sections.append((dtitle, COLORS['dim'], dcards, True))
         sections.append(('한 것', COLORS['good'], done, True))
         sections.append(('', COLORS['dim'], '카드를 누르면 ✔ 한 것으로 표시돼요 (다시 누르면 취소). '
                                             '내 캐릭터에 했는지는 코치가 몰라서 직접 체크해요.', False))

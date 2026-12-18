@@ -310,3 +310,16 @@ class PobNews(unittest.TestCase):
         self.assertFalse(pob.newer('v0.26.0', 'v0.26.0'))
         self.assertFalse(pob.newer('', 'v0.26.0'))
         self.assertFalse(pob.newer('v0.27.0', '알 수 없음'))
+
+
+class RareOnlyStop(unittest.TestCase):
+    def test_stop_check_does_not_offer_rare_way_as_keep_crafting(self):
+        ring_ = ring(['{ Prefix Modifier "Hale" (Tier: 6) }\n+62(60-69) to maximum Life'], rarity='Magic')
+        plan = coach.plan(coach.analyze(ring_, [tgt('IncreasedLife'), tgt('ColdResistance')]))
+        cor = [o for o in plan.options if o.rare]
+        only = coach.Plan(plan.state, '희귀 재화 필요', '일반 재화로 갈 방법이 안 보여요.', cor, [])
+        rows = dict((a, (b, c)) for a, b, c in coach.stop_check(only))
+        self.assertIn('일반 재화로는 방법 없음', rows['계속 제작'][0])
+        self.assertEqual(rows['계속 제작'][1], 'dim')
+        self.assertIn('그냥 끼기', rows)
+        self.assertIn('완제품 사기', rows)
