@@ -662,10 +662,10 @@ class BuildPage(ttk.Frame):
         self._preview = {'xml': xml, 's': summary, 'stats': None, 'base': base, 'error': None}
         self.doll.removed = removed
         self.show_summary()
-        self._calc_preview(self._preview)
         names = ', '.join(pob_code.SLOT_KO.get(x, x) for x in sorted(removed))
         self.state.status(f'{names} 빼고 계산 중이에요 (이 화면에서만 보는 미리보기). '
                           '장비 칸 오른쪽 클릭 → "뺀 장비 모두 되돌리기"로 원래대로.')
+        self._calc_preview(self._preview)
 
     def _build_changed(self):
         """Another tab changed the working build (gem, passive, gear): the equipment preview ends, items are back."""
@@ -673,26 +673,37 @@ class BuildPage(ttk.Frame):
             self.show_summary()
 
     def _calc_preview(self, pv):
+        """One PoB2 run for the preview. The status bar is only written for a run that is still current
+        (run_bg gets no state, so a late answer can't overwrite another job's status)."""
+        if pv.get('running'):
+            return                                        # one run at a time for the same preview
         eng = self.state.engine()
         if eng is None:
-            self._preview_fail(pv, '계산 엔진 미연결')
+            self._preview_fail(pv, '계산 엔진 미연결', pv.get('req', 0))
             return
-        run_bg(self, lambda: eng.evaluate([pv['xml']])[0], lambda res: self._preview_done(pv, res),
-               fail=lambda exc: self._preview_fail(pv, exc), state=self.state,
-               busy='장비 뺀 미리보기 PoB2 계산 중...')
+        pv['req'] = req = pv.get('req', 0) + 1
+        pv['running'] = True
+        run_bg(self, lambda: eng.evaluate([pv['xml']])[0], lambda res: self._preview_done(pv, res, req),
+               fail=lambda exc: self._preview_fail(pv, exc, req))
 
-    def _preview_done(self, pv, res):
-        if self._preview is not pv:                       # put back / another build meanwhile: old answer
-            return
+    def _current(self, pv, req):
+        return self._preview is pv and pv.get('req', 0) == req
+
+    def _preview_done(self, pv, res, req=None):
+        pv['running'] = False
+        if not self._current(pv, pv.get('req', 0) if req is None else req):
+            return                                        # put back / another build / newer run: old answer
         if res.get('error'):
-            self._preview_fail(pv, res.get('message') or res['error'])
+            self._preview_fail(pv, res.get('message') or res['error'], req)
             return
         pv['stats'], pv['error'] = res.get('stats') or {}, None
         self.show_summary()
+        self.state.status('장비 뺀 미리보기 계산 완료')
 
-    def _preview_fail(self, pv, exc):
-        if self._preview is not pv:                       # late failure after put back: leave status alone
-            return
+    def _preview_fail(self, pv, exc, req=None):
+        pv['running'] = False
+        if not self._current(pv, pv.get('req', 0) if req is None else req):
+            return                                        # late failure: leave the status bar alone
         pv['error'] = str(exc).splitlines()[0][:120] if str(exc) else '알 수 없는 오류'
         self.show_summary()
         self.state.status('장비 뺀 미리보기 계산 실패: ' + pv['error'])
@@ -730,8 +741,11 @@ class BuildPage(ttk.Frame):
     def calc(self, quiet=False):
         pv = self._preview
         if pv is not None and pv['base'] is self.state.build_xml and not quiet:
+            if pv.get('running'):
+                return                                        # already running: no second run
             pv['stats'], pv['error'] = None, None             # retry the equipment preview
             self.show_summary()
+            self.state.status('장비 뺀 미리보기 다시 계산 중...')
             self._calc_preview(pv)
             return
         if not self.state.build_xml:

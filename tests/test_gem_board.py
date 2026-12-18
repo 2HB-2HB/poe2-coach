@@ -475,36 +475,67 @@ class EquipmentRightClick(unittest.TestCase):
             from poe2coach.ui.page_build import BuildPage
             from poe2coach.ui.paperdoll import item_lines
             st = AppState(root)
-            st.engine = lambda: None
+            import time
+            from poe2coach.ui import common as C
+            calls, answers = [], []
+
+            class Eng:
+                def evaluate(self, xmls):
+                    calls.append(xmls[0])
+                    a = answers.pop(0) if answers else {'stats': {'Life': 1}}
+                    if isinstance(a, Exception):
+                        raise a
+                    return [a]
+            eng = Eng()
+            st.engine = lambda: eng
             p = BuildPage(root, st)
             st.set_build(xml, s, gear=False)
-            calls = []
-            pending = []
-            p._calc_preview = lambda pv: (calls.append(pv['xml']), pending.append(pv))
+            said = []
+            st.status = said.append
+
+            def settle(n):                                             # wait for n answers, then deliver them
+                for _ in range(200):
+                    if C._results.qsize() >= n:
+                        break
+                    time.sleep(0.01)
+                C.pump_results()
+
             p._item_removed(slot)
             self.assertIs(st.build_xml, xml)                               # shared working build untouched
             self.assertIn(slot, st.build.items)
             self.assertEqual(p.doll.removed, {slot})
+            p.calc()                                                       # second press while running: no 2nd run
+            settle(1)
             self.assertEqual(len(calls), 1)                                # PoB2 asked once, for the stripped build
             self.assertNotIn(slot, pob_code.summary(calls[0]).items)
-            p._preview['stats'] = {'Life': 1}                             # answer arrives: removal is kept
-            p.show_summary()
+            pv = p._preview
+            self.assertEqual(pv['stats'], {'Life': 1})                     # answer arrived: removal is kept
             self.assertEqual(p.doll.removed, {slot})
             self.assertIn('미리보기', p.head_var.get())
-            pv = p._preview
-            p._preview_fail(pv, 'boom')                                   # failure shows, not stuck on 계산 중
-            self.assertEqual(pv['error'], 'boom')
-            p.calc()                                                       # retry = preview again
+            self.assertEqual(said[-1], '장비 뺀 미리보기 계산 완료')
+            answers.append(RuntimeError('boom'))
+            p.calc()                                                       # retry = preview again, fails
+            settle(1)
             self.assertEqual(len(calls), 2)
+            self.assertEqual(pv['error'], 'boom')                          # shown, not stuck on 계산 중
+            p.calc()
+            settle(1)
             self.assertIsNone(pv['error'])
-            p._preview_done(pv, {'stats': {'Life': 2}})
-            self.assertEqual(pv['stats'], {'Life': 2})
+            # late answers after put back go through run_bg's queue and never touch the status bar
+            answers.append(RuntimeError('late'))
+            p.calc()
             p._item_removed(None)
-            st.status = lambda t: self.fail('late failure must not touch the status bar')
-            p._preview_fail(pv, 'late')                                    # after put back: ignored
-            p._preview_done(pv, {'stats': {'Life': 3}})
+            said.clear()
+            st.status('다른 작업')
+            settle(1)
+            self.assertEqual(said, ['다른 작업'])
             self.assertIsNone(p._preview)
-            del st.status
+            # engine missing: body and status agree
+            st.engine = lambda: None
+            p._item_removed(slot)
+            self.assertEqual(p._preview['error'], '계산 엔진 미연결')
+            self.assertIn('계산 엔진 미연결', said[-1])
+            st.engine = lambda: eng
             p._item_removed(slot)
             # another tab (gems) changes the working build: preview ends, items are back, no stripped build leaks
             xml2 = bytes(bytearray(xml))  # equal content, new object
