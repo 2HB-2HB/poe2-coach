@@ -603,12 +603,16 @@ class PassivePage(ttk.Frame):
         if not shot:
             messagebox.showwarning('내 트리 읽기', '화면을 읽지 못했어요.', parent=self)
             return
-        before = len(self.read_nodes)
-        try:
-            found, better = snap.read_tree(t, cls, fit_, shot, known=self.read_nodes)
-        except Exception as exc:
-            messagebox.showwarning('내 트리 읽기', f'트리를 읽지 못했어요: {exc}', parent=self)
-            return
+        known = set(self.read_nodes)
+        run_bg(self, lambda: snap.read_tree(t, cls, fit_, shot, known=known),
+               lambda res: self._read_finish(cls, shot, res, len(known)),
+               fail=lambda m: messagebox.showwarning('내 트리 읽기', f'트리를 읽지 못했어요: {m}', parent=self),
+               state=self.state, busy='게임 화면에서 트리 읽는 중... (몇 초)')
+
+    def _read_finish(self, cls, shot, res, before):
+        from ..passive import snap
+        t = self.tree()
+        found, better = res
         self.read_fit = better
         if self.reader:
             self.reader.fit = better

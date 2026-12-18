@@ -286,25 +286,32 @@ def read_tree(tree, class_name, fit_, shot, known=(), rounds=2, bgra=True):
     Returns (taken keys, refined Fit)."""
     w, h, data = shot
     pixel = rgb_reader(w, h, data, bgra)
-    try:                                   # first line up on the drawn lines of this very picture (build-free)
-        polished = auto_fit(tree, fit_, shot, bgra=bgra, zoom_range=0.06, radius=60)
-    except Exception:                      # noqa: BLE001 - a failed polish keeps the user's alignment
-        polished = None
-    if polished is not None:
-        fit_ = polished
-    keep, _seen = read_allocated(tree, class_name, fit_, pixel, w, h, known=known)
-    if _looks_off(tree, fit_, keep, known, w, h):   # alignment probably far off: search wider once, then polish
+    # line up on this very picture (no build needed): the all-lines vote gets close, the taken-path (cream) vote
+    # makes it exact; candidates are compared by how well their read agrees with what we knew, else by size
+    cands = [fit_]
+    for kw in (dict(zoom_range=0.06, radius=60), dict()):
         try:
-            wide = auto_fit(tree, fit_, shot, bgra=bgra)
-            if wide is not None:
-                wide = auto_fit(tree, wide, shot, bgra=bgra, zoom_range=0.03, radius=20) or wide
+            g = auto_fit(tree, fit_, shot, bgra=bgra, **kw)
+        except Exception:                  # noqa: BLE001 - a failed polish keeps the user's alignment
+            g = None
+        if g is not None:
+            cands.append(g)
+        if kw and g is not None:
+            k0, _s = read_allocated(tree, class_name, g, pixel, w, h, known=known)
+            if not _looks_off(tree, g, k0, known, w, h):
+                break                      # the quick polish is fine: skip the wide search
+    best = None
+    for c in list(cands):
+        try:
+            cf = cream_fit(tree, c, shot, bgra=bgra)
         except Exception:                  # noqa: BLE001
-            wide = None
-        if wide is not None:
-            keep2, _s2 = read_allocated(tree, class_name, wide, pixel, w, h, known=known)
-            if _agree(tree, wide, keep2, known, w, h) > _agree(tree, fit_, keep, known, w, h) or \
-                    (not known and len(keep2) > len(keep)):
-                fit_, keep = wide, keep2
+            cf = None
+        for f in ((c, cf) if cf is not None else (c,)):
+            keep, _seen = read_allocated(tree, class_name, f, pixel, w, h, known=known)
+            score = (_agree(tree, f, keep, known, w, h), len(keep))
+            if best is None or score > best[0]:
+                best = (score, f, keep)
+    _score, fit_, keep = best
     for _ in range(rounds):
         samples = straight_edge_samples(tree, keep | {tree.start_of(class_name)})
         if len(samples) < 6:
@@ -415,6 +422,79 @@ def auto_fit(tree, fit_, shot, bgra=True, zoom_range=0.16, radius=90):
     if len(hits) < 12:
         return None
     return snap(rough, hits, mask, shift=10, zoom=0.03)
+
+
+def _cream_points(w, h, data, step=2, bgra=True):
+    """Pixels in the bright 'taken' colour (the allocated path only), tree area."""
+    bpp = 4 if bgra else 3
+    pts = []
+    for y in range(int(h * 0.04), int(h * 0.88), step):
+        row = y * w
+        for x in range(0, w, step):
+            o = (row + x) * bpp
+            if bgra:
+                b, g, r = data[o], data[o + 1], data[o + 2]
+            else:
+                r, g, b = data[o], data[o + 1], data[o + 2]
+            if r >= 180 and 0.78 * r <= g <= 0.98 * r and 0.48 * r <= b <= 0.9 * r:
+                pts.append((x, y))
+    return pts
+
+
+def cream_fit(tree, fit_, shot, bgra=True, zoom_range=0.05, zstep=0.005, radius=30):
+    """Fine line-up on the taken path only: tree lines vote for the small shift (per zoom step) that puts them on
+    bright cream pixels. The taken path is the only cream thing, so this is sharp where the all-lines vote is
+    blurred by the many dim free lines. Returns a Fit or None."""
+    w, h, data = shot
+    cream = _cream_points(w, h, data, bgra=bgra)
+    if len(cream) < 30:
+        return None
+    cell = 16
+    grid = {}
+    for x, y in cream:
+        grid.setdefault((x // cell, y // cell), []).append((x, y))
+    samples = []
+    for a in tree.adj:
+        if a not in tree.nodes:
+            continue
+        na = tree.nodes[a]
+        for b in tree.adj[a]:
+            if b <= a or b not in tree.nodes:
+                continue
+            nb = tree.nodes[b]
+            pa, pb = fit_.to_screen((na.x, na.y)), fit_.to_screen((nb.x, nb.y))
+            if not (0 < pa[0] < w and 0 < pa[1] < h):
+                continue
+            if abs(pa[0] - pb[0]) + abs(pa[1] - pb[1]) < 14:
+                continue
+            samples.extend(tree.edge_points(a, b, 3))
+    cx, cy = w / 2, h / 2
+    q = 2
+    rc = radius // cell + 1
+    best = None
+    steps = int(round(zoom_range / zstep))
+    for k in range(-steps, steps + 1):
+        sc = fit_.scale * (1 + zstep * k)
+        f = Fit(sc, cx - sc / fit_.scale * (cx - fit_.dx), cy - sc / fit_.scale * (cy - fit_.dy), 0)
+        votes = {}
+        for p in samples:
+            sx, sy = f.scale * p[0] + f.dx, f.scale * p[1] + f.dy
+            gx, gy = int(sx) // cell, int(sy) // cell
+            mine = set()
+            for i in range(gx - rc, gx + rc + 1):
+                for j in range(gy - rc, gy + rc + 1):
+                    for x, y in grid.get((i, j), ()):
+                        dx, dy = x - sx, y - sy
+                        if dx * dx + dy * dy <= radius * radius:
+                            mine.add((round(dx / q), round(dy / q)))
+            for key in mine:
+                votes[key] = votes.get(key, 0) + 1
+        if not votes:
+            continue
+        key, v = max(votes.items(), key=lambda kv: kv[1])
+        if best is None or v > best[0]:
+            best = (v, Fit(f.scale, f.dx + key[0] * q, f.dy + key[1] * q, 0))
+    return best[1] if best else None
 
 
 def track(fit_, samples, shot, bgra=True, radius=420, zooms=(-0.04, -0.02, 0.0, 0.02, 0.04)):

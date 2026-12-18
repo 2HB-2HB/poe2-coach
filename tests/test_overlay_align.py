@@ -195,6 +195,11 @@ class Align(unittest.TestCase):
         want = {k for k in taken if k != t.start_of('Ranger')}
         self.assertLessEqual(len(got - want), 1, sorted(got - want))
         self.assertGreaterEqual(len(got & want), len(want) - 3)
+        # two rough clicks ~5 % zoom and ~20 px off: the read lines itself up on the taken path first
+        got2, f2 = snap.read_tree(t, 'Ranger', Fit(0.145 * 1.055, 620, 885, 0), shot, bgra=False)
+        self.assertGreaterEqual(len(got2 & want), len(want) - 3)
+        self.assertLessEqual(len(got2 - want), 1)
+        self.assertLess(abs(f2.scale / 0.145 - 1), 0.01)
 
     def test_curved_links_follow_the_tree_data(self):
         """1.0 links carry their own curve centre (orbitX/orbitY); a link with orbit 0 is straight even on a ring."""
