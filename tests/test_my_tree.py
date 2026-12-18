@@ -55,6 +55,28 @@ class Plan(unittest.TestCase):
         self.assertEqual(P.remove_node(t, 'Ranger', plan, first), set())      # everything hung on it goes too
         self.assertEqual(P.toggle(t, 'Ranger', plan, goal), plan - {goal})
 
+    def test_tidy_fills_gaps_and_drops_stray_bits(self):
+        t = self.t
+        goal = t.find('Heavy Buffer')[0].key
+        path = t.path_to('Ranger', [], goal)
+        self.assertGreater(len(path), 6)
+        real = set(path)
+        # read missed two nodes in the middle -> filled back in
+        holed = real - {path[3], path[4]}
+        clean, added, dropped = P.tidy(t, 'Ranger', holed)
+        self.assertEqual(clean, real)
+        self.assertEqual(added, {path[3], path[4]})
+        self.assertEqual(dropped, set())
+        # a lone far node (another class's area) is a false hit -> dropped
+        far = next(k for k in sorted(t.normal, key=int)
+                   if k not in real and t.path_to('Ranger', real, k) and len(t.path_to('Ranger', real, k)) > 8)
+        clean, added, dropped = P.tidy(t, 'Ranger', real | {far})
+        self.assertEqual(clean, real)
+        self.assertEqual(dropped, {far})
+        # a clean tree is left alone; with almost nothing read, nothing is dropped
+        self.assertEqual(P.tidy(t, 'Ranger', real), (real, set(), set()))
+        self.assertEqual(P.tidy(t, 'Ranger', {far})[0], {far})
+
     def test_candidates_and_full_nodes(self):
         t = self.t
         cands = P.candidates(t, 'Ranger', set(), max_cost=6, limit=10)

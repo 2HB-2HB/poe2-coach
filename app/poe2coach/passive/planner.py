@@ -14,6 +14,72 @@ def connected(tree, cls, nodes) -> set:
     return tree.reachable_allocated(cls, nodes) - {start}
 
 
+def tidy(tree, cls, nodes, gap=3, small=4, main_min=5):
+    """Clean up a tree read from the screen (the real tree is always one connected piece):
+    - a piece that is not connected to the class start but is at most `gap` nodes away gets the gap filled
+      (the read missed a few dim / off-screen edges);
+    - a small piece (<= `small` nodes) that is further away is dropped (a false hit, e.g. a highlight or
+      another class's lit node). Bigger far pieces are kept (maybe a part not read yet).
+    Returns (new_nodes, added, dropped) as sets of node keys. Nothing is dropped while the start piece is
+    still tiny (then we cannot tell which piece is the real one)."""
+    nodes = {str(n) for n in nodes}
+    other = {n for n in nodes if n not in tree.normal}   # ascendancy etc.: not part of the walk, left alone
+    nodes -= other
+    start = tree.start_of(cls)
+    walls = set(tree.starts.values()) - {start}
+    main = tree.reachable_allocated(cls, nodes)
+    added = set()
+    while True:
+        rest = nodes - main
+        if not rest:
+            break
+        # nearest other piece: BFS from the main piece over empty nodes
+        prev = {n: None for n in main}
+        dist = {n: 0 for n in main}
+        q = deque(sorted(main))
+        hit = None
+        while q and hit is None:
+            n = q.popleft()
+            if dist[n] > gap:
+                break
+            for m in sorted(tree.adj.get(n, ())):
+                if m in prev or m in walls:
+                    continue
+                prev[m], dist[m] = n, dist[n] + 1
+                if m in rest:
+                    hit = m
+                    break
+                q.append(m)
+        if hit is None:
+            break
+        path = []
+        n = prev[hit]
+        while n is not None and n not in main:
+            path.append(n)
+            n = prev[n]
+        added |= set(path)
+        nodes |= set(path)
+        main = tree.reachable_allocated(cls, nodes)
+    dropped = set()
+    if len(main) - 1 >= main_min:
+        rest = nodes - main
+        seen = set()
+        for k in sorted(rest, key=int):
+            if k in seen:
+                continue
+            comp, q = {k}, deque([k])
+            while q:
+                n = q.popleft()
+                for m in tree.adj.get(n, ()):
+                    if m in rest and m not in comp:
+                        comp.add(m)
+                        q.append(m)
+            seen |= comp
+            if len(comp) <= small:
+                dropped |= comp
+    return (nodes - dropped) | other, added, dropped
+
+
 def add_node(tree, cls, plan, key) -> set:
     """Click on a node that is not in the plan: take it plus the shortest path to it."""
     key = str(key)

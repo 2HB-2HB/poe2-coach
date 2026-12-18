@@ -149,7 +149,25 @@ class PassivePage(ttk.Frame):
                 self._end_read_session()           # build switched: the old alignment's reads must not leak over
             self._saved_cls = key
             self.read_nodes = my_tree_store.load(key) if key else set()
+            self._tidy_saved(key)
         self._saved_label()
+
+    def _tidy_saved(self, key):
+        """Trees saved by older versions may hold false bits / gaps: clean them once (not hand-edited ones)."""
+        cls = self.cls()
+        if not (key and cls and self.read_nodes) or my_tree_store.info(key).get('edited'):
+            return
+        t = getattr(self.state, 'tree', None)            # only when the tree is already loaded (no load/download here)
+        if t is None:
+            return
+        try:
+            clean, added, dropped = tplan.tidy(t, cls, self.read_nodes)
+        except (ValueError, KeyError):
+            return
+        if added or dropped:
+            self.read_nodes = clean
+            my_tree_store.save(key, clean, read=False)
+            print(f'[read] saved tree tidy: added={len(added)} dropped={len(dropped)}', flush=True)
 
     def _saved_label(self):
         cls = self.cls()
@@ -615,6 +633,22 @@ class PassivePage(ttk.Frame):
             return
         self._saved_cls = self.tree_key()
         self.read_nodes = my_tree_store.add_read(self._saved_cls, found, visible)
+        self._tidy_note = ''
+        if found:
+            try:
+                clean, added, dropped = tplan.tidy(t, cls, self.read_nodes)
+            except ValueError:
+                clean, added, dropped = self.read_nodes, set(), set()
+            if added or dropped:
+                self.read_nodes = clean
+                my_tree_store.save(self._saved_cls, clean, read=False)
+                bits = []
+                if added:
+                    bits.append(f'끊긴 곳 {len(added)}개를 이어 붙였어요')
+                if dropped:
+                    bits.append(f'트리와 안 이어진 잘못 읽은 노드 {len(dropped)}개를 뺐어요')
+                self._tidy_note = ', '.join(bits)
+            print(f'[read] tree tidy: added={len(added)} dropped={len(dropped)}', flush=True)
         self._saved_label()
         if self.tree_view is not None and self.tree_view.alive():
             self.tree_view.real_changed()
@@ -637,6 +671,8 @@ class PassivePage(ttk.Frame):
             return
         nodes = [t.nodes[k] for k in self.read_nodes if k in t.nodes]
         o.line(f'화면에서 읽은 내 트리: 노드 {len(nodes)}개 (이번에 새로 {new}개)', 'big', 'gold')
+        if getattr(self, '_tidy_note', ''):
+            o.line(f'정리: {self._tidy_note} (게임 트리는 항상 한 덩어리라서)', 'dim')
         build = set(self.state.build.nodes) if self.state.build else set()
         if build:
             extra = [n for n in nodes if n.key not in build]
