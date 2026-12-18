@@ -99,6 +99,17 @@ class Owned(unittest.TestCase):
         other = [o for o in plan.options if o.key.startswith('greater_regal')]
         self.assertTrue(all(o.missing_items for o in other))
 
+    def test_only_rare_left_is_not_a_do_it_now(self):
+        targets = [tgt('IncreasedLife'), tgt('ColdResistance')]
+        plan = coach.plan(coach.analyze(self.magic(), targets))
+        cor = [o for o in plan.options if o.rare]
+        self.assertTrue(cor)
+        only = coach.Plan(plan.state, '희귀 재화 필요', '일반 재화로 갈 방법이 안 보여요.', cor, [])
+        a = coach.short(only)
+        self.assertEqual(a['now'], '일반 재화로는 방법 없음')
+        self.assertFalse(a['uses'])
+        self.assertTrue(a['rare'].startswith('💎'))
+
 
 class Forgemark(unittest.TestCase):
     def test_forgemark_for_two_bad_lines(self):

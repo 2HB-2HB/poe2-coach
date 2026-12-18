@@ -19,7 +19,7 @@ from .game_icons import Icons
 
 PRESETS = [('생명력+저항', ('life', 'res')), ('이동 속도', ('move',)), ('물리 무기', ('phys', 'aspd')),
            ('투사체', ('proj',)), ('치명타', ('crit',)), ('에너지 보호막', ('es',)), ('주문', ('spell',))]
-VERDICT_TAG = {'완성': 'good', '진행': 'gold', '중단': 'bad', '베이스 교체': 'bad', '확인 필요': 'warn', '구매 검토': 'warn'}
+VERDICT_TAG = {'완성': 'good', '진행': 'gold', '중단': 'bad', '베이스 교체': 'bad', '확인 필요': 'warn', '구매 검토': 'warn', '희귀 재화 필요': 'warn'}
 
 
 def _targets_file():
@@ -695,7 +695,7 @@ class CraftPage(ttk.Frame):
             if text:
                 lb.configure(text=text)
                 lb.pack(fill='x', anchor='w')
-        if not a['done'] and plan.options:
+        if not a['done'] and plan.options and plan.verdict != '희귀 재화 필요':
             self.c_cb.pack(fill='x', pady=(6, 0))
         self.c_hint.configure(text='게임에서 결과 아이템을 Ctrl+Alt+C로 복사한 뒤 누르세요 (F10이면 자동)', fg=COLORS['dim'])
 
@@ -779,8 +779,9 @@ class CraftPage(ttk.Frame):
                     o.write(f'  {name}: ', 'bold')
                     o.line(text, style)
             self._section('여기서 멈출까? (끼기 · 계속 · 사기)', w_stop)
-        common = [x for x in plan.options[1:] if not x.rare]
-        rare = [x for x in plan.options[1:] if x.rare]
+        rest = plan.options if plan.verdict == '희귀 재화 필요' else plan.options[1:]   # best itself is rare then
+        common = [x for x in rest if not x.rare]
+        rare = [x for x in rest if x.rare]
         if common:
             def w_other():
                 for opt in common[:6]:

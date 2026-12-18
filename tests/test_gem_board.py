@@ -398,6 +398,10 @@ class GuideCards(unittest.TestCase):
             p.pick.current(0)
             p.level.set(10)
             p.show()
+            self.assertTrue(any(s[0].endswith('(미리보기)') for s in p.cards.sections))   # level not registered
+            self.assertIn('미등록', p.head.cget('text'))
+            st.settings.char_level = 10
+            p.show()
             todo = next(s for s in p.cards.sections if s[0].startswith('지금 할 것'))[2]
             self.assertEqual(len(todo), 2)
             p._toggle_done(t1)
@@ -406,6 +410,17 @@ class GuideCards(unittest.TestCase):
             done = next(s for s in p.cards.sections if s[0] == '한 것')[2]
             self.assertEqual((todo, done), ([t2], [t1]))
             self.assertEqual(gems_in(t1), ['Ice Shot', 'Fork'])
+            from poe2coach import builds_store
+            orig = builds_store.current
+            builds_store.current = lambda: {'id': 'other-char'}     # another character: its own checks
+            try:
+                p.show()
+                todo = next(s for s in p.cards.sections if s[0].startswith('지금 할 것'))[2]
+                self.assertEqual(len(todo), 2)
+            finally:
+                builds_store.current = orig
+            t3 = Tip(30, 40, '젬', 'Ice Shot + Fork', '', ('Ice Shot', 'Fork'))
+            self.assertNotEqual(tip_key(t1), tip_key(t3))             # same words, other stage
         finally:
             root.destroy()
 

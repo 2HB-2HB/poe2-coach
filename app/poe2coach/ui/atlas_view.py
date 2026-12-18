@@ -490,7 +490,9 @@ class AtlasTreeView:
         self._touched = True
         self._fit([k for k, n in self.t.nodes.items() if n.tree == p['tree']])
         self.show_rec()
-        self.out.line(f'→ {name} 트리에 {len(p["order"]) - 1}점 찍었어요. 번호 = 찍는 순서.', 'good')
+        mx = self.t.points.get(p['tree'])
+        self.out.line(f'→ {name}: 추천 계획 {len(p["order"]) - 1}' + (f'/{mx}' if mx else '') +
+                      '점을 앱 계획에 넣었어요 (번호 = 찍는 순서). 게임에 실제로 찍은 것과는 별개예요.', 'good')
 
     def clear(self):
         self.plan = set()

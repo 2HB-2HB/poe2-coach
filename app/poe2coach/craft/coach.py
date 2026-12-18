@@ -731,6 +731,11 @@ def _plan(state: State) -> Plan:
         kept.append(o)
     options = kept
     best = options[0]
+    if best.rare and not (state.owned and set(best.keys) & set(state.owned)):
+        # only rare ways left and we don't know the user has them: never "use it now"
+        return Plan(state, '희귀 재화 필요', '일반 재화로 갈 방법이 안 보여요. 아래 "💎 희귀 재화가 있으면"에 있는 재화를 '
+                                       '이미 가졌다면 그 방법을, 아니면 새 베이스나 완성품 구매를 고려하세요.',
+                    options, stop_rules, list(rules().get('tips', [])))
     verdict = '진행'
     what = '쓸모없는 옵션을 지울' if '지울 확률' in best.note else '목표 옵션이 붙을'
     head = f'지금 할 일: {best.title}. 이번 한 번으로 {what} 가능성 {best.odds_text}'
@@ -978,6 +983,11 @@ def short(plan: Plan) -> dict:
         out['why'] = '원하는 속성이 다 붙었어요. 마무리: 품질 → 소켓 → 신성한 오브 (바알은 선택).'
         return out
     best = plan.best
+    if plan.verdict == '희귀 재화 필요':
+        out['now'] = '일반 재화로는 방법 없음'
+        out['why'] = plan.headline
+        out['rare'] = '💎 희귀 재화가 있으면: ' + best.title + (f' ({best.rare})' if best.rare else '') if best else ''
+        return out
     if not best:
         out['now'] = {'베이스 교체': '이 아이템으로는 안 돼요', '중단': '더 진행할 방법이 없어요'}.get(plan.verdict, plan.verdict)
         out['why'] = plan.headline

@@ -23,7 +23,13 @@ DONE_FILE = 'guide_done.json'
 
 # ---------------------------------------------------------------- checks
 def tip_key(t) -> str:
-    return hashlib.sha1(f'{t.kind}|{t.text}'.encode('utf-8')).hexdigest()[:12]
+    """One tip at one place in the guide: the same words in another level range are a separate check."""
+    return hashlib.sha1(f'{t.min}-{t.max}|{t.kind}|{t.text}'.encode('utf-8')).hexdigest()[:12]
+
+
+def done_slot(gid: str, char: str = '') -> str:
+    """Checks are kept per character (saved build profile); old files (guide id only) are not copied over."""
+    return f'{gid}@{char}' if char else gid
 
 
 def load_done(gid: str) -> set:
@@ -114,13 +120,15 @@ class Timeline(tk.Canvas):
         super().__init__(parent, height=62, bg=COLORS['bg'], highlightthickness=0)
         self.on_pick = on_pick
         self.stages, self.marks, self.level, self.top = [], [], 1, 90
+        self.real = None                     # registered character level (None = not registered)
         self.bind('<Configure>', lambda _e: self.draw())
         self.bind('<Button-1>', self._click)
 
-    def set(self, level, stages, marks):
-        """stages: [(lo, hi, label)], marks: [(level, colour)]"""
-        self.level, self.stages, self.marks = level, stages, marks
-        hi = max([b for _a, b, _l in stages if b < 100] + [m for m, _c in marks if m < 100] + [level, 60])
+    def set(self, level, stages, marks, real=None):
+        """level = the level being looked at, real = my registered character level (None = not registered).
+        stages: [(lo, hi, label)], marks: [(level, colour)]"""
+        self.level, self.stages, self.marks, self.real = level, stages, marks, real
+        hi = max([b for _a, b, _l in stages if b < 100] + [m for m, _c in marks if m < 100] + [level, real or 1, 60])
         self.top = min(100, max(60, ((hi + 9) // 10) * 10))
         self.draw()
 
@@ -148,9 +156,17 @@ class Timeline(tk.Canvas):
         for lv in range(10, self.top + 1, 10):
             x = self._x(lv)
             self.create_text(x, y1 + 16, text=str(lv), fill=COLORS['dim'], font=(FONT[0], 8))
-        x = self._x(self.level)
-        self.create_line(x, y0 - 6, x, y1 + 2, fill=COLORS['gold'], width=3)
-        self.create_text(x, 9, text=f'지금 {self.level}', fill=COLORS['gold'], font=FONT_B)
+        if self.real:                                    # my character: solid gold
+            xr = self._x(self.real)
+            self.create_line(xr, y0 - 6, xr, y1 + 2, fill=COLORS['gold'], width=3)
+            if self.real != self.level:
+                self.create_text(xr, 9, text=f'내 캐릭터 {self.real}', fill=COLORS['gold'], font=FONT_B)
+        if self.real != self.level:                      # only looking ahead/back: a thin blue line
+            x = self._x(self.level)
+            self.create_line(x, y0 - 6, x, y1 + 2, fill=COLORS['blue'], width=2, dash=(3, 2))
+            self.create_text(x, 9, text=f'미리보기 {self.level}', fill=COLORS['blue'], font=FONT_B)
+        else:
+            self.create_text(self._x(self.real), 9, text=f'내 캐릭터 {self.real}', fill=COLORS['gold'], font=FONT_B)
 
     def _click(self, e):
         w = max(200, self.winfo_width())

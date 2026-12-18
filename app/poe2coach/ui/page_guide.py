@@ -11,7 +11,7 @@ from ..guides import Tip
 from ..build.pob_code import SLOT_KO
 from .gem_board import ko
 from .common import TextBox, button, FONT_B, FlowFrame, COLORS
-from .guide_cards import Timeline, Cards, load_done, save_done, tip_key, short_stage
+from .guide_cards import Timeline, Cards, done_slot, load_done, save_done, tip_key, short_stage
 
 KIND_TAG = {'젬': 'blue', '장비': 'gold', '패시브': 'good', '퀘스트': 'warn'}
 
@@ -30,7 +30,7 @@ class GuidePage(ttk.Frame):
         self.pick = ttk.Combobox(top, width=40, state='readonly')
         self.pick.pack(side='left', padx=4)
         self.pick.bind('<<ComboboxSelected>>', lambda _e: self.show())
-        ttk.Label(top, text='내 레벨').pack(side='left', padx=(14, 2))
+        ttk.Label(top, text='볼 레벨').pack(side='left', padx=(14, 2))
         self.level = tk.IntVar(value=1)
         sp = ttk.Spinbox(top, from_=1, to=100, width=5, textvariable=self.level, command=self.show)
         sp.pack(side='left')
@@ -110,8 +110,16 @@ class GuidePage(ttk.Frame):
             return
         k = tip_key(tip)
         self.done.symmetric_difference_update({k})
-        save_done(g.id, self.done)
+        save_done(self._slot(g), self.done)
         self.show(keep_scroll=True)
+
+    def _slot(self, g):
+        from .. import builds_store
+        cur = builds_store.current()
+        return done_slot(g.id, cur['id'] if cur else '')
+
+    def _real(self):
+        return self.state.settings.char_level or None
 
     def _stages(self):
         """[(lo, hi, short label)] of the build's stages (from the build tab), for the timeline."""
@@ -146,8 +154,8 @@ class GuidePage(ttk.Frame):
             cards.append(Tip(1, 100, '장비', f'{SLOT_KO.get(slot, slot)}: {old or "(없음)"} → {new or "(뺌)"}',
                              '', (), text))
         if d['points']:
-            cards.append(Tip(1, 100, '패시브', f'패시브 {d["points"]:+d}점 (패시브 트리 탭에서 길 확인)'))
-        return f'이전 단계 대비 바뀌는 것: {a} → {b}', cards
+            cards.append(Tip(1, 100, '패시브', f'참고 빌드 패시브 {d["points"]:+d}점 차이 (패시브 트리 탭에서 길 확인)'))
+        return f'참고 빌드 단계 차이: {a} → {b} (빌드 파일끼리 비교, 실제 장착·남은 포인트 아님)', cards
 
     def show(self, keep_scroll=False):
         g = self.guide()
@@ -159,22 +167,26 @@ class GuidePage(ttk.Frame):
         dtitle, dcards = self._delta_cards()
         if not g:
             self.head.configure(text='불러온 가이드가 없어요. "가이드 파일 불러오기"나 "내 가이드 만들기"로 넣을 수 있어요.')
-            self.timeline.set(lv, stages, [])
+            self.timeline.set(lv, stages, [], self._real())
             self.cards.set([(dtitle, COLORS['gold'], dcards, False)] if dcards else [], set())
             return
-        self.done = load_done(g.id)
+        self.done = load_done(self._slot(g))
         src = ' · '.join(x for x in (g.author, f'게임 {g.game_version} 기준' if g.game_version else '') if x)
-        self.head.configure(text=g.title + (f'   ({src})' if src else ''))
+        real = self._real()
+        who = (f'내 캐릭터 레벨 {real}' if real else '내 캐릭터 레벨 미등록 (F6 또는 빌드 탭에서 등록)') + \
+            ('' if real == lv else f' · 레벨 {lv} 미리보기')
+        self.head.configure(text=g.title + (f'   ({src})' if src else '') + '\n' + who)
         marks = [(t.min, {'젬': '#7fb8ff', '장비': '#e8b64c'}.get(t.kind, '#6fd08c'))
                  for t in g.tips if not (t.min <= 1 and t.max >= 100)]
-        self.timeline.set(lv, stages, marks)
+        self.timeline.set(lv, stages, marks, self._real())
         now, soon, always = g.for_level(lv)
         todo = [t for t in now + always if tip_key(t) not in self.done]
         done = [t for t in now + always if tip_key(t) in self.done]
         sections = []
         if dcards:
             sections.append((dtitle, COLORS['gold'], dcards, False))
-        sections.append((f'지금 할 것 (레벨 {lv})', COLORS['gold'], todo, False))
+        sections.append(((f'지금 할 것 (레벨 {lv})' if real == lv else f'레벨 {lv}에서 할 것 (미리보기)'),
+                         COLORS['gold'], todo, False))
         if not todo:
             sections.append(('', COLORS['dim'], '이 레벨에 남은 할 일이 없어요. 위 막대에서 다른 레벨을 눌러 볼 수 있어요.', False))
         sections.append(('곧 (5레벨 안)', COLORS['blue'], soon, False))
