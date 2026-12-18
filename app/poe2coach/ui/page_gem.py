@@ -13,6 +13,7 @@ from .common import TextBox, button, run_bg, fmt, signed_pct, FONT_B, COLORS
 
 from .gem_board import SkillBoard, ko, both, parts
 from .game_icons import Icons
+from .gem_tip import GemTip
 
 
 class GemPage(ttk.Frame):
@@ -78,6 +79,9 @@ class GemPage(ttk.Frame):
         lsb.pack(side='left', fill='y')
         self.lb.tag_configure('dim', foreground=COLORS['dim'])
         self.lb.bind('<Double-1>', lambda _e: self.insert())
+        self.lb_tip = GemTip(self.lb)
+        self.lb.bind('<Motion>', self._cand_tip)
+        self.lb.bind('<Leave>', lambda _e: self.lb_tip.hide())
         self.icons = Icons(self)
         self.blank = tk.PhotoImage(master=self, width=26, height=26)      # keeps names lined up without art
         rr = ttk.Frame(right)
@@ -228,6 +232,13 @@ class GemPage(ttk.Frame):
     def _others(self, g, si) -> list:
         _act, sups = self._parts(g)
         return [gem_fit.effect_id(gem_fit.gem_data(s.gem_id, s.name)) for i, s in enumerate(sups, 1) if i != si]
+
+    def _cand_tip(self, e):
+        row = self.lb.identify_row(e.y)
+        if not row or not row.isdigit() or int(row) >= len(self.cands):
+            self.lb_tip.hide()
+            return
+        self.lb_tip.show(self.cands[int(row)]['name'], e.x_root, e.y_root)
 
     def picked(self) -> list:
         return sorted(int(i) for i in self.lb.selection())

@@ -4,3 +4,6 @@ The skill gem, support gem, item base and unique item pictures are Path of Exile
 Games, used in this unofficial fan tool to show builds the way the game does. They were taken from poe2db.tw
 (cdn.poe2db.tw), which serves the game's art. Rebuild with tools/game_icons.py.
 This product isn't affiliated with or endorsed by Grinding Gear Games in any way.
+
+Gem tooltips (app/poe2coach/data/gem_tooltips.json): Korean game text (c) Grinding Gear Games, taken from
+poe2db.tw's Korean gem pages. Rebuild with tools/gem_tooltips.py.

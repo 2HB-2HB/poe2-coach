@@ -165,3 +165,18 @@ class BoardClicks(unittest.TestCase):
             self.assertEqual(got[-1], ('r', gi, 1))
         finally:
             root.destroy()
+
+
+class GemTooltips(unittest.TestCase):
+    def test_build_gems_have_korean_tooltips(self):
+        from poe2coach.ui import gem_tip
+        xml = pob_code.decode(FIXTURE.read_text(encoding='utf-8').strip())
+        xml = xml.decode('utf-8') if isinstance(xml, bytes) else xml
+        names = set(re.findall(r'<Gem [^>]*nameSpec="([^"]+)"', xml))
+        missing = [n for n in names if gem_tip.find(n) is None]
+        self.assertLessEqual(len(missing), len(names) // 5, missing)
+        ice = gem_tip.find('Ice Shot')
+        self.assertEqual(ice['ko'], '얼음 화살')
+        text = ' '.join(t for _k, t in ice['lines'])
+        self.assertIn('레벨', text)
+        self.assertNotIn('[1]', text)                  # internal stat ids are dropped

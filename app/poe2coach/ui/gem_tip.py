@@ -1,0 +1,99 @@
+"""Game-like gem tooltip: Korean game text (data/gem_tooltips.json, from poe2db) in a small dark popup next to
+the mouse. Level ranges like "(5—20)" are the game's level-1 to max values."""
+from __future__ import annotations
+
+import re
+import tkinter as tk
+
+from .. import datastore
+from .common import FONT
+
+BG, EDGE = '#0d0f13', '#5a4a2c'
+COL = {'name': '#e8d7a8', 'type': '#b5a37a', 'prop': '#c8c8c8', 'req': '#9a9a9a', 'desc': '#d7c49a',
+       'head': '#e8d7a8', 'mod': '#8c9cff', 'qhead': '#9a9a9a', 'quality': '#8c9cff', 'extra': '#e3c75a'}
+_tips = None
+
+
+def tips() -> dict:
+    global _tips
+    if _tips is None:
+        try:
+            _tips = datastore.load('gem_tooltips.json')['gems']
+        except (OSError, KeyError, ValueError):
+            _tips = {}
+    return _tips
+
+
+def find(name: str):
+    t = tips()
+    if not name:
+        return None
+    for n in (name, re.sub(r' Support$', '', name), name + ' Support'):
+        if n in t:
+            return t[n]
+    low = name.casefold()
+    return next((v for k, v in t.items() if k.casefold() == low), None)
+
+
+class GemTip:
+    """One popup per owner widget; show(name, x_root, y_root, extra) / hide()."""
+
+    def __init__(self, owner):
+        self.owner = owner
+        self.win = None
+        self.key = None
+
+    def hide(self):
+        if self.win is not None:
+            self.win.destroy()
+            self.win = None
+        self.key = None
+
+    def show(self, name, x, y, extra=''):
+        key = (name, extra)
+        if key == self.key and self.win is not None:
+            self._place(x, y)
+            return
+        self.hide()
+        tip = find(name)
+        if tip is None:
+            return
+        self.key = key
+        w = tk.Toplevel(self.owner)
+        w.overrideredirect(True)
+        try:
+            w.attributes('-topmost', True)
+        except tk.TclError:
+            pass
+        w.configure(bg=EDGE)
+        box = tk.Frame(w, bg=BG, padx=10, pady=8)
+        box.pack(padx=1, pady=1)
+
+        def line(text, kind, bold=False, pad=0, anchor='w'):
+            tk.Label(box, text=text, bg=BG, fg=COL[kind], justify='left' if anchor == 'w' else 'center',
+                     wraplength=380, font=(FONT[0], 10 if kind != 'name' else 12, 'bold' if bold else 'normal'),
+                     anchor=anchor).pack(fill='x', anchor=anchor, pady=(pad, 0))
+
+        line(tip.get('ko') or name, 'name', bold=True, anchor='center')
+        sub = tip.get('type', '')
+        line(f'{sub} · {name}' if sub else name, 'type', anchor='center')
+        tk.Frame(box, bg=EDGE, height=1).pack(fill='x', pady=4)
+        if extra:
+            line(extra, 'extra', bold=True)
+        for kind, text in tip.get('lines', []):
+            if kind == 'sep':
+                tk.Frame(box, bg='#2a2f38', height=1).pack(fill='x', pady=4)
+            else:
+                line(text, kind, bold=kind == 'head', pad=4 if kind in ('head', 'qhead') else 0)
+        self.win = w
+        self._place(x, y)
+
+    def _place(self, x, y):
+        w = self.win
+        w.update_idletasks()
+        sw, sh = w.winfo_screenwidth(), w.winfo_screenheight()
+        tw, th = w.winfo_reqwidth(), w.winfo_reqheight()
+        nx = x + 18 if x + 18 + tw < sw else max(0, x - 18 - tw)
+        ny = min(max(0, y - 10), max(0, sh - th - 4))
+        w.geometry(f'+{nx}+{ny}')
+        w.lift()

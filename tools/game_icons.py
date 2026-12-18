@@ -1,12 +1,15 @@
 """Build the in-app gem and item icons (skill / support gems, item bases, uniques).
 
-    python tools/game_icons.py [cache dir]
+    python tools/game_icons.py [cache dir] [pob2 src dir]
 
 Pictures are Path of Exile 2 game art (c) Grinding Gear Games, as served by poe2db.tw (cdn.poe2db.tw). The list
 pages (Skill_Gems, Support_Gems, Bows, Rings, ...) give each gem / base / unique name with its icon path. Needs
 Pillow (build machine only; the app reads plain PNGs with Tk). Downloads are cached, with a pause between
 requests. Writes app/poe2coach/data/game_icons/: gems.png (GEM x GEM tiles), items.png (item art scaled to CELL
 px per inventory cell, packed in rows) and icons.json (name -> where).
+With the PoB2 source given, every gem / item base / unique PoB2 knows is checked too: a missing one is filled from
+PoB2's own skill icon sheet (Data/Skills/gem-icons_64_64_BC1.dds.zst, needs zstandard) or from its poe2db page,
+and what is still missing is listed in icons.json under "missing".
 """
 from __future__ import annotations
 
@@ -63,7 +66,62 @@ def picture(url: str, cache: Path):
         return None
 
 
-def main(cache: Path):
+def pob_names(src: Path):
+    """(gem name -> skill icon path, item base names, unique names) from PoB2's data files."""
+    gems = {}
+    eff_icon = {}
+    for f in (src / 'Data' / 'Skills').glob('*.lua'):
+        for sid, block in re.findall(r'\nskills\["([^"]+)"\] = \{(.*?)\n\}', f.read_text(encoding='utf-8', errors='replace'),
+                                     re.S):
+            m = re.search(r'\n\ticon = "([^"]*)"', block)
+            if m and m.group(1):
+                eff_icon[sid] = m.group(1)
+    text = (src / 'Data' / 'Gems.lua').read_text(encoding='utf-8')
+    for name, eff in re.findall(r'\n\t\tname = "([^"]+)",.*?grantedEffectId = "([^"]+)"', text, re.S):
+        if '{' not in name:
+            gems.setdefault(name, eff_icon.get(eff, ''))
+    bases, uniques = set(), set()
+    skip = {'Transcendent Limb', 'Fishing Rod'}
+    for f in (src / 'Data' / 'Bases').glob('*.lua'):
+        for name, typ in re.findall(r'\n\tname = "([^"]+)",\n\ttype = "([^"]+)"', f.read_text(encoding='utf-8')):
+            if typ not in skip:
+                bases.add(name)
+    for f in list((src / 'Data' / 'Uniques').glob('*.lua')) + list((src / 'Data' / 'Uniques' / 'Special').glob('*.lua')):
+        uniques |= {m.strip() for m in re.findall(r'\[\[\s*\n\s*([^\n]+)\n', f.read_text(encoding='utf-8'))}
+    return gems, bases, uniques
+
+
+def pob_sheet(src: Path):
+    """PoB2's 64 px skill icon array: icon path -> PIL image."""
+    import zstandard
+    raw = zstandard.ZstdDecompressor().decompressobj().decompress(
+        (src / 'Data' / 'Skills' / 'gem-icons_64_64_BC1.dds.zst').read_bytes())
+    count = int.from_bytes(raw[140:144], 'little')
+    body = raw[148:]
+    per = len(body) // count
+    lua = (src / 'Data' / 'Skills' / 'SkillAssets.lua').read_text(encoding='utf-8')
+    part = lua[lua.index('["gem-icons_64_64_BC1.dds.zst"]'):]
+    where = {k: int(v) for k, v in re.findall(r'\["([^"]+)"\]=(\d+)', part)}
+
+    def get(path):
+        n = where.get(path)
+        if not n:
+            return None
+        return Image.frombytes('RGBA', (64, 64), body[(n - 1) * per:(n - 1) * per + 2048], 'bcn', 1)
+    return get
+
+
+def page_image(name: str, cache: Path):
+    """Icon url from an item / gem's own poe2db page (its og:image), or None."""
+    try:
+        s = page(name.replace(' ', '_').replace("'", ''), cache)
+    except Exception:                         # noqa: BLE001 - no page
+        return None
+    m = re.search(r'og:image" content="(https://cdn\.poe2db\.tw/image/[^"]+\.webp)"', s)
+    return m.group(1) if m else None
+
+
+def main(cache: Path, src: Path | None = None):
     cache.mkdir(parents=True, exist_ok=True)
     gems = {}
     for p in GEM_PAGES:
@@ -75,6 +133,33 @@ def main(cache: Path):
         for url, name in BASE_ROW.findall(s) + UNIQUE_ROW.findall(s):
             items.setdefault(html.unescape(name).strip(), url)
     print(len(gems), 'gems,', len(items), 'items')
+    extra_pics, missing = {}, {'gems': [], 'items': []}
+    if src:
+        pgems, bases, uniques = pob_names(src)
+        sheet = pob_sheet(src)
+        low_g = {k.casefold() for k in gems}
+        for name, icon in sorted(pgems.items()):
+            if name.casefold() in low_g or (name + ' Support').casefold() in low_g:
+                continue
+            im = sheet(icon) if icon else None
+            if im is not None:
+                extra_pics[name] = im
+                continue
+            url = page_image(name, cache)
+            if url:
+                gems[name] = url
+            else:
+                missing['gems'].append(name)
+        low_i = {k.casefold() for k in items}
+        for name in sorted(bases | uniques):
+            if name.casefold() in low_i:
+                continue
+            url = page_image(name, cache)
+            if url:
+                items[name] = url
+            else:
+                missing['items'].append(name)
+        print('filled', len(extra_pics), 'from PoB2;', 'still missing', {k: len(v) for k, v in missing.items()})
 
     # gems: one tile per distinct picture
     index, tiles, gem_at = {}, [], {}
@@ -86,6 +171,9 @@ def main(cache: Path):
             index[url] = len(tiles)
             tiles.append(im.resize((GEM, GEM), Image.LANCZOS))
         gem_at[name] = index[url]
+    for name, im in sorted(extra_pics.items()):
+        gem_at[name] = len(tiles)
+        tiles.append(im.resize((GEM, GEM), Image.LANCZOS))
     n = len(tiles)
     cols = SHEET_W // GEM
     gsheet = Image.new('RGBA', (cols * GEM, ((n + cols - 1) // cols) * GEM), (0, 0, 0, 0))
@@ -118,11 +206,12 @@ def main(cache: Path):
     gsheet.quantize(colors=256, method=Image.Quantize.FASTOCTREE).save(OUT / 'gems.png', optimize=True)
     isheet.quantize(colors=256, method=Image.Quantize.FASTOCTREE).save(OUT / 'items.png', optimize=True)
     (OUT / 'icons.json').write_text(json.dumps({
-        'gem': GEM, 'cell': CELL, 'gems': gem_xy, 'items': item_xy,
+        'gem': GEM, 'cell': CELL, 'gems': gem_xy, 'items': item_xy, 'missing': missing,
         'credit': 'Path of Exile 2 art (c) Grinding Gear Games, from poe2db.tw'},
         ensure_ascii=False, separators=(',', ':'), sort_keys=True), encoding='utf-8')
     print(f'{len(gem_xy)} gem names / {n} pictures, {len(item_xy)} item names / {len(placed)} pictures -> {OUT}')
 
 
 if __name__ == '__main__':
-    main(Path(sys.argv[1]) if len(sys.argv) > 1 else Path('/tmp/poe2db_icons'))
+    main(Path(sys.argv[1]) if len(sys.argv) > 1 else Path('/tmp/poe2db_icons'),
+         Path(sys.argv[2]) if len(sys.argv) > 2 else None)

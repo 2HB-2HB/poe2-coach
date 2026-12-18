@@ -10,6 +10,7 @@ from .. import datastore
 from ..build import gem_fit
 from .common import FONT, FONT_B, COLORS
 from .game_icons import Icons
+from .gem_tip import GemTip
 
 GEM_COL = {'str': ('#b8453a', '#e07a6e'), 'dex': ('#3f9a4a', '#77cf7f'), 'int': ('#3d6fc4', '#7ea6ec'),
            '': ('#8a8f99', '#c4c8cf')}
@@ -45,6 +46,8 @@ class SkillBoard(ttk.Frame):
         self.cv.bind('<Button-1>', self._click)
         self.cv.bind('<Motion>', self._hover)
         self.cv.bind('<Button-3>', self._right)
+        self.cv.bind('<Leave>', lambda _e: self.tip.hide())
+        self.tip = GemTip(self)
         self.cv.bind('<MouseWheel>', lambda e: self.cv.yview_scroll(-1 if e.delta > 0 else 1, 'units'))
         self.cv.bind('<Button-4>', lambda e: self.cv.yview_scroll(-1, 'units'))
         self.cv.bind('<Button-5>', lambda e: self.cv.yview_scroll(1, 'units'))
@@ -80,8 +83,29 @@ class SkillBoard(ttk.Frame):
             self.on_right(*hit)
 
     def _hover(self, e):
+        hit = self._item_at(e)
         if self.on_hover:
-            self.on_hover(self._item_at(e))
+            self.on_hover(hit)
+        gem = self.gem_at(hit) if hit else None
+        if gem is None or (hit[1] == 0 and not self._on_gem(e)):
+            self.tip.hide()
+            return
+        extra = f'이 빌드: 레벨 {gem.level}' + (f' · 품질 {gem.quality}' if gem.quality else '')
+        self.tip.show(gem.name, e.x_root, e.y_root, extra)
+
+    def _on_gem(self, e):
+        """Over the skill gem picture itself (not just anywhere in its box)."""
+        y = self.cv.canvasy(e.y)
+        return e.x < 70 and any(y0 <= y <= y0 + 56 for y0, _y1, _gi in self.rows)
+
+    def gem_at(self, hit):
+        g = self.group(hit[0])
+        if g is None:
+            return None
+        act, sups = parts(g)
+        if hit[1] == 0:
+            return act
+        return sups[hit[1] - 1] if hit[1] <= len(sups) else None
 
     def draw(self):
         c = self.cv
