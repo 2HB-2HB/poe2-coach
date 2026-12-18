@@ -349,6 +349,23 @@ def with_node_set(xml: bytes, nodes) -> bytes:
     return ET.tostring(root, encoding='utf-8')
 
 
+def without_items(xml: bytes, slots) -> bytes:
+    """The build with these slots of the active item set emptied (the items stay in the list, unequipped)."""
+    root = ET.fromstring(xml)
+    items = root.find('Items')
+    if items is None:
+        return xml
+    active = items.get('activeItemSet', '1')
+    sets = items.findall('ItemSet')
+    iset = next((x for x in sets if x.get('id') == active), sets[0] if sets else None)
+    if iset is None:
+        return xml
+    for el in iset.findall('Slot'):
+        if el.get('name') in set(slots):
+            el.set('itemId', '0')
+    return ET.tostring(root, encoding='utf-8')
+
+
 def with_items(xml: bytes, slot_items: dict) -> bytes:
     """Put items (PoB item text, e.g. from the player's own copied gear) into the active item set's slots."""
     root = ET.fromstring(xml)

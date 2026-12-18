@@ -15,6 +15,7 @@ from .. import datastore
 from ..paths import user_dir
 from .common import COLORS, FONT, FONT_B
 from .game_icons import Icons, gem_key
+from .gem_tip import GemTip
 
 KIND_COL = {'젬': '#7fb8ff', '장비': '#e8b64c', '패시브': '#6fd08c', '퀘스트': '#f0c060'}
 CARD_BG, CARD_DONE = '#1b2230', '#161b25'
@@ -193,6 +194,10 @@ class Cards(ttk.Frame):
         self.hits = []                    # (x0, y0, x1, y1, action)
         self.c.bind('<Configure>', lambda _e: self.draw())
         self.c.bind('<Button-1>', self._click)
+        self.gem_at = []                  # (x0, y0, x1, y1, gem name) in canvas units, for hover tooltips
+        self.tip = GemTip(self.c)
+        self.c.bind('<Motion>', self._hover)
+        self.c.bind('<Leave>', lambda _e: self.tip.hide())
         self.c.bind('<MouseWheel>', lambda e: self.c.yview_scroll(-1 if e.delta > 0 else 1, 'units'))
         self.c.bind('<Button-4>', lambda _e: self.c.yview_scroll(-1, 'units'))
         self.c.bind('<Button-5>', lambda _e: self.c.yview_scroll(1, 'units'))
@@ -208,6 +213,7 @@ class Cards(ttk.Frame):
         c = self.c
         c.delete('all')
         self.hits = []
+        self.gem_at = []
         w = max(300, c.winfo_width())
         y = 6
         for title, col, tips, _f in self.sections:
@@ -265,7 +271,8 @@ class Cards(ttk.Frame):
             img = self.icons.gem(g, size, round_=i > 0, dim=done)
             if img is None or not gem_key(g):
                 continue
-            c.create_image(x + size / 2, y + 8 + self.ICON / 2, image=img)
+            c.create_image(x + size / 2, y + 8 + self.ICON / 2, image=img, tags=('gem',))
+            self.gem_at.append((x, y + 8, x + size, y + 8 + self.ICON, g))
             x += size + 4
             pics_bottom = max(pics_bottom, y + 8 + self.ICON)
         if x > x0 + 46:
@@ -287,6 +294,14 @@ class Cards(ttk.Frame):
         c.coords(bar, x0, y, x0 + 4, bottom)
         self.hits.append((x0, y, x1, bottom, ('tip', tip)))
         return bottom
+
+    def _hover(self, e):
+        x, y = self.c.canvasx(e.x), self.c.canvasy(e.y)
+        for x0, y0, x1, y1, g in self.gem_at:
+            if x0 <= x <= x1 and y0 <= y <= y1:
+                self.tip.show(g, e.x_root, e.y_root)
+                return
+        self.tip.hide()
 
     def _click(self, e):
         x, y = self.c.canvasx(e.x), self.c.canvasy(e.y)

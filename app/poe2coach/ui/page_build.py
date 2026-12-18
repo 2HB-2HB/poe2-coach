@@ -183,8 +183,9 @@ class BuildPage(ttk.Frame):
         self.skill_hint.pack(anchor='w')
         eq = ttk.Frame(vis)
         vis.add(eq, weight=2)
-        ttk.Label(eq, text='장비 (누르면 옵션이 아래에 나와요)', font=FONT_B).pack(anchor='w')
-        self.doll = Paperdoll(eq, on_pick=self._item_clicked, height=300)
+        ttk.Label(eq, text='장비 (올리면 옵션 · 누르면 아래에 · 오른쪽 클릭 = 빼고 계산)', font=FONT_B).pack(anchor='w')
+        self.doll = Paperdoll(eq, on_pick=self._item_clicked, on_remove=self._item_removed, height=300)
+        self._doll_base, self._doll_own = None, False
         self.doll.pack(fill='both', expand=True)
         self.item_box = TextBox(eq, height=6)
         self.item_box.pack(fill='x')
@@ -505,6 +506,9 @@ class BuildPage(ttk.Frame):
                    '하지만, 패시브 길(게임 화살표)은 1.0 트리 기준이라 일부 노드가 다를 수 있어요. '
                    'PoB2에서 트리를 1.0으로 바꿔 다시 복사하면 가장 정확해요.', 'warn')
         self.skills.set(s.groups, s.main_group)
+        if not self._doll_own:                       # another build / stage: nothing taken off any more
+            self.doll.removed, self._doll_base = set(), None
+        self._doll_own = False
         self.doll.set(s.items)
         self.item_box.clear()
         self.item_box.line('장비 칸을 누르면 그 아이템 옵션이 여기 나와요.', 'dim')
@@ -624,6 +628,27 @@ class BuildPage(ttk.Frame):
                 continue
             label = ' (룬)' if 'rune' in tags else (' (인챈트)' if 'enchant' in tags else (' (고유)' if 'implicit' in tags else ''))
             o.line('  ' + moddb.ko_line(text) + label, 'dim' if label else ())
+
+    def _item_removed(self, slot):
+        """Right-click on the equipment panel: calculate without that item (slot=None: put all back)."""
+        base = self._doll_base if self.doll.removed else self.state.build_xml
+        if not base:
+            return
+        removed = set() if slot is None else self.doll.removed | {slot}
+        xml = pob_code.without_items(base, removed) if removed else base
+        try:
+            summary = pob_code.summary(xml)
+        except Exception as exc:                          # noqa: BLE001
+            messagebox.showwarning('장비', str(exc), parent=self)
+            return
+        self._doll_base, self._doll_own = base, True
+        self.doll.removed = removed
+        self.state.set_build(xml, summary, gear=False, delta=getattr(self.state, 'stage_delta', None))
+        if removed:
+            names = ', '.join(pob_code.SLOT_KO.get(x, x) for x in sorted(removed))
+            self.state.status(f'{names} 빼고 계산 중이에요. 장비 칸 오른쪽 클릭 → "뺀 장비 모두 되돌리기"로 원래대로.')
+        else:
+            self.state.status('뺀 장비를 모두 되돌렸어요.')
 
     def next_stage_nodes(self):
         """Passive nodes of the next stage (for the passive-path tab), or None."""

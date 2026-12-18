@@ -3,6 +3,7 @@ body armour in the middle, rings and amulet beside it, gloves / belt / boots bel
 bottom). Each slot shows the item's Korean name in its rarity colour; hover or click reports the slot."""
 from __future__ import annotations
 
+import re
 import tkinter as tk
 
 from .. import datastore
@@ -48,10 +49,97 @@ def item_name(text: str) -> tuple:
     return rarity, datastore.ko_name(name)
 
 
+SKIP = ('Rarity', 'Item Class', 'Implicits', 'Quality', 'LevelReq', 'Sockets', 'Rune')
+BASE_KO = {'Armour': '방어도', 'Evasion': '회피', 'Energy Shield': '에너지 보호막', 'Ward': '와드',
+           'Block': '막기 확률', 'Spirit': '정신력', 'Physical Damage': '물리 피해', 'Elemental Damage': '원소 피해',
+           'Critical Hit Chance': '치명타 확률', 'Attacks per Second': '초당 공격 횟수', 'Reload Time': '재장전 시간',
+           'Charm Slots': '호신부 칸'}
+SKIP_TEXT = ('Item Level', 'Unique ID', 'Variant', 'Selected', 'Has ', 'Catalyst')
+
+
+def item_lines(text: str) -> list:
+    """[(Korean line, kind)] of an item's mods; kind = 'rune' / 'enchant' / 'implicit' / ''."""
+    from ..craft import moddb
+    rarity, _n = item_name(text)
+    lines = [ln for ln in text.splitlines()[1:] if ln.strip() and not ln.startswith(SKIP)]
+    out = []
+    for ln in lines[2 if rarity in ('UNIQUE', 'RARE') else 1:]:
+        tags = re.findall(r'\{(\w+)[^}]*\}', ln)
+        t = re.sub(r'^(\{[^}]*\})+', '', ln).strip()
+        if not t or t.startswith(SKIP_TEXT):
+            continue
+        kind = next((k for k in ('rune', 'enchant', 'implicit') if k in tags), '')
+        m = re.match(r'([A-Za-z ]+):\s*(.+)$', t)
+        if m and m.group(1) in BASE_KO:                      # base numbers: "Evasion: 758"
+            out.append((f'{BASE_KO[m.group(1)]}: {m.group(2)}', 'base'))
+            continue
+        out.append((moddb.ko_line(t), kind))
+    return out
+
+
+class ItemTip:
+    """Game-like hover card for an equipped item: name in its rarity colour, then the mods in Korean."""
+    KIND_COL = {'implicit': '#8fb3ff', 'rune': '#a9a9ff', 'enchant': '#b4e3ff', 'base': '#c8ccd2', '': '#e6e9ee'}
+
+    def __init__(self, owner):
+        self.owner, self.win, self.key = owner, None, None
+
+    def hide(self):
+        if self.win is not None:
+            self.win.destroy()
+        self.win, self.key = None, None
+
+    def show(self, slot, item, x, y):
+        if self.key == slot and self.win is not None:
+            self._place(x, y)
+            return
+        self.hide()
+        rarity, name = item_name(item.text)
+        col = RARITY_COL.get(rarity, RARITY_COL['NORMAL'])
+        w = tk.Toplevel(self.owner)
+        w.overrideredirect(True)
+        try:
+            w.attributes('-topmost', True)
+        except tk.TclError:
+            pass
+        w.configure(bg=col)
+        box = tk.Frame(w, bg='#10141b', padx=10, pady=8)
+        box.pack(padx=1, pady=1)
+        tk.Label(box, text=name, bg='#10141b', fg=col, font=(FONT[0], 11, 'bold'), justify='center').pack(fill='x')
+        tk.Label(box, text=SHORT.get(slot, slot), bg='#10141b', fg=COLORS['dim'], font=(FONT[0], 9)).pack(fill='x')
+        tk.Frame(box, bg='#2a2f38', height=1).pack(fill='x', pady=4)
+        rows = item_lines(item.text)
+        last = None
+        for text, kind in rows:
+            if last is not None and (kind == '') != (last == ''):
+                tk.Frame(box, bg='#2a2f38', height=1).pack(fill='x', pady=3)
+            tk.Label(box, text=text, bg='#10141b', fg=self.KIND_COL.get(kind, '#e6e9ee'), font=(FONT[0], 10),
+                     justify='center', wraplength=360).pack(fill='x')
+            last = kind
+        if not rows:
+            tk.Label(box, text='(옵션 정보 없음)', bg='#10141b', fg=COLORS['dim'], font=(FONT[0], 9)).pack(fill='x')
+        tk.Label(box, text='오른쪽 클릭: 이 칸 빼고 계산', bg='#10141b', fg=COLORS['dim'],
+                 font=(FONT[0], 8)).pack(fill='x', pady=(6, 0))
+        self.win, self.key = w, slot
+        self._place(x, y)
+
+    def _place(self, x, y):
+        w = self.win
+        w.update_idletasks()
+        sw, sh = w.winfo_screenwidth(), w.winfo_screenheight()
+        tw, th = w.winfo_reqwidth(), w.winfo_reqheight()
+        nx = x + 18 if x + 18 + tw < sw else max(0, x - 18 - tw)
+        ny = min(max(0, y - 10), max(0, sh - th - 4))
+        w.geometry(f'+{nx}+{ny}')
+
+
 class Paperdoll(tk.Canvas):
-    def __init__(self, parent, on_pick=None, **kw):
+    def __init__(self, parent, on_pick=None, on_remove=None, **kw):
         super().__init__(parent, bg=COLORS['bg'], highlightthickness=0, **kw)
         self.on_pick = on_pick
+        self.on_remove = on_remove          # right-click "빼고 계산": on_remove(slot); on_remove(None) = put back
+        self.removed = set()
+        self.tip = ItemTip(self)
         self.items = {}
         self.sel = None
         self.hover = None
@@ -60,7 +148,8 @@ class Paperdoll(tk.Canvas):
         self.bind('<Configure>', lambda _e: self.draw())
         self.bind('<Button-1>', self._click)
         self.bind('<Motion>', self._motion)
-        self.bind('<Leave>', lambda _e: self._set_hover(None))
+        self.bind('<Leave>', lambda _e: (self._set_hover(None), self.tip.hide()))
+        self.bind('<Button-3>', self._menu)
 
     def set(self, items: dict):
         self.items = dict(items or {})
@@ -82,7 +171,28 @@ class Paperdoll(tk.Canvas):
                 self.on_pick(slot)
 
     def _motion(self, e):
-        self._set_hover(self._slot_at(e))
+        slot = self._slot_at(e)
+        self._set_hover(slot)
+        it = self.items.get(slot) if slot else None
+        if it is None:
+            self.tip.hide()
+        else:
+            self.tip.show(slot, it, e.x_root, e.y_root)
+
+    def _menu(self, e):
+        slot = self._slot_at(e)
+        if not self.on_remove:
+            return
+        self.tip.hide()
+        m = tk.Menu(self, tearoff=0)
+        if slot and self.items.get(slot) is not None:
+            self.sel = slot
+            self.draw()
+            m.add_command(label=f'{SHORT.get(slot, slot)} 빼고 다시 계산', command=lambda: self.on_remove(slot))
+        if self.removed:
+            m.add_command(label='뺀 장비 모두 되돌리기', command=lambda: self.on_remove(None))
+        if not m.index('end') is None:
+            m.tk_popup(e.x_root, e.y_root)
 
     def _set_hover(self, slot):
         if slot != self.hover:

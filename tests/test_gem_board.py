@@ -450,3 +450,43 @@ class NavOrder(unittest.TestCase):
             self.assertEqual(picked, ['a1'])                                 # a plain click still opens the page
         finally:
             root.destroy()
+
+
+class EquipmentRightClick(unittest.TestCase):
+    """Equipment panel: hover = game-like item card, right-click = calculate without that slot, then put back."""
+
+    def test_remove_and_put_back(self):
+        import os
+        import tempfile
+        import tkinter as tk
+        os.environ['LOCALAPPDATA'] = tempfile.mkdtemp()
+        xml = pob_code.decode(FIXTURE.read_text(encoding='utf-8').strip())
+        s = pob_code.summary(xml)
+        slot = next(k for k in s.items if k.startswith(('Body', 'Helmet', 'Boots', 'Weapon')))
+        out = pob_code.summary(pob_code.without_items(xml, {slot}))
+        self.assertNotIn(slot, out.items)
+        self.assertEqual(len(out.items), len(s.items) - 1)
+        try:
+            root = tk.Tk()
+        except tk.TclError:
+            self.skipTest('no display')
+        try:
+            from poe2coach.ui.common import AppState
+            from poe2coach.ui.page_build import BuildPage
+            from poe2coach.ui.paperdoll import item_lines
+            st = AppState(root)
+            st.engine = lambda: None
+            p = BuildPage(root, st)
+            st.set_build(xml, s, gear=False)
+            p._item_removed(slot)
+            self.assertNotIn(slot, st.build.items)
+            self.assertEqual(p.doll.removed, {slot})
+            p._item_removed(None)
+            self.assertIn(slot, st.build.items)
+            self.assertFalse(p.doll.removed)
+            self.assertTrue(item_lines(s.items[slot].text))
+            p.doll.tip.show(slot, s.items[slot], 10, 10)
+            self.assertIsNotNone(p.doll.tip.win)
+            p.doll.tip.hide()
+        finally:
+            root.destroy()
