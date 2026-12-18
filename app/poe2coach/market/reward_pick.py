@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import re
 from datetime import datetime
+from functools import lru_cache
 
 from .. import datastore
 from . import prices
@@ -155,13 +156,13 @@ def card_rows(ranked, meta, limit=8, settings_league=None) -> list[tuple[str, st
         cnt = f' ×{r["count"]}' if r['count'] > 1 else ''
         price = prices.say_price(r['total'], unit, rates)
         if n == 1 and not other:
-            rows.append((f'★ 개수까지 읽은 것 중 제일 비쌈: {r["shown"]}{cnt} = {price}', 'good'))
+            rows.append((f'★ 개수까지 읽은 것 중 제일 비쌈: {r["shown"]}{cnt} = {price}{tier_note(r["en"])}', 'good'))
         else:
-            rows.append((f'{n}. {r["shown"]}{cnt} = {price}', 'body'))
+            rows.append((f'{n}. {r["shown"]}{cnt} = {price}{tier_note(r["en"])}', 'body'))
     if single:
         rows.append(('개수를 못 읽은 것 (1개 값, 순위 제외):', 'dim'))
         for r in single[:limit]:
-            rows.append((f'· {r["shown"]} = 1개당 {prices.say_price(r["each"], unit, rates)}', 'body'))
+            rows.append((f'· {r["shown"]} = 1개당 {prices.say_price(r["each"], unit, rates)}{tier_note(r["en"])}', 'body'))
     rows.append((f'poe.ninja · {meta.get("league") or "?"} · {datetime.now().strftime("%H:%M")} · 화면 글자로 읽은 이름만 비교해요',
                  'dim'))
     rows.append(('보상 목록 밖의 글자(인벤토리 등)가 섞일 수 있어요. 시세 없는 보상(은총·사가 등)은 빠져요.', 'dim'))
@@ -170,12 +171,77 @@ def card_rows(ranked, meta, limit=8, settings_league=None) -> list[tuple[str, st
 
 def price_choices(text: str, league: str):
     """Background work for the F6 key: (rows, n_priced) or (None, 0) when the text holds fewer than two choices."""
-    table, meta = priced_names(league)
+    try:
+        table, meta = priced_names(league)
+    except prices.MarketError:
+        table, meta = {}, {}
     if not table:
+        omens = tier_choices(text)
+        if len(omens) >= 2:
+            return tier_rows(omens, '시세 서버(poe.ninja)에 연결하지 못해서 범용 순서로 보여줘요.'), len(omens)
         raise prices.MarketError('시세 서버(poe.ninja)에 연결하지 못했어요.')
     forms = name_forms(table)
     choices = find_choices(text, forms)
     if len({c['en'] for c in choices}) < 2:
+        omens = tier_choices(text)
+        if len(omens) >= 2:
+            return tier_rows(omens, '시세가 잡힌 이름이 2개 미만이라 범용 순서로 보여줘요.'), len(omens)
         return None, len(choices)
     ranked = rank(choices, table)
     return card_rows(ranked, meta, settings_league=league), len(ranked)
+
+
+# ---------------------------------------------------------------- no price? a generic "which one" guide
+TIER_ORDER = {'S': 0, 'A': 1, 'B': 2, 'C': 3, 'D': 4}
+
+
+def _ko_bases() -> dict:
+    """Korean name -> English name (game item names)."""
+    return datastore.ko_names().get('bases') or {}
+
+
+@lru_cache(maxsize=1)
+def pick_tiers() -> dict:
+    return datastore.load('pick_tiers.json')
+
+
+def omen_tier(english: str) -> str | None:
+    """'S 미루고 사기' etc. for a ritual omen, None when the guide does not list it."""
+    for o in pick_tiers().get('omens') or []:
+        if o['en'] == english:
+            return o['tier']
+    return None
+
+
+def tier_choices(text: str) -> list[dict]:
+    """Omens from the generic guide that appear in the text (Korean or English), best tier first."""
+    names = [o['en'] for o in pick_tiers().get('omens') or []]
+    seen, out = set(), []
+    for c in find_choices(text, name_forms(names)):
+        if c['en'] in seen:
+            continue
+        seen.add(c['en'])
+        t = omen_tier(c['en']) or 'D'
+        out.append(dict(c, tier=t))
+    out.sort(key=lambda c: TIER_ORDER.get(c['tier'][:1], 9))
+    return out
+
+
+def tier_rows(choices, why='') -> list[tuple[str, str]]:
+    """Card for a ritual list when prices are missing: the guide's order, plus how to use defer/reroll."""
+    rows = [('의식 고르기 기준 (시세 없음 · 범용 순서)', 'title')]
+    if why:
+        rows.append((why, 'dim'))
+    styles = {'S': 'good', 'A': 'gold', 'B': 'body', 'C': 'body', 'D': 'dim'}
+    for c in choices[:8]:
+        rows.append((f'{c["tier"][:1]}  {c["shown"]} · {c["tier"][2:]}', styles.get(c['tier'][:1], 'body')))
+    rows.append(('sep', 'sep'))
+    for tip in (pick_tiers().get('ritual_tips') or [])[:2]:
+        rows.append((tip, 'dim'))
+    rows.append(('커뮤니티 가이드 기준(1.0 리그 초반) · 화면 글자로 읽은 이름만', 'dim'))
+    return rows
+
+
+def tier_note(english: str) -> str:
+    t = omen_tier(english)
+    return f' · 기준 {t[:1]}' if t else ''

@@ -39,6 +39,7 @@ class MarketPage(ttk.Frame):
         nin.pack(fill='x')
         button(nin, '화폐 환율 불러오기', self.load_rates).pack(side='left')
         button(nin, '이 고유 아이템 시세', self.unique).pack(side='left', padx=6)
+        button(nin, '고르기 기준표 (의식 징조·원정 룬)', self.pick_guide).pack(side='left')
         self.rate_var = tk.StringVar(value='')
         ttk.Label(nin, textvariable=self.rate_var).pack(side='left', padx=8)
         mp = ttk.LabelFrame(self, text='맵 기록 · 획득 기록 (F7로 확인한 아이템이 자동으로 쌓여요)', padding=6)
@@ -185,6 +186,32 @@ class MarketPage(ttk.Frame):
             self.rate_var.set(txt)
         run_bg(self, lambda: prices.currency_rates(self.state.settings.league), done, state=self.state,
                busy='환율 불러오는 중...')
+
+    def pick_guide(self):
+        """The generic order for ritual omens and expedition runes (used when no price shows), in the output box."""
+        from ..market import reward_pick
+        d = reward_pick.pick_tiers()
+        o = self.out
+        o.clear()
+        o.line('의식 호의 화면: 징조 고르기 (시세가 없을 때 범용 순서)', 'bold')
+        names = {v: k for k, v in reward_pick._ko_bases().items()}
+        for om in d.get('omens') or []:
+            t = om['tier']
+            o.line(f'  {t[:1]}  {names.get(om["en"], om["en"])} ({om["en"]}) · {t[2:]}',
+                   {'S': 'good', 'A': 'gold'}.get(t[:1], 'dim' if t[:1] == 'D' else None))
+        for tip in d.get('ritual_tips') or []:
+            o.line('  · ' + tip, 'dim')
+        o.line()
+        o.line('원정 유적 룬 (영어 이름 기준)', 'bold')
+        for r in d.get('runes') or []:
+            o.line(f'  {r["tier"]}  {r["en"]}' + (f' · {r["note"]}' if r.get('note') else ''),
+                   'good' if r['tier'] == 'S' else ('bad' if r['tier'] == '피하기' else None))
+        for tip in d.get('rune_tips') or []:
+            o.line('  · ' + tip, 'dim')
+        o.line()
+        o.line(d.get('about', ''), 'dim')
+        o.line('게임에서 의식 화면을 열고 F6을 누르면 화면의 징조를 poe.ninja 시세로 비교하고, 시세가 없으면 이 순서로 보여줘요.',
+               'dim')
 
     def unique(self):
         it = self._item()

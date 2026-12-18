@@ -736,25 +736,36 @@ class App:
             self._smart_rest(ctx, tree, shot, text)   # nothing price-like near the mouse: no network, carry on
             return
 
+        def by_guide(why):
+            # ritual omens without prices: the generic order from data/pick_tiers.json (same picture, no new read)
+            if not reward_pick.tier_choices(text):
+                return None
+            whole = winapi.ocr_shot(shot, ctx, lang, whole=True)
+            omens = reward_pick.tier_choices(whole)
+            print(f'[read] F6 rewards: {len(omens)} guide names on screen (no prices)', flush=True)
+            return reward_pick.tier_rows(omens, why) if len(omens) >= 2 else None
+
         def work():
             try:
                 table, meta = reward_pick.priced_names(settings.league)
             except Exception as exc:
                 print(f'[read] F6 rewards: no prices ({str(exc)[:80]})', flush=True)
-                return None
+                table = None
             if not table:
-                return None
+                return by_guide('시세 서버(poe.ninja)에 연결하지 못해서 범용 순서로 보여줘요.')
             forms = reward_pick.name_forms(table)
             near = reward_pick.find_choices(text, forms)
             if not near:
-                return None
+                return by_guide('시세가 잡힌 이름이 없어서 범용 순서로 보여줘요.')
             whole = winapi.ocr_shot(shot, ctx, lang, whole=True)
             # the whole picture already holds the lines near the mouse: read it alone so nothing counts twice
             choices = reward_pick.find_choices(whole, forms)
             n = len({c['en'] for c in choices})
             print(f'[read] F6 rewards: {len(near)} names near the mouse, {n} different on screen', flush=True)
             if n < 2:
-                return None
+                omens = reward_pick.tier_choices(whole)
+                return reward_pick.tier_rows(omens, '시세가 잡힌 이름이 2개 미만이라 범용 순서로 보여줘요.') \
+                    if len(omens) >= 2 else None
             return reward_pick.card_rows(reward_pick.rank(choices, table), meta, settings_league=settings.league)
 
         def done(rows):

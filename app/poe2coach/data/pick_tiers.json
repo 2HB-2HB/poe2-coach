@@ -1,0 +1,181 @@
+{
+ "about": "의식(Ritual) 호의 화면과 원정 룬에서 시세가 없을 때 쓰는 범용 기준. 커뮤니티 가이드(1.0 리그 초반)를 우리 말로 정리한 것이라 리그가 지나면 바뀔 수 있어요.",
+ "sources": [
+  "conquestcapped.com ritual-rewards / expedition-remnants-runes (1.0)",
+  "guides-factory.com poe2-ritual-farming-guide",
+  "poe2.stratlore.com ritual-tribute-omens"
+ ],
+ "omens": [
+  {
+   "en": "Omen of Sinistral Annulment",
+   "tier": "S 미루고 사기"
+  },
+  {
+   "en": "Omen of Dextral Annulment",
+   "tier": "S 미루고 사기"
+  },
+  {
+   "en": "Omen of Sinistral Erasure",
+   "tier": "S 미루고 사기"
+  },
+  {
+   "en": "Omen of Dextral Erasure",
+   "tier": "S 미루고 사기"
+  },
+  {
+   "en": "Omen of Whittling",
+   "tier": "S 미루고 사기"
+  },
+  {
+   "en": "Omen of Sanctification",
+   "tier": "S 미루고 사기"
+  },
+  {
+   "en": "Omen of Chance",
+   "tier": "S 미루고 사기"
+  },
+  {
+   "en": "Omen of the Blessed",
+   "tier": "A 좋음"
+  },
+  {
+   "en": "Omen of Sinistral Crystallisation",
+   "tier": "A 좋음"
+  },
+  {
+   "en": "Omen of Dextral Crystallisation",
+   "tier": "A 좋음"
+  },
+  {
+   "en": "Omen of Catalysing Exaltation",
+   "tier": "B 괜찮음"
+  },
+  {
+   "en": "Omen of Amelioration",
+   "tier": "C 여유 있을 때만"
+  },
+  {
+   "en": "Omen of Sinistral Exaltation",
+   "tier": "C 여유 있을 때만"
+  },
+  {
+   "en": "Omen of Dextral Exaltation",
+   "tier": "C 여유 있을 때만"
+  },
+  {
+   "en": "Omen of Resurgence",
+   "tier": "D 보통 패스"
+  },
+  {
+   "en": "Omen of Refreshment",
+   "tier": "D 보통 패스"
+  },
+  {
+   "en": "Omen of Greater Exaltation",
+   "tier": "D 보통 패스"
+  },
+  {
+   "en": "Omen of the Ancients",
+   "tier": "D 보통 패스"
+  },
+  {
+   "en": "Omen of Bartering",
+   "tier": "D 보통 패스"
+  },
+  {
+   "en": "Omen of Gambling",
+   "tier": "D 보통 패스"
+  }
+ ],
+ "ritual_tips": [
+  "비싼 징조는 바로 사지 말고 미루기(약 10% 가격) → 다음 제단에서 가격이 내려가면 구매",
+  "리롤(약 1,000 공물)로 더 좋은 목록을 노려도 돼요",
+  "비상용 공물 2,000~3,000은 남겨 두기",
+  "1.0 의식에서는 혼돈의 징조가 안 나와요. 희귀 징조는 지역 레벨 79+ (T15+)에서만"
+ ],
+ "runes": [
+  {
+   "en": "Opulent",
+   "tier": "S"
+  },
+  {
+   "en": "Power",
+   "tier": "S",
+   "note": "다른 룬 효과를 키워서 앞에 두기"
+  },
+  {
+   "en": "Death",
+   "tier": "A"
+  },
+  {
+   "en": "Bond",
+   "tier": "A"
+  },
+  {
+   "en": "Oath",
+   "tier": "A"
+  },
+  {
+   "en": "Soul",
+   "tier": "A"
+  },
+  {
+   "en": "Time",
+   "tier": "B"
+  },
+  {
+   "en": "Wisdom",
+   "tier": "B",
+   "note": "레벨링 때만"
+  },
+  {
+   "en": "Cyclonic",
+   "tier": "피하기"
+  },
+  {
+   "en": "Volcanic",
+   "tier": "피하기"
+  },
+  {
+   "en": "Electrocuting",
+   "tier": "피하기"
+  },
+  {
+   "en": "Toxic",
+   "tier": "피하기"
+  },
+  {
+   "en": "Celestial",
+   "tier": "피하기"
+  },
+  {
+   "en": "Protective",
+   "tier": "빌드 따라",
+   "note": "원거리 빌드는 피하기"
+  },
+  {
+   "en": "Tempest",
+   "tier": "빌드 따라",
+   "note": "냉기·원소 빌드는 피하기"
+  },
+  {
+   "en": "Prismatic",
+   "tier": "빌드 따라",
+   "note": "냉기·원소 빌드는 피하기"
+  },
+  {
+   "en": "Adaptive",
+   "tier": "빌드 따라",
+   "note": "단일 원소 빌드는 피하기"
+  },
+  {
+   "en": "Vision",
+   "tier": "빌드 따라",
+   "note": "저주·상태이상 빌드는 피하기"
+  }
+ ],
+ "rune_tips": [
+  "룬 칸 3~4개는 넘겨도 되고, 5~6개는 할 만하고, 7개 이상은 거의 무조건 하기",
+  "룬 한글 이름은 아직 게임에서 대조 못 했어요 (영어 이름 기준)"
+ ]
+}

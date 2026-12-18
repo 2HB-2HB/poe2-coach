@@ -320,7 +320,7 @@ class TextBox(ttk.Frame):
 
     def write(self, s, *tags):
         self.text.configure(state='normal')
-        self.text.insert('end', s, tags)
+        self.text.insert('end', s, tuple(t for t in tags if t))
         if self.readonly:
             self.text.configure(state='disabled')
 
