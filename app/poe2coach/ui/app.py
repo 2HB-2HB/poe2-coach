@@ -45,6 +45,8 @@ def dark_title_bar(root):
 
 
 def _theme(root):
+    from .common import widen_comboboxes
+    widen_comboboxes()
     """Dark navy theme: blocks told apart by brightness, thin quiet borders (ChatGPT UI review 2026-12-18),
     gold only for the selected tab and the one main action."""
     st = ttk.Style(root)
@@ -207,7 +209,8 @@ class App:
         self.content_body = body          # the update panel opens just under it, above the status bar
         self.nav = Nav(body, [(name, [(cls.title, getattr(cls, 'tab', cls.title), cls.icon) for cls in classes])
                               for name, _icon, classes in GROUPS],
-                       self.show, icon=self._icon, hint=self.state.status)
+                       self.show, icon=self._icon, hint=self.state.status, order=self.state.settings.nav_order,
+                       on_order=self._save_nav_order)
         self.nav.pack(side='left', fill='y')
         self.content = ttk.Frame(body)
         self.content.pack(side='left', fill='both', expand=True)
@@ -216,7 +219,7 @@ class App:
         for _name, _icon, classes in GROUPS:
             for cls in classes:
                 self.pages[cls.title] = cls(self.content, self.state)
-        self.show(GROUPS[0][2][0].title)
+        self.show(self.nav.order()[0])
         ttk.Label(bar, textvariable=self.state.status_var, foreground=COLORS['dim']).pack(side='left')
         self.hk_label = ttk.Label(bar, text='', foreground=COLORS['dim'])
         self.hk_label.pack(side='right')
@@ -376,6 +379,12 @@ class App:
         except tk.TclError:
             pass
         return None
+
+    def _save_nav_order(self, order):
+        self.state.settings.nav_order = order
+        self.state.settings.save()
+        if order:
+            self.state.status('메뉴 순서를 저장했어요 (오른쪽 클릭 → "기본 순서로"로 되돌리기)')
 
     def show(self, title, payload=None):
         page = self.pages[title]

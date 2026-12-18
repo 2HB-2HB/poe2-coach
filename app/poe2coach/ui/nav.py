@@ -12,11 +12,18 @@ SEL_BG = '#2b2a24'
 class Nav(tk.Frame):
     WIDE, NARROW = 150, 46
 
-    def __init__(self, parent, groups, on_pick, icon=None, hint=None):
-        """groups = [(group name, [(page title, shown name, icon name)])]; on_pick(title) when one is clicked."""
+    def __init__(self, parent, groups, on_pick, icon=None, hint=None, order=None, on_order=None):
+        """groups = [(group name, [(page title, shown name, icon name)])]; on_pick(title) when one is clicked.
+        order = saved page order (titles); on_order(titles) after the user drags a page to a new place
+        (user ask: change the menu order). Pages move inside their own group."""
         super().__init__(parent, bg=COLORS['panel'], width=self.WIDE)
         self.pack_propagate(False)
-        self.on_pick, self.hint = on_pick, hint
+        self.on_pick, self.hint, self.on_order = on_pick, hint, on_order
+        self.default = [(g, [t for t, _s, _i in pages]) for g, pages in groups]
+        rank = {t: i for i, t in enumerate(order or [])}
+        groups = [(g, sorted(pages, key=lambda p: rank.get(p[0], 999))) for g, pages in groups]
+        self.groups = [(g, [t for t, _s, _i in pages]) for g, pages in groups]
+        self._drag = None
         self.rows = {}             # title -> (row frame, bar, label, shown name)
         self.heads = []
         self.folded = False
@@ -24,12 +31,10 @@ class Nav(tk.Frame):
         for gname, pages in groups:
             h = tk.Label(self, text=gname, bg=COLORS['panel'], fg=COLORS['dim'], font=(FONT[0], FONT[1] - 1),
                          anchor='w', padx=12, pady=2)
-            h.pack(fill='x', pady=(10, 2))
             self.heads.append((h, gname))
             for title, shown, icon_name in pages:
                 row = tk.Frame(self, bg=COLORS['panel'], cursor='hand2', takefocus=1, highlightthickness=1,
                                highlightbackground=COLORS['panel'], highlightcolor=COLORS['gold'])
-                row.pack(fill='x')
                 bar = tk.Frame(row, bg=COLORS['panel'], width=3)
                 bar.pack(side='left', fill='y')
                 img = icon(icon_name) if icon else None
@@ -38,7 +43,10 @@ class Nav(tk.Frame):
                 lab.image = img
                 lab.pack(side='left', fill='x', expand=True)
                 for w in (row, lab):
-                    w.bind('<Button-1>', lambda _e, t=title: self.on_pick(t))
+                    w.bind('<ButtonPress-1>', lambda e, t=title: self._press(t, e))
+                    w.bind('<B1-Motion>', lambda e, t=title: self._move(t, e))
+                    w.bind('<ButtonRelease-1>', lambda e, t=title: self._release(t, e))
+                    w.bind('<Button-3>', lambda e, t=title: self._menu(t, e))
                     w.bind('<Enter>', lambda _e, t=title: self._hover(t, True))
                     w.bind('<Leave>', lambda _e, t=title: self._hover(t, False))
                 # keyboard: Tab reaches each page, Enter/Space opens it, the focused row is outlined in gold
@@ -56,6 +64,81 @@ class Nav(tk.Frame):
             self.fold_btn.bind(key, lambda _e: self.fold(not self.folded))
         self.fold_btn.pack(side='bottom', fill='x')
         self.fold_btn.bind('<Button-1>', lambda _e: self.fold(not self.folded))
+        self._layout()
+
+    # ------------------------------------------------------------------ order (drag, right-click menu)
+    def _layout(self):
+        for h, _g in self.heads:
+            h.pack_forget()
+        for row, *_ in self.rows.values():
+            row.pack_forget()
+        heads = dict((g, h) for h, g in self.heads)
+        for g, titles in self.groups:
+            heads[g].pack(fill='x', pady=(10, 2), before=self.fold_btn)
+            for t in titles:
+                self.rows[t][0].pack(fill='x', before=self.fold_btn)
+
+    def order(self) -> list:
+        return [t for _g, ts in self.groups for t in ts]
+
+    def _where(self, title):
+        for gi, (_g, ts) in enumerate(self.groups):
+            if title in ts:
+                return gi, ts.index(title)
+        return None, None
+
+    def move(self, title, step):
+        gi, i = self._where(title)
+        if gi is None:
+            return
+        ts = self.groups[gi][1]
+        j = max(0, min(len(ts) - 1, i + step))
+        if j != i:
+            ts.insert(j, ts.pop(i))
+            self._layout()
+            if self.on_order:
+                self.on_order(self.order())
+
+    def reset_order(self):
+        self.groups = [(g, list(ts)) for g, ts in self.default]
+        self._layout()
+        if self.on_order:
+            self.on_order(None)
+
+    def _press(self, title, e):
+        self._drag = (title, e.y_root, False)
+
+    def _move(self, title, e):
+        if not self._drag:
+            return
+        t, y0, moved = self._drag
+        if not moved and abs(e.y_root - y0) < 8:
+            return
+        self._drag = (t, y0, True)
+        self.configure(cursor='sb_v_double_arrow')
+        under = self.winfo_containing(e.x_root, e.y_root)
+        for other, (row, _b, lab, _s) in self.rows.items():
+            if under in (row, lab) and other != t:
+                gi, i = self._where(t)
+                gj, j = self._where(other)
+                if gi == gj:                                   # inside the same group only
+                    self.move(t, j - i)
+                break
+
+    def _release(self, title, _e):
+        d, self._drag = self._drag, None
+        self.configure(cursor='')
+        if d and d[2]:
+            return                                             # it was a drag, not a click
+        self.on_pick(title)
+
+    def _menu(self, title, e):
+        m = tk.Menu(self, tearoff=0)
+        m.add_command(label='위로', command=lambda: self.move(title, -1))
+        m.add_command(label='아래로', command=lambda: self.move(title, 1))
+        m.add_separator()
+        m.add_command(label='기본 순서로', command=self.reset_order)
+        m.tk_popup(e.x_root, e.y_root)
 
     def _paint(self, title, hover=False):
         row, bar, lab, _shown = self.rows[title]

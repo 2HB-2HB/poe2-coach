@@ -103,6 +103,10 @@ class Settings:
     skip_version: str = ''
     char_level: int = 0                 # character level read from the game (0 = not known)
     use_my_gear: bool = False           # put my registered gear into every build/stage automatically
+    nav_order: list | None = None       # left menu page order (user drags / right-click); None = default
+    pob_latest: str = ''                # newest official PoB2 tag seen on GitHub (checked at most once a day)
+    pob_latest_day: str = ''
+    build_sheet_open: bool = True       # build tab: the detailed stat table (공격·방어·자원·능력치) unfolded
     build_is_mine: bool = False         # the loaded build is my own character (not a guide / reference build)
     overlay_steps: int = 3              # passive arrows: how many next nodes to show
     show_guide_diff: bool = False       # passive arrows: grey X on taken nodes the guide does not have
@@ -490,3 +494,37 @@ def pointer_left(canvas, tip) -> bool:
             return False
         w = w.master
     return True
+
+
+def widen_comboboxes():
+    """Every ttk.Combobox opens its list as wide as its longest entry (user: recipe names were cut off).
+    Done once at start: a postcommand gives each box its own style with a matching popdown postoffset."""
+    from tkinter import font as tkfont
+    if getattr(ttk.Combobox, '_widened', False):
+        return
+    orig = ttk.Combobox.__init__
+
+    def init(self, master=None, **kw):
+        user_post = kw.pop('postcommand', None)
+        orig(self, master, **kw)
+
+        def post():
+            if user_post:
+                user_post()
+            try:
+                f = tkfont.nametofont('TkDefaultFont')
+                vals = [str(v) for v in (self.cget('values') or ())]
+                need = max([f.measure(v) for v in vals] + [0]) + 36
+                extra = max(0, need - self.winfo_width())
+                room = self.winfo_screenwidth() - self.winfo_rootx() - self.winfo_width() - 8
+                extra = max(0, min(extra, room))
+                base = self.cget('style') or 'TCombobox'
+                base = base.split('.', 1)[1] if base.startswith('W') and '.' in base else base
+                name = f'W{int(extra)}.{base}'
+                ttk.Style(self).configure(name, postoffset=(0, 0, int(extra), 0))
+                self.configure(style=name)
+            except tk.TclError:
+                pass
+        self.configure(postcommand=post)
+    ttk.Combobox.__init__ = init
+    ttk.Combobox._widened = True

@@ -13,6 +13,7 @@ from tkinter import ttk, messagebox
 from .. import paths
 from ..craft import coach, moddb, recipes as R
 from ..items import reader
+from ..datastore import ko_name as _ko_name
 from .common import TextBox, button, FONT, FONT_BIG, FONT_B, COLORS, FlowFrame
 from .game_icons import Icons
 
@@ -32,6 +33,10 @@ def _load_saved():
         return {}
 
 
+def datastore_ko(name):
+    return _ko_name(name) or name or '?'
+
+
 class CraftPage(ttk.Frame):
     title = '제작 코치'
     icon = 'craft'
@@ -46,24 +51,25 @@ class CraftPage(ttk.Frame):
 
         top = ttk.Frame(self)
         top.pack(fill='x')
-        ttk.Label(top, text='① 만들 아이템을 게임에서 Ctrl+Alt+C로 복사해 붙여 넣으세요 (게임에서 아이템에 마우스 올리고 F10이면 자동).',
+        ttk.Label(top, text='① 만들 아이템: 게임에서 마우스 올리고 F10 (또는 Ctrl+Alt+C로 복사 → 붙여넣기)',
                   font=FONT_B).pack(anchor='w')
-        self.inp = TextBox(top, height=5, readonly=False)
+        self.inp = TextBox(top, height=2, readonly=False)        # small: once read, the item card takes its place
         self.inp.pack(fill='x', pady=3)
+        self.card_item = tk.Frame(top, bg='#0f1219', highlightthickness=1, highlightbackground=COLORS['line'],
+                                  padx=10, pady=6)
         r = FlowFrame(top)
         r.pack(fill='x')
+        self.top_row = r
         button(r, '클립보드에서 붙여넣기', self.paste).pack(side='left')
         button(r, '아이템 읽기', self.read_item).pack(side='left', padx=6)
         button(r, '🧪 시뮬레이션 (가상으로 만들어 보기)', self.open_sim).pack(side='left', padx=6)
-        self.owned_btn = button(r, '가진 징조·재료 ▾', self.edit_owned)
-        self.owned_btn.pack(side='right')
-        self.owned_panel = None
+        self.owned_btn = button(r, '가진 징조·재료 ▾', self.edit_owned)    # not shown (user: not needed); kept
+        self.owned_panel = None                                                  # for old settings / tests
         self._owned_job = None
         self.owned_hits = {}
         self.icons = Icons(self)
         button(r, '거래소에서 비슷한 매물 보기', self.buy_similar).pack(side='right', padx=6)
         self.owned_label = ttk.Label(r, text='', foreground=COLORS['dim'])
-        self.owned_label.pack(side='right', padx=6)
         self._owned_text()
 
         mid = ttk.Panedwindow(self, orient='horizontal')
@@ -160,6 +166,52 @@ class CraftPage(ttk.Frame):
         except tk.TclError:
             pass
 
+    RARITY_COL = {'Unique': '#c8803c', 'Rare': '#e3c75a', 'Magic': '#7ea6ec', 'Normal': '#c8ccd2'}
+
+    def _show_item_card(self, item, b):
+        """The read item as a small game-like card (name, base, implicit, mods) instead of the raw text box."""
+        c = self.card_item
+        for w in c.winfo_children():
+            w.destroy()
+        col = self.RARITY_COL.get(item.rarity, COLORS['fg'])
+        head = tk.Frame(c, bg=c['bg'])
+        head.pack(fill='x')
+        ko_base = datastore_ko(item.base)
+        title = item.name if item.rarity in ('Rare', 'Unique') and item.name != item.base else ko_base
+        tk.Label(head, text=title, bg=c['bg'], fg=col, font=FONT_B).pack(side='left')
+        if title != ko_base:
+            tk.Label(head, text='  ' + ko_base, bg=c['bg'], fg=COLORS['dim'], font=FONT).pack(side='left')
+        tk.Label(head, text=f'   아이템 레벨 {item.item_level or "?"}', bg=c['bg'], fg=COLORS['dim'],
+                 font=FONT).pack(side='left')
+        button(head, '다른 아이템', self._new_input).pack(side='right')
+        body = tk.Frame(c, bg=c['bg'])
+        body.pack(fill='x')
+        rows = []
+        for m in item.mods:
+            if m.kind in ('implicit', 'enchant', 'rune'):
+                rows.append((moddb.ko_line(m.text), COLORS['blue']))
+        if b and b.implicit and not rows:
+            rows.append((' / '.join(moddb.ko_line(x) for x in b.implicit.splitlines()), COLORS['blue']))
+        for m in item.mods:
+            if m.kind not in ('implicit', 'enchant', 'rune'):
+                side = {'prefix': '접두 ', 'suffix': '접미 '}.get(m.affix or '', '')
+                rows.append((side + moddb.ko_line(m.text), COLORS['fg']))
+        if not rows:
+            rows.append(('(옵션 없음)', COLORS['dim']))
+        half = (len(rows) + 1) // 2 if len(rows) > 4 else len(rows)      # two columns when long
+        for i, (text, fg) in enumerate(rows):
+            tk.Label(body, text=text, bg=c['bg'], fg=fg, font=FONT, anchor='w').grid(
+                row=i % half, column=i // half, sticky='w', padx=(0, 24))
+        self.inp.pack_forget()
+        if not c.winfo_manager():
+            c.pack(fill='x', pady=3, before=self.top_row)
+
+    def _new_input(self):
+        self.card_item.pack_forget()
+        self.inp.set('')
+        self.inp.pack(fill='x', pady=3, before=self.top_row)
+        self.inp.text.focus_set()
+
     def receive(self, text):
         self.inp.set(text)
         self.read_item(auto_advise=True)
@@ -201,6 +253,7 @@ class CraftPage(ttk.Frame):
             saved = _load_saved().get(b.name, {})
             self.chosen = {(g, s): t for g, s, t in saved.get('targets', [])}
         self.fill_targets()
+        self._show_item_card(item, b)
         if auto_advise and self.chosen:
             self.advise()
         else:
@@ -537,7 +590,7 @@ class CraftPage(ttk.Frame):
             self.read_item()
             if not self.item:
                 return
-        state = coach.analyze(self.item, self.targets(), self.state.settings.craft_owned)
+        state = coach.analyze(self.item, self.targets(), None)   # owned list dropped: common first, rare apart (💎)
         plan = coach.plan(state)
         r = self._recipe()
         tier = self._tier()
@@ -634,7 +687,8 @@ class CraftPage(ttk.Frame):
         self.c_now.configure(text=now, fg=col)
         self.card.configure(highlightbackground=col)
         lines = [a['why'], ('준비물: ' + ', '.join(uses)) if uses else '',
-                 ('되면 → ' + a['ok']) if a['ok'] else '', ('안 되면 → ' + a['fail']) if a['fail'] else '']
+                 ('되면 → ' + a['ok']) if a['ok'] else '',
+                 '\n'.join(x for x in (('안 되면 → ' + a['fail']) if a['fail'] else '', a.get('rare', '')) if x)]
         if a['odds']:
             lines[0] = (lines[0] + '\n' if lines[0] else '') + '기대: ' + a['odds']
         for lb, text in zip(self.c_lines, lines):
@@ -725,9 +779,11 @@ class CraftPage(ttk.Frame):
                     o.write(f'  {name}: ', 'bold')
                     o.line(text, style)
             self._section('여기서 멈출까? (끼기 · 계속 · 사기)', w_stop)
-        if len(plan.options) > 1:
+        common = [x for x in plan.options[1:] if not x.rare]
+        rare = [x for x in plan.options[1:] if x.rare]
+        if common:
             def w_other():
-                for opt in plan.options[1:7]:
+                for opt in common[:6]:
                     o.write(f'  · {opt.title}', ())
                     o.write(f'  — {opt.odds_text}', 'dim')
                     if opt.p_loss:
@@ -738,7 +794,17 @@ class CraftPage(ttk.Frame):
                     o.line('참고: ' + best.note, 'dim')
                 if best and not best.verified:
                     o.line('※ 추천 방법에 게임에서 확인 안 된 규칙이 섞여 있어요.', 'warn')
-            self._section('다른 방법', w_other, len(plan.options) - 1)
+            self._section('다른 방법', w_other, len(common))
+        if rare:
+            def w_rare():
+                o.line('구하기 어렵거나 비싼 재화예요. 기본 추천에서는 뺐고, 가지고 있으면 이렇게 해 볼 수 있어요.', 'dim')
+                for opt in rare[:6]:
+                    o.write(f'  💎 {opt.title}', 'gold')
+                    o.write(f'  — {opt.odds_text}', 'dim')
+                    o.line(f'  ({opt.rare})', 'dim')
+                    if opt.how:
+                        o.line(f'      {opt.how}', 'dim')
+            self._section('💎 희귀 재화가 있으면', w_rare, len(rare))
         if self._recipe() and self.view.get() != 'all':
             self._section('제작법 자세히 (출처·베이스·목표)', lambda: self._show_recipe(state))
         elif self._recipe():

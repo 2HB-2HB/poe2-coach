@@ -207,6 +207,15 @@ def latest_tag(timeout=15) -> str:
     return tag
 
 
+def newer(latest: str, have: str) -> bool:
+    """True when tag `latest` (v0.27.0) is a newer PoB2 than `have` (v0.26.0); unknown -> False."""
+    def nums(t):
+        m = re.fullmatch(r'v?(\d+)\.(\d+)\.(\d+)', (t or '').strip())
+        return tuple(int(x) for x in m.groups()) if m else None
+    a, b = nums(latest), nums(have)
+    return bool(a and b and a > b)
+
+
 def download(dest: Path, tag: str = PINNED_TAG, progress=None) -> str:
     """Download the official PoB2 source for `tag` from GitHub and keep only what the engine needs.
 

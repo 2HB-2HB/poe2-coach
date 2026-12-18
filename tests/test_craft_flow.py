@@ -86,7 +86,11 @@ class Owned(unittest.TestCase):
     def test_unobtainable_coronation_only_if_owned(self):
         targets = [tgt('IncreasedLife'), tgt('ColdResistance')]
         plan = coach.plan(coach.analyze(self.magic(), targets))
-        self.assertFalse(any('coronation' in o.key for o in plan.options))
+        # not told what I own (default since 1.0.81): unobtainable omens stay as 💎 rare ways, never the first pick
+        cor = [o for o in plan.options if 'coronation' in o.key]
+        self.assertTrue(all(o.rare for o in cor))
+        self.assertNotIn('coronation', plan.best.key)
+        self.assertFalse(plan.best.rare)
         owned = {'regal', 'dextral_coronation'}
         plan = coach.plan(coach.analyze(self.magic(), targets, owned=owned))
         self.assertTrue(any('coronation' in o.key for o in plan.options))
@@ -246,3 +250,52 @@ class Regression(unittest.TestCase):
         for o in (a, b):
             self.assertNotIn('%', o.odds_text)
             self.assertIn('확률 미검증', o.odds_text)
+
+
+class MagicBaseName(unittest.TestCase):
+    def test_magic_name_keeps_only_the_base(self):
+        from poe2coach.items import reader
+        text = ('Item Class: Bows\nRarity: Magic\nHeavy Dualstring Bow of the Bear\n--------\nItem Level: 82\n')
+        self.assertEqual(reader.read(text).base, 'Dualstring Bow')
+        self.assertEqual(reader.base_in_name('Crude Bow'), 'Crude Bow')
+        self.assertEqual(reader.base_in_name('Nothing Here'), '')
+
+
+class AtlasRecs(unittest.TestCase):
+    def test_every_preset_loads_as_a_linked_path(self):
+        from poe2coach.passive import atlas_recs as R, atlas_tree as A
+        t = A.load()
+        ps = R.presets()
+        self.assertGreaterEqual(len(ps), 9)
+        other = [k for k, n in t.nodes.items() if n.tree == 'breach' and k not in t.starts][:0]
+        for p in ps:
+            order = R.apply(t, other, p)
+            self.assertEqual(len(order), len(p['order']) - 1, p['id'])     # every node except the start
+            self.assertEqual(t.connected(order), set(order), p['id'])
+            mx = t.points.get(p['tree'])
+            self.assertLessEqual(len(order), mx or 999, p['id'])
+
+    def test_loading_keeps_other_trees(self):
+        from poe2coach.passive import atlas_recs as R, atlas_tree as A
+        t = A.load()
+        core, breach = R.preset('core_starter'), R.preset('breach_consensus')
+        order = R.apply(t, [], breach)
+        order = R.apply(t, order, core)
+        self.assertEqual(R.overlap(t, order, breach), len(breach['order']) - 1)
+        self.assertEqual(R.overlap(t, order, core), len(core['order']) - 1)
+
+    def test_no_source_names_ship(self):
+        from poe2coach import paths
+        s = (paths.DATA / 'atlas_recs.json').read_text(encoding='utf-8').lower()
+        for w in ('conquestcapped', 'fubgun', 'epiccarry', 'outputlag', 'aoeah'):
+            self.assertNotIn(w, s)
+
+
+class PobNews(unittest.TestCase):
+    def test_newer_tag(self):
+        from poe2coach.engine import pob
+        self.assertTrue(pob.newer('v0.27.0', 'v0.26.0'))
+        self.assertTrue(pob.newer('v0.26.10', 'v0.26.9'))
+        self.assertFalse(pob.newer('v0.26.0', 'v0.26.0'))
+        self.assertFalse(pob.newer('', 'v0.26.0'))
+        self.assertFalse(pob.newer('v0.27.0', '알 수 없음'))

@@ -239,6 +239,23 @@ class LateResults(unittest.TestCase):
         self.assertIn('원래 빌드로 되돌렸어요', self.text())
         self.assertNotIn('늦은', self.text())
 
+    def test_rank_for_old_level_is_not_shown_or_kept(self):
+        p = self.page
+        gi = self.state.build.main_group
+        p._pick(gi, 1)
+        here = {x.name for x in p._group(gi).gems}
+        free = [i for i, c in enumerate(p.cands) if c['name'] not in here][-2:]
+        names = [p.cands[i]['name'] for i in free]
+        p.lb.selection_set([str(i) for i in free])
+        p.level.set(1)
+        p.rank()
+        done, _fail = self.calls[-1]
+        p.level.set(2)                                   # same socket, only the level changed
+        ok = {'stats': {'CombinedDPS': 100.0, 'TotalEHP': 1}}
+        done([ok, {'stats': {'CombinedDPS': 150.0}}, {'stats': {'CombinedDPS': 90.0}}])
+        self.assertNotIn('DPS 150', self.text())
+        self.assertFalse(any(n in p.gain for n in names) and p.gain_key == p._gain_key())
+
 
 class OwnedPanel(unittest.TestCase):
     """"가진 징조·재료" is a fold panel inside the craft page (no pop-up): a click on a tile saves it at once."""
@@ -389,5 +406,32 @@ class GuideCards(unittest.TestCase):
             done = next(s for s in p.cards.sections if s[0] == '한 것')[2]
             self.assertEqual((todo, done), ([t2], [t1]))
             self.assertEqual(gems_in(t1), ['Ice Shot', 'Fork'])
+        finally:
+            root.destroy()
+
+
+class NavOrder(unittest.TestCase):
+    def test_move_saves_and_reset(self):
+        import tkinter as tk
+        from poe2coach.ui.nav import Nav
+        try:
+            root = tk.Tk()
+        except tk.TclError:
+            self.skipTest('no display')
+        try:
+            saved, picked = [], []
+            groups = [('A', [('a1', 'a1', ''), ('a2', 'a2', '')]), ('B', [('b1', 'b1', ''), ('b2', 'b2', '')])]
+            n = Nav(root, groups, picked.append, order=['a2', 'a1', 'b1', 'b2'], on_order=saved.append)
+            self.assertEqual(n.order(), ['a2', 'a1', 'b1', 'b2'])          # saved order comes back
+            n.move('b2', -1)
+            self.assertEqual(saved[-1], ['a2', 'a1', 'b2', 'b1'])
+            n.move('a1', 5)                                                  # stays inside its group
+            self.assertEqual(n.order()[:2], ['a2', 'a1'])
+            n.reset_order()
+            self.assertEqual(n.order(), ['a1', 'a2', 'b1', 'b2'])
+            self.assertIsNone(saved[-1])
+            n._press('a1', type('E', (), {'y_root': 10})())
+            n._release('a1', None)
+            self.assertEqual(picked, ['a1'])                                 # a plain click still opens the page
         finally:
             root.destroy()

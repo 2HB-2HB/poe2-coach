@@ -10,7 +10,7 @@ import tkinter as tk
 from tkinter import ttk
 
 from .. import datastore
-from ..craft import moddb, sim
+from ..craft import coach, moddb, sim
 from .common import TextBox, button, FONT_B, COLORS, FlowFrame
 
 RARITY_KO = {'Normal': '일반', 'Magic': '마법', 'Rare': '희귀'}
@@ -29,7 +29,17 @@ def base_label(name: str) -> str:
     b = moddb.base(name)
     ko = datastore.ko_name(name)
     head = f'{ko} · {name}' if ko and ko != name else name
-    return f'{head}  ({b.type}, 레벨 {b.level})' if b else head
+    if not b:
+        return head
+    imp = implicit_ko(b)
+    return f'{head}  ({b.type}, 레벨 {b.level})' + (f'  ·  기본: {imp}' if imp else '')
+
+
+def implicit_ko(b) -> str:
+    """The base's own (implicit) line in Korean, e.g. quivers' attack crit chance."""
+    if not b or not b.implicit:
+        return ''
+    return ' / '.join(moddb.ko_line(ln) for ln in b.implicit.splitlines() if ln.strip())
 
 
 class SimWindow:
@@ -49,6 +59,8 @@ class SimWindow:
         win.configure(bg=COLORS['bg'])
         win.geometry('560x680')
         win.transient(page.winfo_toplevel())
+        from .game_icons import Icons
+        self.icons = Icons(win)
         f = ttk.Frame(win, padding=8)
         f.pack(fill='both', expand=True)
 
@@ -79,6 +91,13 @@ class SimWindow:
         self.cur_buttons = []
         for key in sim.ORDER:
             b = button(cr, sim.currency_ko(key), lambda k=key: self.act(k))
+            try:
+                en = coach.rules()['currencies'].get(key, {}).get('en')
+            except Exception:                         # noqa: BLE001
+                en = None
+            img = self.icons.currency(en, 22) if en else None
+            if img is not None:
+                b.configure(image=img, compound='left')
             b.pack(side='left', padx=1)
             self.cur_buttons.append(b)
         er = ttk.Frame(f)
@@ -93,7 +112,12 @@ class SimWindow:
         self.omen_vars = {}
         for k in sim.OMENS:
             v = tk.BooleanVar(value=False)
-            ttk.Checkbutton(orow, text=omen_ko(k), variable=v).pack(side='left', padx=1)
+            try:
+                en = coach._omen(k).get('en')
+            except KeyError:
+                en = None
+            img = self.icons.currency(en, 22) if en else None
+            ttk.Checkbutton(orow, text=omen_ko(k), variable=v, image=img or '', compound='left').pack(side='left', padx=1)
             self.omen_vars[k] = v
         ur = ttk.Frame(f)
         ur.pack(fill='x', pady=2)
@@ -237,7 +261,11 @@ class SimWindow:
             o.line('베이스를 고르고 "새 흰 아이템 만들기"를 누르세요.', 'dim')
             self.coach.configure(text='')
             return
-        o.line(base_label(it.base), 'bold')
+        b = moddb.base(it.base)
+        head = datastore.ko_name(it.base) or it.base
+        o.line(f'{head} · {it.base}  ({b.type if b else "?"}, 요구 레벨 {b.level if b else "?"})', 'bold')
+        if implicit_ko(b):
+            o.line('기본 옵션: ' + implicit_ko(b), 'blue')
         o.line(f'{RARITY_KO.get(it.rarity, it.rarity)} · 아이템 레벨 {it.ilvl} · 접두 {it.count("prefix")}/'
                f'{sim.LIMIT.get(it.rarity, 0)} · 접미 {it.count("suffix")}/{sim.LIMIT.get(it.rarity, 0)}',
                RARITY_TAG.get(it.rarity, ''))

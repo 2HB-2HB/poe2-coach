@@ -501,16 +501,19 @@ class GemPage(ttk.Frame):
             messagebox.showwarning('젬', str(exc), parent=self)
             return
         eng = self.state.engine()
-        my, sel = self._new_request(), self.sel
+        my, key = self._new_request(), self._gain_key()      # socket, level and build fixed at the start
+        act_eff = gem_fit.effect_id(gem_fit.gem_data(_act.gem_id, _act.name)) if _act else ''
+        unsure = {x['name'] for x in picks
+                  if act_eff and gem_fit.can_support(gem_fit.effect_id(x), act_eff, others) is None}
         self.out.clear()
         self.out.line(f'PoB2로 후보 {len(picks)}개 비교 중...', 'dim')
 
         def current():
-            return my == self._calc_id and self.sel == sel and self.xml() == xml
+            return my == self._calc_id and self._gain_key() == key
 
         def done(res):
             if current():
-                self._show_rank(picks, res)
+                self._show_rank(picks, res, key, unsure)
 
         def fail(msg):
             if current():
@@ -519,7 +522,7 @@ class GemPage(ttk.Frame):
         run_bg(self, lambda: eng.evaluate([xml] + variants), done, fail,
                state=self.state, busy=f'PoB2로 {len(picks)}개 비교 중...')
 
-    def _show_rank(self, picks, res):
+    def _show_rank(self, picks, res, key=None, unsure=frozenset()):
         o = self.out
         o.clear()
         base = res[0]
@@ -530,9 +533,10 @@ class GemPage(ttk.Frame):
         o.line(f'지금: DPS {fmt(b.get("CombinedDPS"))} · EHP {fmt(b.get("TotalEHP"))}', 'bold')
         o.line(self._basis(), 'dim')
         o.line(getattr(self, 'rank_note', ''), 'dim')
-        if self.gain_key != self._gain_key():
+        key = key or self._gain_key()
+        if self.gain_key != key:
             self.gain = {}
-        self.gain_key = self._gain_key()
+        self.gain_key = key                                 # numbers are stored under the level they were run at
         rows = []
         for gem, r in zip(picks, res[1:]):
             if r.get('error'):
@@ -548,7 +552,9 @@ class GemPage(ttk.Frame):
             if s is None:
                 o.line(f'  {ko(gem["name"])}: 계산 실패', 'dim')
                 continue
-            tag = 'good' if d > 0.5 else ('bad' if d < -0.5 else 'dim')
+            maybe = gem['name'] in unsure                   # fit not confirmed: never a green verdict
+            tag = 'dim' if maybe else 'good' if d > 0.5 else ('bad' if d < -0.5 else 'dim')
             change = '이 계산 기준에서 변화 없음' if abs(d) < 0.05 else signed_pct(d)
-            o.line(f'  {ko(gem["name"])}: DPS {fmt(s.get("CombinedDPS"))} ({change})', tag)
+            o.line(f'  {ko(gem["name"])}: DPS {fmt(s.get("CombinedDPS"))} ({change})'
+                   + (' · 붙는지 확인 못함 (끼웠다고 가정)' if maybe else ''), tag)
         o.line('두 번 클릭하면 그 젬을 이 칸에 끼워요.', 'dim')

@@ -31,6 +31,43 @@ SHOW_STATS = [('CombinedDPS', '주력 스킬 DPS'), ('TotalEHP', '실질 생존�
               ('ChaosResist', '카오스 저항')]
 
 
+class NoteLine(tk.Label):
+    """A one-or-two line note under the stats, shown only while it has text (replaces the old text box)."""
+
+    COL = {'warn': COLORS['warn'], 'bad': COLORS['bad'], 'good': COLORS['good'], 'dim': COLORS['dim'],
+           'gold': COLORS['gold']}
+
+    def __init__(self, parent):
+        super().__init__(parent, bg=COLORS['bg'], fg=COLORS['fg'], font=FONT, anchor='w', justify='left')
+        self.lines = []
+        self.bind('<Configure>', lambda e: self.configure(wraplength=max(300, e.width - 10)))
+
+    def clear(self):
+        self.lines = []
+        self._show()
+
+    def line(self, s='', *tags):
+        if s:
+            self.lines.append((s, next((t for t in tags if t in self.COL), '')))
+            self._show()
+
+    def write(self, s='', *tags):
+        self.line(s.rstrip('\n'), *tags)
+
+    def _show(self):
+        if not self.lines:
+            if self.winfo_manager():
+                self.pack_forget()
+            return
+        self.configure(text='\n'.join(t for t, _c in self.lines[-3:]),
+                       fg=self.COL.get(self.lines[-1][1], COLORS['fg']))
+        if not self.winfo_manager():
+            self.pack(fill='x', pady=(4, 0), before=self.master.vis)
+
+    def get(self):
+        return '\n'.join(t for t, _c in self.lines)
+
+
 class BuildPage(ttk.Frame):
     title = '빌드'
     icon = 'build'
@@ -97,37 +134,46 @@ class BuildPage(ttk.Frame):
         self.base_xml = None
         self.stage_rows = []
         self.game_builds = []          # when .build files are loaded: one GameBuild per stage
-        tiles = tk.Frame(self, bg=COLORS['bg'])              # DPS / EHP / life / resists at a glance
-        tiles.pack(fill='x', pady=(8, 0))
+        # 4 summary tiles + the detailed sheet share one grid, so every right edge lines up (user)
+        grid = tk.Frame(self, bg=COLORS['bg'])
+        grid.pack(fill='x', pady=(8, 0))
         self.tiles = {}
-        for key, label in TILES:
-            f = tk.Frame(tiles, bg=COLORS['panel'], highlightthickness=1, highlightbackground=COLORS['line'],
+        for col, (key, label) in enumerate(TILES):
+            grid.columnconfigure(col, weight=1, uniform='stat')
+            f = tk.Frame(grid, bg=COLORS['panel'], highlightthickness=1, highlightbackground=COLORS['line'],
                          padx=10, pady=4)
-            f.pack(side='left', fill='x', expand=True, padx=(0, 6))
+            f.grid(row=0, column=col, sticky='nsew', padx=(0 if col == 0 else 3, 0 if col == 3 else 3))
             tk.Label(f, text=label, bg=COLORS['panel'], fg=COLORS['dim'], font=FONT).pack(anchor='w')
             v = tk.Label(f, text='-', bg=COLORS['panel'], fg=COLORS['gold'], font=FONT_BIG, anchor='w')
             v.pack(anchor='w')
             self.tiles[key] = v
-        # fixed character-sheet grid (user: the stat list is always the same, so no scrolling text)
-        sheet = tk.Frame(self, bg=COLORS['panel'], highlightthickness=1, highlightbackground=COLORS['line'],
-                         padx=10, pady=6)
-        sheet.pack(fill='x', pady=(6, 0))
+        self.sheet_btn = tk.Label(grid, text='', bg=COLORS['bg'], fg=COLORS['dim'], font=FONT, cursor='hand2',
+                                  anchor='w')
+        self.sheet_btn.grid(row=1, column=0, columnspan=4, sticky='w', pady=(4, 0))
+        self.sheet_btn.bind('<Button-1>', lambda _e: self.toggle_sheet())
+        # fixed character-sheet table (user: the stat list never changes, so no scrolling text)
         self.sheet = {}
+        self.sheet_boxes = []
         for col, (title, rows) in enumerate(SHEET):
-            sheet.columnconfigure(col * 2 + 1, weight=1)
-            tk.Label(sheet, text=title, bg=COLORS['panel'], fg=COLORS['gold'], font=FONT_B, anchor='w').grid(
-                row=0, column=col * 2, columnspan=2, sticky='w', padx=(0 if col == 0 else 14, 0))
+            box = tk.Frame(grid, bg=COLORS['panel'], highlightthickness=1, highlightbackground=COLORS['line'],
+                           padx=10, pady=6)
+            box.grid(row=2, column=col, sticky='nsew', padx=(0 if col == 0 else 3, 0 if col == 3 else 3), pady=(2, 0))
+            box.columnconfigure(1, weight=1)
+            self.sheet_boxes.append(box)
+            tk.Label(box, text=title, bg=COLORS['panel'], fg=COLORS['gold'], font=FONT_B, anchor='w').grid(
+                row=0, column=0, columnspan=2, sticky='w')
             for r, (key, label) in enumerate(rows, 1):
-                tk.Label(sheet, text=label, bg=COLORS['panel'], fg=COLORS['dim'], font=FONT, anchor='w').grid(
-                    row=r, column=col * 2, sticky='w', padx=(0 if col == 0 else 14, 8))
-                v = tk.Label(sheet, text='-', bg=COLORS['panel'], fg=COLORS['fg'], font=FONT_B, anchor='e')
-                v.grid(row=r, column=col * 2 + 1, sticky='e')
+                tk.Label(box, text=label, bg=COLORS['panel'], fg=COLORS['dim'], font=FONT, anchor='w').grid(
+                    row=r, column=0, sticky='w', padx=(0, 8))
+                v = tk.Label(box, text='-', bg=COLORS['panel'], fg=COLORS['fg'], font=FONT_B, anchor='e')
+                v.grid(row=r, column=1, sticky='e')
                 self.sheet[key] = v
-        self.out = TextBox(self, height=2)                    # notes only (stage, warnings, calc messages)
-        self.out.pack(fill='x', pady=(6, 4))
+        self._sheet_shown(state.settings.build_sheet_open)
+        self.out = NoteLine(self)                     # only when there is something to say (warnings, calc errors)
         # game-like view: skill panel (gems + support sockets) and the equipment layout
         vis = ttk.Panedwindow(self, orient='horizontal')
-        vis.pack(fill='both', expand=True, pady=(0, 6))
+        vis.pack(fill='both', expand=True, pady=(6, 6))
+        self.vis = vis
         sk = ttk.Frame(vis)
         vis.add(sk, weight=3)
         ttk.Label(sk, text='스킬 (누르면 젬 화면에서 바꿔 볼 수 있어요)', font=FONT_B).pack(anchor='w')
@@ -473,8 +519,20 @@ class BuildPage(ttk.Frame):
                 o.line('능력치: 계산 엔진 미연결 (아래 "PoB2 계산 엔진" 상태를 보세요). 고장이 아니라 아직 계산을 못 한 거예요.', 'warn')
             else:
                 o.line('능력치: 아직 계산 안 함 ("빌드 계산 (PoB2)")', 'dim')
-        else:
-            o.line('능력치 출처: ' + ('PoB2 계산' if self.state.build_stats else '빌드 파일에 저장된 값'), 'dim')
+
+    def _sheet_shown(self, on):
+        for b in self.sheet_boxes:
+            if on:
+                b.grid()
+            else:
+                b.grid_remove()
+        self.sheet_btn.configure(text=('▾ 세부 능력치 접기' if on else '▸ 세부 능력치 (공격·방어·자원·능력치)'))
+
+    def toggle_sheet(self):
+        on = not self.state.settings.build_sheet_open
+        self.state.settings.build_sheet_open = on
+        self.state.settings.save()
+        self._sheet_shown(on)
 
     def _fill_sheet(self, stats):
         for key, lab in self.sheet.items():
@@ -627,12 +685,37 @@ class BuildPage(ttk.Frame):
             self.state.engine_ok = True
             self.engine_var.set(f'사용 가능: {s} · 위치 {eng.root}')
             self.state.notify()
+            self._pob_news(eng)
 
         def bad(m):
             self.state.engine_ok = False
             self.engine_var.set('사용 불가: ' + m.splitlines()[0])
             self.state.notify()
         run_bg(self, work, ok, bad)
+
+    def _pob_news(self, eng):
+        """After a big game patch PoB2 brings new numbers: say so when GitHub has a newer PoB2 than the one in use.
+        One GitHub request a day at most; the answer is kept in settings."""
+        import datetime
+        st = self.state.settings
+        have = eng.version() if hasattr(eng, 'version') else ''
+
+        def show(latest):
+            if pob.newer(latest, have):
+                self.engine_var.set(self.engine_var.get().split('  ·  새 PoB2')[0]
+                                    + f'  ·  새 PoB2 {latest} 나옴 → 오른쪽 "공식 최신 버전 받기" (패치 수치 반영)')
+                self.state.status(f'새 PoB2 {latest}가 나왔어요. 빌드 탭에서 "공식 최신 버전 받기"를 누르면 계산에 반영돼요.')
+
+        today = datetime.date.today().isoformat()
+        if st.pob_latest_day == today:
+            show(st.pob_latest)
+            return
+
+        def got(tag):
+            st.pob_latest, st.pob_latest_day = tag, today
+            st.save()
+            show(tag)
+        run_bg(self, pob.latest_tag, got, lambda _m: None)
 
     def update_engine(self):
         if not messagebox.askyesno('PoB2 받기', 'GitHub 공식 저장소(PathOfBuildingCommunity/PathOfBuilding-PoE2)에서 '

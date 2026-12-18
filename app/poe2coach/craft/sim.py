@@ -272,6 +272,15 @@ def ko_mods(item: SimItem) -> list:
     return out
 
 
+def implicit_rolled(line: str) -> str:
+    """'(20-30)% increased ...' -> '25% increased ...' (the middle of the range; enough for the coach)."""
+    def mid(m):
+        a, b = float(m.group(1)), float(m.group(2))
+        v = (a + b) / 2
+        return f'{v:g}' if '.' in m.group(0) else str(int(round(v)))
+    return re.sub(r'\((-?[\d.]+)-(-?[\d.]+)\)', mid, line)
+
+
 def to_text(item: SimItem) -> str:
     """The item as game copy text (advanced, with prefix/suffix headers) so the crafting coach can read it."""
     b = moddb.base(item.base)
@@ -279,6 +288,10 @@ def to_text(item: SimItem) -> str:
     if item.rarity == 'Rare':
         lines.append('Simulated Item')
     lines += [item.base, '--------', f'Item Level: {item.ilvl}', '--------']
+    if b.implicit:                                  # the base's own line (user: quivers lost theirs)
+        for ln in b.implicit.splitlines():
+            lines.append(implicit_rolled(ln) + ' (implicit)')
+        lines.append('--------')
     for r in sorted(item.mods, key=lambda r: (r.side != 'prefix', -r.mod.level)):
         kind = 'Prefix' if r.side == 'prefix' else 'Suffix'
         tier = game_tier(item.base, r.mod)

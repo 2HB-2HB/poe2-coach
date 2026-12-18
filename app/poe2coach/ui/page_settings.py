@@ -192,6 +192,11 @@ class SettingsPage(ttk.Frame):
                         variable=self.fkeys_always).pack(side='left')
         self.start_tray = tk.BooleanVar(value=s.start_in_tray)
         ttk.Checkbutton(tr, text='켤 때 트레이에 숨긴 채로 시작', variable=self.start_tray).pack(side='left', padx=12)
+        mo = ttk.LabelFrame(body, text='왼쪽 메뉴 순서', padding=6)
+        mo.pack(fill='x', pady=(6, 0))
+        ttk.Label(mo, text='메뉴 이름을 마우스로 끌어서 위아래로 옮기거나, 오른쪽 클릭 → 위로/아래로. 바꾼 순서는 바로 저장돼요.'
+                  ).pack(side='left')
+        ttk.Button(mo, text='기본 순서로', command=lambda: state.app and state.app.nav.reset_order()).pack(side='right')
         u = ttk.LabelFrame(body, text=f'업데이트 (지금 {VERSION})', padding=6)
         u.pack(fill='x', pady=(6, 0))
         self.auto_update = tk.BooleanVar(value=s.auto_update)

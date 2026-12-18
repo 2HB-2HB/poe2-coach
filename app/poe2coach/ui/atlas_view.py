@@ -4,10 +4,11 @@ Nothing here reads the game screen."""
 from __future__ import annotations
 
 import tkinter as tk
-from tkinter import ttk
+from tkinter import messagebox, ttk
 
 from .. import paths
 from ..passive import atlas_tree as A
+from ..passive import atlas_recs as R
 from . import tree_art as tart
 from .common import TextBox, button, side_panel, FONT, FONT_B, place_tip, pointer_left
 
@@ -43,6 +44,18 @@ class AtlasTreeView:
         ttk.Label(side, text='노드를 누르면 길까지 같이 찍혀요 (다시 누르면 빼기). 계획은 리그별로 저장돼요. '
                              '마우스를 올리면 효과·잠금 조건이 보여요.', wraplength=280,
                   foreground='#aab6c5').pack(anchor='w', pady=(2, 6))
+        rec = ttk.LabelFrame(side, text=' 추천 트리 불러오기 ')
+        rec.pack(fill='x', pady=(0, 6))
+        self.rec_list = R.presets()
+        self.rec_var = tk.StringVar()
+        names = [f"{p['title']} ({len(p['order']) - 1}점)" for p in self.rec_list]
+        self.rec_box = ttk.Combobox(rec, values=names, textvariable=self.rec_var, state='readonly', width=30)
+        self.rec_box.pack(fill='x', padx=4, pady=(4, 2))
+        self.rec_box.bind('<<ComboboxSelected>>', lambda _e: self.show_rec())
+        rr = ttk.Frame(rec)
+        rr.pack(fill='x', padx=4, pady=(0, 4))
+        button(rr, '이 순서로 찍기', self.load_rec).pack(side='left')
+        button(rr, '설명 보기', self.show_rec).pack(side='left', padx=4)
         ttk.Label(side, text='트리별 포인트 (찍은 수 / 최대)', font=FONT_B).pack(anchor='w')
         self.pts = tk.Listbox(side, height=9)
         self.pts.pack(fill='x')
@@ -418,6 +431,66 @@ class AtlasTreeView:
         self.c.itemconfigure(it, state='normal', outline='#ffffff', width=6)
         self.c.tag_raise(it)
         self.win.after(1500, self.recolor)
+
+    def _rec(self):
+        i = self.rec_box.current()
+        return self.rec_list[i] if 0 <= i < len(self.rec_list) else None
+
+    def show_rec(self):
+        p = self._rec()
+        self.out.clear()
+        if not p:
+            self.out.line('위 목록에서 추천 트리를 고르세요.', 'dim')
+            return
+        self.out.line(p['title'], 'big', 'gold')
+        if p.get('purpose'):
+            self.out.line(p['purpose'], 'dim')
+        self.out.line('주요 노드 (번호 = 트리 위 찍는 순서, 여러 커뮤니티 의견 종합, 1.0 기준)', 'bold')
+        stage = None
+        for i, st in enumerate(p['steps'], 1):
+            n = self.t.nodes.get(st['skill'])
+            if not n:
+                continue
+            if st.get('stage') and st['stage'] != stage:
+                stage = st['stage']
+                self.out.line(stage, 'dim')
+            no = st.get('points') or i            # = the number drawn on the tree once loaded
+            self.out.line(f'  {no}. {n.name}', 'gold' if n.kind != 'small' else None)
+            if st.get('choice'):
+                self.out.line(f"     선택: {st['choice']}")
+            if st.get('note'):
+                self.out.line(f"     {st['note']}", 'dim')
+        if p.get('then'):
+            self.out.line(p['then'], 'dim')
+        for cs in R.choice_sets(p['tree']):
+            self.out.line(cs['title'], 'bold')
+            if cs.get('purpose'):
+                self.out.line(cs['purpose'], 'dim')
+            for pk in cs['picks']:
+                n = self.t.nodes.get(pk['skill'])
+                if n:
+                    self.out.line(f"  {n.name}: {pk['choice']}")
+                    if pk.get('why'):
+                        self.out.line(f"     {pk['why']}", 'dim')
+
+    def load_rec(self):
+        p = self._rec()
+        if not p:
+            self.show_rec()
+            return
+        had = R.overlap(self.t, self.order, p)
+        name = self.t.name_of(p['tree'])
+        if had and not messagebox.askyesno('추천 트리', f'{name} 트리에 이미 찍어 둔 노드 {had}개가 있어요.\n'
+                                           '이 트리만 추천 순서로 바꿀까요? (다른 트리는 그대로)', parent=self.win):
+            return
+        self.order = R.apply(self.t, self.order, p)
+        self.plan = set(self.order)
+        A.save_plan(self.order, self.league)
+        self.recolor()
+        self._touched = True
+        self._fit([k for k, n in self.t.nodes.items() if n.tree == p['tree']])
+        self.show_rec()
+        self.out.line(f'→ {name} 트리에 {len(p["order"]) - 1}점 찍었어요. 번호 = 찍는 순서.', 'good')
 
     def clear(self):
         self.plan = set()

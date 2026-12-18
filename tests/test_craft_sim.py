@@ -75,9 +75,11 @@ class CraftSim(unittest.TestCase):
         sim.use(it, 'exalt', r)
         item = reader.read(sim.to_text(it))
         self.assertEqual((item.base, item.item_level, item.rarity), ('Gemini Bow', 82, 'Rare'))
-        self.assertEqual(len(item.mods), 5)
+        explicit = [m for m in item.mods if m.kind != 'implicit']
+        self.assertEqual(len(explicit), 5)
+        self.assertEqual(len(item.mods) - len(explicit), 1)      # the base implicit (Gemini Bow has one)
         # the game counts tiers up (highest = best); ours is 1 = best
-        for rolled, mod in zip(sorted(it.mods, key=lambda x: (x.side != 'prefix', -x.mod.level)), item.mods):
+        for rolled, mod in zip(sorted(it.mods, key=lambda x: (x.side != 'prefix', -x.mod.level)), explicit):
             self.assertEqual(mod.tier, sim.game_tier('Gemini Bow', rolled.mod))
         self.assertTrue(all(ko for _s, ko, _t, _n in sim.ko_mods(it)))
 

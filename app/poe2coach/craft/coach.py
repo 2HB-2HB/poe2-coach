@@ -125,6 +125,7 @@ class Option:
     keys: tuple = ()                 # currency/omen keys used (for the "what I own" list)
     missing_items: tuple = ()        # names of things the player said they do not have
     penalty: float = 0.0             # ranking push-down (last-slot or irreversible steps)
+    rare: str = ''                   # why this needs a rare / pricey currency ('' = common); shown apart (💎)
 
     @property
     def odds_text(self):
@@ -462,8 +463,8 @@ def _available(state: State, keys):
     for k in keys:
         info = r['omens'].get(k) or r['currencies'].get(k) or {}
         have = state.owned is not None and k in state.owned
-        if info.get('obtainable') is False and not have:
-            return None
+        if info.get('obtainable') is False and not have and state.owned is not None:
+            return None                                  # (owned None: kept, shown as a 💎 rare option)
         if state.owned is not None and not have and k not in ('essence',):
             need.append(info.get('ko', k))
     return need
@@ -711,6 +712,9 @@ def _plan(state: State) -> Plan:
         complete = o.p_complete if sure else 0.0
         o.score = progress + 2 * complete - 1.5 * o.p_loss - 0.004 * rank - (0.02 if not o.verified else 0)
         o.score -= o.penalty
+        o.rare = rare_reason(o.keys)
+        if o.rare and not (state.owned and set(o.keys) & set(state.owned)):
+            o.score -= 1.0                                # common currency first; rare ones listed apart
         if o.missing_items:
             o.score -= 0.03
             o.note = (o.note + ' · ' if o.note else '') + '없는 것: ' + ', '.join(o.missing_items) + ' (사야 해요)'
@@ -964,7 +968,7 @@ def short(plan: Plan) -> dict:
     st = plan.state
     left = [t.label for t in st.missing()] if st.targets else []
     out = {'verdict': plan.verdict, 'left': left, 'done': plan.verdict == '완성', 'now': '', 'why': '', 'odds': '',
-           'ok': '', 'fail': '', 'uses': []}
+           'ok': '', 'fail': '', 'uses': [], 'rare': ''}
     if not st.targets and not plan.options:
         out['now'] = '원하는 속성을 먼저 골라 주세요'
         out['why'] = '제작 코치 탭 왼쪽 목록에서 원하는 속성을 두 번 클릭하면, 그걸 기준으로 뭘 쓸지 알려줘요.'
@@ -987,6 +991,11 @@ def short(plan: Plan) -> dict:
     out['fail'] = best.on_fail
     if best.missing_items:
         out['why'] += ' (없는 것: ' + ', '.join(best.missing_items) + ')'
+    if best.rare:                                  # only rare ways left: say so
+        out['now'] = '💎 ' + out['now']
+        out['why'] += f' (희귀 재화: {best.rare})'
+    rare = next((o for o in plan.options[1:] if o.rare), None)
+    out['rare'] = f'💎 희귀 재화가 있으면: {rare.title} ({rare.rare})' if rare and not best.rare else ''
     return out
 
 
@@ -998,6 +1007,25 @@ GLOSSARY_KEY = {'sinistral_exaltation': 'omen_sinistral_exalt', 'dextral_exaltat
 
 
 GLOSSARY_REVERSE = {v: k for k, v in GLOSSARY_KEY.items()}
+
+
+RARE_CHAOS = 40          # a currency / omen at or above this many chaos counts as rare (user: suggest it apart)
+
+
+def rare_reason(keys) -> str:
+    """'' for common currency; else why it is rare: not dropping in this patch, or its price (snapshot)."""
+    r = rules()
+    why = []
+    for k in keys or ():
+        info = r['omens'].get(k) or r['currencies'].get(k) or {}
+        if info.get('obtainable') is False:
+            why.append(f'{info.get("ko", k)}: 지금 패치에서 새로 안 나옴')
+            continue
+        _t, rows, _n = material_cost([k])
+        for name, price in rows:
+            if price is not None and price >= RARE_CHAOS:
+                why.append(f'{name} 약 {price:g}c')
+    return ', '.join(why)
 
 
 def material_cost(keys) -> tuple:
