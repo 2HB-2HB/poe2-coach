@@ -94,5 +94,9 @@
  "When your Marks are Consumed, they have #% chance to Mark another Enemy within # metres": "표식이 소모되면 #% 확률로 #미터 안의 다른 적에게 표식",
  "You can apply # Maximum Impales on targets": "대상에게 꿰뚫기 최대 # 적용 가능",
  "You take #% of damage from Blocked Hits while Blocking": "막는 중 막은 적중 피해의 #%를 받음",
- "Your Hits inflict Decay, dealing # Chaos Damage per second for # seconds": "적중 시 부패 유발: #2초 동안 초당 카오스 피해 #1"
+ "Your Hits inflict Decay, dealing # Chaos Damage per second for # seconds": "적중 시 부패 유발: #2초 동안 초당 카오스 피해 #1",
+ "# Prefix Modifiers allowed": "접두어 속성 부여의 최대 개수 #개",
+ "# Prefix Modifier allowed": "접두어 속성 부여의 최대 개수 #개",
+ "# Suffix Modifiers allowed": "접미어 속성 부여의 최대 개수 #개",
+ "# Suffix Modifier allowed": "접미어 속성 부여의 최대 개수 #개"
 }

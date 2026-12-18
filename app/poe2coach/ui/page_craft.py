@@ -200,8 +200,8 @@ class CraftPage(ttk.Frame):
         for m in item.mods:
             if m.kind in ('implicit', 'enchant', 'rune'):
                 rows.append((moddb.ko_line(m.text), COLORS['blue']))
-        if b and b.implicit and not rows:
-            rows.append((' / '.join(moddb.ko_line(x) for x in b.implicit.splitlines()), COLORS['blue']))
+        if b and b.implicit and (not rows or any(not re.search('[가-힣]', t) for t, _c in rows)):
+            rows = [(x, COLORS['blue']) for x in moddb.ko_implicit(b).split(' / ') if x]   # Korean client wording
         for m in item.mods:
             if m.kind not in ('implicit', 'enchant', 'rune'):
                 side = {'prefix': '접두 ', 'suffix': '접미 '}.get(m.affix or '', '')
@@ -264,13 +264,10 @@ class CraftPage(ttk.Frame):
             self.chosen = {(g, s): t for g, s, t in saved.get('targets', [])}
         self.fill_targets()
         self._show_item_card(item, b)
-        if auto_advise and self.chosen:
-            self.advise()
+        if auto_advise or not self.chosen:
+            self.advise()                                # also refreshes the card ("목표 고르기" when none)
         else:
             self.show_item()
-            if not self.chosen:
-                self.out.line()
-                self.out.line('왼쪽에서 원하는 옵션을 골라 주세요. 빠른 선택 버튼을 눌러도 돼요.', 'warn')
 
     # ------------------------------------------------------------ built-in recipes
     def _fill_recipes(self, base):

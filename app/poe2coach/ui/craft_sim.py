@@ -28,18 +28,18 @@ def omen_ko(key: str) -> str:
 def base_label(name: str) -> str:
     b = moddb.base(name)
     ko = datastore.ko_name(name)
-    head = f'{ko} · {name}' if ko and ko != name else name
+    head = ko or name                                   # Korean only (English stays searchable)
     if not b:
         return head
     imp = implicit_ko(b)
-    return f'{head}  ({b.type}, 레벨 {b.level})' + (f'  ·  기본: {imp}' if imp else '')
+    return f'{head}  (레벨 {b.level})' + (f'  ·  기본: {imp}' if imp else '')
 
 
 def implicit_ko(b) -> str:
     """The base's own (implicit) line in Korean, e.g. quivers' attack crit chance."""
     if not b or not b.implicit:
         return ''
-    return ' / '.join(moddb.ko_line(ln) for ln in b.implicit.splitlines() if ln.strip())
+    return moddb.ko_implicit(b)
 
 
 class SimWindow:

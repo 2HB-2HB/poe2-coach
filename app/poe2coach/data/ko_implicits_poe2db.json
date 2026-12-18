@@ -1,0 +1,1272 @@
+{
+"_source": "poe2db.tw/kr base pages, implicitMod block (Korean client wording), 2026-12-18",
+"Lament Amulet": [
+"스킬 부여: 레벨 11 한기의 방어구"
+],
+"Portent Amulet": [
+"스킬 부여: 레벨 11 늑대 무리"
+],
+"Absent Amulet": [
+"스킬 부여: 레벨 12 원소 상태 이상 시 시전"
+],
+"Twisted Amulet": [
+"접두어 속성 부여의 최대 개수 -1개"
+],
+"Distorted Amulet": [
+"접미어 속성 부여의 최대 개수 -1개"
+],
+"Dusk Amulet": [
+"접두어 속성 부여의 최대 개수 +1개",
+"접미어 속성 부여의 최대 개수 -1개"
+],
+"Gloam Amulet": [
+"접두어 속성 부여의 최대 개수 -1개",
+"접미어 속성 부여의 최대 개수 +1개"
+],
+"Penumbra Amulet": [
+"접두어 속성 부여의 최대 개수 +2개",
+"접미어 속성 부여의 최대 개수 -2개"
+],
+"Tenebrous Amulet": [
+"접두어 속성 부여의 최대 개수 -2개",
+"접미어 속성 부여의 최대 개수 +2개"
+],
+"Adorned Coat": [
+"출혈에 면역"
+],
+"Runeforged Adorned Coat": [
+"출혈에 면역"
+],
+"Reckoner Jacket": [
+"은신 돌입 시 순풍 1 획득"
+],
+"Runeforged Reckoner Jacket": [
+"은신 돌입 시 순풍 1 획득"
+],
+"Runemastered Torment Jacket": [
+"은신 돌입 시 순풍 1 획득"
+],
+"Champion Cuirass": [
+"이 아이템의 방어도의 (10—15)%가 접근해 있는 동료들에게 부여됨"
+],
+"Runeforged Champion Cuirass": [
+"이 아이템의 방어도의 (10—15)%가 접근해 있는 동료들에게 부여됨"
+],
+"Glorious Plate": [
+"함성 사용 시 스킬이 영광 (3—5) 생성"
+],
+"Runeforged Glorious Plate": [
+"함성 사용 시 스킬이 영광 (3—5) 생성"
+],
+"Conqueror Plate": [
+"적에게 명중당할 시 해당 적 위협"
+],
+"Runeforged Conqueror Plate": [
+"적에게 명중당할 시 해당 적 위협"
+],
+"Gladiator Armour": [
+"적에게 명중당할 시 영광 1 생성"
+],
+"Runeforged Gladiator Armour": [
+"적에게 명중당할 시 영광 1 생성"
+],
+"Revered Vestments": [
+"저주에 면역"
+],
+"Runeforged Revered Vestments": [
+"저주에 면역"
+],
+"Runemastered Revered Vestments": [
+"저주에 면역"
+],
+"Runeforged Fists of Stone": [
+"플레이어 레벨 2당 회피 +2",
+"플레이어 레벨 2당 에너지 보호막 최대치 +1",
+"플레이어 레벨 2당 룬 수호 최대치 +1",
+"local level requirement override [1]"
+],
+"Leather Buckler": [
+"스킬 부여: 흘려보내기"
+],
+"Pearl Buckler": [
+"스킬 부여: 흘려보내기"
+],
+"Runeforged Pearl Buckler": [
+"스킬 부여: 흘려보내기"
+],
+"Ornate Buckler": [
+"스킬 부여: 흘려보내기"
+],
+"Runeforged Ornate Buckler": [
+"스킬 부여: 흘려보내기"
+],
+"Runemastered Ornate Buckler": [
+"스킬 부여: 흘려보내기"
+],
+"Array Buckler": [
+"스킬 부여: 흘려보내기"
+],
+"Runeforged Array Buckler": [
+"스킬 부여: 흘려보내기"
+],
+"Runemastered Array Buckler": [
+"스킬 부여: 흘려보내기"
+],
+"Aegis Buckler": [
+"스킬 부여: 흘려보내기"
+],
+"Runeforged Aegis Buckler": [
+"스킬 부여: 흘려보내기"
+],
+"Runeforged Leather Buckler": [
+"스킬 부여: 흘려보내기"
+],
+"Runemastered Leather Buckler": [
+"스킬 부여: 흘려보내기"
+],
+"Wooden Buckler": [
+"스킬 부여: 흘려보내기"
+],
+"Oak Buckler": [
+"스킬 부여: 흘려보내기"
+],
+"Runeforged Wooden Buckler": [
+"스킬 부여: 흘려보내기"
+],
+"Runemastered Wooden Buckler": [
+"스킬 부여: 흘려보내기"
+],
+"Plated Buckler": [
+"스킬 부여: 흘려보내기"
+],
+"Painted Buckler": [
+"스킬 부여: 흘려보내기"
+],
+"Runeforged Plated Buckler": [
+"스킬 부여: 흘려보내기"
+],
+"Runemastered Plated Buckler": [
+"스킬 부여: 흘려보내기"
+],
+"Iron Buckler": [
+"스킬 부여: 흘려보내기"
+],
+"Runeforged Iron Buckler": [
+"스킬 부여: 흘려보내기"
+],
+"Runemastered Iron Buckler": [
+"스킬 부여: 흘려보내기"
+],
+"Ridged Buckler": [
+"스킬 부여: 흘려보내기"
+],
+"Coiled Buckler": [
+"스킬 부여: 흘려보내기"
+],
+"Runeforged Ridged Buckler": [
+"스킬 부여: 흘려보내기"
+],
+"Runemastered Ridged Buckler": [
+"스킬 부여: 흘려보내기"
+],
+"Spiked Buckler": [
+"스킬 부여: 흘려보내기"
+],
+"Spikeward Buckler": [
+"스킬 부여: 흘려보내기"
+],
+"Runeforged Spikeward Buckler": [
+"스킬 부여: 흘려보내기"
+],
+"Gutspike Buckler": [
+"스킬 부여: 흘려보내기"
+],
+"Runeforged Gutspike Buckler": [
+"스킬 부여: 흘려보내기"
+],
+"Runeforged Spiked Buckler": [
+"스킬 부여: 흘려보내기"
+],
+"Runemastered Spiked Buckler": [
+"스킬 부여: 흘려보내기"
+],
+"Ringed Buckler": [
+"스킬 부여: 흘려보내기"
+],
+"Jingling Buckler": [
+"스킬 부여: 흘려보내기"
+],
+"Runeforged Jingling Buckler": [
+"스킬 부여: 흘려보내기"
+],
+"Runeforged Ringed Buckler": [
+"스킬 부여: 흘려보내기"
+],
+"Edged Buckler": [
+"스킬 부여: 흘려보내기"
+],
+"Bladeguard Buckler": [
+"스킬 부여: 흘려보내기"
+],
+"Runeforged Bladeguard Buckler": [
+"스킬 부여: 흘려보내기"
+],
+"Ancient Buckler": [
+"스킬 부여: 흘려보내기"
+],
+"Runeforged Ancient Buckler": [
+"스킬 부여: 흘려보내기"
+],
+"Runeforged Edged Buckler": [
+"스킬 부여: 흘려보내기"
+],
+"Laminate Buckler": [
+"스킬 부여: 흘려보내기"
+],
+"Desert Buckler": [
+"스킬 부여: 흘려보내기"
+],
+"Runeforged Desert Buckler": [
+"스킬 부여: 흘려보내기"
+],
+"Runeforged Laminate Buckler": [
+"스킬 부여: 흘려보내기"
+],
+"Splintered Tower Shield": [
+"스킬 부여: 방패 들기"
+],
+"Ancestor Tower Shield": [
+"스킬 부여: 방패 들기"
+],
+"Tawhoan Tower Shield": [
+"스킬 부여: 방패 들기"
+],
+"Runeforged Tawhoan Tower Shield": [
+"스킬 부여: 방패 들기"
+],
+"Runeforged Ancestor Tower Shield": [
+"스킬 부여: 방패 들기"
+],
+"Phalanx Tower Shield": [
+"스킬 부여: 방패 들기"
+],
+"Runeforged Phalanx Tower Shield": [
+"스킬 부여: 방패 들기"
+],
+"Defiant Tower Shield": [
+"스킬 부여: 방패 들기"
+],
+"Runeforged Defiant Tower Shield": [
+"스킬 부여: 방패 들기"
+],
+"Blacksteel Tower Shield": [
+"스킬 부여: 방패 들기"
+],
+"Runeforged Blacksteel Tower Shield": [
+"스킬 부여: 방패 들기"
+],
+"Runemastered Blacksteel Tower Shield": [
+"스킬 부여: 방패 들기"
+],
+"Runeforged Splintered Tower Shield": [
+"스킬 부여: 방패 들기"
+],
+"Runemastered Splintered Tower Shield": [
+"스킬 부여: 방패 들기"
+],
+"Painted Tower Shield": [
+"스킬 부여: 방패 들기"
+],
+"Aged Tower Shield": [
+"스킬 부여: 방패 들기"
+],
+"Runeforged Painted Tower Shield": [
+"스킬 부여: 방패 들기"
+],
+"Runemastered Painted Tower Shield": [
+"스킬 부여: 방패 들기"
+],
+"Braced Tower Shield": [
+"스킬 부여: 방패 들기"
+],
+"Metalworked Tower Shield": [
+"스킬 부여: 방패 들기"
+],
+"Royal Tower Shield": [
+"스킬 부여: 방패 들기"
+],
+"Runeforged Royal Tower Shield": [
+"스킬 부여: 방패 들기"
+],
+"Runeforged Braced Tower Shield": [
+"스킬 부여: 방패 들기"
+],
+"Runemastered Braced Tower Shield": [
+"스킬 부여: 방패 들기"
+],
+"Barricade Tower Shield": [
+"스킬 부여: 방패 들기"
+],
+"Runeforged Barricade Tower Shield": [
+"스킬 부여: 방패 들기"
+],
+"Runemastered Barricade Tower Shield": [
+"스킬 부여: 방패 들기"
+],
+"Effigial Tower Shield": [
+"스킬 부여: 방패 들기"
+],
+"Cultist Tower Shield": [
+"스킬 부여: 방패 들기"
+],
+"Runeforged Effigial Tower Shield": [
+"스킬 부여: 방패 들기"
+],
+"Runemastered Effigial Tower Shield": [
+"스킬 부여: 방패 들기"
+],
+"Rampart Tower Shield": [
+"스킬 부여: 방패 들기"
+],
+"Bulwark Tower Shield": [
+"스킬 부여: 방패 들기"
+],
+"Runeforged Bulwark Tower Shield": [
+"스킬 부여: 방패 들기"
+],
+"Fortress Tower Shield": [
+"스킬 부여: 방패 들기"
+],
+"Runeforged Fortress Tower Shield": [
+"스킬 부여: 방패 들기"
+],
+"Runeforged Rampart Tower Shield": [
+"스킬 부여: 방패 들기"
+],
+"Runemastered Rampart Tower Shield": [
+"스킬 부여: 방패 들기"
+],
+"Heraldric Tower Shield": [
+"스킬 부여: 방패 들기"
+],
+"Noble Tower Shield": [
+"스킬 부여: 방패 들기"
+],
+"Runeforged Noble Tower Shield": [
+"스킬 부여: 방패 들기"
+],
+"Runeforged Heraldric Tower Shield": [
+"스킬 부여: 방패 들기"
+],
+"Runemastered Heraldric Tower Shield": [
+"스킬 부여: 방패 들기"
+],
+"Stone Tower Shield": [
+"스킬 부여: 방패 들기"
+],
+"Goldworked Tower Shield": [
+"스킬 부여: 방패 들기"
+],
+"Runeforged Goldworked Tower Shield": [
+"스킬 부여: 방패 들기"
+],
+"Vaal Tower Shield": [
+"스킬 부여: 방패 들기"
+],
+"Runeforged Vaal Tower Shield": [
+"스킬 부여: 방패 들기"
+],
+"Runemastered Vaal Tower Shield": [
+"스킬 부여: 방패 들기"
+],
+"Runeforged Stone Tower Shield": [
+"스킬 부여: 방패 들기"
+],
+"Crucible Tower Shield": [
+"스킬 부여: 방패 들기"
+],
+"Runeforged Crucible Tower Shield": [
+"스킬 부여: 방패 들기"
+],
+"Runemastered Crucible Tower Shield": [
+"스킬 부여: 방패 들기"
+],
+"Hardwood Targe": [
+"스킬 부여: 흘려보내기"
+],
+"Aureate Targe": [
+"스킬 부여: 흘려보내기"
+],
+"Golden Targe": [
+"스킬 부여: 흘려보내기"
+],
+"Runeforged Golden Targe": [
+"스킬 부여: 흘려보내기"
+],
+"Runeforged Aureate Targe": [
+"스킬 부여: 흘려보내기"
+],
+"Grand Targe": [
+"스킬 부여: 흘려보내기"
+],
+"Runeforged Grand Targe": [
+"스킬 부여: 흘려보내기"
+],
+"Ironwood Targe": [
+"스킬 부여: 흘려보내기"
+],
+"Runeforged Hardwood Targe": [
+"스킬 부여: 흘려보내기"
+],
+"Runemastered Hardwood Targe": [
+"스킬 부여: 흘려보내기"
+],
+"Pelage Targe": [
+"스킬 부여: 흘려보내기"
+],
+"Fur-lined Targe": [
+"스킬 부여: 흘려보내기"
+],
+"Mammoth Targe": [
+"스킬 부여: 흘려보내기"
+],
+"Runeforged Mammoth Targe": [
+"스킬 부여: 흘려보내기"
+],
+"Runeforged Pelage Targe": [
+"스킬 부여: 흘려보내기"
+],
+"Studded Targe": [
+"스킬 부여: 흘려보내기"
+],
+"Mercenary Targe": [
+"스킬 부여: 흘려보내기"
+],
+"Runeforged Studded Targe": [
+"스킬 부여: 흘려보내기"
+],
+"Crescent Targe": [
+"스킬 부여: 흘려보내기"
+],
+"Polished Targe": [
+"스킬 부여: 흘려보내기"
+],
+"Runeforged Polished Targe": [
+"스킬 부여: 흘려보내기"
+],
+"Baroque Targe": [
+"스킬 부여: 흘려보내기"
+],
+"Runeforged Baroque Targe": [
+"스킬 부여: 흘려보내기"
+],
+"Runeforged Crescent Targe": [
+"스킬 부여: 흘려보내기"
+],
+"Runemastered Crescent Targe": [
+"스킬 부여: 흘려보내기"
+],
+"Chiseled Targe": [
+"스킬 부여: 흘려보내기"
+],
+"Stone Targe": [
+"스킬 부여: 흘려보내기"
+],
+"Runeforged Stone Targe": [
+"스킬 부여: 흘려보내기"
+],
+"Runeforged Chiseled Targe": [
+"스킬 부여: 흘려보내기"
+],
+"Feathered Targe": [
+"스킬 부여: 흘려보내기"
+],
+"Avian Targe": [
+"스킬 부여: 흘려보내기"
+],
+"Runeforged Avian Targe": [
+"스킬 부여: 흘려보내기"
+],
+"Soaring Targe": [
+"스킬 부여: 흘려보내기"
+],
+"Runeforged Soaring Targe": [
+"스킬 부여: 흘려보내기"
+],
+"Runeforged Feathered Targe": [
+"스킬 부여: 흘려보내기"
+],
+"Stratified Targe": [
+"스킬 부여: 흘려보내기"
+],
+"Runeforged Stratified Targe": [
+"스킬 부여: 흘려보내기"
+],
+"Carved Targe": [
+"스킬 부여: 흘려보내기"
+],
+"Runeforged Carved Targe": [
+"스킬 부여: 흘려보내기"
+],
+"Mosaic Targe": [
+"스킬 부여: 흘려보내기"
+],
+"Runeforged Mosaic Targe": [
+"스킬 부여: 흘려보내기"
+],
+"Venerable Defender": [
+"스킬 부여: 흘려보내기"
+],
+"Runemastered Venerable Defender": [
+"스킬 부여: 방패 들기"
+],
+"Blazon Crest Shield": [
+"스킬 부여: 방패 들기"
+],
+"Empyreal Crest Shield": [
+"스킬 부여: 방패 들기"
+],
+"Runeforged Empyreal Crest Shield": [
+"스킬 부여: 방패 들기"
+],
+"Deified Crest Shield": [
+"스킬 부여: 방패 들기"
+],
+"Runeforged Deified Crest Shield": [
+"스킬 부여: 방패 들기"
+],
+"Painted Crest Shield": [
+"스킬 부여: 방패 들기"
+],
+"Runeforged Blazon Crest Shield": [
+"스킬 부여: 방패 들기"
+],
+"Runemastered Blazon Crest Shield": [
+"스킬 부여: 방패 들기"
+],
+"Sigil Crest Shield": [
+"스킬 부여: 방패 들기"
+],
+"Engraved Crest Shield": [
+"스킬 부여: 방패 들기"
+],
+"Intricate Crest Shield": [
+"스킬 부여: 방패 들기"
+],
+"Runeforged Intricate Crest Shield": [
+"스킬 부여: 방패 들기"
+],
+"Runemastered Intricate Crest Shield": [
+"스킬 부여: 방패 들기"
+],
+"Runeforged Sigil Crest Shield": [
+"스킬 부여: 방패 들기"
+],
+"Runemastered Sigil Crest Shield": [
+"스킬 부여: 방패 들기"
+],
+"Emblem Crest Shield": [
+"스킬 부여: 방패 들기"
+],
+"Descry Crest Shield": [
+"스킬 부여: 방패 들기"
+],
+"Runeforged Emblem Crest Shield": [
+"스킬 부여: 방패 들기"
+],
+"Runemastered Emblem Crest Shield": [
+"스킬 부여: 방패 들기"
+],
+"Jingling Crest Shield": [
+"스킬 부여: 방패 들기"
+],
+"Dekharan Crest Shield": [
+"스킬 부여: 방패 들기"
+],
+"Runeforged Dekharan Crest Shield": [
+"스킬 부여: 방패 들기"
+],
+"Sekheman Crest Shield": [
+"스킬 부여: 방패 들기"
+],
+"Runeforged Sekheman Crest Shield": [
+"스킬 부여: 방패 들기"
+],
+"Runeforged Jingling Crest Shield": [
+"스킬 부여: 방패 들기"
+],
+"Runemastered Jingling Crest Shield": [
+"스킬 부여: 방패 들기"
+],
+"Sectarian Crest Shield": [
+"스킬 부여: 방패 들기"
+],
+"Quartered Crest Shield": [
+"스킬 부여: 방패 들기"
+],
+"Runeforged Quartered Crest Shield": [
+"스킬 부여: 방패 들기"
+],
+"Runeforged Sectarian Crest Shield": [
+"스킬 부여: 방패 들기"
+],
+"Omen Crest Shield": [
+"스킬 부여: 방패 들기"
+],
+"Glowering Crest Shield": [
+"스킬 부여: 방패 들기"
+],
+"Runeforged Glowering Crest Shield": [
+"스킬 부여: 방패 들기"
+],
+"Vaal Crest Shield": [
+"스킬 부여: 방패 들기"
+],
+"Runeforged Vaal Crest Shield": [
+"스킬 부여: 방패 들기"
+],
+"Runeforged Omen Crest Shield": [
+"스킬 부여: 방패 들기"
+],
+"Runemastered Omen Crest Shield": [
+"스킬 부여: 방패 들기"
+],
+"Wayward Crest Shield": [
+"스킬 부여: 방패 들기"
+],
+"Blacksteel Crest Shield": [
+"스킬 부여: 방패 들기"
+],
+"Runeforged Blacksteel Crest Shield": [
+"스킬 부여: 방패 들기"
+],
+"Runeforged Wayward Crest Shield": [
+"스킬 부여: 방패 들기"
+],
+"Seer Crest Shield": [
+"스킬 부여: 방패 들기"
+],
+"Runeforged Seer Crest Shield": [
+"스킬 부여: 방패 들기"
+],
+"Stoic Crest Shield": [
+"스킬 부여: 방패 들기"
+],
+"Runeforged Stoic Crest Shield": [
+"스킬 부여: 방패 들기"
+],
+"Glacial Fortress": [
+"스킬 부여: 방패 들기"
+],
+"Runemastered Glacial Fortress": [
+"스킬 부여: 방패 들기"
+],
+"Loaded Belt": [
+"호신부 슬롯 (1—3)개 보유"
+],
+"Unset Ring": [
+"스킬 슬롯 1개 추가"
+],
+"Dusk Ring": [
+"접두어 속성 부여의 최대 개수 +1개",
+"접미어 속성 부여의 최대 개수 -1개"
+],
+"Gloam Ring": [
+"접두어 속성 부여의 최대 개수 -1개",
+"접미어 속성 부여의 최대 개수 +1개"
+],
+"Penumbra Ring": [
+"접두어 속성 부여의 최대 개수 +2개",
+"접미어 속성 부여의 최대 개수 -2개"
+],
+"Tenebrous Ring": [
+"접두어 속성 부여의 최대 개수 -2개",
+"접미어 속성 부여의 최대 개수 +2개"
+],
+"Parrying Dagger": [
+"스킬 부여: 흘려보내기"
+],
+"Charged Dirk": [
+"이 무기로 유발하는 꿰뚫기가 전기를 띰",
+"local weapon implicit hidden % base damage is lightning [30]"
+],
+"Storm Dagger": [
+"이 무기로 유발하는 꿰뚫기가 전기를 띰",
+"local weapon implicit hidden % base damage is lightning [30]"
+],
+"Cinquedea": [
+"명중 시 추가 꿰뚫기 최대 1회 추출"
+],
+"Moon Dagger": [
+"매복 타격이 루나리스의 힘으로 증폭"
+],
+"Crescent Dagger": [
+"매복 타격이 루나리스의 힘으로 증폭"
+],
+"Engraved Knife": [
+"이 무기로 주는 매복 명중 피해에 행운 적용"
+],
+"Ornate Knife": [
+"이 무기로 주는 매복 명중 피해에 행운 적용"
+],
+"Obsidian Dagger": [
+"이 무기로 매복 명중 시 출혈 유발"
+],
+"Midnight Dirk": [
+"이 무기로 매복 명중 시 출혈 유발"
+],
+"Bloodletting Dagger": [
+"이 무기의 매복 명중이 준 피해의 (21—37)%와 동일한",
+"타락한 피를 명중 시 유발"
+],
+"Ritual Dagger": [
+"이 무기의 매복 명중이 준 피해의 (21—37)%와 동일한",
+"타락한 피를 명중 시 유발"
+],
+"Mail Breaker": [
+"이 무기로 매복 명중 시 방어구 (400—500) 파괴"
+],
+"Plate Piercer": [
+"이 무기로 매복 명중 시 방어구 (1500—2000) 파괴"
+],
+"Winged Dagger": [
+"투사체 공격 시 1회 추가 연쇄"
+],
+"Stone Flail": [
+"막기 불가"
+],
+"Hook Axe": [
+"명중 시 격노 1 획득"
+],
+"Lumen Mace": [
+"8초에 1번씩 플레이어의 타격이 신성 화염의 힘으로 증폭됨"
+],
+"Execratus Hammer": [
+"적에게 명중당하면 역습 1 획득"
+],
+"Plated Mace": [
+"강화된 강타가 (20—25)%의 초과 확률로 여진 유발"
+],
+"Marching Mace": [
+"강화된 강타가 (20—25)%의 초과 확률로 여진 유발"
+],
+"Runeforged Marching Mace": [
+"강화된 강타가 (20—25)%의 초과 확률로 여진 유발"
+],
+"Crown Mace": [
+"강화된 강타가 (20—25)%의 초과 확률로 여진 유발"
+],
+"Brigand Mace": [
+"명중 시 방어구 (15—25) 파괴"
+],
+"Marauding Mace": [
+"명중 시 방어구 (150—250) 파괴"
+],
+"Construct Hammer": [
+"강타 스킬이 25% 확률로 요철 지대 생성"
+],
+"Fortified Hammer": [
+"강타 스킬이 25% 확률로 요철 지대 생성"
+],
+"Morning Star": [
+"도리깨 사용 시 피해 30% 증가"
+],
+"Hardwood Spear": [
+"스킬 부여: 창 투척"
+],
+"Seaglass Spear": [
+"스킬 부여: 창 투척"
+],
+"Akoyan Spear": [
+"스킬 부여: 창 투척"
+],
+"Bladed Spear": [
+"스킬 부여: 창 투척"
+],
+"Striking Spear": [
+"스킬 부여: 창 투척"
+],
+"Temple Spear": [
+"스킬 부여: 창 투척"
+],
+"Helix Spear": [
+"스킬 부여: 창 투척"
+],
+"Ironhead Spear": [
+"스킬 부여: 창 투척"
+],
+"Steelhead Spear": [
+"스킬 부여: 창 투척"
+],
+"Orichalcum Spear": [
+"스킬 부여: 창 투척"
+],
+"Hunting Spear": [
+"스킬 부여: 창 투척"
+],
+"Coursing Spear": [
+"스킬 부여: 창 투척"
+],
+"Stalking Spear": [
+"스킬 부여: 창 투척"
+],
+"Winged Spear": [
+"스킬 부여: 창 투척"
+],
+"Soaring Spear": [
+"스킬 부여: 창 투척"
+],
+"War Spear": [
+"스킬 부여: 창 투척"
+],
+"Swift Spear": [
+"스킬 부여: 창 투척"
+],
+"Flying Spear": [
+"스킬 부여: 창 투척"
+],
+"Forked Spear": [
+"스킬 부여: 창 투척"
+],
+"Branched Spear": [
+"스킬 부여: 창 투척"
+],
+"Pronged Spear": [
+"스킬 부여: 창 투척"
+],
+"Barbed Spear": [
+"스킬 부여: 창 투척"
+],
+"Jagged Spear": [
+"스킬 부여: 창 투척"
+],
+"Spiked Spear": [
+"스킬 부여: 창 투척"
+],
+"Broad Spear": [
+"스킬 부여: 창 투척"
+],
+"Massive Spear": [
+"스킬 부여: 창 투척"
+],
+"Grand Spear": [
+"스킬 부여: 창 투척"
+],
+"Crossblade Spear": [
+"스킬 부여: 창 투척"
+],
+"Guardian Spear": [
+"스킬 부여: 창 투척"
+],
+"Runeforged Hardwood Spear": [
+"스킬 부여: 창 투척"
+],
+"Runeforged Ironhead Spear": [
+"스킬 부여: 창 투척"
+],
+"Runemastered Ironhead Spear": [
+"스킬 부여: 창 투척"
+],
+"Runeforged Hunting Spear": [
+"스킬 부여: 창 투척"
+],
+"Runeforged Winged Spear": [
+"스킬 부여: 창 투척"
+],
+"Runeforged War Spear": [
+"스킬 부여: 창 투척"
+],
+"Runeforged Forked Spear": [
+"스킬 부여: 창 투척"
+],
+"Runeforged Barbed Spear": [
+"스킬 부여: 창 투척"
+],
+"Shortsword": [
+"스킬 부여: 흘려보내기"
+],
+"Runic Shortsword": [
+"스킬 부여: 흘려보내기"
+],
+"Kalguuran Shortsword": [
+"스킬 부여: 흘려보내기"
+],
+"Kopis": [
+"스킬 부여: 흘려보내기"
+],
+"Commander Sword": [
+"스킬 부여: 흘려보내기"
+],
+"Imperial Sword": [
+"스킬 부여: 흘려보내기"
+],
+"Falchion": [
+"스킬 부여: 흘려보내기"
+],
+"Gothic Sword": [
+"스킬 부여: 흘려보내기"
+],
+"Vampiric Sword": [
+"스킬 부여: 흘려보내기"
+],
+"Dark Blade": [
+"스킬 부여: 흘려보내기"
+],
+"Broadsword": [
+"스킬 부여: 흘려보내기"
+],
+"Sanctuary Sword": [
+"스킬 부여: 흘려보내기"
+],
+"Mortuary Sword": [
+"스킬 부여: 흘려보내기"
+],
+"Scimitar": [
+"스킬 부여: 흘려보내기"
+],
+"Sabre": [
+"스킬 부여: 흘려보내기"
+],
+"Charred Shortsword": [
+"스킬 부여: 흘려보내기"
+],
+"Molten Shortsword": [
+"스킬 부여: 흘려보내기"
+],
+"Sickle Sword": [
+"스킬 부여: 흘려보내기"
+],
+"Slaughter Blade": [
+"스킬 부여: 흘려보내기"
+],
+"Machete": [
+"스킬 부여: 흘려보내기"
+],
+"Treasured Blade": [
+"스킬 부여: 흘려보내기"
+],
+"Cutlass": [
+"스킬 부여: 흘려보내기"
+],
+"Messer": [
+"스킬 부여: 흘려보내기"
+],
+"Rattling Sceptre": [
+"스킬 부여: 해골 전사"
+],
+"Wrath Sceptre": [
+"스킬 부여: 노호"
+],
+"Aromatic Sceptre": [
+"스킬 부여: 해골 전사"
+],
+"Chronal Sceptre": [
+"스킬 부여: 덧없음"
+],
+"Hallowed Sceptre": [
+"스킬 부여: 해골 전사"
+],
+"Stoic Sceptre": [
+"스킬 부여: 단련"
+],
+"Lupine Sceptre": [
+"스킬 부여: 해골 전사"
+],
+"Omen Sceptre": [
+"스킬 부여: 적의"
+],
+"Ochre Sceptre": [
+"스킬 부여: 해골 전사"
+],
+"Shrine Sceptre": [
+"스킬 부여: 불의 순수함"
+],
+"Devouring Sceptre": [
+"스킬 부여: 해골 전사"
+],
+"Clasped Sceptre": [
+"스킬 부여: 얼음의 심장"
+],
+"Devotional Sceptre": [
+"스킬 부여: 해골 전사"
+],
+"Withered Wand": [
+"스킬 부여: 카오스 화살"
+],
+"Torture Wand": [
+"스킬 부여: 카오스 화살"
+],
+"Critical Wand": [
+"스킬 부여: 카오스 화살"
+],
+"Primordial Wand": [
+"스킬 부여: 위축"
+],
+"Dueling Wand": [
+"스킬 부여: 주문투척"
+],
+"Bone Wand": [
+"스킬 부여: 뼈 폭발"
+],
+"Attuned Wand": [
+"스킬 부여: 마나 고갈"
+],
+"Siphoning Wand": [
+"스킬 부여: 권능 착취"
+],
+"Volatile Wand": [
+"스킬 부여: 시체 불덩이"
+],
+"Galvanic Wand": [
+"스킬 부여: 충격장"
+],
+"Acrid Wand": [
+"스킬 부여: 부패"
+],
+"Offering Wand": [
+"스킬 부여: 방혈"
+],
+"Frigid Wand": [
+"스킬 부여: 겨울의 조각"
+],
+"Searing Wand": [
+"스킬 부여: 불타는 인형"
+],
+"Twisted Wand": [
+"스킬 부여: 똬리를 트는 볼트"
+],
+"Double Limb Bow": [
+"반복 가능 공격이 (20—25)% 확률로 1회 추가로 반복"
+],
+"Heavy Bow": [
+"징표 스킬 제한 +1"
+],
+"Artillery Bow": [
+"활 비 스킬이 발사하는 투사체 개수 50% 증가"
+],
+"Obliterator Bow": [
+"활 비 스킬이 발사하는 투사체 개수 50% 증가"
+],
+"Piercing Crossbow": [
+"볼트가 추가 대상 1마리 관통"
+],
+"Elegant Crossbow": [
+"볼트가 추가 대상 1마리 관통"
+],
+"Dedalian Crossbow": [
+"조준 사격"
+],
+"Esoteric Crossbow": [
+"(15—20)% 확률로 합쳐지는 스킬의 투사체 2배"
+],
+"Extravagant Crossbow": [
+"(15—20)% 확률로 합쳐지는 스킬의 투사체 2배"
+],
+"Dyad Crossbow": [
+"비 스킬이 투사체 1개 추가 발사"
+],
+"Twin Crossbow": [
+"비 스킬이 투사체 1개 추가 발사"
+],
+"Gemini Crossbow": [
+"비 스킬이 투사체 1개 추가 발사"
+],
+"Runeforged Dyad Crossbow": [
+"비 스킬이 투사체 1개 추가 발사"
+],
+"Runemastered Dyad Crossbow": [
+"비 스킬이 투사체 1개 추가 발사"
+],
+"Smooth Quarterstaff": [
+"무너진 태세 강도 50% 증가"
+],
+"Dreaming Quarterstaff": [
+"무너진 태세 강도 50% 증가"
+],
+"Graceful Quarterstaff": [
+"연계를 총 10 소모한 후 순풍 1 획득"
+],
+"Crescent Quarterstaff": [
+"플레이어가 유발하는 동결이 제거되기 전 소모 가능한 횟수 +1"
+],
+"Lunar Quarterstaff": [
+"플레이어가 유발하는 동결이 제거되기 전 소모 가능한 횟수 +1"
+],
+"Slicing Quarterstaff": [
+"균열이 100%의 초과 확률로 1회 추가 파생"
+],
+"Razor Quarterstaff": [
+"균열이 100%의 초과 확률로 1회 추가 파생"
+],
+"Ashen Staff": [
+"스킬 부여: 화염 화살"
+],
+"Roaring Staff": [
+"스킬 부여: 촉발"
+],
+"Paralysing Staff": [
+"스킬 부여: 피폐의 폭발"
+],
+"Sanctified Staff": [
+"스킬 부여: 신성화"
+],
+"Dark Staff": [
+"스킬 부여: 어둠의 서약"
+],
+"Ravenous Staff": [
+"스킬 부여: 육체의 연회"
+],
+"Gelid Staff": [
+"스킬 부여: 동결의 파편"
+],
+"Voltaic Staff": [
+"스킬 부여: 낙뢰"
+],
+"Druidic Staff": [
+"스킬 부여: 타쇄하는 대지"
+],
+"Pyrophyte Staff": [
+"스킬 부여: 태양의 보주"
+],
+"Chiming Staff": [
+"스킬 부여: 힘의 부적"
+],
+"Rending Staff": [
+"스킬 부여: 영혼 분리"
+],
+"Reaping Staff": [
+"스킬 부여: 낫질"
+],
+"Icicle Staff": [
+"스킬 부여: 화염 화살"
+],
+"Permafrost Staff": [
+"스킬 부여: 얼음의 심장"
+],
+"Reflecting Staff": [
+"스킬 부여: 굴절의 거울"
+],
+"Perching Staff": [
+"스킬 부여: 고조되는 음모"
+],
+"Rotwood Oar": [
+"스킬 부여: 심연의 맹약"
+],
+"Roaring Talisman": [
+"함성이 범위 내 적들의 위세 5당 격노 (1—2) 부여"
+],
+"Basket Trap": [
+"스킬 부여: 파편 덫"
+],
+"Lead Trap": [
+"스킬 부여: 파편 덫"
+],
+"Heavy Trap": [
+"스킬 부여: 파편 덫"
+],
+"Medallion Trap": [
+"스킬 부여: 파편 덫"
+],
+"Clockwork Trap": [
+"스킬 부여: 파편 덫"
+],
+"Mechanised Trap": [
+"스킬 부여: 파편 덫"
+],
+"Refined Trap": [
+"스킬 부여: 파편 덫"
+],
+"Masterwork Trap": [
+"스킬 부여: 파편 덫"
+],
+"Clay Trap": [
+"스킬 부여: 파편 덫"
+],
+"Clamping Trap": [
+"스킬 부여: 파편 덫"
+],
+"Jaw Trap": [
+"스킬 부여: 파편 덫"
+],
+"Urn Trap": [
+"스킬 부여: 파편 덫"
+],
+"Amphora Trap": [
+"스킬 부여: 파편 덫"
+],
+"Brazier Trap": [
+"스킬 부여: 파편 덫"
+],
+"Bladed Trap": [
+"스킬 부여: 파편 덫"
+],
+"Lethal Trap": [
+"스킬 부여: 파편 덫"
+],
+"Spike Trap": [
+"스킬 부여: 파편 덫"
+],
+"Conduit Trap": [
+"스킬 부여: 파편 덫"
+],
+"Voltaic Trap": [
+"스킬 부여: 파편 덫"
+],
+"Snare Trap": [
+"스킬 부여: 파편 덫"
+],
+"Hook Trap": [
+"스킬 부여: 파편 덫"
+],
+"Chieftain Sword": [
+"매장된 칼날이 선대의 힘으로 증폭"
+],
+"Ancestral Sword": [
+"매장된 칼날이 선대의 힘으로 증폭"
+],
+"Claymore": [
+"고유 적에게 마무리 타격 가능"
+],
+"Twilight Longsword": [
+"보석 박힘"
+],
+"Ornate Longsword": [
+"보석 박힘"
+],
+"Montante": [
+"공격 효과 범위 (15—20)% 증가"
+],
+"Regalia Longsword": [
+"최후의 일격 시 정화"
+],
+"Holy Longsword": [
+"최후의 일격 시 정화"
+],
+"Dread Longsword": [
+"처치 시 접근해 있는 적 위협"
+],
+"Tyrant Blade": [
+"처치 시 접근해 있는 적 위협"
+],
+"Rippled Longsword": [
+"명중 시 (10—15)%의 확률로 출혈 지속시간 초기화"
+],
+"Flamberge": [
+"명중 시 (10—15)%의 확률로 출혈 지속시간 초기화"
+],
+"Ritual Sword": [
+"명중 시 방어구 (10—15) 파괴"
+],
+"Khanda": [
+"명중 시 방어구 (100—150) 파괴"
+],
+"Flourished Longsword": [
+"스킬 부여: 흘려보내기"
+],
+"Balanced Longsword": [
+"스킬 부여: 흘려보내기"
+],
+"Primordial Blade": [
+"보석 박힘"
+]
+}

@@ -180,12 +180,52 @@ def tier_of(base_name: str, m: ModDef) -> int | None:
     return None
 
 
+@lru_cache(maxsize=1)
+def _poe2db_implicits() -> dict:
+    """base name -> Korean implicit lines as the Korean client shows them (data/ko_implicits_poe2db.json)."""
+    try:
+        return {k: v for k, v in datastore.load('ko_implicits_poe2db.json').items() if not k.startswith('_')}
+    except (OSError, ValueError):
+        return {}
+
+
+@lru_cache(maxsize=1)
+def _poe2db_lines() -> dict:
+    """English implicit line -> Korean client line, where a base's lines pair up one to one."""
+    out = {}
+    blocks = _poe2db_implicits()
+    for name, b in _data()['bases'].items():
+        block = blocks.get(name)
+        raw = [re.sub(r'^(\{[^}]*\})+', '', ln).strip() for ln in (b.implicit or '').splitlines() if ln.strip()]
+        if block and len(block) == len(raw) and not any(ln.startswith('{variant') for ln in (b.implicit or '').splitlines()):
+            for en, ko in zip(raw, block):
+                out.setdefault(en, ko)
+    return out
+
+
+def ko_implicit(b) -> str:
+    """A base's own (implicit) lines in Korean, ' / ' joined. Lines our templates miss come from the Korean
+    client's wording (poe2db) for that base; bases with a random granted skill show the client's one line."""
+    if not b or not b.implicit:
+        return ''
+    raw = [ln for ln in b.implicit.splitlines() if ln.strip()]
+    lines = [ko_line(ln) for ln in raw]
+    if any(ln.startswith('{variant') for ln in raw):     # one of many granted skills: don't list them all
+        fixed = [ko_line(ln) for ln in raw if not ln.startswith('{variant')]
+        return ' / '.join(fixed + ['스킬 부여: 여러 스킬 중 하나 (레벨 1~20)'])
+    block = _poe2db_implicits().get(b.name)
+    if block and any(not re.search('[가-힣]', x) for x in lines):
+        return ' / '.join(block)
+    return ' / '.join(lines)
+
+
 def ko_line(line: str) -> str:
     """Korean display of one English mod line (numbers or ranges kept); English if unknown."""
+    line = re.sub(r'^(\{[^}]*\})+', '', line).strip()        # PoB tags: {variant:1}, {unscalable}
     key = template(line)
     ko = datastore.en_to_ko_stats().get(key) or datastore.en_to_ko_stats_folded().get(key.casefold())
     if not ko:
-        return line
+        return _poe2db_lines().get(line, line)
     found = re.findall(r'[+-]?\(-?[\d.]+-[\d.]+\)|[+-]?[\d.]+', line)
     if re.search(r'#\d', ko):                      # positional ('#2' = second number of the English line)
         return re.sub(r'#(\d)', lambda m: found[int(m.group(1)) - 1] if int(m.group(1)) <= len(found) else '#', ko)

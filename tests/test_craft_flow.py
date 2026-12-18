@@ -323,3 +323,15 @@ class RareOnlyStop(unittest.TestCase):
         self.assertEqual(rows['계속 제작'][1], 'dim')
         self.assertIn('그냥 끼기', rows)
         self.assertIn('완제품 사기', rows)
+
+
+class KoreanImplicits(unittest.TestCase):
+    def test_every_base_implicit_has_korean(self):
+        import re
+        from poe2coach.craft import moddb
+        bs = moddb._data()['bases']
+        bad = [n for n, b in bs.items() if b.implicit and not re.search('[가-힣]', moddb.ko_implicit(b))
+               and n != "Arsonist's Trap"]
+        self.assertEqual(bad, [])
+        self.assertIn('접두어 속성 부여의 최대 개수 -2개', moddb.ko_implicit(bs['Tenebrous Amulet']))
+        self.assertIn('여러 스킬 중 하나', moddb.ko_implicit(bs['Lament Amulet']))
