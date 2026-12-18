@@ -125,9 +125,9 @@ class SkillBoard(ttk.Frame):
             data = gem_fit.gem_data(act.gem_id, act.name) if act else None
             dark, light = GEM_COL[gem_fit.colour(data)]
             chosen_row = self.sel[0] == g.index
-            self.rows.append((y, y + ROW_H - 8, g.index))
-            c.create_rectangle(6, y, width - 8, y + ROW_H - 8, fill=COLORS['panel'],
-                               outline=COLORS['gold'] if chosen_row else COLORS['line'], width=2 if chosen_row else 1)
+            box = c.create_rectangle(6, y, width - 8, y + ROW_H - 8, fill=COLORS['panel'],
+                                     outline=COLORS['gold'] if chosen_row else COLORS['line'],
+                                     width=2 if chosen_row else 1)
             # skill gem: the game's skill icon in a gem-coloured frame (hexagon when there is no art)
             cx, cy, r = 42, y + 30, 20
             pic = self.icons.gem(act.name, 40, dim=not act.enabled) if act else None
@@ -168,9 +168,13 @@ class SkillBoard(ttk.Frame):
                     self.hits[t] = (g.index, si)
                 if si > 1:
                     c.create_line(x0 - 10, y0 + 13, x0, y0 + 13, fill='#4a5568', width=2)
+            bottom = y + ROW_H - 8
             if sups:
                 names = ', '.join(ko(s.name) for s in sups)
-                c.create_text(sx, y + 81, anchor='nw', text=names, fill=COLORS['dim'], font=(FONT[0], 9),
-                              width=max(80, width - sx - 16))
-            y += ROW_H
+                t = c.create_text(sx, y + 81, anchor='nw', text=names, fill=COLORS['dim'], font=(FONT[0], 9),
+                                  width=max(80, width - sx - 16))
+                bottom = max(bottom, c.bbox(t)[3] + 8)       # narrow window: names wrap, the box grows with them
+            c.coords(box, 6, y, width - 8, bottom)
+            self.rows.append((y, bottom, g.index))
+            y = bottom + 8
         c.configure(scrollregion=(0, 0, width, y + 10))

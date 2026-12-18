@@ -179,9 +179,14 @@ class App:
             ico = paths.PACKAGE / 'assets' / 'poe2-coach.ico'
             if sys.platform == 'win32' and ico.is_file():
                 root.iconbitmap(default=str(ico))
-            png = paths.PACKAGE / 'assets' / 'poe2-coach-32.png'
-            if png.is_file():
-                root.iconphoto(True, tk.PhotoImage(file=str(png)))
+            else:
+                # Windows uses the .ico (16-256 px). iconphoto with one 32 px picture replaced it and Windows blew it
+                # up for the taskbar (blurry, 2026-12-18); elsewhere give every size we have, biggest first
+                pics = [tk.PhotoImage(file=str(p)) for p in (paths.PACKAGE / 'assets' / f'poe2-coach-{n}.png'
+                                                              for n in (64, 48, 32, 24)) if p.is_file()]
+                if pics:
+                    root.iconphoto(True, *pics)
+                    self._icons['window'] = pics
         except tk.TclError:
             pass
         self.head_var = tk.StringVar(value='')
@@ -199,6 +204,7 @@ class App:
         from .nav import Nav
         body = ttk.Frame(root)
         body.pack(fill='both', expand=True)
+        self.content_body = body          # the update panel opens just under it, above the status bar
         self.nav = Nav(body, [(name, [(cls.title, getattr(cls, 'tab', cls.title), cls.icon) for cls in classes])
                               for name, _icon, classes in GROUPS],
                        self.show, icon=self._icon, hint=self.state.status)
@@ -214,6 +220,10 @@ class App:
         ttk.Label(bar, textvariable=self.state.status_var, foreground=COLORS['dim']).pack(side='left')
         self.hk_label = ttk.Label(bar, text='', foreground=COLORS['dim'])
         self.hk_label.pack(side='right')
+        from .updater import ask_pending
+        self.update_btn = tk.Button(bar, text='', command=lambda: ask_pending(self), relief='flat', bd=0, padx=8,
+                                    bg='#2a3a2a', fg='#8fe0a0', activebackground='#355235', activeforeground='#bff0c8',
+                                    cursor='hand2', font=(FONT[0], 9, 'bold'))      # shown when a new version is out
         from ..win.card import Card
         self.card = Card(root)
         try:
@@ -303,9 +313,6 @@ class App:
         self.root.state('normal')
         self.root.lift()
         self.root.focus_force()
-        if getattr(self, 'pending_update', None) is not None:
-            from .updater import ask_pending
-            self.root.after(300, lambda: ask_pending(self))
 
     def on_tray(self, ev):
         if isinstance(ev, tuple) and ev[0] == 'menu':
@@ -323,8 +330,12 @@ class App:
                                  '#e8e6e3'))
             self.tray_menu = TrayMenu(self.root, ev[1], ev[2], self.on_tray, items,
                                       f'{APP_NAME} {VERSION}', f'단축키 {keys} 작동 중' if keys else '')
-        elif ev in ('open', 'update'):
+        elif ev == 'open':
             self.show_window()
+        elif ev == 'update':
+            self.show_window()
+            from .updater import ask_pending
+            self.root.after(200, lambda: ask_pending(self))
         elif ev == 'check_update':
             self.show_window()
             from .updater import check_now

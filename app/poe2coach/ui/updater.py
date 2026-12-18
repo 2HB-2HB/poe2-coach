@@ -4,9 +4,9 @@ from __future__ import annotations
 import threading
 import tkinter as tk
 import traceback
-from tkinter import ttk, messagebox
+from tkinter import ttk
 
-from .. import APP_NAME, VERSION, update
+from .. import VERSION, update
 from .common import COLORS, FONT_B, TextBox, button
 
 
@@ -48,21 +48,28 @@ def _window_shown(app) -> bool:
 
 
 def deliver(app, offer):
-    """A newer version was found. Coach window up and not playing -> ask now. Otherwise keep it as pending:
-    one tray note, an "update" row in the tray menu, and the question when the window is opened again
-    (or, with the silent-install setting, install by itself as soon as the game is not in front)."""
+    """A newer version was found: never a pop-up. The status bar at the bottom gets a "새 버전 ▸ 업데이트" button
+    (user, 2026-12-18); hidden in the tray -> one tray note. With the silent-install setting it installs by itself
+    as soon as the game is not in front."""
     app.pending_update = offer
-    if _window_shown(app) and not _busy_playing(app):
-        ask(app, offer)
-        return
+    show_button(app, offer)
     s = app.state.settings
     if getattr(s, 'update_silently', False):
         _install_when_free(app, offer)
         return
     told = getattr(app, '_update_told', None)
-    if told != offer.version and getattr(app, 'tray', None):
+    if not _window_shown(app) and told != offer.version and getattr(app, 'tray', None):
         app._update_told = offer.version
-        app.tray.notify(f'새 버전 {offer.version}', '트레이 아이콘을 누르면 업데이트할지 물어봐요. 게임 중엔 안 끼어들어요.')
+        app.tray.notify(f'새 버전 {offer.version}', '코치 창 아래쪽 "업데이트" 버튼으로 받을 수 있어요. 게임 중엔 안 끼어들어요.')
+
+
+def show_button(app, offer):
+    btn = getattr(app, 'update_btn', None)
+    if btn is None:
+        return
+    btn.configure(text=f'⬆ 새 버전 {offer.version} ▸ 업데이트')
+    if not btn.winfo_ismapped():
+        btn.pack(side='right', padx=(8, 0), before=app.hk_label)
 
 
 def _install_when_free(app, offer):
@@ -75,13 +82,17 @@ def _install_when_free(app, offer):
 
 
 def ask_pending(app):
-    """The coach window was opened again: ask about the update found while it was hidden."""
+    """The status-bar button / tray row: look again (always the newest release) and open the update panel."""
     offer = getattr(app, 'pending_update', None)
-    if offer is not None and not getattr(app, '_asking', False):
-        ask(app, offer)
+    if getattr(app, '_asking', False):
+        return
+    if offer is None:
+        check_now(app)
+        return
+    check_now(app, quiet=False, then_panel=True)
 
 
-def check_now(app, quiet=False):
+def check_now(app, quiet=False, then_panel=False):
     root = app.root
     result = {}
 
@@ -98,13 +109,18 @@ def check_now(app, quiet=False):
             return
         offer = result.get('offer')
         if 'error' in result:
+            if then_panel and getattr(app, 'pending_update', None) is not None:
+                ask(app, app.pending_update)
+                return
             if not quiet:
-                messagebox.showwarning(APP_NAME, '업데이트를 확인하지 못했어요 (인터넷 연결 확인).\n' + result['error'],
-                                       parent=root)
+                app.state.status('업데이트를 확인하지 못했어요 (인터넷 연결 확인).')
             return
         if not offer:
+            if then_panel and getattr(app, 'pending_update', None) is not None:
+                ask(app, app.pending_update)                # offline now: still show what we found earlier
+                return
             if not quiet:
-                messagebox.showinfo(APP_NAME, f'지금 버전({VERSION})이 최신이에요.', parent=root)
+                app.state.status(f'지금 버전({VERSION})이 최신이에요.')
             return
         if quiet and offer.version == app.state.settings.skip_version:
             return
@@ -112,6 +128,7 @@ def check_now(app, quiet=False):
             deliver(app, offer)
         else:
             app.pending_update = offer
+            show_button(app, offer)
             ask(app, offer)
 
     t = threading.Thread(target=work, daemon=True)
@@ -120,6 +137,7 @@ def check_now(app, quiet=False):
 
 
 def ask(app, offer, auto=False):
+    """The update panel: opens inside the coach window, just above the status bar (no separate pop-up)."""
     root = app.root
     if getattr(app, '_asking', False):
         return
@@ -127,24 +145,24 @@ def ask(app, offer, auto=False):
     here = update.install_root()
     base = update.installed_base(here)
     method = offer.method(base)
-    win = tk.Toplevel(root)
-    win.title('업데이트')
-    win.configure(bg=COLORS['bg'])
-    win.transient(root)
+    win = ttk.Frame(root, padding=(12, 8))
+    if getattr(app, 'content_body', None) is not None:
+        win.pack(side='bottom', fill='x', before=app.content_body)
+    else:
+        win.pack(side='bottom', fill='x')
 
     def closed(_e=None):
         app._asking = False
     win.bind('<Destroy>', lambda e: closed() if e.widget is win else None)
-    frm = ttk.Frame(win, padding=12)
-    frm.pack(fill='both', expand=True)
-    ttk.Label(frm, text=f'새 버전 {offer.version} 이 나왔어요 (지금 {VERSION}).', font=FONT_B,
+    frm = win
+    ttk.Label(frm, text=f'새 버전 {offer.version} (지금 {VERSION})', font=FONT_B,
               foreground=COLORS['gold']).pack(anchor='w')
     size = offer.download_size(base) / 1_048_576
     how = '앱 파일만 받아요' if method == 'app' else '설치 파일 전체를 받아요'
-    ttk.Label(frm, text=f'{how} (약 {size:.0f}MB). 끝나면 자동으로 다시 켜져요.\n설정·가이드·저장한 목표는 그대로 남아요.',
+    ttk.Label(frm, text=f'{how} (약 {size:.0f}MB). 끝나면 자동으로 다시 켜져요. 설정·가이드·저장한 목표는 그대로 남아요.',
               foreground=COLORS['dim']).pack(anchor='w', pady=(2, 6))
-    notes = TextBox(frm, height=8)
-    notes.pack(fill='both', expand=True)
+    notes = TextBox(frm, height=7)
+    notes.pack(fill='x')
     notes.line(offer.notes_since().strip() or '(변경 내용 없음)')
     bar = ttk.Progressbar(frm, mode='determinate', maximum=100)
     msg = tk.StringVar(value='')
@@ -152,20 +170,48 @@ def ask(app, offer, auto=False):
     row.pack(fill='x')
 
     def later():
-        win.destroy()                     # stays pending: asked again when the window is opened from the tray
+        win.destroy()                     # stays pending: the status-bar button stays
 
     def skip():
         app.pending_update = None
         app.state.settings.skip_version = offer.version
         app.state.settings.save()
+        btn = getattr(app, 'update_btn', None)
+        if btn is not None:
+            btn.pack_forget()
         win.destroy()
 
     def go():
         for w in row.winfo_children():
             w.configure(state='disabled')
-        bar.pack(fill='x', pady=(8, 0))
+        msg.set('최신 버전인지 한 번 더 확인하는 중...')
         ttk.Label(frm, textvariable=msg, foreground=COLORS['dim']).pack(anchor='w')
-        start(app, offer, method, here, bar, msg, win)
+        res = {}
+
+        def recheck():
+            try:
+                res['offer'] = update.check()
+            except Exception:                             # noqa: BLE001 - offline: go on with what was shown
+                res['offer'] = None
+
+        t = threading.Thread(target=recheck, daemon=True)
+        t.start()
+
+        def after_check():
+            if t.is_alive():
+                root.after(150, after_check)
+                return
+            newest = res.get('offer')
+            if newest and update.is_newer(newest.version, offer.version):
+                # never download something other than what this panel showed: show the newer one, ask again
+                app.pending_update = newest
+                show_button(app, newest)
+                win.destroy()
+                ask(app, newest)
+                return
+            bar.pack(fill='x', pady=(8, 0))
+            start(app, offer, method, here, bar, msg, win)
+        root.after(150, after_check)
 
     if not here or not method:
         ttk.Label(frm, text='설치된 앱이 아니라서(소스 실행) 자동 업데이트는 못 해요. 아래 버튼으로 페이지를 열어 받아 주세요.',
@@ -174,10 +220,8 @@ def ask(app, offer, auto=False):
         button(row, '릴리스 페이지 열기', lambda: webbrowser.open(offer.page)).pack(side='right')
     else:
         button(row, '지금 업데이트', go).pack(side='right')
-    button(row, '나중에', later).pack(side='right', padx=4)
+    button(row, '닫기', later).pack(side='right', padx=4)
     button(row, '이 버전 건너뛰기', skip).pack(side='left')
-    win.geometry('560x380')
-    win.grab_set()
     if auto and here and method:
         win.after(800, go)                # silent-install setting: no click needed (the game is not in front)
 
@@ -191,19 +235,7 @@ def start(app, offer, method, here, bar, msg, win):
         state['done'], state['total'] = done, total or 1
 
     def work():
-        nonlocal asset, method
         try:
-            # a newer version may have come out while this window was open: always take the latest one
-            try:
-                newest = update.check()
-            except Exception:                             # noqa: BLE001 - keep the offer we have
-                newest = None
-            if newest and update.is_newer(newest.version, offer.version):
-                m2 = newest.method(update.installed_base(here))
-                a2 = newest.app_zip if m2 == 'app' else newest.installer
-                if a2 is not None:
-                    print(f'[app] update: {offer.version} -> newer {newest.version} found at download time', flush=True)
-                    asset, method = a2, m2
             dest = update.download_dir() / asset.name
             update.download(asset, dest, progress)
             if method == 'app':
@@ -227,9 +259,8 @@ def start(app, offer, method, here, bar, msg, win):
             root.after(150, tick)
             return
         if state['error']:
-            messagebox.showwarning(APP_NAME, '업데이트 실패: ' + state['error'] + '\n지금 버전은 그대로 쓸 수 있어요.',
-                                   parent=win)
-            win.destroy()
+            msg.set('업데이트 실패: ' + state['error'] + ' · 지금 버전은 그대로 쓸 수 있어요.')
+            win.after(8000, win.destroy)
             return
         msg.set('다시 켜는 중...')
         root.after(300, app.quit)

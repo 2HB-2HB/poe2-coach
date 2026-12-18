@@ -212,11 +212,14 @@ class UpdateWhileRunning(unittest.TestCase):
         self.assertIs(app.pending_update, offer)
         app.tray.notify.assert_called_once()
 
-    def test_window_up_not_playing_asks(self):
+    def test_window_up_shows_button_not_popup(self):
+        # user 2026-12-18: no separate update pop-up; a status-bar button instead
         app, U, ps = self._app(True, False)
         with ps[0], ps[1], ps[2] as ask:
             U.deliver(app, mock.Mock(version='9.9.9'))
-            ask.assert_called_once()
+            ask.assert_not_called()
+        app.update_btn.configure.assert_called()
+        app.tray.notify.assert_not_called()                # window is up: the button is enough
 
     def test_playing_never_asks(self):
         app, U, ps = self._app(True, True)

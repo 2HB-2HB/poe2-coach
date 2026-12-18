@@ -27,6 +27,8 @@ class GemPage(ttk.Frame):
         self.sel = (None, None)     # (group number, socket number 1..5 among supports) of the chosen socket
         self.cands = []
         self._calc_id = 0
+        self.gain = {}               # gem name -> DPS change % in the chosen socket (PoB2), for gain_key only
+        self.gain_key = None
         ttk.Label(self, text='게임 스킬 창처럼: 스킬 칸 아무 데나 누르면 그 스킬, 보조 젬 칸을 누르면 그 칸을 골라요. 오른쪽 후보를 두 번 '
                              '클릭하면 끼우고, 끼운 보조 젬을 마우스 오른쪽 버튼으로 누르면 빠져요. '
                              '끼우거나 빼면 PoB2로 바로 다시 계산해요. "빌드에 적용"을 누르기 전에는 원래 빌드 그대로예요.',
@@ -78,6 +80,8 @@ class GemPage(ttk.Frame):
         self.lb.pack(side='left', fill='both', expand=True)
         lsb.pack(side='left', fill='y')
         self.lb.tag_configure('dim', foreground=COLORS['dim'])
+        self.lb.tag_configure('good', foreground=COLORS['good'])
+        self.lb.tag_configure('bad', foreground=COLORS['bad'])
         self.lb.bind('<Double-1>', lambda _e: self.insert())
         self.lb_tip = GemTip(self.lb)
         self.lb.bind('<Motion>', self._cand_tip)
@@ -87,7 +91,8 @@ class GemPage(ttk.Frame):
         rr = ttk.Frame(right)
         rr.pack(fill='x', pady=2)
         button(rr, '이 칸에 끼우기', self.insert).pack(side='left')
-        button(rr, '고른 후보 순위 (PoB2)', self.rank).pack(side='left', padx=4)
+        button(rr, '후보 전부 DPS 계산 (PoB2)', lambda: self.rank(every=True)).pack(side='left', padx=4)
+        button(rr, '고른 후보만', self.rank).pack(side='left')
         self.out = TextBox(right, height=10)
         self.out.pack(fill='both', expand=True, pady=(4, 0))
         self.out.line('보조 젬 칸을 누르고, 후보를 두 번 클릭하면 끼워져요.', 'gold')
@@ -220,11 +225,20 @@ class GemPage(ttk.Frame):
             elif act_eff and gem_fit.can_support(gem_fit.effect_id(x), act_eff, others) is None:
                 note = '  · 붙는지 확인 못함 (규칙 정보 없음)'
             rows.append((k, x, note))
-        rows.sort(key=lambda r: r[0])
+        gains = self.gain if self.gain_key == self._gain_key() else {}
+        if gains:                                            # calculated: best DPS first, then the rest by name
+            rows.sort(key=lambda r: (-gains[r[1]['name']] if r[1]['name'] in gains else 1e9, r[0]))
+        else:
+            rows.sort(key=lambda r: r[0])
         for k, x, note in rows:
+            d = gains.get(x['name'])
+            if d is not None:
+                note = f'   {"▲" if d > 0.05 else ("▼" if d < -0.05 else "·")} DPS {signed_pct(d)}' + note
             self.cands.append(x)
             pic = self.icons.gem(x['name'], 26, round_=True) or self.blank
-            self.lb.insert('', 'end', iid=str(len(self.cands) - 1), image=pic or '', tags=('dim',) if note else (),
+            tag = ('good',) if d is not None and d > 0.5 else ('dim',) if note and d is None else \
+                ('bad',) if d is not None and d < -0.5 else ()
+            self.lb.insert('', 'end', iid=str(len(self.cands) - 1), image=pic or '', tags=tag,
                            text=' ' + (k if k == x['name'] else f'{k} ({x["name"]})') + note)
 
     @staticmethod
@@ -389,14 +403,21 @@ class GemPage(ttk.Frame):
             o.line('DPS가 그대로예요: 이 스킬의 DPS에 영향이 없는 보조이거나, 주 스킬이 아닌 그룹이에요.', 'dim')
         o.line('정신력·마나가 모자라면 게임에서는 못 쓸 수 있어요.', 'dim')
 
-    def rank(self):
-        """Every selected candidate in the chosen socket, ranked by PoB2 DPS (like the old compare tab)."""
+    def _gain_key(self):
+        xml = self.xml() or b''
+        return (self.sel, len(xml), hash(xml))
+
+    def rank(self, every=False):
+        """Candidates in the chosen socket ranked by PoB2 DPS; every=True: all listed candidates (each line then
+        shows its DPS change). Several calculations at once, so it can take a while."""
         gi, si = self.sel
         g = self._group(gi) if gi else None
-        picks = [self.cands[i] for i in self.picked()][:40]
+        picks = list(self.cands)[:120] if every else [self.cands[i] for i in self.picked()][:40]
         if g is None or not picks or not self.xml():
             messagebox.showinfo('젬', '보조 칸을 고르고, 오른쪽 후보를 여러 개 (Ctrl/Shift) 골라 주세요.', parent=self)
             return
+        here = {s.name for s in self._parts(g)[1]}
+        picks = [x for x in picks if x['name'] not in here]
         _act, sups = self._parts(g)
         others = self._others(g, si)
         picks = [x for x in picks if not gem_fit.same_skill_clash(gem_fit.effect_id(x), others)]
@@ -439,6 +460,9 @@ class GemPage(ttk.Frame):
             return
         b = base['stats']
         o.line(f'지금: DPS {fmt(b.get("CombinedDPS"))} · EHP {fmt(b.get("TotalEHP"))}', 'bold')
+        if self.gain_key != self._gain_key():
+            self.gain = {}
+        self.gain_key = self._gain_key()
         rows = []
         for gem, r in zip(picks, res[1:]):
             if r.get('error'):
@@ -447,7 +471,9 @@ class GemPage(ttk.Frame):
             s = r['stats']
             d = (s.get('CombinedDPS', 0) / b['CombinedDPS'] - 1) * 100 if b.get('CombinedDPS') else 0
             rows.append((d, gem, s))
+            self.gain[gem['name']] = d
         rows.sort(key=lambda x: -x[0])
+        self.fill_cands()                                  # the list now shows each candidate's DPS change
         for d, gem, s in rows:
             if s is None:
                 o.line(f'  {ko(gem["name"])}: 계산 실패', 'dim')

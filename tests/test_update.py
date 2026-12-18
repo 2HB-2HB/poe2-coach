@@ -134,3 +134,46 @@ class RestartHelper(unittest.TestCase):
         names = set(code.co_names)
         self.assertNotIn('poe2coach', names)                          # never imports the app folder
         self.assertIn('WaitForSingleObject', update.RESTART_HELPER)   # waits for the old coach to exit first
+
+
+class PanelNeverSwapsSilently(unittest.TestCase):
+    """Review 2026-12-18: what gets downloaded is what the panel showed; a newer release found on click is shown
+    first and needs another click."""
+
+    def test_newer_on_click_is_shown_not_downloaded(self):
+        import tkinter as tk
+        from unittest import mock
+        from poe2coach.ui import updater as U
+        try:
+            root = tk.Tk()
+        except tk.TclError:
+            self.skipTest('no display')
+        try:
+            class FakeApp:
+                pass
+            app = FakeApp()
+            app.root, app.update_btn, app.content_body, app.pending_update = root, None, None, None
+            a = update.Offer('9.9.8', 'a', 'b1', None, None, 'p', None)
+            b = update.Offer('9.9.9', 'b', 'b2', None, None, 'p', None)
+            shown, started = [], []
+            real_ask = U.ask
+            with mock.patch.object(update, 'install_root', return_value=Path('/x')), \
+                    mock.patch.object(update, 'installed_base', return_value='b1'), \
+                    mock.patch.object(update.Offer, 'method', return_value='app'), \
+                    mock.patch.object(update.Offer, 'download_size', return_value=0), \
+                    mock.patch.object(update, 'check', return_value=b), \
+                    mock.patch.object(U, 'start', lambda *x: started.append(x)), \
+                    mock.patch.object(U, 'ask', lambda ap, o, auto=False: (shown.append(o.version), real_ask(ap, o, auto))):
+                U.ask(app, a)
+                btn = [w for w in root.winfo_children()[0].winfo_children()[-1].winfo_children()
+                       if str(w.cget('text')) == '지금 업데이트'][0]
+                btn.invoke()
+                for _ in range(40):
+                    root.update()
+                    import time
+                    time.sleep(0.02)
+            self.assertEqual(started, [])                 # nothing downloaded for 9.9.8 or 9.9.9 yet
+            self.assertIn('9.9.9', shown)                 # the newer one is shown instead
+            self.assertIs(app.pending_update, b)
+        finally:
+            root.destroy()

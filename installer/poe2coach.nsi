@@ -45,22 +45,64 @@ VIAddVersionKey "LegalCopyright" "personal use"
 !define MUI_WELCOMEPAGE_TITLE "POE2 코치 ${VERSION}"
 !define MUI_WELCOMEPAGE_TEXT "게임 화면 옆에서 빌드·제작·시세·패시브 길을 알려 주는 개인용 도우미예요.$\r$\n$\r$\n설정·가이드·저장한 목표는 설치해도 그대로 남아요.$\r$\n$\r$\n'다음'을 누르면 설치를 시작해요."
 !define MUI_FINISHPAGE_TITLE "설치가 끝났어요"
-!define MUI_FINISHPAGE_TEXT "POE2 코치 ${VERSION}을(를) 설치했어요."
+!define MUI_FINISHPAGE_TEXT "POE2 코치 ${VERSION}이(가) 준비됐어요. 아래를 체크한 채로 마침을 누르면 바로 켜져요."
 !define MUI_FINISHPAGE_RUN "$INSTDIR\POE2Coach.exe"
 !define MUI_FINISHPAGE_RUN_TEXT "POE2 코치 바로 실행"
 
+!define MUI_PAGE_CUSTOMFUNCTION_SHOW WelcomeShow
 !insertmacro MUI_PAGE_WELCOME
+!define MUI_PAGE_CUSTOMFUNCTION_PRE DirPre
 !insertmacro MUI_PAGE_DIRECTORY
+!define MUI_PAGE_CUSTOMFUNCTION_SHOW FilesShow
 !insertmacro MUI_PAGE_INSTFILES
+!define MUI_PAGE_CUSTOMFUNCTION_SHOW FinishShow
 !insertmacro MUI_PAGE_FINISH
 !insertmacro MUI_UNPAGE_CONFIRM
 !insertmacro MUI_UNPAGE_INSTFILES
 !insertmacro MUI_LANGUAGE "Korean"
 
 Var UPDATE
+Var EXISTING      ; 1 = the coach is already installed here: this run is an update (same folder, no folder page)
+
+; New install and update read differently (review 2026-12-18); the wizard has no extra steps.
+Function WelcomeShow
+  ${If} $EXISTING = 1
+    SendMessage $mui.WelcomePage.Title ${WM_SETTEXT} 0 "STR:POE2 코치 ${VERSION}(으)로 업데이트"
+    SendMessage $mui.WelcomePage.Text ${WM_SETTEXT} 0 "STR:이미 설치된 코치를 같은 폴더에서 새 버전으로 바꿔요.$\r$\n$\r$\n설정·가이드·저장한 목표·로그는 다른 폴더(%LOCALAPPDATA%\POE2Coach)에 있어서 그대로 남아요.$\r$\n$\r$\n코치가 켜져 있으면 먼저 꺼 주세요. '다음'을 누르면 시작해요."
+  ${EndIf}
+FunctionEnd
+
+Function DirPre
+  ${If} $EXISTING = 1
+    Abort                                  ; update: keep the folder it is in
+  ${EndIf}
+FunctionEnd
+
+Function FilesShow
+  ${If} $EXISTING = 1
+    !insertmacro MUI_HEADER_TEXT "업데이트 중" "POE2 코치를 ${VERSION}(으)로 바꾸는 중이에요."
+  ${Else}
+    !insertmacro MUI_HEADER_TEXT "설치 중" "POE2 코치 ${VERSION}을(를) 설치하는 중이에요."
+  ${EndIf}
+FunctionEnd
+
+Function FinishShow
+  ; the themed check box ignores text colours (black text on the dark page): drop its theme, then colour it
+  System::Call 'UxTheme::SetWindowTheme(p $mui.FinishPage.Run, w " ", w " ")'
+  SetCtlColors $mui.FinishPage.Run E8D7A8 141820
+  ${If} $EXISTING = 1
+    SendMessage $mui.FinishPage.Title ${WM_SETTEXT} 0 "STR:업데이트가 끝났어요"
+  ${EndIf}
+FunctionEnd
 
 Function .onInit
   StrCpy $UPDATE 0
+  StrCpy $EXISTING 0
+  ReadRegStr $R3 HKCU "Software\POE2Coach" "InstallDir"
+  ${If} $R3 != ""
+  ${AndIf} ${FileExists} "$R3\POE2Coach.exe"
+    StrCpy $EXISTING 1
+  ${EndIf}
   ${GetParameters} $R0
   ClearErrors
   ${GetOptions} $R0 "/UPDATE" $R1
