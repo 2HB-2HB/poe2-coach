@@ -907,17 +907,26 @@ def _fracture_option(state: State, options):
 
 
 def _option_matches_step(o: Option, step: dict) -> bool:
-    """Does a coach option do what a recipe step says? (same currency; an essence option matches an essence step)"""
-    use = set(step.get('use', []))
+    """Does a coach option do exactly what a recipe step says? Same currency; for an essence step the same
+    essence (by name); and every omen the step names must be switched on in the option (an option with fewer
+    or other omens is a different action)."""
+    from . import recipes as R
+    use = list(step.get('use', []))
     omens = {GLOSSARY_REVERSE.get(x, x[5:] if x.startswith('omen_') else x) for x in step.get('omen', [])}
     main = o.key.split('+')[0].split(':')[0]
     if main == 'essence' or main.startswith('perfect_essence'):
-        if not any(u.startswith('ess:') for u in use):
+        wanted = set()
+        for u in use:
+            if u.startswith('ess:'):
+                e = R.data()['essences'].get(u[4:]) or {}
+                wanted |= {e.get('kr'), datastore.ko_name(e.get('en', '')) if e.get('en') else None}
+        wanted.discard(None)
+        if not wanted or not (set(o.uses or ()) & wanted):
             return False
     elif main not in use:
         return False
     keys = set(o.keys or ())
-    return not omens or bool(keys & omens) or not (keys - {main})
+    return omens <= keys and not ((keys - {main, 'essence'}) - omens)
 
 
 def follow_recipe(plan: Plan, recipe: dict | None, tier: str) -> int:

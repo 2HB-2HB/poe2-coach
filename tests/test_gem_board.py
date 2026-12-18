@@ -8,7 +8,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'app'))
 from poe2coach import datastore  # noqa: E402
 from poe2coach.build import gem_fit, pob_code  # noqa: E402
 
-BUILD = Path('/mnt/project-files/builds/djzark-deadeye-98/build.xml')
+FIXTURE = Path(__file__).resolve().parent / 'fixtures' / 'deadeye-10div-t15.code'
 
 
 class GemFit(unittest.TestCase):
@@ -27,9 +27,8 @@ class GemFit(unittest.TestCase):
     def test_korean_names_for_new_gems(self):
         self.assertEqual(datastore.ko_name('Abundant Remnants I'), '풍부한 잔류물 I')
 
-    @unittest.skipUnless(BUILD.is_file(), 'sample build not here')
     def test_remove_and_add_support(self):
-        xml = BUILD.read_bytes()
+        xml = pob_code.decode(FIXTURE.read_text(encoding='utf-8').strip())
         s = pob_code.summary(xml)
         g = next(g for g in s.groups if g.index == s.main_group)
         n = len(g.gems)
@@ -45,18 +44,50 @@ class GemFit(unittest.TestCase):
 
 
 class CraftOneAnswer(unittest.TestCase):
+    @staticmethod
+    def opt(key, uses=(), keys=None):
+        from poe2coach.craft import coach
+        return coach.Option(key, key, '', 0.5, 0, 0, True, '', '', list(uses), keys=tuple(keys or (key,)))
+
+    def test_step_matching_rules(self):
+        from poe2coach.craft import coach
+        m = coach._option_matches_step
+        self.assertTrue(m(self.opt('chaos'), {'use': ['chaos']}))
+        self.assertFalse(m(self.opt('exalt'), {'use': ['chaos']}))
+        # the step names an omen: an option without it (or with only some of them) is a different action
+        step = {'use': ['chaos'], 'omen': ['omen_dextral_erasure']}
+        self.assertFalse(m(self.opt('chaos'), step))
+        self.assertTrue(m(self.opt('chaos+dextral_erasure', keys=('chaos', 'dextral_erasure')), step))
+        two = {'use': ['exalt'], 'omen': ['omen_greater_exalt', 'omen_sinistral_exalt']}
+        self.assertFalse(m(self.opt('exalt+greater_exaltation', keys=('exalt', 'greater_exaltation')), two))
+        # no omen in the step: an option that switches one on is not the same step
+        self.assertFalse(m(self.opt('chaos+x', keys=('chaos', 'dextral_erasure')), {'use': ['chaos']}))
+        # essence steps: the same essence only
+        ice = {'use': ['ess:g_ice']}
+        self.assertTrue(m(self.opt('essence:a', uses=['상위 얼음의 에센스'], keys=('essence',)), ice))
+        self.assertFalse(m(self.opt('essence:b', uses=['상위 마모의 에센스'], keys=('essence',)), ice))
+
     def test_card_and_recipe_step_agree(self):
         from poe2coach.craft import coach, recipes as R
         from poe2coach.items import reader
         item = reader.read('Item Class: Bows\nRarity: Normal\nDualstring Bow\n--------\nItem Level: 85\n')
         targets = coach.preset_targets('Dualstring Bow', ('phys', 'aspd'))
         plan = coach.plan(coach.analyze(item, targets))
-        recipe = R.for_base('Bow')[0]
-        tier = recipe['tiers'][0]['tier']
+        recipe = next(r for r in R.for_base('Bow') if 'Ice' in r['archetype'] or '냉기' in r['archetype'])
+        tier = 'mid' if any(t['tier'] == 'mid' for t in recipe['tiers']) else recipe['tiers'][0]['tier']
         now = coach.follow_recipe(plan, recipe, tier)
+        self.assertEqual(now, 0)                                  # white base: the first step
         steps = next(t for t in recipe['tiers'] if t['tier'] == tier)['steps']
-        if now >= 0:
-            self.assertTrue(coach._option_matches_step(plan.best, steps[now]))
+        self.assertTrue(coach._option_matches_step(plan.best, steps[now]))
+        self.assertEqual(coach.short(plan)['now'], plan.best.title)
+
+    def test_outside_recipe_is_not_marked(self):
+        from poe2coach.craft import coach
+        from poe2coach.items import reader
+        item = reader.read('Item Class: Bows\nRarity: Normal\nDualstring Bow\n--------\nItem Level: 85\n')
+        plan = coach.plan(coach.analyze(item, coach.preset_targets('Dualstring Bow', ('phys',))))
+        fake = {'tiers': [{'tier': 'x', 'steps': [{'do': 'a', 'use': ['divine']}, {'do': 'b', 'use': ['vaal']}]}]}
+        self.assertEqual(coach.follow_recipe(plan, fake, 'x'), -1)
 
 
 if __name__ == '__main__':

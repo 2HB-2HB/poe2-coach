@@ -192,6 +192,8 @@ class GemPage(ttk.Frame):
                 note = '  · 이 스킬에 이미 있음'
             elif g is not None and self.used_elsewhere(x['name'], g.index):
                 note = '  · 다른 스킬에 씀 (보조 젬은 한 번만)'
+            elif act_eff and gem_fit.can_support(gem_fit.effect_id(x), act_eff, others) is None:
+                note = '  · 붙는지 확인 못함 (규칙 정보 없음)'
             rows.append((k, x, note))
         rows.sort(key=lambda r: r[0])
         for k, x, note in rows:
