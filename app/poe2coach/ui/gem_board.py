@@ -32,9 +32,10 @@ def parts(g):
 
 
 class SkillBoard(ttk.Frame):
-    def __init__(self, parent, on_click=None, on_hover=None, empty='빌드를 불러오면 스킬 젬이 여기 나와요.'):
+    def __init__(self, parent, on_click=None, on_hover=None, on_right=None, empty='빌드를 불러오면 스킬 젬이 여기 나와요.'):
         super().__init__(parent)
-        self.on_click, self.on_hover, self.empty = on_click, on_hover, empty
+        self.on_click, self.on_hover, self.on_right, self.empty = on_click, on_hover, on_right, empty
+        self.rows = []              # (y0, y1, group number): a click anywhere in a skill's box picks that skill
         self.groups, self.main, self.sel = [], None, (None, None)
         self.cv = tk.Canvas(self, bg=COLORS['bg'], highlightthickness=0)
         sb = ttk.Scrollbar(self, orient='vertical', command=self.cv.yview)
@@ -43,6 +44,7 @@ class SkillBoard(ttk.Frame):
         sb.pack(side='left', fill='y')
         self.cv.bind('<Button-1>', self._click)
         self.cv.bind('<Motion>', self._hover)
+        self.cv.bind('<Button-3>', self._right)
         self.cv.bind('<MouseWheel>', lambda e: self.cv.yview_scroll(-1 if e.delta > 0 else 1, 'units'))
         self.cv.bind('<Button-4>', lambda e: self.cv.yview_scroll(-1, 'units'))
         self.cv.bind('<Button-5>', lambda e: self.cv.yview_scroll(1, 'units'))
@@ -62,12 +64,20 @@ class SkillBoard(ttk.Frame):
         for it in reversed(self.cv.find_overlapping(x - 2, y - 2, x + 2, y + 2)):
             if it in self.hits:
                 return self.hits[it]
+        for y0, y1, gi in self.rows:
+            if y0 <= y <= y1:
+                return (gi, 0)
         return None
 
     def _click(self, e):
         hit = self._item_at(e)
         if hit and self.on_click:
             self.on_click(*hit)
+
+    def _right(self, e):
+        hit = self._item_at(e)
+        if hit and hit[1] and self.on_right:          # right-click a socketed support: take it out
+            self.on_right(*hit)
 
     def _hover(self, e):
         if self.on_hover:
@@ -77,6 +87,7 @@ class SkillBoard(ttk.Frame):
         c = self.cv
         c.delete('all')
         self.hits = {}
+        self.rows = []
         groups = [g for g in self.groups if any(not x.support for x in g.gems)]
         if not groups:
             c.create_text(20, 30, anchor='w', text=self.empty, fill=COLORS['dim'], font=FONT)
@@ -90,6 +101,7 @@ class SkillBoard(ttk.Frame):
             data = gem_fit.gem_data(act.gem_id, act.name) if act else None
             dark, light = GEM_COL[gem_fit.colour(data)]
             chosen_row = self.sel[0] == g.index
+            self.rows.append((y, y + ROW_H - 8, g.index))
             c.create_rectangle(6, y, width - 8, y + ROW_H - 8, fill=COLORS['panel'],
                                outline=COLORS['gold'] if chosen_row else COLORS['line'], width=2 if chosen_row else 1)
             # skill gem: the game's skill icon in a gem-coloured frame (hexagon when there is no art)

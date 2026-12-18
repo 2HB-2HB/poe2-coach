@@ -26,7 +26,8 @@ class GemPage(ttk.Frame):
         self.sel = (None, None)     # (group number, socket number 1..5 among supports) of the chosen socket
         self.cands = []
         self._calc_id = 0
-        ttk.Label(self, text='게임 스킬 창처럼: 스킬 젬 아래 보조 젬 칸을 눌러 고르고, 오른쪽에서 두 번 클릭하면 끼워요. '
+        ttk.Label(self, text='게임 스킬 창처럼: 스킬 칸 아무 데나 누르면 그 스킬, 보조 젬 칸을 누르면 그 칸을 골라요. 오른쪽 후보를 두 번 '
+                             '클릭하면 끼우고, 끼운 보조 젬을 마우스 오른쪽 버튼으로 누르면 빠져요. '
                              '끼우거나 빼면 PoB2로 바로 다시 계산해요. "빌드에 적용"을 누르기 전에는 원래 빌드 그대로예요.',
                   wraplength=1000, foreground=COLORS['dim']).pack(anchor='w')
         body = ttk.Panedwindow(self, orient='horizontal')
@@ -39,7 +40,7 @@ class GemPage(ttk.Frame):
         ttk.Label(top, text='스킬 젬과 보조 칸', font=FONT_B).pack(side='left')
         self.edited_lbl = ttk.Label(top, text='', foreground=COLORS['gold'])
         self.edited_lbl.pack(side='left', padx=8)
-        self.board = SkillBoard(left, on_click=self._pick, on_hover=self._hover)
+        self.board = SkillBoard(left, on_click=self._pick, on_hover=self._hover, on_right=self._right_remove)
         self.board.pack(fill='both', expand=True)
         bb = ttk.Frame(left)
         bb.pack(fill='x', pady=(4, 0))
@@ -155,7 +156,7 @@ class GemPage(ttk.Frame):
         if si == 0:
             self.hint.configure(text=f'{both(act.name) if act else g.title}: 누르면 빈 보조 칸을 골라요.')
         elif si <= len(sups):
-            self.hint.configure(text=f'보조 {si}: {both(sups[si - 1].name)} · 레벨 {sups[si - 1].level} (누르면 바꾸기/빼기)')
+            self.hint.configure(text=f'보조 {si}: {both(sups[si - 1].name)} · 레벨 {sups[si - 1].level} (누르면 바꾸기 · 오른쪽 클릭이면 빼기)')
         else:
             self.hint.configure(text='빈 칸: 누르고 오른쪽 후보를 두 번 클릭하면 끼워요. 칸 수는 보석공의 오브로 늘려요 (최대 5).')
 
@@ -274,6 +275,16 @@ class GemPage(ttk.Frame):
             return
         self.sel = (gi, min(si if pos else len(sups) + 1, gem_fit.MAX_SUPPORTS))
         self._changed()
+
+    def _right_remove(self, gi, si):
+        g = self._group(gi)
+        if g is None:
+            return
+        _act, sups = self._parts(g)
+        if si > len(sups):
+            return                                           # empty socket: nothing to take out
+        self.sel = (gi, si)
+        self.remove()
 
     def remove(self):
         gi, si = self.sel

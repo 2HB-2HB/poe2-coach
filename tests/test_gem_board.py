@@ -130,3 +130,38 @@ class SupportFamilies(unittest.TestCase):
         self.assertTrue(lin)
         self.assertTrue(gem_fit.is_lineage(lin[0]))
         self.assertFalse(gem_fit.is_lineage(self.eff('Fork')))
+
+
+class BoardClicks(unittest.TestCase):
+    def test_click_anywhere_in_box_and_right_click_removes(self):
+        import tkinter as tk
+        from poe2coach.ui.gem_board import SkillBoard
+        try:
+            root = tk.Tk()
+        except tk.TclError:
+            self.skipTest('no display')
+        try:
+            xml = pob_code.decode(FIXTURE.read_text(encoding='utf-8').strip())
+            groups = pob_code.summary(xml).groups
+            got = []
+            b = SkillBoard(root, on_click=lambda *h: got.append(('l',) + h),
+                           on_right=lambda *h: got.append(('r',) + h))
+            b.cv.configure(width=600, height=600)
+            b.pack()
+            b.set(groups)
+            root.update()
+            y0, y1, gi = b.rows[0]
+
+            class E:
+                pass
+            e = E()
+            e.x, e.y = 560, y1 - 4                      # far right of the first box, away from the gem
+            b._click(e)
+            self.assertEqual(got[-1], ('l', gi, 0))
+            sock = next(it for it, h in b.hits.items() if h == (gi, 1))
+            x0, sy0, x1, sy1 = b.cv.coords(sock)
+            e.x, e.y = (x0 + x1) / 2, (sy0 + sy1) / 2
+            b._right(e)
+            self.assertEqual(got[-1], ('r', gi, 1))
+        finally:
+            root.destroy()
