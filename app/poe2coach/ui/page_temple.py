@@ -14,6 +14,7 @@ from .common import COLORS, FONT, FONT_B, FlowFrame, button, side_panel
 H = 26                    # half diagonal of one diamond cell (px) before the window is measured
 ERASE = '__erase__'
 NONE = '(없음)'
+ROMAN = {1: 'I', 2: 'II', 3: 'III', 4: 'IV'}
 TIER_COL = {1: '#9aa3b2', 2: '#7fb8ff', 3: '#e8b64c', 4: '#ff8a5c'}
 PATH_FILL, ROOM_FILL, EMPTY_FILL = '#5a4a30', '#25324a', '#171d28'
 
@@ -218,9 +219,9 @@ class TemplePage(ttk.Frame):
                     cv.create_text(x, y, text='길', fill='#d8c8a0', font=FONT)
                 elif t == 'Entrance':
                     cv.create_text(x, y, text='현관', fill=COLORS['fg'], font=FONT_B)
-                if e and t not in T.CONNECT:
-                    cv.create_text(x, y + self.h - 10, text=str(e['tier']), fill=TIER_COL.get(e['tier'], COLORS['fg']),
-                                   font=(FONT[0], 9, 'bold'))
+                if e and t not in T.CONNECT:              # roman numerals at the lower right, like the game
+                    cv.create_text(x + self.h * 0.42, y + self.h * 0.42, text=ROMAN.get(e['tier'], str(e['tier'])),
+                                   fill=TIER_COL.get(e['tier'], COLORS['fg']), font=(FONT[0], 9, 'bold'))
                 if t not in T.CONNECT and t not in T.FIXED and T.exposure(g, cell) >= 1.0:
                     cv.create_text(x + self.h - 12, y, text='·', fill=COLORS['bad'], font=FONT_B)
         # generator range of the hovered generator

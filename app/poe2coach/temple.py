@@ -30,8 +30,13 @@ from functools import lru_cache
 from . import paths
 
 N = 9
-DEFAULT_ENTRANCE = (8, 8)       # bottom corner of the diamond (to confirm from a screenshot)
-DEFAULT_ATZIRI = (0, 0)         # top corner
+# From a 0.5 console picture (video capture, low detail): the entrance pad sits in the middle of the lower-left
+# side of the diamond and Atziri's room in the middle of the opposite (upper-right) side. Drawn here with
+# (0, 0) at the top corner, that is row 8 col 4 and row 0 col 4. Not confirmed on a 1.0 screenshot yet.
+DEFAULT_ENTRANCE = (8, 4)
+DEFAULT_ATZIRI = (0, 4)
+OLD_DEFAULTS = ((8, 8), (0, 0))     # 1.0.90 placeholders: moved to the new spots when never changed by hand
+LAYOUT = 2
 CONNECT = ('Path', 'Entrance', "Architect's Chamber")
 FIXED = ('Entrance', "Atziri's Chamber")
 
@@ -167,13 +172,17 @@ class Grid:
 
     # -------------------------------------------------------------------- save
     def to_dict(self) -> dict:
-        return {'entrance': list(self.entrance), 'atziri': list(self.atziri), 'max_tier': self.max_tier,
+        return {'layout': LAYOUT, 'entrance': list(self.entrance), 'atziri': list(self.atziri),
+                'max_tier': self.max_tier,
                 'cells': [[r, c, v['type'], v['tier']] for (r, c), v in sorted(self.cells.items())]}
 
     @classmethod
     def from_dict(cls, d: dict) -> 'Grid':
-        g = cls(tuple(d.get('entrance') or DEFAULT_ENTRANCE), tuple(d.get('atziri') or DEFAULT_ATZIRI),
-                int(d.get('max_tier') or 3))
+        ent = tuple(d.get('entrance') or DEFAULT_ENTRANCE)
+        atz = tuple(d.get('atziri') or DEFAULT_ATZIRI)
+        if d.get('layout', 1) < LAYOUT and (ent, atz) == OLD_DEFAULTS:
+            ent, atz = DEFAULT_ENTRANCE, DEFAULT_ATZIRI
+        g = cls(ent, atz, int(d.get('max_tier') or 3))
         for row in d.get('cells') or []:
             try:
                 r, c, t, tier = row

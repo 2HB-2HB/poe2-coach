@@ -167,6 +167,14 @@ class Suggest(unittest.TestCase):
             else:
                 os.environ['LOCALAPPDATA'] = old
 
+    def test_old_placeholder_spots_move(self):
+        g = T.Grid.from_dict({'entrance': [8, 8], 'atziri': [0, 0], 'cells': []})
+        self.assertEqual((g.entrance, g.atziri), (T.DEFAULT_ENTRANCE, T.DEFAULT_ATZIRI))
+        g = T.Grid.from_dict({'entrance': [8, 7], 'atziri': [0, 0], 'cells': []})     # moved by hand: kept
+        self.assertEqual(g.entrance, (8, 7))
+        g = T.Grid.from_dict({'layout': 2, 'entrance': [8, 8], 'atziri': [0, 0], 'cells': []})
+        self.assertEqual(g.entrance, (8, 8))
+
     def test_no_screen_reading_yet(self):
         self.assertFalse(T.SCREEN_READ_READY)
         with self.assertRaises(NotImplementedError):
