@@ -53,6 +53,7 @@ class CraftPage(ttk.Frame):
         button(r, '클립보드에서 붙여넣기', self.paste).pack(side='left')
         button(r, '아이템 읽기', self.read_item).pack(side='left', padx=6)
         button(r, '오브 쓴 결과 붙여넣기 → 다음 할 일', self.next_step).pack(side='left')
+        button(r, '🧪 시뮬레이션 (가상으로 만들어 보기)', self.open_sim).pack(side='left', padx=6)
         button(r, '가진 징조·재료 체크', self.edit_owned).pack(side='right')
         button(r, '거래소에서 비슷한 매물 보기', self.buy_similar).pack(side='right', padx=6)
         self.owned_label = ttk.Label(r, text='', foreground=COLORS['dim'])
@@ -449,6 +450,20 @@ class CraftPage(ttk.Frame):
             o.line()
             o.line('(다른 방법, 제작법 단계, 전체 흐름, 복구표는 위 "자세히 보기"를 켜면 나와요)', 'dim')
         self.state.status(f'제작 코치: {plan.verdict}')
+        sim_win = getattr(self, '_sim', None)
+        if sim_win is not None and sim_win.win.winfo_exists():
+            sim_win.show()
+
+    def open_sim(self):
+        """Practice window: pick a base and item level, use currency on a virtual item, the coach follows along."""
+        from .craft_sim import SimWindow
+        sim_win = getattr(self, '_sim', None)
+        if sim_win is not None and sim_win.win.winfo_exists():
+            sim_win.win.deiconify()
+            sim_win.win.lift()
+            return sim_win
+        self._sim = SimWindow(self)
+        return self._sim
 
     def _answer(self, plan, a):
         """Short, direct answer centred on the chosen mods."""

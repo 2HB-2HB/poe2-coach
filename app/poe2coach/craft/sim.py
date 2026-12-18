@@ -1,0 +1,287 @@
+"""Crafting simulator: start from a chosen base and item level (no game item needed) and use currency on a
+virtual item. Mods roll from the same pool and weights the coach uses (poe2db spawn weights where known,
+"추정" otherwise), so results are practice, not a promise.
+
+Rules modelled (POE2 1.0): Transmutation normal->magic +1 mod, Augmentation magic +1 (max 1 prefix + 1 suffix),
+Regal magic->rare +1, Alchemy normal->rare with 4 mods, Exalted rare +1 (max 3 prefixes + 3 suffixes),
+Chaos rare: remove one random mod then add one, Annulment: remove one random mod, Essence: normal/magic ->
+rare (magic keeps its mods) with the essence's mod. Omens, desecration and fracturing are not simulated yet.
+Nothing here reads the game.
+"""
+from __future__ import annotations
+
+import random
+import re
+from dataclasses import dataclass, field
+
+from . import moddb
+from .. import datastore
+
+CURRENCY_EN = {'transmute': 'Orb of Transmutation', 'augment': 'Orb of Augmentation', 'regal': 'Regal Orb',
+               'alchemy': 'Orb of Alchemy', 'exalt': 'Exalted Orb', 'chaos': 'Chaos Orb', 'annul': 'Orb of Annulment'}
+ORDER = ('transmute', 'augment', 'regal', 'alchemy', 'exalt', 'chaos', 'annul')
+
+
+def currency_ko(what: str) -> str:
+    en = CURRENCY_EN.get(what)
+    return (datastore.ko_name(en) or en) if en else what
+
+
+def essence_ko(e: dict) -> str:
+    return datastore.ko_name(e.get('name', '')) or e.get('name', '에센스')
+
+
+def is_perfect(e: dict) -> bool:
+    return e.get('name', '').startswith('Perfect')
+CLASS_NAME = {'Bow': 'Bows', 'Crossbow': 'Crossbows', 'Wand': 'Wands', 'Staff': 'Staves', 'Sceptre': 'Sceptres',
+              'One Hand Mace': 'One Hand Maces', 'Two Hand Mace': 'Two Hand Maces', 'Spear': 'Spears',
+              'Flail': 'Flails', 'Dagger': 'Daggers', 'Claw': 'Claws', 'One Hand Sword': 'One Hand Swords',
+              'Two Hand Sword': 'Two Hand Swords', 'One Hand Axe': 'One Hand Axes', 'Two Hand Axe': 'Two Hand Axes',
+              'Talisman': 'Talismans', 'Body Armour': 'Body Armours', 'Helmet': 'Helmets', 'Gloves': 'Gloves',
+              'Boots': 'Boots', 'Shield': 'Shields', 'Focus': 'Foci', 'Amulet': 'Amulets', 'Ring': 'Rings',
+              'Belt': 'Belts', 'Quiver': 'Quivers', 'Trap': 'Traps'}
+LIMIT = {'Magic': 1, 'Rare': 3}
+
+
+class SimError(ValueError):
+    """The currency can't be used on the item as it is (message is Korean, shown to the player)."""
+
+
+@dataclass
+class Rolled:
+    mod: moddb.ModDef
+    lines: list               # rolled English lines
+
+    @property
+    def side(self):
+        return self.mod.side
+
+
+@dataclass
+class SimItem:
+    base: str
+    ilvl: int
+    rarity: str = 'Normal'
+    mods: list = field(default_factory=list)       # [Rolled]
+    log: list = field(default_factory=list)        # Korean, newest last
+    used: dict = field(default_factory=dict)       # currency key -> count
+
+    def count(self, side):
+        return sum(1 for r in self.mods if r.side == side)
+
+    def free(self, side):
+        return LIMIT.get(self.rarity, 0) - self.count(side)
+
+
+def bases_for_sim() -> list:
+    """Base names that have a mod pool (gear and weapons), best (highest level) first within each type."""
+    out = [b for b in moddb._data()['bases'].values() if b.type in CLASS_NAME]
+    out.sort(key=lambda b: (b.type, -b.level, b.name))
+    return [b.name for b in out]
+
+
+def _roll_line(line: str, rng) -> str:
+    def pick(m):
+        lo, hi = float(m.group(1)), float(m.group(2))
+        if '.' in m.group(1) or '.' in m.group(2):
+            return f'{rng.uniform(lo, hi):.1f}'.rstrip('0').rstrip('.')
+        return str(rng.randint(int(min(lo, hi)), int(max(lo, hi))))
+    return re.sub(r'\((-?[\d.]+)-(-?[\d.]+)\)', pick, line)
+
+
+def candidates(item: SimItem, side: str | None = None, forced_group=None):
+    """[(ModDef, weight)] that could be added now: level <= item level, a group not on the item yet, room."""
+    groups = {r.mod.group for r in item.mods}
+    sides = [s for s in ('prefix', 'suffix') if item.free(s) > 0 and (side is None or s == side)]
+    out = []
+    for m, w in moddb.weighted_pool(item.base):
+        if m.level > item.ilvl or m.group in groups or m.side not in sides:
+            continue
+        out.append((m, w))
+    return out
+
+
+def _add(item: SimItem, rng, side=None) -> Rolled:
+    cands = candidates(item, side)
+    if not cands:
+        raise SimError('붙일 수 있는 옵션이 없어요 (칸이 꽉 찼거나 후보가 없음).')
+    total = sum(w for _m, w in cands)
+    x = rng.uniform(0, total)
+    for m, w in cands:
+        x -= w
+        if x <= 0:
+            break
+    r = Rolled(m, [_roll_line(line, rng) for line in m.lines])
+    item.mods.append(r)
+    return r
+
+
+def _remove(item: SimItem, rng, side=None, lowest=False) -> Rolled:
+    pool = [r for r in item.mods if side is None or r.side == side]
+    if not pool:
+        raise SimError('지울 옵션이 없어요' + (' (징조가 고른 쪽이 비었어요).' if side else '.'))
+    if lowest:
+        low = min(r.mod.level for r in pool)
+        pool = [r for r in pool if r.mod.level == low]
+    r = rng.choice(pool)
+    item.mods.remove(r)
+    return r
+
+
+# Omens the simulator understands: key -> (currency it changes, effect)
+OMENS = {'sinistral_exaltation': ('exalt', 'add_prefix'), 'dextral_exaltation': ('exalt', 'add_suffix'),
+         'greater_exaltation': ('exalt', 'add_two'),
+         'sinistral_annulment': ('annul', 'remove_prefix'), 'dextral_annulment': ('annul', 'remove_suffix'),
+         'sinistral_erasure': ('chaos', 'remove_prefix'), 'dextral_erasure': ('chaos', 'remove_suffix'),
+         'whittling': ('chaos', 'remove_lowest'),
+         'sinistral_crystallisation': ('essence', 'remove_prefix'), 'dextral_crystallisation': ('essence', 'remove_suffix')}
+
+
+def omens_for(what: str) -> list:
+    return [k for k, (cur, _e) in OMENS.items() if cur == what]
+
+
+def use(item: SimItem, what: str, rng=None, essence=None, omens=()) -> str:
+    """Use one currency on the item (with omens switched on). Returns a Korean log line; raises SimError when it
+    can't be used. Omens are spent only when the currency they change is used."""
+    rng = rng or random.Random()
+    item_before = (item.rarity, list(item.mods))
+    try:
+        line = _use(item, what, rng, essence, omens)
+    except SimError:
+        item.rarity, item.mods = item_before
+        raise
+    for o in omens:
+        if OMENS.get(o, ('',))[0] == what:
+            item.used['omen:' + o] = item.used.get('omen:' + o, 0) + 1
+    return line
+
+
+def _use(item, what, rng, essence, omens):
+    eff = {OMENS[o][1] for o in omens if o in OMENS and OMENS[o][0] == what}
+    rm_side = 'prefix' if 'remove_prefix' in eff else 'suffix' if 'remove_suffix' in eff else None
+    add_side = 'prefix' if 'add_prefix' in eff else 'suffix' if 'add_suffix' in eff else None
+    ko = currency_ko(what)
+    if eff:
+        ko += ' (+징조)'
+    if what == 'transmute':
+        if item.rarity != 'Normal':
+            raise SimError('변화의 오브는 일반(흰) 아이템에만 써요.')
+        item.rarity = 'Magic'
+        got = [_add(item, rng)]
+    elif what == 'augment':
+        if item.rarity != 'Magic' or len(item.mods) >= 2:
+            raise SimError('확장의 오브는 옵션이 1개인 마법 아이템에만 써요.')
+        got = [_add(item, rng)]
+    elif what == 'regal':
+        if item.rarity != 'Magic':
+            raise SimError('제왕의 오브는 마법(파랑) 아이템에만 써요.')
+        item.rarity = 'Rare'
+        got = [_add(item, rng)]
+    elif what == 'alchemy':
+        if item.rarity != 'Normal':
+            raise SimError('연금술의 오브는 일반(흰) 아이템에만 써요.')
+        item.rarity = 'Rare'
+        got = [_add(item, rng) for _ in range(4)]
+    elif what == 'exalt':
+        if item.rarity != 'Rare' or len(item.mods) >= 6:
+            raise SimError('엑잘티드 오브는 빈 칸이 있는 희귀(노랑) 아이템에만 써요.')
+        if add_side and item.free(add_side) <= 0:
+            raise SimError('징조가 고른 쪽에 빈 칸이 없어요.')
+        got = [_add(item, rng, add_side)]
+        if 'add_two' in eff and len(item.mods) < 6:
+            got.append(_add(item, rng, add_side))
+    elif what == 'chaos':
+        if item.rarity != 'Rare' or not item.mods:
+            raise SimError('카오스 오브는 희귀 아이템에 써요.')
+        gone = _remove(item, rng, rm_side, lowest='remove_lowest' in eff)
+        got = [_add(item, rng)]
+        item.used[what] = item.used.get(what, 0) + 1
+        line = f'{ko}: {_ko(gone)} 빠지고 → {_ko(got[0])}'
+        item.log.append(line)
+        return line
+    elif what == 'annul':
+        if item.rarity not in ('Magic', 'Rare') or not item.mods:
+            raise SimError('소멸의 오브는 옵션이 있는 마법·희귀 아이템에 써요.')
+        gone = _remove(item, rng, rm_side)
+        item.used[what] = item.used.get(what, 0) + 1
+        line = f'{ko}: {_ko(gone)} 빠짐'
+        item.log.append(line)
+        return line
+    elif what == 'essence':
+        if essence is None:
+            raise SimError('에센스를 골라 주세요.')
+        e, m = essence
+        ko = essence_ko(e)
+        if is_perfect(e):
+            # Perfect essence: rare only, one random mod is removed and the essence mod added.
+            if item.rarity != 'Rare' or not item.mods:
+                raise SimError('완벽한 에센스는 옵션이 있는 희귀 아이템에 써요 (옵션 하나를 지우고 확정 옵션을 붙여요).')
+            if any(r.mod.group == m.group for r in item.mods):
+                raise SimError('같은 종류 옵션이 이미 있어요.')
+            trial = list(item.mods)
+            pick = [r for r in trial if rm_side is None or r.side == rm_side]
+            if not pick:
+                raise SimError('징조가 고른 쪽에 지울 옵션이 없어요.')
+            gone = rng.choice(pick)
+            trial.remove(gone)
+            if sum(1 for r in trial if r.side == m.side) >= LIMIT['Rare']:
+                raise SimError('지워진 뒤에도 그 옵션이 들어갈 칸이 없어요. 반대쪽 옵션이 지워졌어요 (아이템은 그대로).')
+            item.mods = trial
+            r = Rolled(m, [_roll_line(line, rng) for line in m.lines])
+            item.mods.append(r)
+            item.used['essence'] = item.used.get('essence', 0) + 1
+            line = f'{ko}: {_ko(gone)} 빠지고 → {_ko(r)}'
+            item.log.append(line)
+            return line
+        if item.rarity not in ('Normal', 'Magic'):
+            raise SimError('에센스는 일반·마법 아이템에 써요 (희귀로 바뀌면서 그 옵션이 붙어요).')
+        if any(r.mod.group == m.group for r in item.mods):
+            raise SimError('같은 종류 옵션이 이미 있어요.')
+        if sum(1 for r in item.mods if r.side == m.side) >= LIMIT['Rare']:
+            raise SimError('그 옵션이 들어갈 칸이 없어요.')
+        item.rarity = 'Rare'
+        r = Rolled(m, [_roll_line(line, rng) for line in m.lines])
+        item.mods.append(r)
+        got = [r]
+    else:
+        raise SimError(f'모르는 화폐: {what}')
+    item.used[what] = item.used.get(what, 0) + 1
+    line = f'{ko}: ' + ', '.join(_ko(r) for r in got)
+    item.log.append(line)
+    return line
+
+
+def _ko(r: Rolled) -> str:
+    return ' / '.join(moddb.ko_line(line) for line in r.lines)
+
+
+def game_tier(base_name: str, m) -> int | None:
+    """Tier as the game prints it in copied text (POE2 counts up: the highest number is the best)."""
+    t = moddb.tier_of(base_name, m)
+    lst = moddb.tiers(base_name).get((m.group, m.side))
+    return len(lst) - t + 1 if t and lst else None
+
+
+def ko_mods(item: SimItem) -> list:
+    """[(side_ko, Korean text, app tier 1=best, number of tiers)] prefixes first."""
+    out = []
+    for r in sorted(item.mods, key=lambda r: (r.side != 'prefix', -r.mod.level)):
+        lst = moddb.tiers(item.base).get((r.mod.group, r.side)) or []
+        out.append(('접두' if r.side == 'prefix' else '접미', _ko(r), moddb.tier_of(item.base, r.mod), len(lst)))
+    return out
+
+
+def to_text(item: SimItem) -> str:
+    """The item as game copy text (advanced, with prefix/suffix headers) so the crafting coach can read it."""
+    b = moddb.base(item.base)
+    lines = [f'Item Class: {CLASS_NAME.get(b.type, b.type)}', f'Rarity: {item.rarity}']
+    if item.rarity == 'Rare':
+        lines.append('Simulated Item')
+    lines += [item.base, '--------', f'Item Level: {item.ilvl}', '--------']
+    for r in sorted(item.mods, key=lambda r: (r.side != 'prefix', -r.mod.level)):
+        kind = 'Prefix' if r.side == 'prefix' else 'Suffix'
+        tier = game_tier(item.base, r.mod)
+        lines.append(f'{{ {kind} Modifier "{r.mod.affix}"' + (f' (Tier: {tier})' if tier else '') + ' }')
+        lines += r.lines
+    return '\n'.join(lines) + '\n'

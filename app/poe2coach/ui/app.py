@@ -28,6 +28,22 @@ GROUPS = [('빌드', 'build', [BuildPage, GuidePage, GemPage, DesignPage]),
           ('설정·기타', 'settings', [SettingsPage, PatchPage])]
 
 
+def dark_title_bar(root):
+    """Windows 10 (20H1+) / 11: dark title bar to match the app (DWMWA_USE_IMMERSIVE_DARK_MODE). Ignored
+    elsewhere or when Windows refuses (older builds, high-contrast mode keeps the system look)."""
+    if sys.platform != 'win32':
+        return
+    try:
+        import ctypes
+        hwnd = ctypes.windll.user32.GetParent(root.winfo_id()) or root.winfo_id()
+        on = ctypes.c_int(1)
+        for attr in (20, 19):                   # 20 on current builds, 19 on early Windows 10 builds
+            if ctypes.windll.dwmapi.DwmSetWindowAttribute(hwnd, attr, ctypes.byref(on), ctypes.sizeof(on)) == 0:
+                break
+    except Exception as exc:
+        print(f'[app] dark title bar not set: {str(exc)[:60]}', flush=True)
+
+
 def _theme(root):
     """Dark navy theme: blocks told apart by brightness, thin quiet borders (ChatGPT UI review 2026-12-18),
     gold only for the selected tab and the one main action."""
@@ -153,7 +169,8 @@ class App:
         self.state = AppState(root)
         self.state.app = self
         self.active_overlay = None
-        root.title(f'{APP_NAME} {VERSION}')
+        root.title(APP_NAME)          # version lives in settings/diagnostics (UI review 2026-12-18)
+        root.after(50, lambda: dark_title_bar(root))
         root.geometry('1180x820')
         root.minsize(980, 640)
         _theme(root)
