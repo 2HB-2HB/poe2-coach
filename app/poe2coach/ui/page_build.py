@@ -518,7 +518,9 @@ class BuildPage(ttk.Frame):
         self.item_box.line('장비 칸을 누르면 그 아이템 옵션이 여기 나와요.', 'dim')
         if pv:
             stats = pv['stats']
-            if stats is None:
+            if pv.get('error'):
+                o.line(f'장비 뺀 미리보기: 계산 실패 ({pv["error"]}). "빌드 계산 (PoB2)"를 누르면 다시 해요.', 'warn')
+            elif stats is None:
                 o.line('장비 뺀 미리보기: PoB2 계산 중...', 'dim')
         else:
             stats = stats or (self.state.build_stats or {}).get('stats') or s.stats
@@ -657,7 +659,7 @@ class BuildPage(ttk.Frame):
         except Exception as exc:                          # noqa: BLE001
             messagebox.showwarning('장비', str(exc), parent=self)
             return
-        self._preview = {'xml': xml, 's': summary, 'stats': None, 'base': base}
+        self._preview = {'xml': xml, 's': summary, 'stats': None, 'base': base, 'error': None}
         self.doll.removed = removed
         self.show_summary()
         self._calc_preview(self._preview)
@@ -673,19 +675,27 @@ class BuildPage(ttk.Frame):
     def _calc_preview(self, pv):
         eng = self.state.engine()
         if eng is None:
+            self._preview_fail(pv, '계산 엔진 미연결')
             return
-
-        def done(res):
-            if self._preview is not pv:                   # put back / another build meanwhile: old answer
-                return
-            if res.get('error'):
-                self.state.status('미리보기 계산 실패: ' + str(res.get('message') or res['error'])[:120])
-                return
-            pv['stats'] = res.get('stats') or {}
-            self.show_summary()
-        run_bg(self, lambda: eng.evaluate([pv['xml']])[0], done,
-               fail=lambda exc: self.state.status(f'미리보기 계산 실패: {exc}'), state=self.state,
+        run_bg(self, lambda: eng.evaluate([pv['xml']])[0], lambda res: self._preview_done(pv, res),
+               fail=lambda exc: self._preview_fail(pv, exc), state=self.state,
                busy='장비 뺀 미리보기 PoB2 계산 중...')
+
+    def _preview_done(self, pv, res):
+        if self._preview is not pv:                       # put back / another build meanwhile: old answer
+            return
+        if res.get('error'):
+            self._preview_fail(pv, res.get('message') or res['error'])
+            return
+        pv['stats'], pv['error'] = res.get('stats') or {}, None
+        self.show_summary()
+
+    def _preview_fail(self, pv, exc):
+        if self._preview is not pv:                       # late failure after put back: leave status alone
+            return
+        pv['error'] = str(exc).splitlines()[0][:120] if str(exc) else '알 수 없는 오류'
+        self.show_summary()
+        self.state.status('장비 뺀 미리보기 계산 실패: ' + pv['error'])
 
     def next_stage_nodes(self):
         """Passive nodes of the next stage (for the passive-path tab), or None."""
@@ -718,6 +728,12 @@ class BuildPage(ttk.Frame):
         return out
 
     def calc(self, quiet=False):
+        pv = self._preview
+        if pv is not None and pv['base'] is self.state.build_xml and not quiet:
+            pv['stats'], pv['error'] = None, None             # retry the equipment preview
+            self.show_summary()
+            self._calc_preview(pv)
+            return
         if not self.state.build_xml:
             if not quiet:
                 messagebox.showinfo('빌드', '먼저 빌드를 불러오세요.', parent=self)

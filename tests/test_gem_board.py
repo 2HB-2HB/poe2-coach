@@ -491,6 +491,21 @@ class EquipmentRightClick(unittest.TestCase):
             p.show_summary()
             self.assertEqual(p.doll.removed, {slot})
             self.assertIn('미리보기', p.head_var.get())
+            pv = p._preview
+            p._preview_fail(pv, 'boom')                                   # failure shows, not stuck on 계산 중
+            self.assertEqual(pv['error'], 'boom')
+            p.calc()                                                       # retry = preview again
+            self.assertEqual(len(calls), 2)
+            self.assertIsNone(pv['error'])
+            p._preview_done(pv, {'stats': {'Life': 2}})
+            self.assertEqual(pv['stats'], {'Life': 2})
+            p._item_removed(None)
+            st.status = lambda t: self.fail('late failure must not touch the status bar')
+            p._preview_fail(pv, 'late')                                    # after put back: ignored
+            p._preview_done(pv, {'stats': {'Life': 3}})
+            self.assertIsNone(p._preview)
+            del st.status
+            p._item_removed(slot)
             # another tab (gems) changes the working build: preview ends, items are back, no stripped build leaks
             xml2 = bytes(bytearray(xml))  # equal content, new object
             st.set_build(xml2, s, gear=False)
