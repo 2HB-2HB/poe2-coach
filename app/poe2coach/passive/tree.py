@@ -26,6 +26,34 @@ SKIP = ('ascendancyId', 'isMastery', 'isBlighted', 'isMultipleChoiceOption', 'is
 def arc_between(tree, a, b):
     """(cx, cy, r, start_deg, extent_deg) when a and b sit on the same orbit of the same group (the game draws
     those links as curves), else None. Angles follow Tk: degrees counter-clockwise from 3 o'clock, y up."""
+    curves = getattr(tree, '_curves', None)
+    if curves is None:
+        curves = {}
+        for k, r in (tree.raw or {}).items():
+            for cn in (r.get('connections') or []) if isinstance(r, dict) else ():
+                if not isinstance(cn, dict):
+                    continue
+                if cn.get('orbit') and 'orbitX' in cn and 'orbitY' in cn:
+                    curves[(str(k), str(cn.get('to')))] = (float(cn['orbitX']), float(cn['orbitY']))
+                elif not cn.get('orbit'):
+                    curves[(str(k), str(cn.get('to')))] = 'straight'       # the data says: a straight line
+        try:
+            tree._curves = curves
+        except AttributeError:
+            pass
+    c = curves.get((a, b)) or curves.get((b, a))
+    if c == 'straight':
+        return None
+    if c is not None and a in tree.nodes and b in tree.nodes:   # 1.0 data: curved link with its own centre
+        na, nb = tree.nodes[a], tree.nodes[b]
+        cx, cy = c
+        r1, r2 = math.hypot(na.x - cx, na.y - cy), math.hypot(nb.x - cx, nb.y - cy)
+        if r1 > 1 and abs(r1 - r2) <= max(3.0, r1 * 0.02):
+            t1 = math.degrees(math.atan2(-(na.y - cy), na.x - cx))
+            t2 = math.degrees(math.atan2(-(nb.y - cy), nb.x - cx))
+            ext = (t2 - t1 + 180) % 360 - 180
+            if abs(ext) >= 0.5:
+                return cx, cy, (r1 + r2) / 2, t1, ext
     ra, rb = tree.raw.get(a) or {}, tree.raw.get(b) or {}
     g = ra.get('group')
     if g is None or g != rb.get('group') or not ra.get('orbit') or ra.get('orbit') != rb.get('orbit'):
@@ -322,15 +350,11 @@ class Tree:
     def edge_points(self, a, b, count=5):
         """World points along the line the game draws between nodes a and b: an arc when both sit on the same
         orbit ring of one group, else a straight line. Ends excluded (the node icons cover them)."""
-        ra, rb = self.raw.get(a, {}), self.raw.get(b, {})
         na, nb = self.nodes[a], self.nodes[b]
         fr = [(i + 1) / (count + 1) for i in range(count)]
-        g = self.groups.get(str(ra.get('group')))
-        if ra.get('group') == rb.get('group') and ra.get('orbit') and ra.get('orbit') == rb.get('orbit') and g:
-            cx, cy = float(g['x']), float(g['y'])
-            r = math.hypot(na.x - cx, na.y - cy)
-            t0 = math.atan2(na.y - cy, na.x - cx)
-            t1 = math.atan2(nb.y - cy, nb.x - cx)
-            d = (t1 - t0 + math.pi) % (2 * math.pi) - math.pi       # the short way round
-            return [(cx + r * math.cos(t0 + d * f), cy + r * math.sin(t0 + d * f)) for f in fr]
+        arc = arc_between(self, a, b)                      # curved links (own centre in the 1.0 data, or ring)
+        if arc:
+            cx, cy, r, t1, ext = arc
+            return [(cx + r * math.cos(math.radians(t1 + ext * f)), cy - r * math.sin(math.radians(t1 + ext * f)))
+                    for f in fr]
         return [(na.x + (nb.x - na.x) * f, na.y + (nb.y - na.y) * f) for f in fr]

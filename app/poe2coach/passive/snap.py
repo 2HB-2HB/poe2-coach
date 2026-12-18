@@ -128,14 +128,70 @@ def snap(fit_: Fit, samples, mask: PathMask, shift=80, zoom=0.07):
 NEAR = [(dx, dy) for dx in range(-4, 5) for dy in range(-4, 5) if dx * dx + dy * dy <= 17]
 
 
+def is_taken_colour(r, g, b):
+    """The bright cream of an allocated line (not the dim brown of a free line, not the orange of a glow)."""
+    return r >= 180 and 0.78 * r <= g <= 0.98 * r and 0.48 * r <= b <= 0.9 * r
+
+
+NEAR3 = [(dx, dy) for dx in range(-3, 4) for dy in range(-3, 4) if dx * dx + dy * dy <= 10]
+GLOW_WORLD = 190          # notables / keystones / jewel sockets glow about this far (world units) when taken
+NODE_WORLD = 60           # a small node's icon + ring covers about this far around its centre
+
+
+def _edge_lit(tree, fit_, pixel, width, height, a, b, pa, pb, glow):
+    """Is the line a-b drawn in the 'taken' colour? Points inside a glowing notable's halo don't count (the
+    halo is cream too); an edge that is all halo must look like a thin line (sides not cream)."""
+    length = ((pa[0] - pb[0]) ** 2 + (pa[1] - pb[1]) ** 2) ** 0.5
+    pts = [fit_.to_screen(p) for p in tree.edge_points(a, b, count=max(5, int(length / 8)))]
+    rad = fit_.scale * GLOW_WORLD
+    halo = [q for k, q in ((a, pa), (b, pb)) if k in glow]
+
+    def in_halo(p):
+        return any((p[0] - q[0]) ** 2 + (p[1] - q[1]) ** 2 < rad * rad for q in halo)
+
+    def cream_near(x, y):
+        x, y = int(x), int(y)
+        return any(is_taken_colour(*pixel(x + dx, y + dy)) for dx, dy in NEAR3
+                   if 0 <= x + dx < width and 0 <= y + dy < height)
+
+    ring = fit_.scale * NODE_WORLD
+
+    def on_icon(p):                          # the node icons cover the line ends
+        return any((p[0] - q[0]) ** 2 + (p[1] - q[1]) ** 2 < ring * ring for q in (pa, pb))
+
+    use = [p for p in pts if not in_halo(p) and not on_icon(p)]
+    all_halo = len(use) < 2
+    if all_halo:
+        use = pts
+    hits = sum(1 for x, y in use if cream_near(x, y))
+    if hits < len(use) - max(1, len(use) // 6):
+        return False
+    if all_halo:
+        side = total = 0
+        for (x, y), (x2, y2) in zip(pts, pts[1:]):
+            dx, dy = x2 - x, y2 - y
+            ln = (dx * dx + dy * dy) ** 0.5 or 1.0
+            nx, ny = -dy / ln, dx / ln
+            for s in (6, -6):
+                sx, sy = int(x + nx * s), int(y + ny * s)
+                if 0 <= sx < width and 0 <= sy < height:
+                    total += 1
+                    side += is_taken_colour(*pixel(sx, sy))
+        if side > total * 0.25:
+            return False                     # a wide cream blob = a halo, not a line
+    return True
+
+
 def read_allocated(tree, class_name, fit_, pixel, width, height, margin=6, known=()):
-    """Allocated nodes seen on one screenshot: an edge counts as taken when most points along the line the game
-    draws for it have the gold-brown 'taken' colour; then keep what connects to the class start.
+    """Allocated nodes seen on one screenshot: an edge counts as taken when the line the game draws for it
+    (straight, or the curve the tree data gives) is bright cream along its length; then keep what connects to
+    the class start (or to nodes already known).
 
     pixel(x, y) -> (r, g, b). Returns (taken keys, keys checked on screen)."""
     start = tree.start_of(class_name)
     lit_edges = []
     seen = set()
+    glow = {k for k, n in tree.nodes.items() if n.notable or n.keystone or getattr(n, 'jewel', False)}
 
     def on_screen(p):
         return margin <= p[0] < width - margin and margin <= p[1] < height - margin
@@ -154,14 +210,7 @@ def read_allocated(tree, class_name, fit_, pixel, width, height, margin=6, known
                 continue
             seen.add(a)
             seen.add(b)
-            pts = [fit_.to_screen(p) for p in tree.edge_points(a, b)]
-            hits = 0
-            for x, y in pts:
-                if any(is_path_colour(*pixel(int(x) + dx, int(y) + dy))
-                       for dx, dy in NEAR
-                       if 0 <= int(x) + dx < width and 0 <= int(y) + dy < height):
-                    hits += 1
-            if hits >= len(pts) - 1:
+            if _edge_lit(tree, fit_, pixel, width, height, a, b, pa, pb, glow):
                 lit_edges.append((a, b))
     adj = {}
     for a, b in lit_edges:
@@ -181,7 +230,10 @@ def read_allocated(tree, class_name, fit_, pixel, width, height, margin=6, known
             stack.extend(adj.get(m, ()))
         done |= comp
         comps.append(comp)
-    known = {str(k) for k in known} | {start}
+    # the start's own short links sit under the class-start mark on the portrait rim and can't be read:
+    # a neighbour of the start that has a lit line is taken (the tree always grows from the start)
+    first = {n for n in tree.adj.get(start, ()) if n in adj}
+    known = {str(k) for k in known} | {start} | first
     keep = set()
     for comp in comps:
         if comp & known:
@@ -216,12 +268,43 @@ def visible_nodes(tree, fit_, width, height, margin=40):
     return out
 
 
+def _agree(tree, fit_, keep, known, w, h):
+    """Share of the already known nodes on this screen that this read also found (None when too few to say)."""
+    exp = {str(k) for k in known} & visible_nodes(tree, fit_, w, h)
+    if len(exp) < 8:
+        return -1.0
+    return len(exp & set(keep)) / len(exp)
+
+
+def _looks_off(tree, fit_, keep, known, w, h):
+    a = _agree(tree, fit_, keep, known, w, h)
+    return len(keep) < 12 or 0 <= a < 0.5
+
+
 def read_tree(tree, class_name, fit_, shot, known=(), rounds=2, bgra=True):
     """Read the taken nodes from a screenshot (width, height, BGRA bytes), refining the alignment on the way.
     Returns (taken keys, refined Fit)."""
     w, h, data = shot
     pixel = rgb_reader(w, h, data, bgra)
+    try:                                   # first line up on the drawn lines of this very picture (build-free)
+        polished = auto_fit(tree, fit_, shot, bgra=bgra, zoom_range=0.06, radius=60)
+    except Exception:                      # noqa: BLE001 - a failed polish keeps the user's alignment
+        polished = None
+    if polished is not None:
+        fit_ = polished
     keep, _seen = read_allocated(tree, class_name, fit_, pixel, w, h, known=known)
+    if _looks_off(tree, fit_, keep, known, w, h):   # alignment probably far off: search wider once, then polish
+        try:
+            wide = auto_fit(tree, fit_, shot, bgra=bgra)
+            if wide is not None:
+                wide = auto_fit(tree, wide, shot, bgra=bgra, zoom_range=0.03, radius=20) or wide
+        except Exception:                  # noqa: BLE001
+            wide = None
+        if wide is not None:
+            keep2, _s2 = read_allocated(tree, class_name, wide, pixel, w, h, known=known)
+            if _agree(tree, wide, keep2, known, w, h) > _agree(tree, fit_, keep, known, w, h) or \
+                    (not known and len(keep2) > len(keep)):
+                fit_, keep = wide, keep2
     for _ in range(rounds):
         samples = straight_edge_samples(tree, keep | {tree.start_of(class_name)})
         if len(samples) < 6:

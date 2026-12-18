@@ -615,6 +615,15 @@ class PassivePage(ttk.Frame):
         visible = snap.visible_nodes(t, better, shot[0], shot[1])
         if not self._pinned_ok():
             return
+        agree = snap._agree(t, better, found, self.read_nodes, shot[0], shot[1])
+        print(f'[read] tree read: found={len(found)} agree={agree:.2f}', flush=True)
+        if 0 <= agree < 0.5:            # most of what we knew on this screen is "gone": the alignment is off
+            messagebox.showwarning(
+                '내 트리 읽기',
+                '이번 화면은 저장하지 않았어요. 전에 읽은 노드 대부분이 안 보여서, 트리 위치 맞추기가 어긋난 것 같아요.\n'
+                '게임에서 트리를 움직였거나 확대를 바꿨다면 "게임 트리 읽기 시작"으로 다시 맞춘 뒤 F6을 눌러 주세요.',
+                parent=self)
+            return
         self._saved_cls = self.tree_key()
         self.read_nodes = my_tree_store.add_read(self._saved_cls, found, visible)
         self._suggest_tidy(cls)

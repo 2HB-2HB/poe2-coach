@@ -118,9 +118,30 @@ class Align(unittest.TestCase):
         empty = snap.PathMask(W, H, bytes(b'\x0e\x10\x17' * (W * H)), box, bgra=False)
         self.assertIsNone(snap.snap(start, samples, empty))
 
-    def _draw(self, taken, true, W=1600, H=1100):
+    def _draw(self, taken, true, W=1600, H=1100, free=(), halo=()):
+        """taken lines in the game's lit tan/cream, `free` lines in the dim brown of not-taken links,
+        `halo` = notables with a wide cream glow round them (like a taken notable in the game)."""
         t = self.tree
         img = bytearray(b'\x0e\x10\x17' * (W * H))
+
+        def put(x, y, col):
+            if 0 <= x < W and 0 <= y < H:
+                o = (y * W + x) * 3
+                img[o:o + 3] = bytes(col)
+        for a, b in free:
+            pts = [(t.nodes[a].x, t.nodes[a].y)] + t.edge_points(a, b, 40) + [(t.nodes[b].x, t.nodes[b].y)]
+            for p in pts:
+                x, y = true.to_screen(p)
+                for dx in (-1, 0, 1):
+                    for dy in (-1, 0, 1):
+                        put(int(x) + dx, int(y) + dy, (96, 84, 66))
+        for k in halo:
+            cx, cy = true.to_screen((t.nodes[k].x, t.nodes[k].y))
+            r = int(true.scale * 170)
+            for dx in range(-r, r + 1):
+                for dy in range(-r, r + 1):
+                    if dx * dx + dy * dy <= r * r:
+                        put(int(cx) + dx, int(cy) + dy, (255, 238, 196))
         for a in taken:
             for b in t.adj.get(a, ()):
                 if b in taken and a < b:
@@ -131,7 +152,7 @@ class Align(unittest.TestCase):
                             for dy in (-1, 0, 1):          # 3 px wide like the game's lines
                                 if 0 <= int(x) + dx < W and 0 <= int(y) + dy < H:
                                     o = ((int(y) + dy) * W + int(x) + dx) * 3
-                                    img[o:o + 3] = bytes((150, 124, 90))
+                                    img[o:o + 3] = bytes((226, 196, 140))
         return (W, H, bytes(img))
 
     def test_read_tree_and_auto_fit_from_screen_only(self):
@@ -158,6 +179,40 @@ class Align(unittest.TestCase):
         moved, share = snap.track(Fit(0.145, 300, 900, 0), samples, shot, bgra=False)
         self.assertIsNotNone(moved)
         self.assertLess(abs(moved.dx - 600), 4)
+
+    def test_read_ignores_free_lines_and_notable_glow(self):
+        """1.0.87: a taken notable's cream glow and the dim not-taken links next to the path are not 'taken'."""
+        if not self.tree:
+            self.skipTest('tree data missing')
+        t = self.tree
+        taken = t.reachable_allocated('Ranger', self.sample_build())
+        true = Fit(0.145, 600, 900, 0)
+        free = [(a, b) for a in taken for b in t.adj.get(a, ()) if b not in taken and b in t.nodes]
+        glowing = [k for k in taken if t.nodes[k].notable]
+        self.assertTrue(glowing)
+        shot = self._draw(taken, true, free=free, halo=glowing)
+        got, _f = snap.read_tree(t, 'Ranger', true, shot, bgra=False)
+        want = {k for k in taken if k != t.start_of('Ranger')}
+        self.assertLessEqual(len(got - want), 1, sorted(got - want))
+        self.assertGreaterEqual(len(got & want), len(want) - 3)
+
+    def test_curved_links_follow_the_tree_data(self):
+        """1.0 links carry their own curve centre (orbitX/orbitY); a link with orbit 0 is straight even on a ring."""
+        if not self.tree:
+            self.skipTest('tree data missing')
+        t = self.tree
+        cn = next((k, c) for k, r in t.raw.items() for c in (r.get('connections') or [])
+                  if c.get('orbit') and 'orbitX' in c and k in t.nodes and c['to'] in t.nodes)
+        k, c = cn
+        for x, y in t.edge_points(k, c['to'], 6):
+            self.assertAlmostEqual(math.hypot(x - c['orbitX'], y - c['orbitY']),
+                                   math.hypot(t.nodes[k].x - c['orbitX'], t.nodes[k].y - c['orbitY']), delta=3)
+        straight = next(((k, c['to']) for k, r in t.raw.items() for c in (r.get('connections') or [])
+                         if not c.get('orbit') and c['to'] in t.raw and k in t.nodes and c['to'] in t.nodes
+                         and r.get('group') == t.raw[c['to']].get('group') and r.get('orbit')
+                         and r.get('orbit') == t.raw[c['to']].get('orbit')), None)
+        if straight:
+            self.assertIsNone(T.arc_between(t, *straight))
 
     def test_one_press_realign_after_pan_and_zoom(self):
         """1.0.13: no following on a timer. The player moves/zooms the tree and presses the key once; that one
