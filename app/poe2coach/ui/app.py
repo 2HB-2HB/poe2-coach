@@ -178,19 +178,22 @@ class App:
         # the status bar goes in before the tabs so a tall tab can never push it off the window
         bar = ttk.Frame(root, padding=(8, 2))
         bar.pack(side='bottom', fill='x')
-        self.nb = ttk.Notebook(root)
-        self.nb.pack(fill='both', expand=True)
+        # left menu + one page at a time (was two rows of tabs; ChatGPT UI review 2026-12-18)
+        from .nav import Nav
+        body = ttk.Frame(root)
+        body.pack(fill='both', expand=True)
+        self.nav = Nav(body, [(name, [(cls.title, getattr(cls, 'tab', cls.title), cls.icon) for cls in classes])
+                              for name, _icon, classes in GROUPS],
+                       self.show, icon=self._icon, hint=self.state.status)
+        self.nav.pack(side='left', fill='y')
+        self.content = ttk.Frame(body)
+        self.content.pack(side='left', fill='both', expand=True)
         self.pages = {}
-        self.group_of = {}         # page title -> the small notebook it sits in
-        for name, icon, classes in GROUPS:
-            sub = ttk.Notebook(self.nb, style='Sub.TNotebook')
-            self.nb.add(sub, text=' ' + name, image=self._icon(icon) or '', compound='left')
+        self.current_page = None
+        for _name, _icon, classes in GROUPS:
             for cls in classes:
-                page = cls(sub, self.state)
-                img = self._icon(cls.icon)
-                sub.add(page, text=' ' + getattr(cls, 'tab', cls.title), image=img or '', compound='left')
-                self.pages[cls.title] = page
-                self.group_of[cls.title] = sub
+                self.pages[cls.title] = cls(self.content, self.state)
+        self.show(GROUPS[0][2][0].title)
         ttk.Label(bar, textvariable=self.state.status_var, foreground=COLORS['dim']).pack(side='left')
         self.hk_label = ttk.Label(bar, text='', foreground=COLORS['dim'])
         self.hk_label.pack(side='right')
@@ -348,9 +351,12 @@ class App:
 
     def show(self, title, payload=None):
         page = self.pages[title]
-        sub = self.group_of[title]
-        self.nb.select(sub)
-        sub.select(page)
+        if self.current_page is not page:
+            if self.current_page is not None:
+                self.current_page.pack_forget()
+            page.pack(fill='both', expand=True, padx=(10, 6), pady=(6, 4))
+            self.current_page = page
+        self.nav.select(title)
         if payload is not None and hasattr(page, 'receive'):
             page.receive(payload)
         return page
@@ -637,8 +643,7 @@ class App:
 
     def _current_page(self):
         try:
-            sub = self.root.nametowidget(self.nb.select())
-            return self.root.nametowidget(sub.select())
+            return self.current_page
         except Exception:
             return None
 
@@ -1108,8 +1113,23 @@ def item_card_rows(ev, comparing):
         act = '비교 가능: 앱 아이템 평가 탭에서 내 빌드와 비교'
     else:
         act = '시세는 앱의 거래소 버튼으로 확인'
-    title = item_title(it) if (priced or not ev.verdict) else ev.verdict
+    # conclusion first (장착 검토 / 판매 검토 / 제작 검토 / 판단 보류), then the reason, then details (UI review)
+    name = item_title(it)
+    if priced:
+        title = name
+    elif ev.unknown:
+        title = f'판단 보류 · {name}'
+    elif comparing:
+        title = f'장착 검토 · {name}'
+    elif ev.value and ev.value.get('style') == 'good':
+        title = f'판매 검토 · {name}'
+    elif it.rarity in ('Normal', 'Magic') and ev.craft_note:
+        title = f'제작 검토 · {name}'
+    else:
+        title = name
     rows = [(title, 'title'), (act, 'gold')]
+    if ev.verdict and not priced:
+        rows.append((ev.verdict, 'dim'))
     if comparing and priced:
         rows.append((PRICE_WAIT, 'dim'))
     if ev.unknown:

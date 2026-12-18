@@ -6,7 +6,7 @@ import webbrowser
 from tkinter import ttk, messagebox, simpledialog, filedialog
 
 from .. import guides
-from .common import TextBox, button, FONT_B
+from .common import TextBox, button, FONT_B, FlowFrame
 
 KIND_TAG = {'젬': 'blue', '장비': 'gold', '패시브': 'good', '퀘스트': 'warn'}
 
@@ -19,7 +19,7 @@ class GuidePage(ttk.Frame):
         super().__init__(parent, padding=10)
         self.state = state
         self.all = []
-        top = ttk.Frame(self)
+        top = FlowFrame(self)
         top.pack(fill='x')
         ttk.Label(top, text='가이드:').pack(side='left')
         self.pick = ttk.Combobox(top, width=40, state='readonly')

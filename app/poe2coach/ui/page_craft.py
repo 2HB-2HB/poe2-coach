@@ -12,7 +12,7 @@ from tkinter import ttk, messagebox
 from .. import paths
 from ..craft import coach, moddb, recipes as R
 from ..items import reader
-from .common import TextBox, button, FONT_BIG, FONT_B, COLORS
+from .common import TextBox, button, FONT_BIG, FONT_B, COLORS, FlowFrame
 
 PRESETS = [('생명력+저항', ('life', 'res')), ('이동 속도', ('move',)), ('물리 무기', ('phys', 'aspd')),
            ('투사체', ('proj',)), ('치명타', ('crit',)), ('에너지 보호막', ('es',)), ('주문', ('spell',))]
@@ -48,7 +48,7 @@ class CraftPage(ttk.Frame):
                   font=FONT_B).pack(anchor='w')
         self.inp = TextBox(top, height=5, readonly=False)
         self.inp.pack(fill='x', pady=3)
-        r = ttk.Frame(top)
+        r = FlowFrame(top)
         r.pack(fill='x')
         button(r, '클립보드에서 붙여넣기', self.paste).pack(side='left')
         button(r, '아이템 읽기', self.read_item).pack(side='left', padx=6)

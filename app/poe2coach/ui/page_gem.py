@@ -52,6 +52,7 @@ class GemPage(ttk.Frame):
         button(lf, '선택한 후보 비교하기', self.compare).pack(fill='x', pady=4)
         self.out = TextBox(body, height=24)
         self.out.pack(side='left', fill='both', expand=True, padx=(8, 0))
+        self.out.line('다음 할 일: 왼쪽에서 후보 젬을 고르고 → "선택한 후보 비교하기"', 'gold')
         self.all = _gems()
         self.shown = []
         state.on_build(self.refresh)

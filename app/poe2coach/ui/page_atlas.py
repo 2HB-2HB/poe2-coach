@@ -23,7 +23,7 @@ class AtlasPage(ttk.Frame):
         self.plans = []
         self.overlay = None
         # the atlas tree itself first, the old "record a route + arrows" tools on the second sub-tab
-        self.sub = ttk.Notebook(self)
+        self.sub = ttk.Notebook(self, style='Sub.TNotebook')
         self.sub.pack(fill='both', expand=True)
         self.tree_tab = ttk.Frame(self.sub)
         g = ttk.Frame(self.sub, padding=(0, 6, 0, 0))

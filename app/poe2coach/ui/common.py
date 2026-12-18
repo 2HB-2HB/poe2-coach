@@ -401,3 +401,48 @@ def signed_pct(p):
     if p is None:
         return ''
     return f'{p:+.1f}%'
+
+
+class FlowFrame(ttk.Frame):
+    """A toolbar row that wraps its widgets onto more lines when the window is narrow (nothing gets cut).
+    Children are packed as usual; on resize they are placed left to right in creation order, wrapping."""
+
+    def __init__(self, parent, gap=4, **kw):
+        super().__init__(parent, **kw)
+        self.gap = gap
+        self._flow_width = None
+        self.bind('<Configure>', self._reflow, add='+')
+        self.after_idle(self._first)
+
+    def _first(self):
+        # packed children decide the first height; switch to placed children right away
+        try:
+            kids = self._kids()
+            h = max([w.winfo_reqheight() for w in kids] or [24]) + 4
+            self.configure(height=h)
+            self.pack_propagate(False)
+            self._reflow(force=True)
+        except tk.TclError:
+            pass
+
+    def _kids(self):
+        return [w for w in self.winfo_children() if w.winfo_manager() in ('pack', 'place')]
+
+    def _reflow(self, e=None, force=False):
+        width = self.winfo_width()
+        if width <= 1 or (width == self._flow_width and not force):
+            return
+        self._flow_width = width
+        kids = self._kids()
+        x = y = line_h = 0
+        for w in kids:
+            if w.winfo_manager() == 'pack':
+                w.pack_forget()
+            ww, wh = w.winfo_reqwidth(), w.winfo_reqheight()
+            if x and x + ww > width:
+                x, y, line_h = 0, y + line_h + 2, 0
+            w.place(x=x, y=y + 1)
+            x += ww + self.gap
+            line_h = max(line_h, wh)
+        self.pack_propagate(False)
+        self.configure(height=y + line_h + 4)

@@ -21,7 +21,7 @@ class ItemPage(ttk.Frame):
         ttk.Label(self, text='게임에서 아이템에 마우스를 올리고 Ctrl+Alt+C(옵션 등급까지) 또는 Ctrl+C로 복사한 뒤 '
                              '붙여 넣으세요. 게임에서 Ctrl+C로 복사한 뒤 F7(복사한 아이템)을 누르면 자동으로 여기로 와요.',
                   wraplength=900).pack(anchor='w')
-        self.inp = TextBox(self, height=8, readonly=False)
+        self.inp = TextBox(self, height=4, readonly=False)
         self.inp.pack(fill='x', pady=4)
         row = ttk.Frame(self)
         row.pack(fill='x')
@@ -54,6 +54,7 @@ class ItemPage(ttk.Frame):
         self.round = set()
         self.out = TextBox(self, height=18)
         self.out.pack(fill='both', expand=True, pady=6)
+        self.out.line('다음 할 일: 게임에서 아이템에 마우스를 올리고 F7, 또는 위 칸에 붙여 넣고 "평가하기"', 'gold')
         self.after(300, self._gear_summary)
 
     def paste(self):

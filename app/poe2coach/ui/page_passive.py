@@ -31,7 +31,7 @@ class PassivePage(ttk.Frame):
         self.steps = []
         self.overlay = None
         # the tree itself first (like the website tree viewers), the route/game tools on the second sub-tab
-        self.sub = ttk.Notebook(self)
+        self.sub = ttk.Notebook(self, style='Sub.TNotebook')
         self.sub.pack(fill='both', expand=True)
         self.tree_tab = ttk.Frame(self.sub)
         g = ttk.Frame(self.sub, padding=(0, 6, 0, 0))

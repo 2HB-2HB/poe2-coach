@@ -10,7 +10,7 @@ from ..build import pob_code
 from ..engine import pob
 from ..passive.tree import CLASS_KO
 from .. import datastore, builds_store
-from .common import TextBox, button, run_bg, fmt, FONT_BIG
+from .common import TextBox, button, run_bg, fmt, FONT_BIG, FlowFrame
 
 SHOW_STATS = [('CombinedDPS', '주력 스킬 DPS'), ('TotalEHP', '실질 생존력(EHP)'), ('Life', '생명력'),
               ('EnergyShield', '에너지 보호막'), ('Mana', '마나'), ('Spirit', '정신력'),
@@ -35,7 +35,7 @@ class BuildPage(ttk.Frame):
         button(row, '빌드 불러오기', self.load).pack(side='left', padx=6)
         button(row, '이 빌드로 계산(PoB2)', self.calc).pack(side='left')
         button(row, '게임 빌드 파일(.build) 열기', self.open_game_builds).pack(side='left', padx=6)
-        srow = ttk.Frame(self)
+        srow = FlowFrame(self)
         srow.pack(fill='x', pady=(4, 0))
         ttk.Label(srow, text='단계(PoB 세트):').pack(side='left')
         self.stage = ttk.Combobox(srow, width=48, state='readonly')
@@ -43,7 +43,7 @@ class BuildPage(ttk.Frame):
         self.stage.bind('<<ComboboxSelected>>', lambda _e: self.pick_stage())
         self.stage_note = tk.StringVar(value='')
         ttk.Label(srow, textvariable=self.stage_note, foreground='#9a978f').pack(side='left', padx=6)
-        brow = ttk.Frame(self)
+        brow = FlowFrame(self)
         brow.pack(fill='x', pady=(4, 0))
         ttk.Label(brow, text='저장된 빌드:').pack(side='left')
         self.saved = ttk.Combobox(brow, width=44, state='readonly')

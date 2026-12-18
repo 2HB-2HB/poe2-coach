@@ -66,6 +66,7 @@ class DesignPage(ttk.Frame):
         self.slb.bind('<Double-1>', lambda _e: self.open_trade())
         self.out = TextBox(mid, height=28)
         self.out.pack(side='left', fill='both', expand=True, padx=(8, 0))
+        self.out.line('다음 할 일: 목표(맵 티어·버튼 규칙)를 넣고 → 빌드 검사', 'gold')
         self.after(500, self.load_groups)
         state.on_build(self.load_groups)
 
