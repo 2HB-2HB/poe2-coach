@@ -23,6 +23,19 @@ class PickGuide(unittest.TestCase):
         self.assertEqual(n, 4)
         self.assertIn('범용', rows[0][0])
 
+    def test_far_names_get_no_star_or_colour(self):
+        from poe2coach.market import reward_pick as r
+        # reward list near the mouse: one omen; inventory elsewhere on screen: a better one
+        rows = r.tier_rows(r.tier_choices(TEXT), near={'Omen of the Blessed'})
+        self.assertTrue(all(st == 'dim' for t, st in rows[1:5] if '근처 아님' in t))
+        ranked = [{'en': 'Divine Orb', 'shown': '디바인', 'count': 20, 'count_read': True, 'each': 1.0, 'total': 20.0},
+                  {'en': 'Exalted Orb', 'shown': '엑잘', 'count': 3, 'count_read': True, 'each': 0.01, 'total': 0.03}]
+        meta = {'unit': 'divine', 'rates': {}, 'league': 'Conquerors of Wraeclast'}
+        rows = r.card_rows(ranked, meta, settings_league='Conquerors of Wraeclast', near={'Exalted Orb'})
+        self.assertFalse(any(t.startswith('★') for t, _s in rows))
+        rows = r.card_rows(ranked, meta, settings_league='Conquerors of Wraeclast', near={'Divine Orb'})
+        self.assertTrue(any(t.startswith('★') for t, _s in rows))
+
     def test_every_omen_has_a_korean_name(self):
         from poe2coach.market import reward_pick as r
         ko = set(r._ko_bases().values())

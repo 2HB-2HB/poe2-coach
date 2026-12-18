@@ -98,23 +98,27 @@ def check(item) -> dict | None:
     for m in item.mods:
         if m.kind in ('implicit', 'rune', 'enchant'):
             continue
-        md, _exact = moddb.match_line(item.base, m.text, side=m.affix)
-        if md is None and m.affix:                     # a wrong prefix/suffix label must not hide the mod
-            md, _exact = moddb.match_line(item.base, m.text)
+        md = _match(item.base, m)
         if md is None:
             continue
         fam = family_of(md.group)
         if fam not in want:
             continue
-        tier = moddb.tier_of(item.base, md)          # 1 = best (from the top), not the game's tier number
+        sure = _fits(item.base, m, md)
+        # 1 = best (from the top), not the game's tier number; a number outside every roll range = 미확인
+        tier = moddb.tier_of(item.base, md) if sure else None
         best = found.get(fam)
         if best is None or (tier or 99) < (best['tier'] or 99):
-            found[fam] = {'tier': tier, 'tiers': _tier_count(item.base, md), 'text': moddb.ko_line(m.text)}
+            found[fam] = {'tier': tier, 'tiers': _tier_count(item.base, md), 'text': moddb.ko_line(m.text),
+                          'sure': sure}
     rows = []
     for fam in want:
         f = found.get(fam)
         rows.append({'key': fam, 'label': FAMILIES[fam][0], 'have': f is not None,
-                     'tier': f and f['tier'], 'tiers': f and f['tiers'], 'text': f and f['text']})
+                     'tier': f and f['tier'], 'tiers': f and f['tiers'], 'text': f and f['text'],
+                     'sure': bool(f and f['sure'])})
+    unread = len(getattr(item, 'unknown_lines', None) or getattr(getattr(item, 'translation', None),
+                                                                 'unknown_lines', None) or [])
     high = sum(1 for r in rows if r['have'] and r['tier'] and r['tier'] <= HIGH_TIER)
     must = MUST.get(b.type)
     must_ok = must is None or any(r['key'] == must and r['have'] for r in rows)
@@ -122,11 +126,14 @@ def check(item) -> dict | None:
         verdict, style = f'{FAMILIES[must][0]} 옵션이 없으면 비싸게 팔기 어려워요', 'bad'
     elif high >= 3:
         verdict, style = f'비싼 옵션 {high}개가 높은 등급: 거래소에서 비슷한 매물 확인해 볼 만해요', 'good'
-    elif high >= 1 or sum(r['have'] for r in rows) >= 3:
+    elif high >= 1 or sum(r['sure'] for r in rows) >= 3:
         verdict, style = '쓸 만한 옵션은 있지만 비싸진 않을 수 있어요 (직접 쓰기·싸게 팔기)', 'gold'
     else:
         verdict, style = '이 부위에서 값나가는 옵션이 거의 없어요 (상점·재료)', 'dim'
-    return {'type': b.type, 'rows': rows, 'high': high, 'must_ok': must_ok, 'verdict': verdict, 'style': style}
+    if unread and not must_ok:
+        verdict, style = f'못 읽은 줄 {unread}개: {FAMILIES[must][0]} 옵션이 그 안에 있을 수 있어요 (판단 보류)', 'warn'
+    return {'type': b.type, 'rows': rows, 'high': high, 'must_ok': must_ok, 'verdict': verdict, 'style': style,
+            'unread': unread}
 
 
 def short_rows(res: dict, limit=5) -> list:
@@ -135,23 +142,43 @@ def short_rows(res: dict, limit=5) -> list:
     have = [r for r in res['rows'] if r['have']]
     have.sort(key=lambda r: r['tier'] or 99)
     for r in have:
+        if not r.get('sure', True):
+            out.append((f'? {r["label"]}: {r["text"]} (수치가 알려진 범위 밖: 미확인)', 'warn'))
+            continue
         t = f' (상위 {r["tier"]}/{r["tiers"]})' if r['tier'] and r['tiers'] else ''
         style = 'good' if r['tier'] and r['tier'] <= HIGH_TIER else 'body'
         out.append((f'✔ {r["label"]}: {r["text"]}{t}', style))
     missing = [r['label'] for r in res['rows'] if not r['have']]
     out = out[:limit]
     if missing:
-        out.append(('✖ 없음: ' + ', '.join(missing[:5]), 'dim'))
+        head = '✖ 못 찾음 (못 읽은 줄이 있어 확정 아님): ' if res.get('unread') else '✖ 없음: '
+        out.append((head + ', '.join(missing[:5]), 'dim'))
     return out
+
+
+def _match(base_name, m):
+    md, _exact = moddb.match_line(base_name, m.text, side=m.affix)
+    if md is None and m.affix:                     # a wrong prefix/suffix label must not hide the mod
+        md, _exact = moddb.match_line(base_name, m.text)
+    return md
+
+
+def _fits(base_name, m, md) -> bool:
+    """Do the rolled numbers fit one of the mod's real roll ranges? (match_line falls back to the best tier
+    of the same wording when nothing fits; that must not count as a top roll, review 2026-12-18.)"""
+    vals = [float(x) for x in moddb.NUMBER_RE.findall(m.text)]
+    t = moddb.template(m.text).casefold()
+    for ml in md.lines:
+        if moddb.template(ml).casefold() == t and moddb._value_in(vals, ml):
+            return True
+    return False
 
 
 def top_rank(item, m):
     """(rank from the top, how many ranks) of one rolled mod on this item's base, or (None, None)."""
     if not getattr(item, 'base', None):
         return None, None
-    md, _exact = moddb.match_line(item.base, m.text, side=m.affix)
-    if md is None and m.affix:
-        md, _exact = moddb.match_line(item.base, m.text)
-    if md is None:
+    md = _match(item.base, m)
+    if md is None or not _fits(item.base, m, md):
         return None, None
     return moddb.tier_of(item.base, md), _tier_count(item.base, md)

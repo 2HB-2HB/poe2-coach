@@ -633,6 +633,15 @@ class App:
         self.card.hide()
         self.root.after(160, lambda: self._smart_capture(ctx))
 
+    def _whole_text(self, shot, ctx, lang):
+        """Whole-window OCR of THIS key press's picture, done at most once per picture (review 2026-12-18)."""
+        memo = getattr(self, '_whole_memo', None)
+        if memo and memo[0] is shot:
+            return memo[1]
+        whole = winapi.ocr_shot(shot, ctx, lang, whole=True)
+        self._whole_memo = (shot, whole)
+        return whole
+
     def _smart_capture(self, ctx):
         try:
             tree = self.state.get_tree()
@@ -651,7 +660,7 @@ class App:
                 if marking:
                     # same picture, whole window: is the tree really open, and the node name if the tooltip
                     # was away from the mouse (home test 1.0.52)
-                    whole = winapi.ocr_shot(shot, ctx, lang, whole=True)
+                    whole = self._whole_text(shot, ctx, lang)
             except Exception as exc:
                 print(f'[read] OCR failed: {str(exc).splitlines()[0][:120]}', flush=True)
                 self._ocr_broken = True
@@ -738,12 +747,14 @@ class App:
 
         def by_guide(why):
             # ritual omens without prices: the generic order from data/pick_tiers.json (same picture, no new read)
-            if not reward_pick.tier_choices(text):
+            near = {c['en'] for c in reward_pick.tier_choices(text)}
+            if not near:
                 return None
-            whole = winapi.ocr_shot(shot, ctx, lang, whole=True)
+            whole = self._whole_text(shot, ctx, lang)
+            self._rewards_done = shot
             omens = reward_pick.tier_choices(whole)
             print(f'[read] F6 rewards: {len(omens)} guide names on screen (no prices)', flush=True)
-            return reward_pick.tier_rows(omens, why) if len(omens) >= 2 else None
+            return reward_pick.tier_rows(omens, why, near=near) if len(omens) >= 2 else None
 
         def work():
             try:
@@ -757,16 +768,19 @@ class App:
             near = reward_pick.find_choices(text, forms)
             if not near:
                 return by_guide('시세가 잡힌 이름이 없어서 범용 순서로 보여줘요.')
-            whole = winapi.ocr_shot(shot, ctx, lang, whole=True)
+            whole = self._whole_text(shot, ctx, lang)
+            self._rewards_done = shot                  # the later steps of this press don't price it again
             # the whole picture already holds the lines near the mouse: read it alone so nothing counts twice
             choices = reward_pick.find_choices(whole, forms)
             n = len({c['en'] for c in choices})
+            near_names = {c['en'] for c in near}
             print(f'[read] F6 rewards: {len(near)} names near the mouse, {n} different on screen', flush=True)
             if n < 2:
                 omens = reward_pick.tier_choices(whole)
-                return reward_pick.tier_rows(omens, '시세가 잡힌 이름이 2개 미만이라 범용 순서로 보여줘요.') \
-                    if len(omens) >= 2 else None
-            return reward_pick.card_rows(reward_pick.rank(choices, table), meta, settings_league=settings.league)
+                return reward_pick.tier_rows(omens, '시세가 잡힌 이름이 2개 미만이라 범용 순서로 보여줘요.',
+                                             near=near_names) if len(omens) >= 2 else None
+            return reward_pick.card_rows(reward_pick.rank(choices, table), meta, settings_league=settings.league,
+                                         near=near_names)
 
         def done(rows):
             if rows:
@@ -831,7 +845,7 @@ class App:
         league = self.state.settings.league
 
         def work():
-            whole = winapi.ocr_shot(shot, ctx, lang, whole=True)
+            whole = self._whole_text(shot, ctx, lang)
             lv2 = builds_store.level_from_text(whole, words)
             if lv2:
                 return lv2, None
@@ -842,6 +856,8 @@ class App:
                     found = tri.nodes_from_ocr(tree, whole, fuzzy=False)
                 return None, ('tree', found, whole)
             from ..market import reward_pick
+            if getattr(self, '_rewards_done', None) is shot:
+                return None, None                  # this picture's rewards were already checked on this press
             try:                                   # a reward list away from the mouse (same picture)
                 rows, n = reward_pick.price_choices(whole, league)
             except Exception as exc:

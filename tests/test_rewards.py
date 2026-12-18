@@ -40,7 +40,7 @@ class RewardPick(unittest.TestCase):
         ranked = rp.rank(rp.find_choices(text, self.forms), TABLE)
         # Perfect Flux has no count read: not ranked first even though one is worth more
         self.assertEqual([r['en'] for r in ranked], ['Divine Orb', 'Exalted Orb', 'Perfect Flux'])
-        rows = rp.card_rows(ranked, META)
+        rows = rp.card_rows(ranked, META, near={'Divine Orb'})
         self.assertEqual(rows[1][1], 'good')
         self.assertIn('★', rows[1][0])
         self.assertIn('신성한 오브 ×3', rows[1][0])
@@ -58,7 +58,8 @@ class RewardPick(unittest.TestCase):
         rows = rp.card_rows(ranked, dict(META, league='Conquerors of Wraeclast'), settings_league='Standard')
         self.assertNotIn('★', ' '.join(r[0] for r in rows))
         self.assertIn('설정 리그(Standard)', ' '.join(r[0] for r in rows))
-        rows = rp.card_rows(ranked, dict(META, league='Conquerors of Wraeclast'), settings_league='conquerorsofwraeclast')
+        rows = rp.card_rows(ranked, dict(META, league='Conquerors of Wraeclast'), settings_league='conquerorsofwraeclast',
+                            near={'Divine Orb'})
         self.assertIn('★', rows[1][0])
 
     def test_one_name_is_not_a_choice(self):

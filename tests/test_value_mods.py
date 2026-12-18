@@ -48,6 +48,16 @@ class ValueMods(unittest.TestCase):
             missing = [f for f in v.families_for(typ) if f not in found]
             self.assertEqual(missing, [], typ)
 
+    def test_impossible_roll_is_unconfirmed(self):
+        from poe2coach import evaluate
+        from poe2coach.market import value_mods
+        ev = evaluate.read(BOOTS.replace('35% increased Movement Speed', '350% increased Movement Speed'))
+        move = next(r for r in ev.value['rows'] if r['key'] == 'move')
+        self.assertTrue(move['have'])
+        self.assertFalse(move['sure'])
+        self.assertIsNone(move['tier'])
+        self.assertTrue(any(t.startswith('? ') for t, _s in value_mods.short_rows(ev.value)))
+
     def test_unique_has_no_checklist(self):
         from poe2coach import evaluate
         ev = evaluate.read(BOOTS.replace('Rarity: Rare', 'Rarity: Unique'))

@@ -141,7 +141,9 @@ def same_league(chosen: str, used: str) -> bool:
     return bool(a) and a == b
 
 
-def card_rows(ranked, meta, limit=8, settings_league=None) -> list[tuple[str, str]]:
+def card_rows(ranked, meta, limit=8, settings_league=None, near=None) -> list[tuple[str, str]]:
+    """near = names read next to the mouse. ★ only goes to one of those: the whole picture can hold inventory
+    items too (review 2026-12-18); without near names (reward list away from the mouse) nothing gets a ★."""
     unit, rates = meta.get('unit') or 'divine', meta.get('rates') or {}
     rows = [('보상 시세 비교 (참고값)', 'title')]
     other = settings_league is not None and not same_league(settings_league, meta.get('league'))
@@ -155,10 +157,11 @@ def card_rows(ranked, meta, limit=8, settings_league=None) -> list[tuple[str, st
         n += 1
         cnt = f' ×{r["count"]}' if r['count'] > 1 else ''
         price = prices.say_price(r['total'], unit, rates)
-        if n == 1 and not other:
+        if n == 1 and not other and near and r['en'] in near:
             rows.append((f'★ 개수까지 읽은 것 중 제일 비쌈: {r["shown"]}{cnt} = {price}{tier_note(r["en"])}', 'good'))
         else:
-            rows.append((f'{n}. {r["shown"]}{cnt} = {price}{tier_note(r["en"])}', 'body'))
+            away = '' if (near is None or r['en'] in near) else ' (마우스 근처 아님)'
+            rows.append((f'{n}. {r["shown"]}{cnt} = {price}{tier_note(r["en"])}{away}', 'body'))
     if single:
         rows.append(('개수를 못 읽은 것 (1개 값, 순위 제외):', 'dim'))
         for r in single[:limit]:
@@ -227,14 +230,17 @@ def tier_choices(text: str) -> list[dict]:
     return out
 
 
-def tier_rows(choices, why='') -> list[tuple[str, str]]:
-    """Card for a ritual list when prices are missing: the guide's order, plus how to use defer/reroll."""
+def tier_rows(choices, why='', near=None) -> list[tuple[str, str]]:
+    """Card for a ritual list when prices are missing: the guide's order, plus how to use defer/reroll.
+    Only names read next to the mouse get colour; others (maybe inventory) are shown dim and marked."""
     rows = [('의식 고르기 기준 (시세 없음 · 범용 순서)', 'title')]
     if why:
         rows.append((why, 'dim'))
     styles = {'S': 'good', 'A': 'gold', 'B': 'body', 'C': 'body', 'D': 'dim'}
     for c in choices[:8]:
-        rows.append((f'{c["tier"][:1]}  {c["shown"]} · {c["tier"][2:]}', styles.get(c['tier'][:1], 'body')))
+        here = near is not None and c['en'] in near
+        rows.append((f'{c["tier"][:1]}  {c["shown"]} · {c["tier"][2:]}' + ('' if here else ' (마우스 근처 아님)'),
+                     styles.get(c['tier'][:1], 'body') if here else 'dim'))
     rows.append(('sep', 'sep'))
     for tip in (pick_tiers().get('ritual_tips') or [])[:2]:
         rows.append((tip, 'dim'))
