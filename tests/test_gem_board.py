@@ -218,7 +218,9 @@ class LateResults(unittest.TestCase):
         p = self.page
         gi = self.state.build.main_group
         p._pick(gi, 1)
-        p.lb.selection_set(['0', '1'])
+        here = {x.name for x in p._group(gi).gems}
+        free = [str(i) for i, c in enumerate(p.cands) if c['name'] not in here][-2:]   # not already on the skill
+        p.lb.selection_set(free)
         p.rank()
         rank_done, rank_fail = self.calls[-1]
         p._pick(gi, 2)                                   # user moved on to another socket
@@ -226,7 +228,8 @@ class LateResults(unittest.TestCase):
         rank_done([{'error': True, 'message': '늦은 결과'}])
         self.assertNotIn('늦은', self.text())
         # change a gem -> pair calc starts; undo before it answers
-        p.lb.selection_set(['0'])
+        here = {x.name for x in p._group(gi).gems}
+        p.lb.selection_set([next(str(i) for i, c in enumerate(p.cands) if c['name'] not in here)])
         p.insert()
         self.assertEqual(len(self.calls), 2)              # the change started its own calculation
         pair_done, pair_fail = self.calls[-1]
@@ -235,3 +238,45 @@ class LateResults(unittest.TestCase):
         pair_fail('늦은 비교 오류')
         self.assertIn('원래 빌드로 되돌렸어요', self.text())
         self.assertNotIn('늦은', self.text())
+
+
+class OwnedPanel(unittest.TestCase):
+    """"가진 징조·재료" is a fold panel inside the craft page (no pop-up): a click on a tile saves it at once."""
+
+    def test_click_tile_saves_and_unknown_resets(self):
+        import os
+        import tempfile
+        import tkinter as tk
+        os.environ['LOCALAPPDATA'] = tempfile.mkdtemp()
+        from poe2coach.ui import game_icons
+        self.assertIn('Exalted Orb', game_icons.currency_meta()['at'])
+        self.assertIn('Omen of Light', game_icons.currency_meta()['at'])
+        try:
+            root = tk.Tk()
+        except tk.TclError:
+            self.skipTest('no display')
+        try:
+            from poe2coach.ui.app import App
+            a = App(root)
+            p = a.pages['제작 코치']
+            p.state.settings.craft_owned = None
+            n_windows = len(root.winfo_children())
+            p.edit_owned()
+            root.update()
+            self.assertIsNotNone(p.owned_panel)
+            self.assertEqual(len(root.winfo_children()), n_windows)          # nothing new at top level
+            rect, key = next((r, k) for r, k in p.owned_hits.items() if k == 'exalt')
+            x0, y0, x1, y1 = p.owned_cv.coords(rect)
+
+            class E:
+                pass
+            e = E()
+            e.x, e.y = (x0 + x1) / 2, (y0 + y1) / 2
+            p._owned_click(e)
+            self.assertEqual(p.state.settings.craft_owned, ['exalt'])
+            p._owned_unknown()
+            self.assertIsNone(p.state.settings.craft_owned)
+            p.edit_owned()
+            self.assertIsNone(p.owned_panel)
+        finally:
+            root.destroy()

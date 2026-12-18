@@ -8,6 +8,7 @@ from __future__ import annotations
 import tkinter as tk
 from tkinter import ttk, messagebox
 
+from .. import datastore
 from ..build import pob_code, gem_fit
 from .common import TextBox, button, run_bg, fmt, signed_pct, FONT_B, COLORS
 
@@ -15,6 +16,26 @@ from .gem_board import SkillBoard, ko, both, parts
 from .game_icons import Icons
 from .gem_tip import GemTip
 
+
+
+
+_usage = None
+
+
+def _bare(name: str) -> str:
+    return name[:-8] if name.endswith(' Support') else name
+
+
+def support_usage(skill: str) -> dict:
+    """Support name -> % of poe.ninja characters (lvl 85+, current league) using this skill that link it."""
+    global _usage
+    if _usage is None:
+        try:
+            _usage = datastore.load('support_usage.json').get('skills', {})
+        except Exception:                                   # noqa: BLE001 - optional data
+            _usage = {}
+    s = _usage.get(skill) or _usage.get(_bare(skill)) or {}
+    return {x['en']: x['usage_pct'] for x in s.get('supports', [])}
 
 class GemPage(ttk.Frame):
     title = '젬'
@@ -82,6 +103,7 @@ class GemPage(ttk.Frame):
         self.lb.tag_configure('dim', foreground=COLORS['dim'])
         self.lb.tag_configure('good', foreground=COLORS['good'])
         self.lb.tag_configure('bad', foreground=COLORS['bad'])
+        self.lb.tag_configure('pop', foreground=COLORS['gold'])
         self.lb.bind('<Double-1>', lambda _e: self.insert())
         self.lb_tip = GemTip(self.lb)
         self.lb.bind('<Motion>', self._cand_tip)
@@ -91,11 +113,13 @@ class GemPage(ttk.Frame):
         rr = ttk.Frame(right)
         rr.pack(fill='x', pady=2)
         button(rr, '이 칸에 끼우기', self.insert).pack(side='left')
-        button(rr, '후보 전부 DPS 계산 (PoB2)', lambda: self.rank(every=True)).pack(side='left', padx=4)
+        button(rr, '후보 DPS 계산 (최대 120개, PoB2)', lambda: self.rank(every=True)).pack(side='left', padx=4)
         button(rr, '고른 후보만', self.rank).pack(side='left')
         self.out = TextBox(right, height=10)
         self.out.pack(fill='both', expand=True, pady=(4, 0))
         self.out.line('보조 젬 칸을 누르고, 후보를 두 번 클릭하면 끼워져요.', 'gold')
+        self.out.line('★ 사용률 = poe.ninja(지금 리그, 85레벨 이상)에서 이 스킬을 쓰는 캐릭터 중 그 보조 젬을 같이 낀 비율이에요. '
+                      '많이 쓰는 순으로 먼저 보여요. DPS가 얼마나 오르는지는 "후보 DPS 계산"으로 확인하세요.', 'dim')
         state.on_build(self.refresh)
         self.refresh()
 
@@ -226,17 +250,26 @@ class GemPage(ttk.Frame):
                 note = '  · 붙는지 확인 못함 (규칙 정보 없음)'
             rows.append((k, x, note))
         gains = self.gain if self.gain_key == self._gain_key() else {}
+        usage = support_usage(act.name) if act is not None else {}
         if gains:                                            # calculated: best DPS first, then the rest by name
             rows.sort(key=lambda r: (-gains[r[1]['name']] if r[1]['name'] in gains else 1e9, r[0]))
-        else:
-            rows.sort(key=lambda r: r[0])
+        else:                                                # most-used with this skill first (poe.ninja), then by name
+            rows.sort(key=lambda r: (-usage.get(_bare(r[1]['name']), -1), r[0]))
         for k, x, note in rows:
             d = gains.get(x['name'])
             if d is not None:
-                note = f'   {"▲" if d > 0.05 else ("▼" if d < -0.05 else "·")} DPS {signed_pct(d)}' + note
+                note = ('   · 변화 없음' if abs(d) < 0.05 else
+                        f'   {"▲" if d > 0 else "▼"} DPS {signed_pct(d)}') + note
+            u = usage.get(_bare(x['name']))
+            if u is not None and u >= 5:
+                note = f'   ★ 사용률 {u:.0f}%' + note
             self.cands.append(x)
             pic = self.icons.gem(x['name'], 26, round_=True) or self.blank
-            tag = ('good',) if d is not None and d > 0.5 else ('dim',) if note and d is None else \
+            unsure = '확인 못함' in note                    # numbers alone must not read as "fits for sure"
+            if d is not None and unsure:
+                note += ' (수치는 끼웠다고 가정한 계산)'
+            tag = ('dim',) if unsure else ('pop',) if d is None and u is not None and u >= 20 and '  · ' not in note \
+                else ('good',) if d is not None and d > 0.5 else ('dim',) if note and d is None else \
                 ('bad',) if d is not None and d < -0.5 else ()
             self.lb.insert('', 'end', iid=str(len(self.cands) - 1), image=pic or '', tags=tag,
                            text=' ' + (k if k == x['name'] else f'{k} ({x["name"]})') + note)
@@ -403,24 +436,50 @@ class GemPage(ttk.Frame):
             o.line('DPS가 그대로예요: 이 스킬의 DPS에 영향이 없는 보조이거나, 주 스킬이 아닌 그룹이에요.', 'dim')
         o.line('정신력·마나가 모자라면 게임에서는 못 쓸 수 있어요.', 'dim')
 
+    def _basis(self) -> str:
+        """What the DPS numbers are measured on (review: say which skill / socket the result is for)."""
+        gi, si = self.sel
+        g = self._group(gi) if gi else None
+        if g is None:
+            return ''
+        act, _sups = self._parts(g)
+        name = ko(act.name) if act is not None else f'{gi}번 그룹'
+        main = getattr(self.state.build, 'main_group', None)
+        txt = f'기준: {name}의 {si}번 보조 칸에 넣었을 때, PoB2 주 스킬 DPS로 비교'
+        if main is not None and main != gi:
+            txt += ' · 이 스킬은 주 스킬이 아니라서 대부분 변화 없음으로 나와요'
+        return txt
+
     def _gain_key(self):
         xml = self.xml() or b''
-        return (self.sel, len(xml), hash(xml))
+        try:
+            lv = self.level.get()
+        except tk.TclError:
+            lv = ''
+        return (self.sel, str(lv), len(xml), hash(xml))   # candidate level too: a level change voids old numbers
 
     def rank(self, every=False):
         """Candidates in the chosen socket ranked by PoB2 DPS; every=True: all listed candidates (each line then
         shows its DPS change). Several calculations at once, so it can take a while."""
         gi, si = self.sel
         g = self._group(gi) if gi else None
-        picks = list(self.cands)[:120] if every else [self.cands[i] for i in self.picked()][:40]
+        cap = 120 if every else 40
+        picks = list(self.cands) if every else [self.cands[i] for i in self.picked()]
         if g is None or not picks or not self.xml():
             messagebox.showinfo('젬', '보조 칸을 고르고, 오른쪽 후보를 여러 개 (Ctrl/Shift) 골라 주세요.', parent=self)
             return
         here = {s.name for s in self._parts(g)[1]}
-        picks = [x for x in picks if x['name'] not in here]
         _act, sups = self._parts(g)
         others = self._others(g, si)
-        picks = [x for x in picks if not gem_fit.same_skill_clash(gem_fit.effect_id(x), others)]
+        listed = len(picks)
+        picks = [x for x in picks if x['name'] not in here
+                 and not gem_fit.same_skill_clash(gem_fit.effect_id(x), others)]   # filter first, then cap
+        skipped = listed - len(picks)
+        left_out = max(0, len(picks) - cap)
+        picks = picks[:cap]
+        self.rank_note = (f'목록 {listed}개 중 {len(picks)}개 비교'
+                          + (f' · 이미 있거나 같은 종류라 제외 {skipped}개' if skipped else '')
+                          + (f' · 최대 {cap}개까지라 계산 안 함 {left_out}개' if left_out else ''))
         if not picks:
             self.out.clear()
             self.out.line('고른 후보가 모두 이 스킬의 다른 보조 젬과 같은 종류예요.', 'warn')
@@ -460,6 +519,8 @@ class GemPage(ttk.Frame):
             return
         b = base['stats']
         o.line(f'지금: DPS {fmt(b.get("CombinedDPS"))} · EHP {fmt(b.get("TotalEHP"))}', 'bold')
+        o.line(self._basis(), 'dim')
+        o.line(getattr(self, 'rank_note', ''), 'dim')
         if self.gain_key != self._gain_key():
             self.gain = {}
         self.gain_key = self._gain_key()
@@ -479,5 +540,6 @@ class GemPage(ttk.Frame):
                 o.line(f'  {ko(gem["name"])}: 계산 실패', 'dim')
                 continue
             tag = 'good' if d > 0.5 else ('bad' if d < -0.5 else 'dim')
-            o.line(f'  {ko(gem["name"])}: DPS {fmt(s.get("CombinedDPS"))} ({signed_pct(d)})', tag)
+            change = '이 계산 기준에서 변화 없음' if abs(d) < 0.05 else signed_pct(d)
+            o.line(f'  {ko(gem["name"])}: DPS {fmt(s.get("CombinedDPS"))} ({change})', tag)
         o.line('두 번 클릭하면 그 젬을 이 칸에 끼워요.', 'dim')

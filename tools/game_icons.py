@@ -6,7 +6,7 @@ Pictures are Path of Exile 2 game art (c) Grinding Gear Games, as served by poe2
 pages (Skill_Gems, Support_Gems, Bows, Rings, ...) give each gem / base / unique name with its icon path. Needs
 Pillow (build machine only; the app reads plain PNGs with Tk). Downloads are cached, with a pause between
 requests. Writes app/poe2coach/data/game_icons/: gems.png (GEM x GEM tiles), items.png (item art scaled to CELL
-px per inventory cell, packed in rows) and icons.json (name -> where).
+px per inventory cell, packed in rows) and icons.json (name -> where), plus currency.png / currency.json (crafting currency, omens, bones).
 With the PoB2 source given, every gem / item base / unique PoB2 knows is checked too: a missing one is filled from
 PoB2's own skill icon sheet (Data/Skills/gem-icons_64_64_BC1.dds.zst, needs zstandard) or from its poe2db page,
 and what is still missing is listed in icons.json under "missing".
@@ -121,6 +121,36 @@ def page_image(name: str, cache: Path):
     return m.group(1) if m else None
 
 
+def currency_sheet(cache: Path):
+    """currency.png: one GEM x GEM tile per crafting currency / omen / bone the craft coach names (by English name,
+    from data/craft_rules.json), for the "가진 징조·재료" check grid. Bones get the rib picture of their grade."""
+    rules = json.loads((OUT.parent / 'craft_rules.json').read_text(encoding='utf-8'))
+    names = [v['en'] for v in list(rules['omens'].values()) + list(rules['currencies'].values()) if v.get('en')]
+    names += [f'{g.capitalize()} Rib' for g in rules['bones']['grades']]
+    index, tiles, at = {}, [], {}
+    for name in names:
+        url = page_image(name, cache)
+        if not url:
+            continue
+        if url not in index:
+            im = picture(url, cache)
+            if im is None:
+                continue
+            index[url] = len(tiles)
+            tiles.append(im.resize((GEM, GEM), Image.LANCZOS))
+        at[name] = index[url]
+    cols = 8
+    sheet = Image.new('RGBA', (cols * GEM, ((len(tiles) + cols - 1) // cols) * GEM), (0, 0, 0, 0))
+    for i, im in enumerate(tiles):
+        sheet.paste(im, ((i % cols) * GEM, (i // cols) * GEM))
+    sheet.save(OUT / 'currency.png', optimize=True)
+    (OUT / 'currency.json').write_text(json.dumps(
+        {'size': GEM, 'at': {n: [(i % cols) * GEM, (i // cols) * GEM] for n, i in at.items()},
+         'missing': [n for n in names if n not in at]}, ensure_ascii=False, separators=(',', ':'), sort_keys=True),
+        encoding='utf-8')
+    print(len(at), 'currency names /', len(tiles), 'pictures; missing', [n for n in names if n not in at])
+
+
 def main(cache: Path, src: Path | None = None):
     cache.mkdir(parents=True, exist_ok=True)
     gems = {}
@@ -210,6 +240,7 @@ def main(cache: Path, src: Path | None = None):
         'credit': 'Path of Exile 2 art (c) Grinding Gear Games, from poe2db.tw'},
         ensure_ascii=False, separators=(',', ':'), sort_keys=True), encoding='utf-8')
     print(f'{len(gem_xy)} gem names / {n} pictures, {len(item_xy)} item names / {len(placed)} pictures -> {OUT}')
+    currency_sheet(cache)
 
 
 if __name__ == '__main__':

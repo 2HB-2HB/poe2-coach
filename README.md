@@ -36,6 +36,7 @@ python tools/make_release.py --base POE2Coach-base-<id>.zip --out dist
 - 한글 번역 데이터: gw1108/PathOfExile_Translated (MIT)
 - 패시브 트리: GGG 공식 공개 트리 데이터
 - 젬·아이템 그림: Path of Exile 2 게임 아트 (c) Grinding Gear Games, poe2db.tw에서 받음
+- 보조 젬 사용률(★): poe.ninja 빌드 통계 (Conquerors of Wraeclast, 85레벨 이상, 2026-12-18 기준)를 줄여서 넣었어요 (tools/support_usage.py).
 - 파이썬 런타임: conda-forge Python 3.12 + Tcl/Tk
 - 라이선스 전문: [LICENSES/](LICENSES/)
 

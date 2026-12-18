@@ -129,8 +129,10 @@ class Paperdoll(tk.Canvas):
                 _r, name = item_name(it.text)
                 self.hits[self.create_text((X0 + X1) / 2, (Y0 + Y1) / 2, text=name, fill=col,
                                            width=X1 - X0 - 6, justify='center', font=(FONT[0], 8))] = slot
-            else:                                                    # empty slot: its label, centred, small
+            elif (X1 - X0) >= 44:                                    # empty slot, room for its label
                 self.hits[self.create_text((X0 + X1) / 2, (Y0 + Y1) / 2, text=SHORT.get(slot, slot),
-                                           fill=COLORS['dim'], width=X1 - X0 - 2, justify='center',
-                                           font=(FONT[0], 8))] = slot
+                                           fill=COLORS['dim'], font=(FONT[0], 8))] = slot
+            else:                                                    # small empty slot: a faint +, like the game
+                self.hits[self.create_text((X0 + X1) / 2, (Y0 + Y1) / 2, text='+', fill='#4a5568',
+                                           font=(FONT[0], 10))] = slot
         self._caption()

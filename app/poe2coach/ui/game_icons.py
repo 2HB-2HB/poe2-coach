@@ -83,6 +83,20 @@ def item_key(text: str):
     return best[1] if best else None
 
 
+_cur = None
+
+
+def currency_meta() -> dict:
+    """currency.json: English name -> [x, y] tile in currency.png (crafting currency, omens, bones)."""
+    global _cur
+    if _cur is None:
+        try:
+            _cur = json.loads((DIR / 'currency.json').read_text(encoding='utf-8'))
+        except (OSError, ValueError):
+            _cur = {'size': 48, 'at': {}}
+    return _cur
+
+
 class Icons:
     """Per Tk root: cuts and caches PhotoImages. size = (w, h) box to fit into."""
 
@@ -143,3 +157,10 @@ class Icons:
         if not k:
             return None
         return self._cut('items.png', meta()['items'][k], box)
+
+    def currency(self, en_name, size=32, dim=False):
+        m = currency_meta()
+        xy = m['at'].get(en_name)
+        if not xy:
+            return None
+        return self._cut('currency.png', (xy[0], xy[1], m['size'], m['size']), (size, size), dim)

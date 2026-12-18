@@ -14,6 +14,7 @@ from .. import paths
 from ..craft import coach, moddb, recipes as R
 from ..items import reader
 from .common import TextBox, button, FONT, FONT_BIG, FONT_B, COLORS, FlowFrame
+from .game_icons import Icons
 
 PRESETS = [('생명력+저항', ('life', 'res')), ('이동 속도', ('move',)), ('물리 무기', ('phys', 'aspd')),
            ('투사체', ('proj',)), ('치명타', ('crit',)), ('에너지 보호막', ('es',)), ('주문', ('spell',))]
@@ -53,9 +54,13 @@ class CraftPage(ttk.Frame):
         r.pack(fill='x')
         button(r, '클립보드에서 붙여넣기', self.paste).pack(side='left')
         button(r, '아이템 읽기', self.read_item).pack(side='left', padx=6)
-        button(r, '오브 쓴 결과 붙여넣기 → 다음 할 일', self.next_step).pack(side='left')
         button(r, '🧪 시뮬레이션 (가상으로 만들어 보기)', self.open_sim).pack(side='left', padx=6)
-        button(r, '가진 징조·재료 체크', self.edit_owned).pack(side='right')
+        self.owned_btn = button(r, '가진 징조·재료 ▾', self.edit_owned)
+        self.owned_btn.pack(side='right')
+        self.owned_panel = None
+        self._owned_job = None
+        self.owned_hits = {}
+        self.icons = Icons(self)
         button(r, '거래소에서 비슷한 매물 보기', self.buy_similar).pack(side='right', padx=6)
         self.owned_label = ttk.Label(r, text='', foreground=COLORS['dim'])
         self.owned_label.pack(side='right', padx=6)
@@ -63,6 +68,7 @@ class CraftPage(ttk.Frame):
 
         mid = ttk.Panedwindow(self, orient='horizontal')
         mid.pack(fill='both', expand=True, pady=6)
+        self.mid = mid
         left = ttk.Frame(mid)
         right = ttk.Frame(mid)
         mid.add(left, weight=2)
@@ -128,15 +134,15 @@ class CraftPage(ttk.Frame):
                              padx=10, pady=8)
         self.card.pack(fill='x', pady=4)
         self.c_now = tk.Label(self.card, bg=COLORS['panel'], fg=COLORS['gold'], font=FONT_BIG, anchor='w',
-                              justify='left', text='아이템을 붙여 넣고 원하는 옵션을 고르세요.')
+                              justify='left', text='먼저 만들 아이템을 읽어요: 게임에서 아이템에 마우스를 올리고 F10,\n'
+                                   '또는 Ctrl+Alt+C로 복사한 뒤 위의 "아이템 읽기". 그다음 왼쪽에서 원하는 옵션을 골라요.')
         self.c_now.pack(fill='x')
         self.c_lines = []
         for col in (COLORS['fg'], COLORS['blue'], COLORS['good'], COLORS['bad']):
             lb = tk.Label(self.card, bg=COLORS['panel'], fg=col, font=FONT, anchor='w', justify='left')
             self.c_lines.append(lb)
         cb = tk.Frame(self.card, bg=COLORS['panel'])
-        cb.pack(fill='x', pady=(6, 0))
-        self.c_cb = cb
+        self.c_cb = cb                         # shown only once there is a step to do (review: no result button before that)
         button(cb, '✔ 했어요 → 결과 붙여넣기 (다음 단계)', self.next_step).pack(side='top', anchor='w')
         self.c_hint = tk.Label(cb, bg=COLORS['panel'], fg=COLORS['dim'], font=FONT, anchor='w',
                                text='게임에서 결과 아이템을 Ctrl+Alt+C로 복사한 뒤 누르세요 (F10이면 자동)', justify='left')
@@ -284,62 +290,119 @@ class CraftPage(ttk.Frame):
         self.owned_label.configure(text='가진 것: 안 알려줌 (다 살 수 있다고 보고 추천)' if owned is None
                                    else f'가진 것 {len(owned)}개 체크됨')
 
-    def edit_owned(self):
+    def _owned_groups(self):
         r = coach.rules()
-        groups = [
-            ('구하기 어려운 징조 (가지고 있을 때만 추천해요)',
-             [(k, v['ko'] + (f'  ({v["note"]})' if v.get('note') else '')) for k, v in r['omens'].items()
-              if v.get('obtainable') is False]),
-            ('징조', [(k, v['ko']) for k, v in r['omens'].items() if v.get('obtainable') is not False]),
-            ('오브', [(k, v['ko']) for k, v in r['currencies'].items()]),
-            ('훼손 뼈', [('bone_' + k, f'{g["ko"]} 뼈') for k, g in r['bones']['grades'].items()]),
-            ('제련의 징표', [(f'forgemark_{i}', f'{g["ko"]} 제련의 징표') for i, g in enumerate(r['forgemark']['grades'])]),
+        cur = r['currencies']
+        return [
+            ('오브', [(k, v['ko'], v.get('en')) for k, v in cur.items()]),
+            ('징조', [(k, v['ko'], v.get('en')) for k, v in r['omens'].items() if v.get('obtainable') is not False]),
+            ('구하기 어려운 징조 (체크했을 때만 추천)',
+             [(k, v['ko'], v.get('en')) for k, v in r['omens'].items() if v.get('obtainable') is False]),
+            ('훼손 뼈', [('bone_' + k, f'{g["ko"]} 뼈', f'{k.capitalize()} Rib') for k, g in r['bones']['grades'].items()]),
+            ('제련의 징표', [(f'forgemark_{i}', f'{g["ko"]} 제련의 징표', None)
+                         for i, g in enumerate(r['forgemark']['grades'])]),
         ]
-        win = tk.Toplevel(self)
-        win.title('가진 징조·재료')
-        win.transient(self.winfo_toplevel())
-        ttk.Label(win, padding=8, wraplength=640,
-                  text='가지고 있는 걸 체크하면, 코치가 가진 걸로 되는 방법을 먼저 추천하고 없는 건 "사야 해요"로 표시해요. '
-                       '구하기 어려운 징조(지금 패치에서 새로 안 나오는 것)는 체크했을 때만 추천해요.').pack(anchor='w')
-        cur = set(self.state.settings.craft_owned or [])
-        canvas = tk.Canvas(win, height=420, width=660, bg=COLORS['bg'], highlightthickness=0)
-        sb = ttk.Scrollbar(win, orient='vertical', command=canvas.yview)
-        inner = ttk.Frame(canvas)
-        inner.bind('<Configure>', lambda _e: canvas.configure(scrollregion=canvas.bbox('all')))
-        canvas.create_window((0, 0), window=inner, anchor='nw')
-        canvas.configure(yscrollcommand=sb.set)
-        canvas.pack(side='left', fill='both', expand=True, padx=(8, 0))
-        sb.pack(side='left', fill='y')
-        vars_ = {}
-        for title, items in groups:
-            ttk.Label(inner, text=title, font=FONT_B).pack(anchor='w', pady=(8, 2))
-            box = ttk.Frame(inner)
-            box.pack(fill='x')
-            for i, (k, label) in enumerate(items):
-                v = tk.BooleanVar(value=k in cur)
-                ttk.Checkbutton(box, text=label, variable=v).grid(row=i // 2, column=i % 2, sticky='w', padx=4)
-                vars_[k] = v
-        side = ttk.Frame(win, padding=8)
-        side.pack(side='left', fill='y')
 
-        def save():
-            self.state.settings.craft_owned = sorted(k for k, v in vars_.items() if v.get())
-            self.state.settings.save()
-            self._owned_text()
-            win.destroy()
-            if self.item:
-                self.advise()
+    def edit_owned(self):
+        """Fold open / shut the "가진 징조·재료" check grid (inside the page, no pop-up window)."""
+        if self.owned_panel is not None:
+            self.owned_panel.destroy()
+            self.owned_panel = None
+            self.owned_btn.configure(text='가진 징조·재료 ▾')
+            return
+        self.owned_btn.configure(text='가진 징조·재료 ▴')
+        pan = tk.Frame(self, bg=COLORS['panel'], highlightthickness=1, highlightbackground=COLORS['line'])
+        pan.pack(fill='x', pady=(6, 0), before=self.mid)
+        self.owned_panel = pan
+        head = tk.Frame(pan, bg=COLORS['panel'])
+        head.pack(fill='x', padx=8, pady=(6, 2))
+        button(head, '접기', self.edit_owned).pack(side='right')
+        button(head, '안 알려주기 (다 살 수 있다고 보기)', self._owned_unknown).pack(side='right', padx=6)
+        button(head, '모두 끄기', self._owned_clear).pack(side='right')
+        tk.Label(head, bg=COLORS['panel'], fg=COLORS['fg'], font=FONT, anchor='w', justify='left',
+                 text='가진 걸 눌러서 켜 두면 가진 걸로 되는 방법을 먼저 추천하고, 없는 건 "사야 해요"로 표시해요. '
+                      '누르면 바로 저장돼요.').pack(side='left', fill='x', expand=True)
+        head.bind('<Configure>', lambda e: head.winfo_children()[-1].configure(wraplength=max(200, e.width - 540)))
+        cv = tk.Canvas(pan, bg=COLORS['panel'], highlightthickness=0, height=230)
+        sb = ttk.Scrollbar(pan, orient='vertical', command=cv.yview)
+        cv.configure(yscrollcommand=sb.set)
+        sb.pack(side='right', fill='y')
+        cv.pack(fill='x', padx=(8, 0), pady=(0, 6))
+        cv.bind('<Configure>', lambda _e: self._draw_owned())
+        cv.bind('<Button-1>', self._owned_click)
+        cv.bind('<MouseWheel>', lambda e: cv.yview_scroll(-1 if e.delta > 0 else 1, 'units'))
+        cv.bind('<Button-4>', lambda _e: cv.yview_scroll(-1, 'units'))
+        cv.bind('<Button-5>', lambda _e: cv.yview_scroll(1, 'units'))
+        self.owned_cv = cv
+        self._draw_owned()
 
-        def reset():
-            self.state.settings.craft_owned = None
-            self.state.settings.save()
-            self._owned_text()
-            win.destroy()
-            if self.item:
-                self.advise()
-        button(side, '저장', save).pack(fill='x')
-        button(side, '안 알려주기\n(다 살 수 있다고 보기)', reset).pack(fill='x', pady=6)
-        button(side, '닫기', win.destroy).pack(fill='x')
+    TILE_W, TILE_H = 168, 38
+
+    def _draw_owned(self):
+        cv = self.owned_cv
+        cv.delete('all')
+        self.owned_hits = {}
+        width = max(cv.winfo_width(), self.TILE_W + 10)
+        cols = max(1, (width - 4) // (self.TILE_W + 6))
+        have = set(self.state.settings.craft_owned or [])
+        y = 4
+        for title, items in self._owned_groups():
+            if not items:
+                continue
+            on = sum(1 for k, _l, _e in items if k in have)
+            cv.create_text(2, y, anchor='nw', fill=COLORS['gold'], font=FONT_B, text=f'{title}  ({on}/{len(items)})')
+            y += 22
+            for i, (k, label, en) in enumerate(items):
+                x0 = 2 + (i % cols) * (self.TILE_W + 6)
+                y0 = y + (i // cols) * (self.TILE_H + 6)
+                checked = k in have
+                rect = cv.create_rectangle(x0, y0, x0 + self.TILE_W, y0 + self.TILE_H,
+                                           fill='#2a2a1c' if checked else COLORS['bg'],
+                                           outline=COLORS['gold'] if checked else COLORS['line'], width=2 if checked else 1)
+                img = self.icons.currency(en, 30, dim=not checked) if en else None
+                if img is not None:
+                    cv.create_image(x0 + 4 + 15, y0 + self.TILE_H / 2, image=img)
+                else:
+                    cv.create_text(x0 + 19, y0 + self.TILE_H / 2, text='◆', font=(FONT[0], 12),
+                                   fill=COLORS['gold'] if checked else COLORS['dim'])
+                cv.create_text(x0 + 40, y0 + self.TILE_H / 2, anchor='w', width=self.TILE_W - 62, text=label,
+                               fill=COLORS['fg'] if checked else COLORS['dim'], font=(FONT[0], 9))
+                cv.create_text(x0 + self.TILE_W - 10, y0 + self.TILE_H / 2, text='✔' if checked else '',
+                               fill=COLORS['good'], font=FONT_B)
+                self.owned_hits[rect] = k
+            y += ((len(items) + cols - 1) // cols) * (self.TILE_H + 6) + 6
+        if self.state.settings.craft_owned is None:
+            cv.create_text(2, y, anchor='nw', fill=COLORS['dim'], font=FONT,
+                           text='지금은 "안 알려줌": 코치가 뭐든 살 수 있다고 보고 추천해요. 하나라도 켜면 가진 것 기준으로 바뀌어요.')
+            y += 22
+        cv.configure(scrollregion=(0, 0, width, y), height=min(y, 230))
+
+    def _owned_click(self, e):
+        cv = self.owned_cv
+        x, y = cv.canvasx(e.x), cv.canvasy(e.y)
+        for rect, k in self.owned_hits.items():
+            x0, y0, x1, y1 = cv.coords(rect)
+            if x0 <= x <= x1 and y0 <= y <= y1:
+                have = set(self.state.settings.craft_owned or [])
+                have.symmetric_difference_update({k})
+                self._owned_set(sorted(have))
+                return
+
+    def _owned_set(self, value):
+        self.state.settings.craft_owned = value
+        self.state.settings.save()
+        self._owned_text()
+        if self.owned_panel is not None:
+            self._draw_owned()
+        if self._owned_job:
+            self.after_cancel(self._owned_job)
+        self._owned_job = self.after(500, lambda: self.item and self.advise())
+
+    def _owned_clear(self):
+        self._owned_set([])
+
+    def _owned_unknown(self):
+        self._owned_set(None)
 
     # ------------------------------------------------------------ targets
     def fill_targets(self):
@@ -356,7 +419,7 @@ class CraftPage(ttk.Frame):
             if f and f not in r['text'].casefold() and f not in r['group'].casefold():
                 continue
             on = key in self.chosen
-            tier = f'최고 {r["best_tier"]}등급' if r['best_tier'] else f'불가 (레벨 부족)'
+            tier = f'최고 {r["best_tier"]}등급' if r['best_tier'] else '불가 (레벨 부족)'
             if on and self.chosen[key]:
                 tier = f'{self.chosen[key]}등급 이상'
             side = '접두' if r['side'] == 'prefix' else '접미'
