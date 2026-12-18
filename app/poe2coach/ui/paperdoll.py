@@ -7,16 +7,19 @@ import tkinter as tk
 
 from .. import datastore
 from .common import FONT, COLORS
+from .game_icons import Icons
 
-# slot -> (x0, y0, x1, y1) in a 10 x 10 grid
+# slot -> (x0, y0, x1, y1) in inventory cells, like the game's equipment window (weapons 2x4, helmet / gloves /
+# boots 2x2, body 2x3, belt 2x1, rings / amulet / charms 1x1, flasks 1x2). Width 9, height 9.5.
 LAYOUT = {
-    'Weapon 1': (0.0, 0.0, 2.2, 4.4), 'Weapon 2': (7.8, 0.0, 10.0, 4.4),
-    'Helmet': (3.9, 0.0, 6.1, 2.0), 'Amulet': (6.4, 1.0, 7.5, 2.0),
-    'Ring 1': (2.5, 2.9, 3.6, 3.9), 'Body Armour': (3.9, 2.2, 6.1, 5.4), 'Ring 2': (6.4, 2.9, 7.5, 3.9),
-    'Gloves': (0.4, 4.8, 2.6, 6.8), 'Belt': (3.9, 5.7, 6.1, 6.6), 'Boots': (7.4, 4.8, 9.6, 6.8),
-    'Flask 1': (1.0, 7.3, 2.2, 9.6), 'Charm 1': (3.2, 7.9, 4.3, 9.0), 'Charm 2': (4.45, 7.9, 5.55, 9.0),
-    'Charm 3': (5.7, 7.9, 6.8, 9.0), 'Flask 2': (7.8, 7.3, 9.0, 9.6),
+    'Weapon 1': (0.0, 0.0, 2.0, 4.0), 'Weapon 2': (7.0, 0.0, 9.0, 4.0),
+    'Helmet': (3.5, 0.0, 5.5, 2.0), 'Amulet': (5.85, 1.0, 6.85, 2.0),
+    'Ring 1': (2.15, 3.0, 3.15, 4.0), 'Body Armour': (3.5, 2.2, 5.5, 5.2), 'Ring 2': (5.85, 3.0, 6.85, 4.0),
+    'Gloves': (0.6, 4.4, 2.6, 6.4), 'Belt': (3.5, 5.4, 5.5, 6.4), 'Boots': (6.4, 4.4, 8.4, 6.4),
+    'Flask 1': (1.1, 7.3, 2.1, 9.3), 'Charm 1': (3.0, 7.8, 4.0, 8.8), 'Charm 2': (4.0, 7.8, 5.0, 8.8),
+    'Charm 3': (5.0, 7.8, 6.0, 8.8), 'Flask 2': (6.9, 7.3, 7.9, 9.3),
 }
+GRID_W, GRID_H = 9.0, 9.3
 SHORT = {'Weapon 1': '무기', 'Weapon 2': '보조', 'Helmet': '투구', 'Amulet': '목걸이', 'Ring 1': '반지',
          'Body Armour': '갑옷', 'Ring 2': '반지', 'Gloves': '장갑', 'Belt': '허리띠', 'Boots': '신발',
          'Flask 1': '생명력', 'Flask 2': '마나', 'Charm 1': '호신부', 'Charm 2': '호신부', 'Charm 3': '호신부'}
@@ -51,47 +54,83 @@ class Paperdoll(tk.Canvas):
         self.on_pick = on_pick
         self.items = {}
         self.sel = None
+        self.hover = None
         self.hits = {}
+        self.icons = Icons(self)
         self.bind('<Configure>', lambda _e: self.draw())
         self.bind('<Button-1>', self._click)
+        self.bind('<Motion>', self._motion)
+        self.bind('<Leave>', lambda _e: self._set_hover(None))
 
     def set(self, items: dict):
         self.items = dict(items or {})
         self.draw()
 
-    def _click(self, e):
+    def _slot_at(self, e):
         for it in reversed(self.find_overlapping(e.x - 1, e.y - 1, e.x + 1, e.y + 1)):
             slot = self.hits.get(it)
             if slot:
-                self.sel = slot
-                self.draw()
-                if self.on_pick:
-                    self.on_pick(slot)
-                return
+                return slot
+        return None
+
+    def _click(self, e):
+        slot = self._slot_at(e)
+        if slot:
+            self.sel = slot
+            self.draw()
+            if self.on_pick:
+                self.on_pick(slot)
+
+    def _motion(self, e):
+        self._set_hover(self._slot_at(e))
+
+    def _set_hover(self, slot):
+        if slot != self.hover:
+            self.hover = slot
+            self._caption()
+
+    def _caption(self):
+        self.delete('caption')
+        slot = self.hover or self.sel
+        if not slot:
+            return
+        it = self.items.get(slot)
+        if it is not None:
+            rarity, name = item_name(it.text)
+            text, col = f'{SHORT.get(slot, slot)} · {name}', RARITY_COL.get(rarity, RARITY_COL['NORMAL'])
+        else:
+            text, col = f'{SHORT.get(slot, slot)} · 비어 있음', COLORS['dim']
+        self.create_text(self.winfo_width() / 2, self.winfo_height() - 4, anchor='s', text=text, fill=col,
+                         font=(FONT[0], 10, 'bold'), tags=('caption',))
 
     def draw(self):
         self.delete('all')
         self.hits = {}
         w, h = max(200, self.winfo_width()), max(200, self.winfo_height())
-        u = min(w / 10.4, h / 10.0)
-        ox = (w - 10 * u) / 2
+        u = min((w - 8) / GRID_W, (h - 30) / GRID_H)           # same size for every cell, room for the caption
+        ox, oy = (w - GRID_W * u) / 2, 4
         for slot, (x0, y0, x1, y1) in LAYOUT.items():
             it = self.items.get(slot)
-            X0, Y0, X1, Y1 = ox + x0 * u, 4 + y0 * u, ox + x1 * u, 4 + y1 * u
+            X0, Y0, X1, Y1 = ox + x0 * u + 1, oy + y0 * u + 1, ox + x1 * u - 1, oy + y1 * u - 1
             if it is not None:
-                rarity, name = item_name(it.text)
+                rarity, _name = item_name(it.text)
                 col = RARITY_COL.get(rarity, RARITY_COL['NORMAL'])
-                fill = '#202838'
+                fill = '#1a2130'
             else:
-                rarity, name, col, fill = '', '', '#3a4352', COLORS['panel']
+                col, fill = '#3a4352', COLORS['panel']
             picked = slot == self.sel
             r = self.create_rectangle(X0, Y0, X1, Y1, fill=fill, outline=COLORS['gold'] if picked else col,
                                       width=3 if picked else (2 if it is not None else 1))
             self.hits[r] = slot
-            self.create_text(X0 + 4, Y0 + 3, anchor='nw', text=SHORT.get(slot, slot), fill=COLORS['dim'],
-                             font=(FONT[0], 8))
-            if name and (X1 - X0) >= 56:
-                size = 9 if (X1 - X0) > 70 else 8
-                t = self.create_text((X0 + X1) / 2, (Y0 + Y1) / 2 + 5, text=name, fill=col, width=X1 - X0 - 6,
-                                     justify='center', font=(FONT[0], size))
-                self.hits[t] = slot
+            pic = self.icons.item(it.text, (int(X1 - X0 - 6), int(Y1 - Y0 - 6))) if it is not None else None
+            if pic is not None:
+                self.hits[self.create_image((X0 + X1) / 2, (Y0 + Y1) / 2, image=pic)] = slot
+            elif it is not None and (X1 - X0) >= 56:              # no art for it: its name, as before
+                _r, name = item_name(it.text)
+                self.hits[self.create_text((X0 + X1) / 2, (Y0 + Y1) / 2, text=name, fill=col,
+                                           width=X1 - X0 - 6, justify='center', font=(FONT[0], 8))] = slot
+            else:                                                    # empty slot: its label, centred, small
+                self.hits[self.create_text((X0 + X1) / 2, (Y0 + Y1) / 2, text=SHORT.get(slot, slot),
+                                           fill=COLORS['dim'], width=X1 - X0 - 2, justify='center',
+                                           font=(FONT[0], 8))] = slot
+        self._caption()

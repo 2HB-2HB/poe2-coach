@@ -12,6 +12,7 @@ from ..build import pob_code, gem_fit
 from .common import TextBox, button, run_bg, fmt, signed_pct, FONT_B, COLORS
 
 from .gem_board import SkillBoard, ko, both, parts
+from .game_icons import Icons
 
 
 class GemPage(ttk.Frame):
@@ -66,9 +67,18 @@ class GemPage(ttk.Frame):
         ttk.Entry(qr, textvariable=self.q, width=22).pack(side='left', padx=4)
         self.fit_only = tk.BooleanVar(value=True)
         ttk.Checkbutton(qr, text='이 스킬에 붙는 것만', variable=self.fit_only, command=self.fill_cands).pack(side='left')
-        self.lb = tk.Listbox(right, selectmode='extended', height=12)
-        self.lb.pack(fill='both', expand=True)
+        lf = ttk.Frame(right)
+        lf.pack(fill='both', expand=True)
+        self.lb = ttk.Treeview(lf, show='tree', selectmode='extended', height=12, style='Gem.Treeview')
+        ttk.Style(self).configure('Gem.Treeview', rowheight=30)
+        lsb = ttk.Scrollbar(lf, orient='vertical', command=self.lb.yview)
+        self.lb.configure(yscrollcommand=lsb.set)
+        self.lb.pack(side='left', fill='both', expand=True)
+        lsb.pack(side='left', fill='y')
+        self.lb.tag_configure('dim', foreground=COLORS['dim'])
         self.lb.bind('<Double-1>', lambda _e: self.insert())
+        self.icons = Icons(self)
+        self.blank = tk.PhotoImage(master=self, width=26, height=26)      # keeps names lined up without art
         rr = ttk.Frame(right)
         rr.pack(fill='x', pady=2)
         button(rr, '이 칸에 끼우기', self.insert).pack(side='left')
@@ -165,7 +175,7 @@ class GemPage(ttk.Frame):
         self.remove_btn.state(['!disabled'] if cur else ['disabled'])
 
     def fill_cands(self):
-        self.lb.delete(0, 'end')
+        self.lb.delete(*self.lb.get_children())
         self.cands = []
         gi, si = self.sel
         g = self._group(gi) if gi else None
@@ -198,9 +208,12 @@ class GemPage(ttk.Frame):
         rows.sort(key=lambda r: r[0])
         for k, x, note in rows:
             self.cands.append(x)
-            self.lb.insert('end', (k if k == x['name'] else f'{k} ({x["name"]})') + note)
-            if note:
-                self.lb.itemconfigure('end', foreground=COLORS['dim'])
+            pic = self.icons.gem(x['name'], 26, round_=True) or self.blank
+            self.lb.insert('', 'end', iid=str(len(self.cands) - 1), image=pic or '', tags=('dim',) if note else (),
+                           text=' ' + (k if k == x['name'] else f'{k} ({x["name"]})') + note)
+
+    def picked(self) -> list:
+        return sorted(int(i) for i in self.lb.selection())
 
     def _level_for(self, gem):
         try:
@@ -222,7 +235,7 @@ class GemPage(ttk.Frame):
     def insert(self):
         gi, si = self.sel
         g = self._group(gi) if gi else None
-        sel = self.lb.curselection()
+        sel = self.picked()
         if g is None or not sel or not self.xml():
             return
         gem = self.cands[sel[0]]
@@ -329,7 +342,7 @@ class GemPage(ttk.Frame):
         """Every selected candidate in the chosen socket, ranked by PoB2 DPS (like the old compare tab)."""
         gi, si = self.sel
         g = self._group(gi) if gi else None
-        picks = [self.cands[i] for i in self.lb.curselection()][:40]
+        picks = [self.cands[i] for i in self.picked()][:40]
         if g is None or not picks or not self.xml():
             messagebox.showinfo('젬', '보조 칸을 고르고, 오른쪽 후보를 여러 개 (Ctrl/Shift) 골라 주세요.', parent=self)
             return

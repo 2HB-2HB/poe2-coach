@@ -1,0 +1,6 @@
+Gem and item pictures (app/poe2coach/data/game_icons)
+
+The skill gem, support gem, item base and unique item pictures are Path of Exile 2 game art (c) Grinding Gear
+Games, used in this unofficial fan tool to show builds the way the game does. They were taken from poe2db.tw
+(cdn.poe2db.tw), which serves the game's art. Rebuild with tools/game_icons.py.
+This product isn't affiliated with or endorsed by Grinding Gear Games in any way.

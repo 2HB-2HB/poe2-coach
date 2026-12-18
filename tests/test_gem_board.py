@@ -1,4 +1,5 @@
 """Game-like gem board: PoB2 support rules, socket edits, Korean names; craft card and recipe agree."""
+import re
 import sys
 import unittest
 from pathlib import Path
@@ -92,3 +93,21 @@ class CraftOneAnswer(unittest.TestCase):
 
 if __name__ == '__main__':
     unittest.main()
+
+
+class GameIcons(unittest.TestCase):
+    def test_build_gems_and_items_have_pictures(self):
+        from poe2coach.ui import game_icons as G
+        xml = pob_code.decode(FIXTURE.read_text(encoding='utf-8').strip())
+        xml = xml.decode('utf-8') if isinstance(xml, bytes) else xml
+        names = set(re.findall(r'<Gem [^>]*nameSpec="([^"]+)"', xml))
+        self.assertTrue(names)
+        missing = [n for n in names if not G.gem_key(n)]
+        self.assertLessEqual(len(missing), len(names) // 5, missing)
+        m = G.meta()
+        rows = -(-len({tuple(v) for v in m['gems'].values()}) // (1024 // m['gem']))
+        self.assertTrue(all(y < rows * m['gem'] for _x, y in m['gems'].values()))   # every tile is on the sheet
+        self.assertEqual(G.item_key('Rarity: RARE\nDoom Song\nDualstring Bow'), 'Dualstring Bow')
+        self.assertEqual(G.item_key('Rarity: UNIQUE\nWidowhail\nCrude Bow'), 'Widowhail')
+        self.assertEqual(G.item_key('Rarity: MAGIC\nMystic Ultimate Life Flask of the Bear'), 'Ultimate Life Flask')
+        self.assertIsNone(G.item_key(''))

@@ -1,4 +1,4 @@
-"""Game-like skill panel: each skill gem (hexagon, gem colour) with its support sockets in a row.
+"""Game-like skill panel: each skill gem (game icon, else a hexagon in gem colour) with its support sockets in a row.
 Used by the 젬 tab (edit) and the 빌드 tab (view). Drawing only; clicks report (group number, socket number),
 socket 0 = the skill gem itself."""
 from __future__ import annotations
@@ -9,6 +9,7 @@ from tkinter import ttk
 from .. import datastore
 from ..build import gem_fit
 from .common import FONT, FONT_B, COLORS
+from .game_icons import Icons
 
 GEM_COL = {'str': ('#b8453a', '#e07a6e'), 'dex': ('#3f9a4a', '#77cf7f'), 'int': ('#3d6fc4', '#7ea6ec'),
            '': ('#8a8f99', '#c4c8cf')}
@@ -47,6 +48,7 @@ class SkillBoard(ttk.Frame):
         self.cv.bind('<Button-5>', lambda e: self.cv.yview_scroll(1, 'units'))
         self.cv.bind('<Configure>', lambda _e: self.draw())
         self.hits = {}
+        self.icons = Icons(self.cv)
 
     def set(self, groups, main=None, sel=(None, None)):
         self.groups, self.main, self.sel = list(groups or []), main, sel
@@ -90,11 +92,16 @@ class SkillBoard(ttk.Frame):
             chosen_row = self.sel[0] == g.index
             c.create_rectangle(6, y, width - 8, y + ROW_H - 8, fill=COLORS['panel'],
                                outline=COLORS['gold'] if chosen_row else COLORS['line'], width=2 if chosen_row else 1)
-            # skill gem: a hexagon like the game's gem
+            # skill gem: the game's skill icon in a gem-coloured frame (hexagon when there is no art)
             cx, cy, r = 42, y + 30, 20
-            pts = [cx - r, cy, cx - r / 2, cy - r * 0.87, cx + r / 2, cy - r * 0.87, cx + r, cy, cx + r / 2,
-                   cy + r * 0.87, cx - r / 2, cy + r * 0.87]
-            it = c.create_polygon(pts, fill=dark, outline=light, width=2)
+            pic = self.icons.gem(act.name, 40, dim=not act.enabled) if act else None
+            if pic is not None:
+                it = c.create_rectangle(cx - 23, cy - 23, cx + 23, cy + 23, fill='#0c0f14', outline=light, width=2)
+                c.create_image(cx, cy, image=pic)
+            else:
+                pts = [cx - r, cy, cx - r / 2, cy - r * 0.87, cx + r / 2, cy - r * 0.87, cx + r, cy, cx + r / 2,
+                       cy + r * 0.87, cx - r / 2, cy + r * 0.87]
+                it = c.create_polygon(pts, fill=dark, outline=light, width=2)
             self.hits[it] = (g.index, 0)
             name = both(act.name) if act else g.title
             off = '' if act is None or act.enabled else '  (꺼짐)'
@@ -117,6 +124,9 @@ class SkillBoard(ttk.Frame):
                 it = c.create_oval(x0, y0, x0 + 26, y0 + 26, fill=fill, outline=COLORS['gold'] if picked else line,
                                    width=3 if picked else 2)
                 self.hits[it] = (g.index, si)
+                pic = self.icons.gem(sup.name, 22, dim=not sup.enabled, round_=True) if sup is not None else None
+                if pic is not None:
+                    self.hits[c.create_image(x0 + 13, y0 + 13, image=pic)] = (g.index, si)
                 if sup is None:
                     t = c.create_text(x0 + 13, y0 + 13, text='+', fill='#6b7689', font=FONT_B)
                     self.hits[t] = (g.index, si)

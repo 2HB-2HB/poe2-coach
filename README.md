@@ -35,6 +35,7 @@ python tools/make_release.py --base POE2Coach-base-<id>.zip --out dist
 - 계산 엔진·옵션 데이터: [Path of Building Community - PoE2](https://github.com/PathOfBuildingCommunity/PathOfBuilding-PoE2) (MIT)
 - 한글 번역 데이터: gw1108/PathOfExile_Translated (MIT)
 - 패시브 트리: GGG 공식 공개 트리 데이터
+- 젬·아이템 그림: Path of Exile 2 게임 아트 (c) Grinding Gear Games, poe2db.tw에서 받음
 - 파이썬 런타임: conda-forge Python 3.12 + Tcl/Tk
 - 라이선스 전문: [LICENSES/](LICENSES/)
 
