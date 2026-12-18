@@ -119,7 +119,8 @@ class GemPage(ttk.Frame):
         self.out.pack(fill='both', expand=True, pady=(4, 0))
         self.out.line('보조 젬 칸을 누르고, 후보를 두 번 클릭하면 끼워져요.', 'gold')
         self.out.line('★ 사용률 = poe.ninja(지금 리그, 85레벨 이상)에서 이 스킬을 쓰는 캐릭터 중 그 보조 젬을 같이 낀 비율이에요. '
-                      '많이 쓰는 순으로 먼저 보여요. DPS가 얼마나 오르는지는 "후보 DPS 계산"으로 확인하세요.', 'dim')
+                      '많이 쓰는 순으로 먼저 보여요 (20% 넘으면 금색). DPS가 얼마나 오르는지는 "후보 DPS 계산"으로 확인하세요.', 'dim')
+        self.out.line('회색 줄 = 이 스킬에 이미 있거나, 같은 종류가 이미 있거나, 붙는지 확인 못 한 젬이에요 (줄 끝에 이유).', 'dim')
         state.on_build(self.refresh)
         self.refresh()
 
@@ -260,6 +261,7 @@ class GemPage(ttk.Frame):
             if d is not None:
                 note = ('   · 변화 없음' if abs(d) < 0.05 else
                         f'   {"▲" if d > 0 else "▼"} DPS {signed_pct(d)}') + note
+            warn = bool(note) and d is None                  # a caution note (clash, unverified fit): grey
             u = usage.get(_bare(x['name']))
             if u is not None and u >= 5:
                 note = f'   ★ 사용률 {u:.0f}%' + note
@@ -269,7 +271,7 @@ class GemPage(ttk.Frame):
             if d is not None and unsure:
                 note += ' (수치는 끼웠다고 가정한 계산)'
             tag = ('dim',) if unsure else ('pop',) if d is None and u is not None and u >= 20 and '  · ' not in note \
-                else ('good',) if d is not None and d > 0.5 else ('dim',) if note and d is None else \
+                else ('good',) if d is not None and d > 0.5 else ('dim',) if warn else \
                 ('bad',) if d is not None and d < -0.5 else ()
             self.lb.insert('', 'end', iid=str(len(self.cands) - 1), image=pic or '', tags=tag,
                            text=' ' + (k if k == x['name'] else f'{k} ({x["name"]})') + note)
