@@ -76,6 +76,7 @@ class PassivePage(ttk.Frame):
         button(lf, '게임 위 표시 테스트 (A·B·C)', self.display_test).pack(fill='x', pady=2)
         ttk.Label(lf, text='내 트리 화면에서 읽기', font=FONT_B).pack(anchor='w', pady=(10, 0))
         button(lf, '게임 트리 읽기 시작', self.read_tree_from_screen).pack(fill='x', pady=2)
+        button(lf, '읽은 트리 정리 (추정)', self.tidy_read_tree).pack(fill='x', pady=2)
         button(lf, '읽은 트리를 내 빌드에 적용', self.apply_read_tree).pack(fill='x', pady=2)
         button(lf, '읽은 것 지우기', self.clear_read_tree).pack(fill='x', pady=2)
         self.saved_var = tk.StringVar(value='')
@@ -149,25 +150,8 @@ class PassivePage(ttk.Frame):
                 self._end_read_session()           # build switched: the old alignment's reads must not leak over
             self._saved_cls = key
             self.read_nodes = my_tree_store.load(key) if key else set()
-            self._tidy_saved(key)
+            self._tidy = None
         self._saved_label()
-
-    def _tidy_saved(self, key):
-        """Trees saved by older versions may hold false bits / gaps: clean them once (not hand-edited ones)."""
-        cls = self.cls()
-        if not (key and cls and self.read_nodes) or my_tree_store.info(key).get('edited'):
-            return
-        t = getattr(self.state, 'tree', None)            # only when the tree is already loaded (no load/download here)
-        if t is None:
-            return
-        try:
-            clean, added, dropped = tplan.tidy(t, cls, self.read_nodes)
-        except (ValueError, KeyError):
-            return
-        if added or dropped:
-            self.read_nodes = clean
-            my_tree_store.save(key, clean, read=False)
-            print(f'[read] saved tree tidy: added={len(added)} dropped={len(dropped)}', flush=True)
 
     def _saved_label(self):
         cls = self.cls()
@@ -633,22 +617,7 @@ class PassivePage(ttk.Frame):
             return
         self._saved_cls = self.tree_key()
         self.read_nodes = my_tree_store.add_read(self._saved_cls, found, visible)
-        self._tidy_note = ''
-        if found:
-            try:
-                clean, added, dropped = tplan.tidy(t, cls, self.read_nodes)
-            except ValueError:
-                clean, added, dropped = self.read_nodes, set(), set()
-            if added or dropped:
-                self.read_nodes = clean
-                my_tree_store.save(self._saved_cls, clean, read=False)
-                bits = []
-                if added:
-                    bits.append(f'끊긴 곳 {len(added)}개를 이어 붙였어요')
-                if dropped:
-                    bits.append(f'트리와 안 이어진 잘못 읽은 노드 {len(dropped)}개를 뺐어요')
-                self._tidy_note = ', '.join(bits)
-            print(f'[read] tree tidy: added={len(added)} dropped={len(dropped)}', flush=True)
+        self._suggest_tidy(cls)
         self._saved_label()
         if self.tree_view is not None and self.tree_view.alive():
             self.tree_view.real_changed()
@@ -662,6 +631,57 @@ class PassivePage(ttk.Frame):
                        ('화면 밖에도 찍은 게 있으면 트리를 옮기고 앱의 "게임 트리 읽기"를 한 번 더 눌러요.', 'body'),
                        ('다 읽었으면 앱의 패시브 길 탭에서 "읽은 트리를 내 빌드에 적용"', 'gold')], 10)
 
+    def _suggest_tidy(self, cls):
+        """Work out (never apply) how the read tree could be tidied: gaps with one sure way, loose small bits."""
+        self._tidy = None
+        t = getattr(self.state, 'tree', None)
+        if t is None or not cls or not self.read_nodes:
+            return
+        try:
+            self._tidy = tplan.tidy(t, cls, self.read_nodes)
+        except (ValueError, KeyError):
+            return
+        print(f'[read] tree tidy suggestion: gaps={len(self._tidy[1])} loose={len(self._tidy[2])}', flush=True)
+
+    def tidy_read_tree(self):
+        """Button: apply the suggestion after the user says which parts."""
+        cls = self.cls()
+        if not self.read_nodes or not cls:
+            messagebox.showinfo('읽은 트리 정리', '아직 읽은 트리가 없어요.', parent=self)
+            return
+        self._suggest_tidy(cls)
+        if not self._tidy or not (self._tidy[1] or self._tidy[2]):
+            messagebox.showinfo('읽은 트리 정리', '고칠 곳이 없어요. 읽은 트리가 한 덩어리로 이어져 있어요.', parent=self)
+            return
+        filled, added, loose = self._tidy
+        nodes = set(self.read_nodes)
+        msg = []
+        if added and messagebox.askyesno(
+                '읽은 트리 정리 (추정)',
+                f'화면에서 못 본 길 노드 {len(added)}개를 채워서 끊긴 곳을 이을까요?\n'
+                '(이을 수 있는 가장 짧은 길이 하나뿐인 곳만이에요. 게임에서 실제로 찍었는지는 앱이 확인 못 해요.)', parent=self):
+            nodes |= added
+            msg.append(f'{len(added)}개 이음')
+        if loose:
+            t = self.tree()
+            names = ', '.join(sorted(t.nodes[k].label for k in loose if t and k in t.nodes)[:8])
+            if messagebox.askyesno(
+                    '읽은 트리 정리 (추정)',
+                    f'트리와 안 이어진 작은 조각 {len(loose)}개를 뺄까요?\n{names}\n\n'
+                    'From Nothing 주얼로 떨어진 곳을 찍었다면 "아니요"를 누르세요.', parent=self):
+                nodes -= loose
+                msg.append(f'{len(loose)}개 뺌')
+        if not msg:
+            return
+        self.read_nodes = nodes
+        my_tree_store.save(self._saved_cls or self.tree_key(), nodes, read=False, edited=True)
+        self._suggest_tidy(cls)
+        self._saved_label()
+        if self.tree_view is not None and self.tree_view.alive():
+            self.tree_view.real_changed()
+        self.show_read()
+        self.state.status('읽은 트리 정리: ' + ', '.join(msg))
+
     def show_read(self, new=0):
         t = self.tree()
         o = self.out
@@ -671,8 +691,16 @@ class PassivePage(ttk.Frame):
             return
         nodes = [t.nodes[k] for k in self.read_nodes if k in t.nodes]
         o.line(f'화면에서 읽은 내 트리: 노드 {len(nodes)}개 (이번에 새로 {new}개)', 'big', 'gold')
-        if getattr(self, '_tidy_note', ''):
-            o.line(f'정리: {self._tidy_note} (게임 트리는 항상 한 덩어리라서)', 'dim')
+        tidy = getattr(self, '_tidy', None)
+        if tidy and (tidy[1] or tidy[2]):
+            _f, added, loose = tidy
+            if added:
+                o.line(f'끊겨 보이는 곳: 노드 {len(added)}개로 이을 수 있어요 (화면에서 못 본 길, 추정 · 길이 하나뿐일 때만).', 'warn')
+            if loose:
+                names = ', '.join(sorted(t.nodes[k].label for k in loose if k in t.nodes)[:6])
+                o.line(f'트리와 안 이어진 작은 조각 {len(loose)}개: {names}. 잘못 읽은 것일 수 있어요 '
+                       '(From Nothing 주얼로 찍은 거면 정상).', 'warn')
+            o.line('"읽은 트리 정리 (추정)" 버튼을 누르면 확인 후에만 고쳐요. 안 누르면 읽은 그대로 둬요.', 'dim')
         build = set(self.state.build.nodes) if self.state.build else set()
         if build:
             extra = [n for n in nodes if n.key not in build]

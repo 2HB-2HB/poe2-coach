@@ -15,43 +15,56 @@ def connected(tree, cls, nodes) -> set:
 
 
 def tidy(tree, cls, nodes, gap=3, small=4, main_min=5):
-    """Clean up a tree read from the screen (the real tree is always one connected piece):
-    - a piece that is not connected to the class start but is at most `gap` nodes away gets the gap filled
-      (the read missed a few dim / off-screen edges);
-    - a small piece (<= `small` nodes) that is further away is dropped (a false hit, e.g. a highlight or
-      another class's lit node). Bigger far pieces are kept (maybe a part not read yet).
-    Returns (new_nodes, added, dropped) as sets of node keys. Nothing is dropped while the start piece is
-    still tiny (then we cannot tell which piece is the real one)."""
+    """A SUGGESTION for a tree read from the screen (never applied without the user's OK):
+    - fill: a piece not connected to the class start that is at most `gap` empty nodes away, when exactly one
+      shortest connection exists (two equally short ways = we cannot know which one, so nothing is guessed);
+    - loose: small pieces (<= `small` nodes) that stay unconnected. Often a false hit, but a From Nothing jewel
+      lets a real character take nodes far from the start, so these are only listed, never removed here.
+    Nothing is listed as loose while the start piece is still tiny (then we cannot tell which piece is real).
+    Returns (filled_nodes, added, loose): filled_nodes = nodes + added (loose ones still in)."""
     nodes = {str(n) for n in nodes}
     other = {n for n in nodes if n not in tree.normal}   # ascendancy etc.: not part of the walk, left alone
     nodes -= other
     start = tree.start_of(cls)
     walls = set(tree.starts.values()) - {start}
     main = tree.reachable_allocated(cls, nodes)
-    added = set()
+    added, unsure = set(), set()
     while True:
-        rest = nodes - main
+        rest = nodes - main - unsure
         if not rest:
             break
-        # nearest other piece: BFS from the main piece over empty nodes
-        prev = {n: None for n in main}
+        # nearest other piece: BFS from the main piece over empty nodes, counting shortest ways
         dist = {n: 0 for n in main}
+        ways = {n: 1 for n in main}
+        prev = {n: None for n in main}
         q = deque(sorted(main))
         hit = None
-        while q and hit is None:
+        while q:
             n = q.popleft()
+            if hit is not None and dist[n] >= dist[hit]:
+                break
             if dist[n] > gap:
                 break
             for m in sorted(tree.adj.get(n, ())):
-                if m in prev or m in walls:
+                if m in walls or m in unsure:
                     continue
-                prev[m], dist[m] = n, dist[n] + 1
+                if m in dist:
+                    if dist[m] == dist[n] + 1 and m not in main:
+                        ways[m] += ways[n]
+                    continue
+                dist[m], ways[m], prev[m] = dist[n] + 1, ways[n], n
                 if m in rest:
-                    hit = m
-                    break
+                    if hit is None:
+                        hit = m
+                    continue
                 q.append(m)
         if hit is None:
             break
+        comp = _piece(tree, rest, hit)
+        hits = [k for k in comp if k in dist and dist[k] == dist[hit]]
+        if sum(ways[k] for k in hits) != 1:
+            unsure |= comp                                  # two or more equally short ways: don't guess
+            continue
         path = []
         n = prev[hit]
         while n is not None and n not in main:
@@ -60,24 +73,29 @@ def tidy(tree, cls, nodes, gap=3, small=4, main_min=5):
         added |= set(path)
         nodes |= set(path)
         main = tree.reachable_allocated(cls, nodes)
-    dropped = set()
+    loose = set()
     if len(main) - 1 >= main_min:
         rest = nodes - main
         seen = set()
         for k in sorted(rest, key=int):
             if k in seen:
                 continue
-            comp, q = {k}, deque([k])
-            while q:
-                n = q.popleft()
-                for m in tree.adj.get(n, ()):
-                    if m in rest and m not in comp:
-                        comp.add(m)
-                        q.append(m)
+            comp = _piece(tree, rest, k)
             seen |= comp
             if len(comp) <= small:
-                dropped |= comp
-    return (nodes - dropped) | other, added, dropped
+                loose |= comp
+    return nodes | other, added, loose
+
+
+def _piece(tree, among, k):
+    comp, q = {k}, deque([k])
+    while q:
+        n = q.popleft()
+        for m in tree.adj.get(n, ()):
+            if m in among and m not in comp:
+                comp.add(m)
+                q.append(m)
+    return comp
 
 
 def add_node(tree, cls, plan, key) -> set:

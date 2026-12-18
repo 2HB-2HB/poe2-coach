@@ -55,27 +55,50 @@ class Plan(unittest.TestCase):
         self.assertEqual(P.remove_node(t, 'Ranger', plan, first), set())      # everything hung on it goes too
         self.assertEqual(P.toggle(t, 'Ranger', plan, goal), plan - {goal})
 
-    def test_tidy_fills_gaps_and_drops_stray_bits(self):
+    def test_tidy_only_suggests(self):
         t = self.t
         goal = t.find('Heavy Buffer')[0].key
         path = t.path_to('Ranger', [], goal)
         self.assertGreater(len(path), 6)
         real = set(path)
-        # read missed two nodes in the middle -> filled back in
+        # read missed two nodes in the middle -> one sure way back -> suggested
         holed = real - {path[3], path[4]}
-        clean, added, dropped = P.tidy(t, 'Ranger', holed)
-        self.assertEqual(clean, real)
+        filled, added, loose = P.tidy(t, 'Ranger', holed)
+        self.assertEqual(filled, real)
         self.assertEqual(added, {path[3], path[4]})
-        self.assertEqual(dropped, set())
-        # a lone far node (another class's area) is a false hit -> dropped
+        self.assertEqual(loose, set())
+        # a lone far node (could be a From Nothing jewel node) is only listed, never removed
         far = next(k for k in sorted(t.normal, key=int)
                    if k not in real and t.path_to('Ranger', real, k) and len(t.path_to('Ranger', real, k)) > 8)
-        clean, added, dropped = P.tidy(t, 'Ranger', real | {far})
-        self.assertEqual(clean, real)
-        self.assertEqual(dropped, {far})
-        # a clean tree is left alone; with almost nothing read, nothing is dropped
+        filled, added, loose = P.tidy(t, 'Ranger', real | {far})
+        self.assertIn(far, filled)
+        self.assertEqual(loose, {far})
+        self.assertEqual(added, set())
+        # a clean tree is left alone; with almost nothing read, nothing is listed
         self.assertEqual(P.tidy(t, 'Ranger', real), (real, set(), set()))
-        self.assertEqual(P.tidy(t, 'Ranger', {far})[0], {far})
+        self.assertEqual(P.tidy(t, 'Ranger', {far}), ({far}, set(), set()))
+
+    def test_tidy_does_not_guess_between_two_ways(self):
+        t = self.t
+        start = t.start_of('Ranger')
+        walls = set(t.starts.values()) - {start}
+        # find a node X with two different 2-step ways from a main piece: main = path to A, X two steps from A
+        for a in sorted(t.normal, key=int):
+            pa = t.path_to('Ranger', [], a)
+            if not pa or len(pa) < 5:
+                continue
+            main = set(pa)
+            for x in sorted(t.normal, key=int):
+                if x in main or x in walls:
+                    continue
+                mids = [m for m in t.adj.get(x, ()) if m not in main and m not in walls
+                        and any(n in main for n in t.adj.get(m, ()))]
+                near = any(n in main for n in t.adj.get(x, ()))
+                if len(mids) >= 2 and not near:
+                    _f, added, _l = P.tidy(t, 'Ranger', main | {x})
+                    self.assertEqual(added, set())
+                    return
+        self.skipTest('no two-way spot found')
 
     def test_candidates_and_full_nodes(self):
         t = self.t

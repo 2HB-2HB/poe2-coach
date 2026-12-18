@@ -185,7 +185,7 @@ class BuildPage(ttk.Frame):
         vis.add(eq, weight=2)
         ttk.Label(eq, text='장비 (올리면 옵션 · 누르면 아래에 · 오른쪽 클릭 = 빼고 계산)', font=FONT_B).pack(anchor='w')
         self.doll = Paperdoll(eq, on_pick=self._item_clicked, on_remove=self._item_removed, height=300)
-        self._doll_base, self._doll_own = None, False
+        self._doll_base, self._doll_xml = None, None
         self.doll.pack(fill='both', expand=True)
         self.item_box = TextBox(eq, height=6)
         self.item_box.pack(fill='x')
@@ -506,10 +506,11 @@ class BuildPage(ttk.Frame):
                    '하지만, 패시브 길(게임 화살표)은 1.0 트리 기준이라 일부 노드가 다를 수 있어요. '
                    'PoB2에서 트리를 1.0으로 바꿔 다시 복사하면 가장 정확해요.', 'warn')
         self.skills.set(s.groups, s.main_group)
-        if not self._doll_own:                       # another build / stage: nothing taken off any more
-            self.doll.removed, self._doll_base = set(), None
-        self._doll_own = False
+        if self.state.build_xml is not self._doll_xml:   # another build / stage: nothing taken off any more
+            self.doll.removed, self._doll_base, self._doll_xml = set(), None, None
         self.doll.set(s.items)
+        if self.doll.removed:
+            self.head_var.set(self.head_var.get() + f' · 장비 {len(self.doll.removed)}칸 뺀 미리보기 (저장된 빌드는 그대로)')
         self.item_box.clear()
         self.item_box.line('장비 칸을 누르면 그 아이템 옵션이 여기 나와요.', 'dim')
         stats = stats or (self.state.build_stats or {}).get('stats') or s.stats
@@ -641,9 +642,10 @@ class BuildPage(ttk.Frame):
         except Exception as exc:                          # noqa: BLE001
             messagebox.showwarning('장비', str(exc), parent=self)
             return
-        self._doll_base, self._doll_own = base, True
+        self._doll_base, self._doll_xml = (base, xml) if removed else (None, None)
         self.doll.removed = removed
         self.state.set_build(xml, summary, gear=False, delta=getattr(self.state, 'stage_delta', None))
+        self.calc(quiet=True)                             # PoB2 again for the build without (or with back) the items
         if removed:
             names = ', '.join(pob_code.SLOT_KO.get(x, x) for x in sorted(removed))
             self.state.status(f'{names} 빼고 계산 중이에요. 장비 칸 오른쪽 클릭 → "뺀 장비 모두 되돌리기"로 원래대로.')
@@ -688,10 +690,13 @@ class BuildPage(ttk.Frame):
         eng = self.state.engine()
         self._quiet_calc = quiet
         fail = (lambda exc: self.state.status(f'자동 계산 실패: {exc}')) if quiet else None
-        run_bg(self, lambda: eng.evaluate([self.state.build_xml])[0], self._calc_done, fail=fail, state=self.state,
-               busy='PoB2로 계산 중... (처음에는 10~20초)')
+        xml = self.state.build_xml
+        run_bg(self, lambda: eng.evaluate([xml])[0], lambda res: self._calc_done(res, xml), fail=fail,
+               state=self.state, busy='PoB2로 계산 중... (처음에는 10~20초)')
 
-    def _calc_done(self, res):
+    def _calc_done(self, res, xml=None):
+        if xml is not None and xml is not self.state.build_xml:
+            return                                        # the build changed while PoB2 was busy: old answer
         if res.get('error') and getattr(self, '_quiet_calc', False):
             self.state.status('자동 계산 실패: ' + str(res.get('message') or res['error'])[:120])
             return

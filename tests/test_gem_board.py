@@ -478,10 +478,20 @@ class EquipmentRightClick(unittest.TestCase):
             st.engine = lambda: None
             p = BuildPage(root, st)
             st.set_build(xml, s, gear=False)
+            calls = []
+            p.calc = lambda quiet=False: calls.append(st.build_xml)
             p._item_removed(slot)
             self.assertNotIn(slot, st.build.items)
             self.assertEqual(p.doll.removed, {slot})
+            self.assertEqual(calls, [st.build_xml])                      # PoB2 asked again, for the stripped build
+            p._calc_done({'stats': {}}, st.build_xml)                     # answer arrives: removal is kept
+            self.assertEqual(p.doll.removed, {slot})
+            self.assertIn('미리보기', p.head_var.get())
+            stale = st.build_xml
             p._item_removed(None)
+            p._calc_done({'stats': {'Life': 1}}, stale)                   # late answer for the old build: dropped
+            self.assertIsNone(st.build_stats)
+            self.assertEqual(len(calls), 2)
             self.assertIn(slot, st.build.items)
             self.assertFalse(p.doll.removed)
             self.assertTrue(item_lines(s.items[slot].text))
