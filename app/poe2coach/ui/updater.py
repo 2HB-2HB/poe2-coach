@@ -145,7 +145,7 @@ def ask(app, offer, auto=False):
               foreground=COLORS['dim']).pack(anchor='w', pady=(2, 6))
     notes = TextBox(frm, height=8)
     notes.pack(fill='both', expand=True)
-    notes.line(offer.notes.strip() or '(변경 내용 없음)')
+    notes.line(offer.notes_since().strip() or '(변경 내용 없음)')
     bar = ttk.Progressbar(frm, mode='determinate', maximum=100)
     msg = tk.StringVar(value='')
     row = ttk.Frame(frm, padding=(0, 8, 0, 0))
@@ -191,7 +191,19 @@ def start(app, offer, method, here, bar, msg, win):
         state['done'], state['total'] = done, total or 1
 
     def work():
+        nonlocal asset, method
         try:
+            # a newer version may have come out while this window was open: always take the latest one
+            try:
+                newest = update.check()
+            except Exception:                             # noqa: BLE001 - keep the offer we have
+                newest = None
+            if newest and update.is_newer(newest.version, offer.version):
+                m2 = newest.method(update.installed_base(here))
+                a2 = newest.app_zip if m2 == 'app' else newest.installer
+                if a2 is not None:
+                    print(f'[app] update: {offer.version} -> newer {newest.version} found at download time', flush=True)
+                    asset, method = a2, m2
             dest = update.download_dir() / asset.name
             update.download(asset, dest, progress)
             if method == 'app':

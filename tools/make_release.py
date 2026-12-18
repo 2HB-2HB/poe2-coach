@@ -39,6 +39,18 @@ def notes_for(ver: str) -> str:
     return m.group(1).strip() if m else ''
 
 
+def history(limit: int = 40) -> list:
+    """[{version, notes}] newest first, from CHANGELOG.md: the app shows every version newer than itself."""
+    log = ROOT / 'CHANGELOG.md'
+    if not log.is_file():
+        return []
+    text = log.read_text(encoding='utf-8')
+    out = []
+    for m in re.finditer(r'^## (\S+)[^\n]*\n(.*?)(?=^## |\Z)', text, re.M | re.S):
+        out.append({'version': m.group(1), 'notes': m.group(2).strip()})
+    return out[:limit]
+
+
 def sha256(p: Path) -> str:
     h = hashlib.sha256()
     with open(p, 'rb') as f:
@@ -143,6 +155,7 @@ def main():
         'version': ver,
         'base': base_id,
         'notes': notes_for(ver),
+        'history': history(),
         'app_zip': {'name': app_zip.name, 'size': app_zip.stat().st_size, 'sha256': sha256(app_zip)},
         'installer': {'name': setup.name, 'size': setup.stat().st_size, 'sha256': sha256(setup)},
     }

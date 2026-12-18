@@ -58,6 +58,17 @@ class Check(unittest.TestCase):
         self.assertEqual(o.method(''), 'installer')
         self.assertEqual(o.download_size('b1'), 10)
 
+    def test_notes_cover_every_skipped_version(self):
+        o = update.check(fake_release())
+        self.assertEqual(o.notes_since('1.0.70'), '바뀐 점')           # old manifest without history
+        o.history = [{'version': '9.9.9', 'notes': 'c'}, {'version': '1.0.72', 'notes': 'b'},
+                     {'version': '1.0.71', 'notes': 'a'}, {'version': '1.0.70', 'notes': 'old'}]
+        text = o.notes_since('1.0.70')
+        self.assertIn('[9.9.9]', text)
+        self.assertIn('[1.0.71]', text)
+        self.assertNotIn('old', text)                                 # the version already installed
+        self.assertLess(text.index('[9.9.9]'), text.index('[1.0.71]'))  # newest first
+
     def test_same_version_no_offer(self):
         self.assertIsNone(update.check(fake_release(VERSION)))
 

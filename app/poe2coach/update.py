@@ -83,6 +83,15 @@ class Offer:
     app_zip: Asset | None
     installer: Asset | None
     page: str = ''
+    history: list = None          # [{version, notes}] newest first (manifests from 1.0.75 on)
+
+    def notes_since(self, local=None) -> str:
+        """Changes of every version newer than this app (skipped ones too), newest first."""
+        local = local or VERSION
+        parts = [f"[{h['version']}]\n{str(h.get('notes') or '').strip()}" for h in (self.history or [])
+                 if isinstance(h, dict) and h.get('version') and is_newer(h['version'], local)
+                 and not is_newer(h['version'], self.version)]
+        return '\n\n'.join(parts) if parts else self.notes
 
     def method(self, base_here: str) -> str:
         """'app' (small download) when the runtime/engine is the same, else 'installer'."""
@@ -124,8 +133,10 @@ def check(fetch=_get) -> Offer | None:
     version = str(man.get('version') or rel.get('tag_name', ''))
     if not is_newer(version):
         return None
+    hist = man.get('history') if isinstance(man.get('history'), list) else None
     return Offer(version, str(man.get('notes') or rel.get('body') or ''), str(man.get('base', '')),
-                 _asset(man.get('app_zip'), urls), _asset(man.get('installer'), urls), str(rel.get('html_url', '')))
+                 _asset(man.get('app_zip'), urls), _asset(man.get('installer'), urls), str(rel.get('html_url', '')),
+                 hist)
 
 
 def download(asset: Asset, dest: Path, progress=None, opener=urllib.request.urlopen) -> Path:
