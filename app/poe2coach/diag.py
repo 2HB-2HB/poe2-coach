@@ -14,7 +14,7 @@ from pathlib import Path
 
 from . import VERSION, paths
 
-TAGS = ('[hotkey]', '[read]', '[card]', '[overlay]', '[app]', '[export]')
+TAGS = ('[hotkey]', '[read]', '[card]', '[overlay]', '[app]', '[export]', '[perf]')
 
 OCR_LANGS_PS = (
     "$null=[Windows.Media.Ocr.OcrEngine,Windows.Foundation,ContentType=WindowsRuntime];"

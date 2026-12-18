@@ -3,12 +3,14 @@ PoB2 comparison (real vs plan) and a "next node" ranking. Nothing here reads the
 from __future__ import annotations
 
 import math
+import time
 import tkinter as tk
 from tkinter import ttk, messagebox
 
 from .. import my_tree_store
 from ..passive import planner as tplan
 from . import tree_art as tart
+from . import tree_raster as traster
 from .common import TextBox, button, run_bg, side_panel, FONT, FONT_B
 
 BG = '#141820'
@@ -102,6 +104,14 @@ class TreeWindow:
             self.win.configure(bg=BG)
             self.win.protocol('WM_DELETE_WINDOW', self.close)
         self._build_ui()
+        settings = getattr(state, 'settings', None)
+        self.draw_mode = getattr(settings, 'tree_draw', 'picture') or 'picture'
+        self.raster = traster.Raster(self.c, BG) if traster.available(self.draw_mode) else None
+        self.perf = traster.Perf('passive tree')
+        self.edge_col = {}         # raster mode: edge -> colour
+        self._lit = set()
+        self._grid = {}            # raster mode: world grid cell -> node keys (mouse hit test)
+        self._bg_job = None
         self.items, self.edges, self.by_item = {}, {}, {}
         self.arcs = set()          # edge items drawn as curves (coloured with 'outline', not 'fill')
         self.pins = {}             # node key -> canvas window item of a pinned card
@@ -124,6 +134,10 @@ class TreeWindow:
         self._draw()
         self._make_order()
         self.recolor()
+        print(f'[perf] passive tree: mode={"picture" if self.raster else "canvas"} '
+              f'canvas items={len(self.c.find_all())}'
+              + (f' (picture unavailable: {traster.IMPORT_ERROR})' if traster.IMPORT_ERROR else ''), flush=True)
+        self.c.bind('<Configure>', self._resized, add='+')
         self.win.after(50, self.show_all)
         if self.embedded:                          # drawn before the tab had its size: fit once it has one
             self._fitted = False
@@ -177,6 +191,14 @@ class TreeWindow:
         button(v, '전체', self.show_all).pack(side='left')
         button(v, '내 트리로', self.center_on_start).pack(side='left', padx=4)
         button(v, '카드 닫기', self.unpin_all).pack(side='left')
+        dr = ttk.Frame(side)
+        dr.pack(fill='x', pady=2)
+        ttk.Label(dr, text='그리기:').pack(side='left')
+        self.draw_var = tk.StringVar(value=getattr(getattr(self.state, 'settings', None), 'tree_draw', 'picture'))
+        for val, txt in (('picture', '그림 한 장'), ('canvas', '예전 방식')):
+            ttk.Radiobutton(dr, text=txt, value=val, variable=self.draw_var,
+                            command=self._switch_draw).pack(side='left', padx=(2, 4))
+        button(dr, '속도 재기', self.speed_test).pack(side='right')
         r = ttk.Frame(side)
         r.pack(fill='x', pady=2)
         self.q = tk.StringVar()
@@ -251,6 +273,7 @@ class TreeWindow:
         self.win.lift()
 
     def close(self):
+        self.perf.flush()
         try:
             self.win.destroy()
         except tk.TclError:
@@ -268,6 +291,10 @@ class TreeWindow:
                     continue
                 na, nb = t.nodes[a], t.nodes[b]
                 arc = arc_between(t, a, b)
+                if self.raster:
+                    self.edges[(a, b)] = ('arc',) + tuple(arc) if arc else ('line', na.x, na.y, nb.x, nb.y)
+                    self.edge_col[(a, b)] = C_OFF_LINE
+                    continue
                 if arc:
                     cx, cy, r, start, ext = arc
                     it = c.create_arc(cx - r, cy - r, cx + r, cy + r, start=start, extent=ext, style='arc',
@@ -281,6 +308,10 @@ class TreeWindow:
             if n is None:
                 continue
             r = node_radius(n)
+            if self.raster:
+                self.items[k] = None
+                self._grid.setdefault((int(n.x // 400), int(n.y // 400)), []).append(k)
+                continue
             it = c.create_oval(n.x - r, n.y - r, n.x + r, n.y + r, fill=C_OFF, outline=off_colour(n, t.raw.get(k)),
                                width=2)
             self.items[k] = it
@@ -355,6 +386,7 @@ class TreeWindow:
         cx, cy = (min(xs) + max(xs)) / 2 * self.scale, (min(ys) + max(ys)) / 2 * self.scale
         bx, by = self._origin()
         c.move('all', w / 2 - (cx + bx), h / 2 - (cy + by))
+        self._render()
         self._apply_art()
 
     def center_on_start(self):
@@ -370,6 +402,7 @@ class TreeWindow:
         cx, cy = (min(xs) + max(xs)) / 2 * self.scale, (min(ys) + max(ys)) / 2 * self.scale
         bx, by = self._origin()
         c.move('all', w / 2 - (cx + bx), h / 2 - (cy + by))
+        self._render()
         self._apply_art()
 
     def _origin(self):
@@ -382,13 +415,121 @@ class TreeWindow:
         bx, by = self._origin()
         return (x - bx) / self.scale, (y - by) / self.scale
 
+    def _box(self, k):
+        """Screen box of a node's circle (works in both drawing modes)."""
+        it = self.items.get(k)
+        if it is not None:
+            return self.c.coords(it)
+        n = self.t.nodes[k]
+        bx, by = self._origin()
+        x, y, r = bx + n.x * self.scale, by + n.y * self.scale, node_radius(n) * self.scale
+        return x - r, y - r, x + r, y + r
+
+    def _switch_draw(self):
+        """Change how the tree is drawn (saved), then draw it again."""
+        mode = self.draw_var.get()
+        settings = getattr(self.state, 'settings', None)
+        if settings is None or mode == self.draw_mode:
+            return
+        settings.tree_draw = mode
+        try:
+            settings.save()
+        except OSError:
+            pass
+        if hasattr(self.page, 'redraw_tree'):
+            self.win.after_idle(self.page.redraw_tree)
+
+    def speed_test(self):
+        """Zoom in and out a few times and drag, timing each frame including the screen update. Result is shown
+        here and written to log.txt, so the two drawing modes can be compared on this PC."""
+        if not self.alive():
+            return
+        w, h = self.c.winfo_width(), self.c.winfo_height()
+        times = {'zoom': [], 'drag': []}
+        for i in range(8):
+            t0 = time.perf_counter()
+            self.zoom(1.15 if i % 2 else 1 / 1.15, w / 2, h / 2, later=True)
+            self.c.update_idletasks()
+            times['zoom'].append((time.perf_counter() - t0) * 1000)
+        for i in range(8):
+            t0 = time.perf_counter()
+            dx = 40 if i < 4 else -40
+            self.c.move('all', dx, 0)
+            if self.raster and not self.raster.covers():
+                self._render()
+            self.c.update_idletasks()
+            times['drag'].append((time.perf_counter() - t0) * 1000)
+        self._settle()
+        z = sum(times['zoom']) / len(times['zoom'])
+        d = sum(times['drag']) / len(times['drag'])
+        name = '그림 한 장' if self.raster else '예전 방식'
+        print(f'[perf] passive tree speed test: mode={"picture" if self.raster else "canvas"} '
+              f'size={w}x{h} zoom avg={z:.0f}ms max={max(times["zoom"]):.0f}ms '
+              f'drag avg={d:.0f}ms max={max(times["drag"]):.0f}ms', flush=True)
+        self.hover_var.set(f'속도 ({name}, {w}x{h}): 확대 한 번 {z:.0f}ms · 끌기 한 번 {d:.0f}ms '
+                           f'(작을수록 부드러워요. 30ms 아래면 매끄러워요)')
+
+    # ------------------------------------------------------------------ one-picture background (tree_raster)
+    def _render(self, fast=False):
+        """Repaint the links and circles of the visible area as one picture (picture mode only)."""
+        if not self.raster or not self.alive() or getattr(self, '_raster_broken', False):
+            return
+        if self._bg_job:
+            self.win.after_cancel(self._bg_job)
+            self._bg_job = None
+        t = self.t
+        base = self._width_key or 2
+        lit_w = base * 2 + 1
+        off, lit = [], []
+        for e, g in self.edges.items():
+            col = self.edge_col.get(e, C_OFF_LINE)
+            if e in self._lit:
+                lit.append((g, col, lit_w))
+            else:
+                off.append((g, col, base))
+        nodes = []
+        for k in self.items:
+            n = t.nodes[k]
+            fill, outline = self._oval.get(k, (C_OFF, C_OFF))
+            nodes.append((n.x, n.y, node_radius(n), fill, outline))
+        try:
+            ms = self.raster.render(self.scale, self._origin(), off + lit, nodes, fast=fast)
+        except Exception as exc:       # e.g. Pillow cannot reach Tk on this PC: draw the old way from now on
+            traster.IMPORT_ERROR = f'render failed: {type(exc).__name__}: {str(exc)[:120]}'
+            print(f'[perf] passive tree picture drawing failed, using the old drawing: {traster.IMPORT_ERROR}',
+                  flush=True)
+            self._raster_broken = True    # stay in picture bookkeeping until the tree is drawn again
+            if hasattr(self.page, 'redraw_tree'):
+                self.win.after_idle(self.page.redraw_tree)
+            return
+        self.perf.add('render', ms)
+
+    def _render_soon(self, delay=60):
+        if self.raster and self.alive():
+            if self._bg_job:
+                self.win.after_cancel(self._bg_job)
+            self._bg_job = self.win.after(delay, self._render)
+
+    def _resized(self, e):
+        """Window resize: one repaint once the size stops changing, not one per pixel."""
+        if self.raster and self._touched and not self.raster.covers():
+            self._render_soon(80)          # (untouched view: the refit after a resize repaints anyway)
+
     def zoom(self, f, x, y, later=False):
         new = min(2.0, max(0.02, self.scale * f))
         f = new / self.scale
         if abs(f - 1) < 1e-9:
             return
         self.scale = new
+        t0 = time.perf_counter()
         self.c.scale('all', x, y, f, f)
+        self._render(fast=later)
+        if later:
+            try:
+                self.c.update_idletasks()          # include the screen update in the measured frame
+            except tk.TclError:
+                return
+            self.perf.add('zoom', (time.perf_counter() - t0) * 1000)
         if self._settle_job:
             self.win.after_cancel(self._settle_job)
             self._settle_job = None
@@ -403,7 +544,10 @@ class TreeWindow:
         self._settle_job = None
         if not self.alive():
             return
+        before = self._width_key
         self._widths()
+        if self.raster and (before != self._width_key or self.raster.fast or not self.raster.covers()):
+            self._render()
         self._apply_art()
 
     def _user_zoom(self, f, x, y):
@@ -426,11 +570,16 @@ class TreeWindow:
         if not force and base == self._width_key:
             return
         self._width_key = base
+        if self.raster:
+            return
         self.c.itemconfigure('edge', width=base)
         self.c.itemconfigure('lit', width=base * 2 + 1)
 
     def _mark_lit(self, lit):
         c = self.c
+        if self.raster:
+            self._lit = lit
+            return
         c.dtag('lit', 'lit')
         for key in lit:
             c.addtag_withtag('lit', self.edges[key])
@@ -468,12 +617,19 @@ class TreeWindow:
                 col = C_OFF_LINE
             if col != C_OFF_LINE:
                 lit.add((a, b))
+            if self.raster:
+                self.edge_col[(a, b)] = col
+                continue
+            if col != C_OFF_LINE:
                 c.tag_raise(it)
             c.itemconfigure(it, **({'outline': col} if it in self.arcs else {'fill': col}))
         self._mark_lit(lit)
         self._widths(force=True)
-        for it in self.items.values():
-            c.tag_raise(it)
+        if self.raster:
+            self._render()
+        else:
+            for it in self.items.values():
+                c.tag_raise(it)
         self._apply_art(force=True)
         for it in self.pins.values():
             c.tag_raise(it)
@@ -505,15 +661,22 @@ class TreeWindow:
         lit = set()
         for (a, b), it in self.edges.items():
             on = a in have and b in have
+            col = C_REAL if on else C_OFF_LINE
             if on:
                 lit.add((a, b))
+            if self.raster:
+                self.edge_col[(a, b)] = col
+                continue
+            if on:
                 c.tag_raise(it)
-            col = C_REAL if on else C_OFF_LINE
             c.itemconfigure(it, **({'outline': col} if it in self.arcs else {'fill': col}))
         self._mark_lit(lit)
         self._widths(force=True)
-        for it in self.items.values():
-            c.tag_raise(it)
+        if self.raster:
+            self._render()
+        else:
+            for it in self.items.values():
+                c.tag_raise(it)
         self._apply_art(force=True)
         for it in self.pins.values():
             c.tag_raise(it)
@@ -530,7 +693,8 @@ class TreeWindow:
     def _set(self, k, fill, outline, pic, ring):
         self._oval[k] = (fill, outline)
         self._look[k] = (pic, ring)
-        self.c.itemconfigure(self.items[k], fill=fill, outline=outline)
+        if not self.raster:
+            self.c.itemconfigure(self.items[k], fill=fill, outline=outline)
 
     def _in_view(self, margin=120):
         """Nodes whose centre is on the canvas (plus a margin), from the node circles' current positions."""
@@ -538,6 +702,11 @@ class TreeWindow:
         w, h = c.winfo_width(), c.winfo_height()
         x0, y0 = c.canvasx(-margin), c.canvasy(-margin)
         x1, y1 = c.canvasx(w + margin), c.canvasy(h + margin)
+        if self.raster:
+            wx0, wy0 = self.to_world(x0, y0)
+            wx1, wy1 = self.to_world(x1, y1)
+            nodes = self.t.nodes
+            return {k for k in self.pics if wx0 <= nodes[k].x <= wx1 and wy0 <= nodes[k].y <= wy1}
         found = set()
         for it in c.find_overlapping(x0, y0, x1, y1):
             k = self.by_item.get(it)
@@ -551,7 +720,7 @@ class TreeWindow:
             if it:
                 self.by_item.pop(it, None)
                 self.c.delete(it)
-        if self.alive():
+        if self.alive() and not self.raster:
             self.c.itemconfigure(self.items[k], state='normal')
 
     def _apply_art(self, force=False):
@@ -578,7 +747,7 @@ class TreeWindow:
             got = self.shown.get(k)
             if got and got[3] == look:
                 continue                                  # same pictures already there: nothing to touch
-            x0, y0, x1, y1 = c.coords(self.items[k])
+            x0, y0, x1, y1 = self._box(k)
             x, y = (x0 + x1) / 2, (y0 + y1) / 2
             img = self.art.combo(fimg, iimg)
             if got:
@@ -599,7 +768,8 @@ class TreeWindow:
                     c.itemconfigure(rg, outline=ring, width=ring_w, state='normal')
                 else:
                     c.itemconfigure(rg, state='hidden')
-            c.itemconfigure(self.items[k], state='hidden' if img else 'normal')
+            if not self.raster:
+                c.itemconfigure(self.items[k], state='hidden' if img else 'normal')
             self.shown[k] = [None, fr, rg, look]
         c.tag_raise('pic')
         self._order_badges(view)
@@ -621,6 +791,16 @@ class TreeWindow:
     def _node_at(self, x, y):
         wx, wy = self.to_world(x, y)
         best, bd = None, None
+        if self.raster:
+            tol = 6 / self.scale
+            gx, gy = int(wx // 400), int(wy // 400)
+            for cx in (gx - 1, gx, gx + 1):
+                for cy in (gy - 1, gy, gy + 1):
+                    for k in self._grid.get((cx, cy), ()):
+                        n = self.t.nodes[k]
+                        d = (n.x - wx) ** 2 + (n.y - wy) ** 2
+                        if d <= (node_radius(n) + tol) ** 2 and (bd is None or d < bd):
+                            best, bd = k, d
         for it in self.c.find_overlapping(x - 6, y - 6, x + 6, y + 6):
             k = self.by_item.get(it)
             if k is None:
@@ -640,9 +820,17 @@ class TreeWindow:
         x0, y0, lx, ly, moved = self._drag
         if not moved and abs(e.x - x0) + abs(e.y - y0) < 5:
             return
+        t0 = time.perf_counter()
         self.c.move('all', e.x - lx, e.y - ly)
         self._touched = True
         self._drag = (x0, y0, e.x, e.y, True)
+        if self.raster and not self.raster.covers():
+            self._render()
+        try:
+            self.c.update_idletasks()
+        except tk.TclError:
+            return
+        self.perf.add('drag', (time.perf_counter() - t0) * 1000)
         if self._art_key:                                  # new nodes came into view: their pictures soon
             if self._settle_job:
                 self.win.after_cancel(self._settle_job)
@@ -686,7 +874,7 @@ class TreeWindow:
                  wraplength=340).pack(fill='x')
         tk.Label(inner, text='\n'.join(stats) or '(효과 정보 없음)', bg='#10141b', fg='#e8edf3', font=FONT,
                  anchor='w', justify='left', wraplength=340).pack(fill='x', pady=(3, 0))
-        x0, y0, x1, y1 = self.c.coords(self.items[k])
+        x0, y0, x1, y1 = self._box(k)
         self.pins[k] = self.c.create_window(x1 + 6, (y0 + y1) / 2, window=box, anchor='w')
         self._hide_tip()
 
@@ -870,7 +1058,7 @@ class TreeWindow:
                 c.delete(it)
         size = max(8, min(13, int(60 * self.scale)))
         for k in want:
-            x0, y0, x1, y1 = c.coords(self.items[k])
+            x0, y0, x1, y1 = self._box(k)
             x, y = x1, y0
             num = str(self.order[k][0])
             if k in self.order_items:
@@ -888,15 +1076,17 @@ class TreeWindow:
         c.tag_raise('ordernum')
 
     def center_on(self, k):
-        it = self.items.get(k)
-        if it is None:
+        if k not in self.items:
             return
-        x0, y0, x1, y1 = self.c.coords(it)
+        x0, y0, x1, y1 = self._box(k)
         w, h = self.c.winfo_width(), self.c.winfo_height()
         self.c.move('all', w / 2 - (x0 + x1) / 2, h / 2 - (y0 + y1) / 2)
+        self._render()
         self._apply_art()
-        self.c.itemconfigure(it, outline=C_HI, width=4)
-        self.win.after(1500, lambda: (self.c.itemconfigure(it, width=2), self.recolor()))
+        x0, y0, x1, y1 = self._box(k)
+        pad = 8
+        hi = self.c.create_oval(x0 - pad, y0 - pad, x1 + pad, y1 + pad, outline=C_HI, width=4)
+        self.win.after(1500, lambda: self.alive() and self.c.delete(hi))
 
     def goto_mine(self):
         sel = self.mine_lb.curselection()

@@ -196,6 +196,13 @@ class PassivePage(ttk.Frame):
         self.tree_hint.pack_forget()
         self.tree_view = TreeWindow(self, self.state, t, parent=self.tree_tab)
 
+    def redraw_tree(self):
+        """Draw the tree again (after the drawing mode changed)."""
+        if self.tree_view is not None:
+            self.tree_view.close()
+            self.tree_view = None
+        self._tree_tab_shown(ask=True)
+
     def _quiet_tree(self):
         try:
             return self.state.get_tree()

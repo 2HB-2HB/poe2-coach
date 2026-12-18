@@ -72,6 +72,35 @@ def build_launcher(out: Path, given: Path | None):
     res.unlink()
 
 
+# Pillow draws the passive tree as one picture (ui/tree_raster.py). Pinned wheel, checked by sha256, shipped
+# inside app/vendor so it also reaches old installs through the small app update. Only the core modules.
+PILLOW_WHEEL = ('https://files.pythonhosted.org/packages/8c/ce/e7dfc873bdd9828f3b6e5c2bbb74e47a98ec23cc5c74fc4e54462f0d9204/'
+                'pillow-11.3.0-cp312-cp312-win_amd64.whl')
+PILLOW_SHA256 = 'a6444696fce635783440b7f7a9fc24b3ad10a9ea3f0ab66c5905be1c19ccf17d'
+PILLOW_SKIP = ('_avif', '_imagingft', '_webp', '_imagingcms')
+
+
+def add_pillow(app_dir: Path, licenses: Path, cache: Path):
+    import urllib.request
+    whl = cache / PILLOW_WHEEL.rsplit('/', 1)[1]
+    if not whl.exists() or sha256(whl) != PILLOW_SHA256:
+        with urllib.request.urlopen(PILLOW_WHEEL, timeout=120) as r:
+            whl.write_bytes(r.read())
+    if sha256(whl) != PILLOW_SHA256:
+        raise SystemExit('Pillow wheel sha256 mismatch')
+    vendor = app_dir / 'vendor'
+    with zipfile.ZipFile(whl) as z:
+        for name in z.namelist():
+            if name.startswith('PIL/') and not name.endswith('/'):
+                if any(name[4:].startswith(x + '.') for x in PILLOW_SKIP):
+                    continue
+                dest = vendor / name
+                dest.parent.mkdir(parents=True, exist_ok=True)
+                dest.write_bytes(z.read(name))
+            elif name.endswith('licenses/LICENSE'):
+                (licenses / 'Pillow-LICENSE.txt').write_bytes(z.read(name))
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('--base', required=True, type=Path, help='base zip or unpacked folder')
@@ -95,6 +124,7 @@ def main():
     shutil.copytree(base / 'pob2', stage / 'pob2')
     shutil.copy2(base / 'base.json', stage / 'base.json')
     shutil.copytree(ROOT / 'LICENSES', stage / 'LICENSES')
+    add_pillow(stage / 'app', stage / 'LICENSES', out)
     shutil.copy2(ROOT / 'docs' / '사용법.txt', stage / '사용법.txt')
     shutil.copy2(ROOT / 'installer' / 'debug_run.bat', stage / 'debug_run.bat')
     build_launcher(stage / 'POE2Coach.exe', a.launcher)

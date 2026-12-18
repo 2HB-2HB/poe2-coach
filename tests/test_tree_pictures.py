@@ -141,8 +141,20 @@ class Pictures(unittest.TestCase):
             self.assertLess(len(w.shown), len(w.pics) // 3)
             w.zoom(0.05 / w.scale, 0, 0)                      # zoomed out: plain circles again
             self.assertIsNone(w._art_key)
-            self.assertEqual(w.c.itemcget(w.items[k], 'state'), 'normal')
+            self.assertNotIn(k, w.shown)
+            if w.raster:                                       # one picture holds every link and circle
+                self.assertLess(len(w.c.find_all()), 200)
+                self.assertTrue(w.raster.covers())
+                x0, y0, x1, y1 = w._box(k)
+                self.assertEqual(w._node_at((x0 + x1) / 2, (y0 + y1) / 2), k)
+            else:
+                self.assertEqual(w.c.itemcget(w.items[k], 'state'), 'normal')
             w.close()
+
+    def test_tk_arc_angles_to_pillow(self):
+        from poe2coach.ui.tree_raster import tk_arc_to_pil
+        self.assertEqual(tk_arc_to_pil(0, 90), (-90, 0))        # Tk: 3 o'clock up to 12 = Pillow -90..0
+        self.assertEqual(tk_arc_to_pil(30, -60), (-30, 30))   # -30..30 either way
 
 
 if __name__ == '__main__':

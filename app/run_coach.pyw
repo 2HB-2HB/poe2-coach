@@ -5,6 +5,8 @@ import traceback
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
+if os.path.isdir(os.path.join(HERE, 'vendor')):     # bundled extras (Pillow for the passive tree picture)
+    sys.path.insert(1, os.path.join(HERE, 'vendor'))
 
 
 def _log_file():

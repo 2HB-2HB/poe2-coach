@@ -115,6 +115,7 @@ class Settings:
     minimize_to_tray: bool = True       # minimising also goes to the tray instead of the taskbar
     start_in_tray: bool = False         # start hidden in the tray
     tray_tip_shown: bool = False        # the one-time "still running in the tray" balloon was shown
+    tree_draw: str = 'picture'          # passive tree: 'picture' = one Pillow image (fast), 'canvas' = old items
 
     @classmethod
     def load(cls):
