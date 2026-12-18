@@ -110,7 +110,8 @@ class GemPage(ttk.Frame):
         return parts(g)
 
     def used_elsewhere(self, name, gi):
-        """POE2: each support gem can be socketed once. Group numbers that already use this support."""
+        """Group numbers (other than gi) that already use this support. Normal supports may repeat across skills
+        in 1.0; only lineage gems are flagged, as unconfirmed."""
         return [g.index for g in self.groups() if g.index != gi and any(x.support and x.name == name for x in g.gems)]
 
     # ------------------------------------------------------------------ board
@@ -200,8 +201,10 @@ class GemPage(ttk.Frame):
             note = ''
             if x['name'] in here:
                 note = '  · 이 스킬에 이미 있음'
-            elif g is not None and self.used_elsewhere(x['name'], g.index):
-                note = '  · 다른 스킬에 씀 (보조 젬은 한 번만)'
+            elif self.clash_note(x, others):
+                note = self.clash_note(x, others)
+            elif g is not None and gem_fit.is_lineage(gem_fit.effect_id(x)) and self.used_elsewhere(x['name'], g.index):
+                note = '  · 혈통 젬: 다른 스킬에도 있음 (여러 스킬에 써도 되는지 확인 못함)'
             elif act_eff and gem_fit.can_support(gem_fit.effect_id(x), act_eff, others) is None:
                 note = '  · 붙는지 확인 못함 (규칙 정보 없음)'
             rows.append((k, x, note))
@@ -211,6 +214,19 @@ class GemPage(ttk.Frame):
             pic = self.icons.gem(x['name'], 26, round_=True) or self.blank
             self.lb.insert('', 'end', iid=str(len(self.cands) - 1), image=pic or '', tags=('dim',) if note else (),
                            text=' ' + (k if k == x['name'] else f'{k} ({x["name"]})') + note)
+
+    @staticmethod
+    def clash_note(gem, others) -> str:
+        why = gem_fit.same_skill_clash(gem_fit.effect_id(gem), others)
+        if why == 'same':
+            return '  · 이 스킬에 이미 있음'
+        if why == 'family':
+            return '  · 같은 종류 보조 젬이 이 스킬에 있음 (종류마다 하나만)'
+        return ''
+
+    def _others(self, g, si) -> list:
+        _act, sups = self._parts(g)
+        return [gem_fit.effect_id(gem_fit.gem_data(s.gem_id, s.name)) for i, s in enumerate(sups, 1) if i != si]
 
     def picked(self) -> list:
         return sorted(int(i) for i in self.lb.selection())
@@ -240,9 +256,11 @@ class GemPage(ttk.Frame):
             return
         gem = self.cands[sel[0]]
         _act, sups = self._parts(g)
-        if gem['name'] in {s.name for i, s in enumerate(sups, 1) if i != si}:
+        clash = gem_fit.same_skill_clash(gem_fit.effect_id(gem), self._others(g, si))
+        if gem['name'] in {s.name for i, s in enumerate(sups, 1) if i != si} or clash:
             self.out.clear()
-            self.out.line('같은 보조 젬은 한 스킬에 한 번만 끼울 수 있어요.', 'warn')
+            self.out.line('같은 보조 젬이나 같은 종류(예: 빠른 공격 I·II)는 한 스킬에 하나만 끼울 수 있어요. '
+                          '다른 스킬에는 같은 젬을 또 써도 돼요.', 'warn')
             return
         if si > len(sups) and len(sups) >= gem_fit.MAX_SUPPORTS:
             self.out.clear()
@@ -347,6 +365,12 @@ class GemPage(ttk.Frame):
             messagebox.showinfo('젬', '보조 칸을 고르고, 오른쪽 후보를 여러 개 (Ctrl/Shift) 골라 주세요.', parent=self)
             return
         _act, sups = self._parts(g)
+        others = self._others(g, si)
+        picks = [x for x in picks if not gem_fit.same_skill_clash(gem_fit.effect_id(x), others)]
+        if not picks:
+            self.out.clear()
+            self.out.line('고른 후보가 모두 이 스킬의 다른 보조 젬과 같은 종류예요.', 'warn')
+            return
         pos = self._gem_pos(g, si) if si <= len(sups) else None
         xml = self.xml()
         try:

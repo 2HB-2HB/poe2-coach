@@ -3,7 +3,8 @@
     python tools/gem_fit_data.py <pob2>/src/Data/Skills
 
 For every granted effect in PoB2's skill files: its skill types, and for supports the require / exclude type
-expressions (postfix, with AND / OR / NOT) and the types it adds. ui/gem_board.py checks a support against a
+expressions (postfix, with AND / OR / NOT), the types it adds, its gem families (one per family per skill,
+like CalcSetup addBestSupport) and plus-version / lineage flags. ui/gem_board.py checks a support against a
 skill the way PoB2's calcLib.canGrantedEffectSupportActiveSkill does.
 """
 from __future__ import annotations
@@ -41,6 +42,14 @@ def main(skills_dir: Path):
                 e['add'] = _list(block, 'addSkillTypes')
                 if re.search(r'\n\tignoreMinionTypes = true', block):
                     e['ignore_minion'] = 1
+                fam = re.search(r'\n\tgemFamily = \{([^}]*)\}', block)
+                if fam:
+                    e['family'] = re.findall(r'"([^"]+)"', fam.group(1))
+                plus = re.search(r'\n\tplusVersionOf = "([^"]+)"', block)
+                if plus:
+                    e['plus_of'] = plus.group(1)
+                if re.search(r'\n\tisLineage = true', block):
+                    e['lineage'] = 1
             else:
                 e['types'] = _types(block, 'skillTypes')
                 mt = _types(block, 'minionSkillTypes')

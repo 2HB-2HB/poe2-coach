@@ -111,3 +111,22 @@ class GameIcons(unittest.TestCase):
         self.assertEqual(G.item_key('Rarity: UNIQUE\nWidowhail\nCrude Bow'), 'Widowhail')
         self.assertEqual(G.item_key('Rarity: MAGIC\nMystic Ultimate Life Flask of the Bear'), 'Ultimate Life Flask')
         self.assertIsNone(G.item_key(''))
+
+
+class SupportFamilies(unittest.TestCase):
+    def eff(self, name):
+        return gem_fit.effect_id(gem_fit.gem_data('', name))
+
+    def test_one_per_family_on_a_skill(self):
+        r1, r2 = self.eff('Rapid Attacks I'), self.eff('Rapid Attacks II')
+        self.assertTrue(r1 and r2)
+        self.assertEqual(gem_fit.same_skill_clash(r2, [r1]), 'family')
+        self.assertEqual(gem_fit.same_skill_clash(r1, [r1]), 'same')
+        self.assertIsNone(gem_fit.same_skill_clash(r1, [self.eff('Fork')]))
+        self.assertIsNone(gem_fit.same_skill_clash(r1, []))          # replacing the slot itself: no clash
+
+    def test_lineage_flag(self):
+        lin = [k for k, v in gem_fit._fit().items() if v.get('lineage')]
+        self.assertTrue(lin)
+        self.assertTrue(gem_fit.is_lineage(lin[0]))
+        self.assertFalse(gem_fit.is_lineage(self.eff('Fork')))

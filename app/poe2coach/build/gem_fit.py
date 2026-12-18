@@ -115,3 +115,29 @@ def supports_for(active_effect: str, other_supports=()) -> list:
         seen.add(g['name'])
         out.append(g)
     return out
+
+
+def families(effect: str) -> list:
+    return list((_fit().get(effect) or {}).get('family') or ())
+
+
+def is_lineage(effect: str) -> bool:
+    return bool((_fit().get(effect) or {}).get('lineage'))
+
+
+def same_skill_clash(support_effect: str, other_supports=()) -> str | None:
+    """Why this support can't share a skill with the others (None = no clash known), PoB2 addBestSupport rules:
+    the same gem twice, or two gems of one family ("Rapid Attacks I" + "Rapid Attacks II"). Different skills may
+    use the same support (1.0: no character-wide limit)."""
+    mine = set(families(support_effect))
+    for o in other_supports:
+        if not o:
+            continue
+        if o == support_effect:
+            return 'same'
+        if mine & set(families(o)):
+            return 'family'
+        e, oe = _fit().get(support_effect) or {}, _fit().get(o) or {}
+        if e.get('plus_of') == o or oe.get('plus_of') == support_effect:
+            return 'family'
+    return None
