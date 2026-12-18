@@ -55,7 +55,19 @@ def en_to_ko_names():
                 out.setdefault(en, ko)
     except OSError:
         pass
+    out_bases = poe2db_bases()
+    for en, ko in out_bases.items():
+        out.setdefault(en, ko)
     return out
+
+
+@lru_cache(maxsize=1)
+def poe2db_bases() -> dict:
+    """English base -> Korean client name for 1.0 bases the translation data lacks (data/ko_bases_poe2db.json)."""
+    try:
+        return {en: ko for en, ko in load('ko_bases_poe2db.json').items() if not en.startswith('_')}
+    except (OSError, ValueError):
+        return {}
 
 
 @lru_cache(maxsize=1)

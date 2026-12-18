@@ -115,7 +115,7 @@ class Craft(unittest.TestCase):
         self.assertIn('지금 할 일', plan.headline)
 
     def test_no_target(self):
-        self.assertEqual(coach.plan(coach.analyze(self.item, [])).verdict, '확인 필요')
+        self.assertEqual(coach.plan(coach.analyze(self.item, [])).verdict, '목표 고르기')
 
     def test_magic_to_rare_mentions_essence_or_regal(self):
         magic = reader.read("""Item Class: Rings

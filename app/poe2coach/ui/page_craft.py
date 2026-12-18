@@ -19,7 +19,7 @@ from .game_icons import Icons
 
 PRESETS = [('생명력+저항', ('life', 'res')), ('이동 속도', ('move',)), ('물리 무기', ('phys', 'aspd')),
            ('투사체', ('proj',)), ('치명타', ('crit',)), ('에너지 보호막', ('es',)), ('주문', ('spell',))]
-VERDICT_TAG = {'완성': 'good', '진행': 'gold', '중단': 'bad', '베이스 교체': 'bad', '확인 필요': 'warn', '구매 검토': 'warn', '희귀 재화 필요': 'warn'}
+VERDICT_TAG = {'완성': 'good', '진행': 'gold', '중단': 'bad', '베이스 교체': 'bad', '확인 필요': 'warn', '구매 검토': 'warn', '희귀 재화 필요': 'warn', '목표 고르기': 'gold'}
 
 
 def _targets_file():
@@ -102,7 +102,7 @@ class CraftPage(ttk.Frame):
         cols = ('pick', 'side', 'text', 'tier')
         self.tv = ttk.Treeview(left, columns=cols, show='headings', height=16, selectmode='browse')
         for c, t, w in (('pick', '선택', 46), ('side', '자리', 48), ('text', '옵션 (이 아이템 레벨에서 최고 등급)', 330),
-                        ('tier', '등급', 110)):
+                        ('tier', '이 레벨에서', 150)):
             self.tv.heading(c, text=t)
             self.tv.column(c, width=w, stretch=(c == 'text'))
         self.tv.tag_configure('on', foreground=COLORS['gold'])
@@ -174,7 +174,17 @@ class CraftPage(ttk.Frame):
         for w in c.winfo_children():
             w.destroy()
         col = self.RARITY_COL.get(item.rarity, COLORS['fg'])
-        head = tk.Frame(c, bg=c['bg'])
+        pic = None
+        try:
+            pic = self.icons.item(f'Rarity: {item.rarity or "Normal"}\n{item.base}', (72, 96))
+        except Exception:                                   # noqa: BLE001 (no Pillow / no art: text only)
+            pic = None
+        if pic is not None:
+            tk.Label(c, image=pic, bg='#10141b', highlightthickness=1, highlightbackground=col,
+                     width=80, height=104).pack(side='left', padx=(0, 12), anchor='n')
+        info = tk.Frame(c, bg=c['bg'])
+        info.pack(side='left', fill='x', expand=True, anchor='n')
+        head = tk.Frame(info, bg=c['bg'])
         head.pack(fill='x')
         ko_base = datastore_ko(item.base)
         title = item.name if item.rarity in ('Rare', 'Unique') and item.name != item.base else ko_base
@@ -184,7 +194,7 @@ class CraftPage(ttk.Frame):
         tk.Label(head, text=f'   아이템 레벨 {item.item_level or "?"}', bg=c['bg'], fg=COLORS['dim'],
                  font=FONT).pack(side='left')
         button(head, '다른 아이템', self._new_input).pack(side='right')
-        body = tk.Frame(c, bg=c['bg'])
+        body = tk.Frame(info, bg=c['bg'])
         body.pack(fill='x')
         rows = []
         for m in item.mods:
@@ -472,7 +482,8 @@ class CraftPage(ttk.Frame):
             if f and f not in r['text'].casefold() and f not in r['group'].casefold():
                 continue
             on = key in self.chosen
-            tier = f'최고 {r["best_tier"]}등급' if r['best_tier'] else '불가 (레벨 부족)'
+            tier = ('최고 등급 가능' if r['best_tier'] == 1 else f'{r["best_tier"]}등급까지 (레벨 제한)') \
+                if r['best_tier'] else '불가 (레벨 부족)'
             if on and self.chosen[key]:
                 tier = f'{self.chosen[key]}등급 이상'
             side = '접두' if r['side'] == 'prefix' else '접미'

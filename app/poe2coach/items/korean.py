@@ -86,7 +86,10 @@ def tables():
         en = en_affix.get(mod_id)
         if en:
             affix.setdefault(ko, set()).add(en)
-    return {'stats': stats, 'bases': names['bases'], 'classes': names['classes'],
+    bases = dict(names['bases'])
+    for en, ko in datastore.poe2db_bases().items():           # 1.0 bases the translation data lacks
+        bases.setdefault(ko, en)
+    return {'stats': stats, 'bases': bases, 'classes': names['classes'],
             'uniques': names['uniques'], 'gems': names['gems'],
             'affix': {k: next(iter(v)) for k, v in affix.items() if len(v) == 1}}
 

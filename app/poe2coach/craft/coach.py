@@ -485,7 +485,7 @@ def _plan(state: State) -> Plan:
         return Plan(state, '진행', '지금 할 일: 공개 안 된 훼손된 속성이 있어요. 영혼의 우물에서 먼저 공개하세요.',
                     [o], stop_rules, list(rules().get('tips', [])))
     if not state.targets:
-        return Plan(state, '확인 필요', '먼저 원하는 옵션(목표)을 골라 주세요. 목표가 없으면 다음 오브를 추천할 수 없어요.',
+        return Plan(state, '목표 고르기', '먼저 원하는 옵션(목표)을 골라 주세요. 목표가 없으면 다음 오브를 추천할 수 없어요.',
                     [], stop_rules)
     base_name = state.base.name
     # impossible targets
