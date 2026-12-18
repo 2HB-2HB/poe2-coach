@@ -197,21 +197,47 @@ def stage_app_zip(zip_path: Path, root: Path) -> Path:
     return new
 
 
+RESTART_HELPER = (
+    "import ctypes,sys,time\n"
+    "pid,exe,root=int(sys.argv[1]),sys.argv[2],sys.argv[3]\n"
+    "k=ctypes.windll.kernel32\n"
+    "h=k.OpenProcess(0x00100000,0,pid)\n"          # SYNCHRONIZE
+    "if h:\n"
+    "    k.WaitForSingleObject(h,90000)\n"
+    "    k.CloseHandle(h)\n"
+    "time.sleep(0.7)\n"
+    "r=ctypes.windll.shell32.ShellExecuteW(None,'open',exe,None,root,1)\n"
+)
+
+
 def restart(root: Path):
-    """Start POE2Coach.exe again (it applies app.new); the caller closes this window right after."""
+    """Start POE2Coach.exe again (it applies app.new); the caller closes this window right after.
+
+    POE2Coach.exe can only swap the app folder once this process is gone (Windows keeps the folder busy while
+    our loaded files, e.g. Pillow's .pyd, are open). So a tiny helper run by the bundled Python, outside the app
+    folder and without importing it, waits for this process to exit and only then starts POE2Coach.exe. Being our
+    child it has the same rights (admin stays admin). Seen 2026-12-18: started straight away, the swap timed out
+    and 1.0.70 kept coming back."""
     flags = 0x00000008 | 0x00000200 if sys.platform == 'win32' else 0   # DETACHED_PROCESS | NEW_PROCESS_GROUP
     from .win import single
     exe = root / 'POE2Coach.exe'
+    env = single.restart_env()                          # the new coach also waits for this one to finish quitting
     if sys.platform == 'win32':
-        # ShellExecute (not CreateProcess): it honours the "always run as administrator" flag, so the coach comes
-        # back elevated (or asks once) instead of failing / starting without admin rights after an update.
+        py = Path(sys.executable)
+        if py.is_file():
+            try:
+                subprocess.Popen([str(py), '-I', '-c', RESTART_HELPER, str(os.getpid()), str(exe), str(root)],
+                                 cwd=str(root), creationflags=flags, close_fds=True, env=env)
+                print(f'[app] update: restart helper waits for p{os.getpid()} to exit', flush=True)
+                return
+            except OSError as exc:
+                print(f'[app] update: restart helper failed: {exc}', flush=True)
         import ctypes
-        os.environ.update(single.restart_env())        # inherited by the new coach: wait for this one to quit
+        os.environ.update(env)
         r = ctypes.windll.shell32.ShellExecuteW(None, 'open', str(exe), None, str(root), 1)
         if int(r) > 32:
             return
-    subprocess.Popen([str(exe)], cwd=str(root), creationflags=flags, close_fds=True,
-                     env=single.restart_env())          # the new coach waits for this one to finish quitting
+    subprocess.Popen([str(exe)], cwd=str(root), creationflags=flags, close_fds=True, env=env)
 
 
 def run_installer(exe: Path, root: Path):

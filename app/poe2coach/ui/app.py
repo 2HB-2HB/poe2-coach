@@ -1257,3 +1257,12 @@ def main():
         messagebox.showerror(APP_NAME, f'시작하지 못했어요: {exc}')
         raise
     root.mainloop()
+    # Window closed for good: leave at once. A slow interpreter shutdown (threads, loaded engine) kept the app
+    # folder busy after an update restart, so the swap to the new version failed (2026-12-18).
+    print(f'[app] {time.strftime("%H:%M:%S")} exit p{os.getpid()}', flush=True)
+    try:
+        sys.stdout.flush()
+        sys.stderr.flush()
+    except Exception:                                         # noqa: BLE001
+        pass
+    os._exit(0)

@@ -16,6 +16,8 @@ ManifestDPIAware true
 !define APPKEY "Software\Microsoft\Windows\CurrentVersion\Uninstall\POE2Coach"
 
 Name "POE2 코치 ${VERSION}"
+ShowInstDetails nevershow
+ShowUninstDetails nevershow
 OutFile "${OUTFILE}"
 InstallDir "$LOCALAPPDATA\Programs\POE2Coach"
 InstallDirRegKey HKCU "Software\POE2Coach" "InstallDir"
@@ -30,6 +32,20 @@ VIAddVersionKey "LegalCopyright" "personal use"
 !define MUI_ICON "${SRC}\app\poe2coach\assets\poe2-coach.ico"
 !define MUI_UNICON "${SRC}\app\poe2coach\assets\poe2-coach.ico"
 !define MUI_ABORTWARNING
+; dark like the app: side picture on the welcome / finish pages, small header picture, dark header band
+!define MUI_WELCOMEFINISHPAGE_BITMAP "${__FILEDIR__}\welcome.bmp"
+!define MUI_UNWELCOMEFINISHPAGE_BITMAP "${__FILEDIR__}\welcome.bmp"
+!define MUI_HEADERIMAGE
+!define MUI_HEADERIMAGE_RIGHT
+!define MUI_HEADERIMAGE_BITMAP "${__FILEDIR__}\header.bmp"
+!define MUI_BGCOLOR 141820
+!define MUI_TEXTCOLOR E8D7A8
+!define MUI_INSTFILESPAGE_COLORS "E8D7A8 141820"
+!define MUI_INSTFILESPAGE_PROGRESSBAR smooth
+!define MUI_WELCOMEPAGE_TITLE "POE2 코치 ${VERSION}"
+!define MUI_WELCOMEPAGE_TEXT "게임 화면 옆에서 빌드·제작·시세·패시브 길을 알려 주는 개인용 도우미예요.$\r$\n$\r$\n설정·가이드·저장한 목표는 설치해도 그대로 남아요.$\r$\n$\r$\n'다음'을 누르면 설치를 시작해요."
+!define MUI_FINISHPAGE_TITLE "설치가 끝났어요"
+!define MUI_FINISHPAGE_TEXT "POE2 코치 ${VERSION}을(를) 설치했어요."
 !define MUI_FINISHPAGE_RUN "$INSTDIR\POE2Coach.exe"
 !define MUI_FINISHPAGE_RUN_TEXT "POE2 코치 바로 실행"
 
@@ -86,7 +102,10 @@ Section "POE2 코치" SecMain
   RMDir /r "$INSTDIR\app"
   RMDir /r "$INSTDIR\runtime"
   RMDir /r "$INSTDIR\pob2"
+  DetailPrint "파일 복사 중..."
+  SetDetailsPrint none                  ; no "Size: ... Files: ..." lines, just the bar
   File /r "${SRC}\*.*"
+  SetDetailsPrint both
 
   WriteUninstaller "$INSTDIR\Uninstall.exe"
   WriteRegStr HKCU "Software\POE2Coach" "InstallDir" "$INSTDIR"

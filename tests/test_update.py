@@ -126,3 +126,11 @@ class Stage(unittest.TestCase):
 
 if __name__ == '__main__':
     unittest.main()
+
+
+class RestartHelper(unittest.TestCase):
+    def test_helper_is_standalone_python(self):
+        code = compile(update.RESTART_HELPER, '<helper>', 'exec')       # valid on its own (run with -I)
+        names = set(code.co_names)
+        self.assertNotIn('poe2coach', names)                          # never imports the app folder
+        self.assertIn('WaitForSingleObject', update.RESTART_HELPER)   # waits for the old coach to exit first
