@@ -9,7 +9,7 @@ from tkinter import ttk
 from .. import paths
 from ..passive import atlas_tree as A
 from . import tree_art as tart
-from .common import TextBox, button, side_panel, FONT, FONT_B
+from .common import TextBox, button, side_panel, FONT, FONT_B, place_tip, pointer_left
 
 BG = '#11141b'
 C_ON = '#ddb475'
@@ -31,6 +31,8 @@ class AtlasTreeView:
         self.t = A.load()
         self.league = state.settings.league or ''
         self.plan = self.t.connected(A.load_plan(self.league))
+        self.order = [k for k in A.load_order(self.league) if k in self.plan]
+        self.order += sorted(k for k in self.plan if k not in self.order)
         self.win = tk.Frame(parent, bg=BG)
         self.win.pack(fill='both', expand=True)
         outer, side = side_panel(self.win, 320, '앱 안 아틀라스 트리')   # scrolls and folds in a small window
@@ -49,6 +51,10 @@ class AtlasTreeView:
         r.pack(fill='x', pady=4)
         button(r, '전체 보기', self.show_all).pack(side='left')
         button(r, '계획 지우기', self.clear).pack(side='left', padx=4)
+        button(side, '찍는 순서 목록 보기', self.show_order).pack(fill='x', pady=(0, 2))
+        self.show_nums = tk.BooleanVar(value=True)
+        ttk.Checkbutton(side, text='트리 위에 찍는 순서 번호 보이기', variable=self.show_nums,
+                        command=self._draw_nums).pack(anchor='w')
         ttk.Label(side, text='찾기 (한글·영어)', font=FONT_B).pack(anchor='w', pady=(6, 0))
         r2 = ttk.Frame(side)
         r2.pack(fill='x')
@@ -88,7 +94,7 @@ class AtlasTreeView:
         c.bind('<B1-Motion>', self._motion)
         c.bind('<ButtonRelease-1>', self._release)
         c.bind('<Motion>', self._hover_at)
-        c.bind('<Leave>', lambda _e: self.tip.place_forget())
+        c.bind('<Leave>', lambda _e: self._hide_tip())
         c.bind('<MouseWheel>', lambda e: self._user_zoom(1.15 if e.delta > 0 else 1 / 1.15, e.x, e.y))
         c.bind('<Button-4>', lambda e: self._user_zoom(1.15, e.x, e.y))
         c.bind('<Button-5>', lambda e: self._user_zoom(1 / 1.15, e.x, e.y))
@@ -149,6 +155,7 @@ class AtlasTreeView:
             c.tag_raise(it)
         self._art_key = None
         self._apply_art()
+        self._draw_nums()
         self.pts.delete(0, 'end')
         self.tree_order = [x for x in t.trees() if x != 'unique_maps']
         for tree in self.tree_order:
@@ -242,6 +249,7 @@ class AtlasTreeView:
         for it in self.labels:
             self.c.itemconfigure(it, font=(FONT[0], min(size, 40), 'bold'))
         self._apply_art()
+        self._draw_nums()
 
     def _user_zoom(self, f, x, y):
         self._touched = True
@@ -283,8 +291,9 @@ class AtlasTreeView:
         if new == self.plan:
             return
         before = self.t.used(self.plan, n.tree)
+        self.order = self.t.add_order(self.order, self.plan, k)
         self.plan = new
-        A.save_plan(self.plan, self.league)
+        A.save_plan(self.order, self.league)
         self.recolor()
         mx = self.t.points.get(n.tree)
         used = self.t.used(self.plan, n.tree)
@@ -302,6 +311,7 @@ class AtlasTreeView:
         self._hover = k
         if not k:
             self.tip.place_forget()
+            self.tip._at = None
             return
         title, kind, body = self.node_card(k)
         self.tip_title.configure(text=title)
@@ -310,13 +320,53 @@ class AtlasTreeView:
         self._place_tip(e.x, e.y)
 
     def _place_tip(self, x, y):
-        self.tip.update_idletasks()
-        w, h = self.tip.winfo_reqwidth(), self.tip.winfo_reqheight()
-        cw, ch = self.c.winfo_width(), self.c.winfo_height()
-        px = x + 18 if x + 18 + w < cw else max(0, x - 18 - w)
-        py = min(max(0, y - 10), max(0, ch - h))
-        self.tip.place(x=px, y=py)
-        self.tip.lift()
+        place_tip(self.tip, self.c, x, y)
+
+    def _hide_tip(self):
+        if pointer_left(self.c, self.tip):
+            self.tip.place_forget()
+            self.tip._at = None
+            self._hover = None
+
+    def _draw_nums(self):
+        """Take-order numbers on planned nodes (per tree: 1, 2, 3 ... in each tree), only when zoomed in enough."""
+        c = self.c
+        c.delete('num')
+        if not self.show_nums.get() or self.scale < 0.09 or not self.order:
+            return
+        seen = {}
+        size = max(7, min(12, int(9 * self.scale / 0.14)))
+        for k in self.order:
+            n = self.t.nodes.get(k)
+            if n is None:
+                continue
+            seen[n.tree] = seen.get(n.tree, 0) + 1
+            x, y = self.to_screen(n.x, n.y)
+            r = node_r(n.kind) * self.scale
+            bx, by = x + r * 0.75, y - r * 0.75
+            c.create_oval(bx - 8, by - 8, bx + 8, by + 8, fill='#10141b', outline=C_ON, width=1, tags=('num',))
+            c.create_text(bx, by, text=str(seen[n.tree]), fill=C_ON, font=(FONT[0], size, 'bold'), tags=('num',))
+        c.tag_raise('num')
+
+    def order_of(self, k):
+        n = self.t.nodes[k]
+        same = [x for x in self.order if self.t.nodes[x].tree == n.tree]
+        return same.index(k) + 1 if k in same else None
+
+    def show_order(self):
+        self.out.clear()
+        if not self.order:
+            self.out.line('아직 찍은 노드가 없어요. 노드를 누르면 길까지 같이 찍히고, 누른 순서가 찍는 순서가 돼요.', 'dim')
+            return
+        for tree in self.t.trees():
+            ks = [k for k in self.order if self.t.nodes[k].tree == tree]
+            if not ks:
+                continue
+            self.out.line(f'{self.t.name_of(tree)} ({len(ks)}점)', 'bold')
+            for i, k in enumerate(ks, 1):
+                n = self.t.nodes[k]
+                mark = {'keystone': ' ◆', 'notable': ' ◇'}.get(n.kind, '')
+                self.out.line(f'  {i}. {n.name}{mark}', *(('gold',) if mark else ()))
 
     def node_card(self, k):
         n = self.t.nodes[k]
@@ -325,6 +375,9 @@ class AtlasTreeView:
         if n.tree == 'unique_maps':
             st = '지도에 들어가면 자동'
         kind = f'{self.t.name_of(n.tree)} · {KIND_KO.get(n.kind, n.kind)} · {st}'
+        no = self.order_of(k) if k in self.plan else None
+        if no:
+            kind += f' · 찍는 순서 {no}번째'
         lines = list(n.stats)
         for i, ch in enumerate(n.choices, 1):
             lines.append(f'  선택 {i}: ' + ' / '.join(ch.get('kr') or ch.get('en') or []))
@@ -368,7 +421,8 @@ class AtlasTreeView:
 
     def clear(self):
         self.plan = set()
-        A.save_plan(self.plan, self.league)
+        self.order = []
+        A.save_plan(self.order, self.league)
         self.recolor()
 
     def alive(self):

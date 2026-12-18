@@ -11,7 +11,7 @@ from .. import my_tree_store
 from ..passive import planner as tplan
 from . import tree_art as tart
 from . import tree_raster as traster
-from .common import TextBox, button, run_bg, side_panel, FONT, FONT_B
+from .common import TextBox, button, run_bg, side_panel, FONT, FONT_B, place_tip, pointer_left
 
 BG = '#141820'
 C_REAL = '#f2cf5b'        # taken in game (and still in the plan): bright yellow like the website
@@ -824,7 +824,7 @@ class TreeWindow:
                  anchor='w', justify='left', wraplength=340).pack(fill='x', pady=(3, 0))
         x0, y0, x1, y1 = self._box(k)
         self.pins[k] = self.c.create_window(x1 + 6, (y0 + y1) / 2, window=box, anchor='w')
-        self._hide_tip()
+        self._hide_tip(force=True)
 
     def unpin_all(self):
         for it in self.pins.values():
@@ -866,7 +866,7 @@ class TreeWindow:
         k = self._node_at(e.x, e.y)
         if k is None:
             self._hover = None
-            self._hide_tip()
+            self._hide_tip(force=True)
             return
         if k != self._hover:
             self._hover = k
@@ -877,17 +877,13 @@ class TreeWindow:
         self._place_tip(e.x, e.y)
 
     def _place_tip(self, x, y):
-        self.tip.update_idletasks()
-        w, h = self.tip.winfo_reqwidth(), self.tip.winfo_reqheight()
-        cw, ch = self.c.winfo_width(), self.c.winfo_height()
-        px = x + 18 if x + 18 + w < cw else max(0, x - 18 - w)
-        py = min(max(0, y + 14), max(0, ch - h))
-        self.tip.place(x=px, y=py)
-        self.tip.lift()
+        place_tip(self.tip, self.c, x, y)
 
-    def _hide_tip(self):
+    def _hide_tip(self, force=False):
         try:
-            self.tip.place_forget()
+            if force or pointer_left(self.c, self.tip):
+                self.tip.place_forget()
+                self.tip._at = None
         except tk.TclError:
             pass
 

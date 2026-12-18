@@ -66,3 +66,17 @@ class ValueMods(unittest.TestCase):
 
 if __name__ == '__main__':
     unittest.main()
+
+
+class HybridLine(unittest.TestCase):
+    def test_accuracy_line_is_not_physical_percent(self):
+        """A plain accuracy line matched the phys %+accuracy hybrid and showed as '물리 피해 %: 정확도 +120'."""
+        from poe2coach import evaluate
+        bow = ('Item Class: Bows\nRarity: Rare\nDoom Song\nDualstring Bow\n--------\nItem Level: 80\n--------\n'
+               '+120 to Accuracy Rating\n')
+        row = next(r for r in evaluate.read(bow).value['rows'] if r['key'] == 'phys_pct')
+        self.assertFalse(row['have'])
+        row = next(r for r in evaluate.read(bow + '85% increased Physical Damage\n').value['rows']
+                   if r['key'] == 'phys_pct')
+        self.assertTrue(row['have'])
+        self.assertIn('물리', row['text'])

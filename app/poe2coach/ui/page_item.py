@@ -7,7 +7,7 @@ from tkinter import ttk, messagebox
 
 from .. import evaluate, gear_store
 from ..build import pob_code
-from .common import TextBox, button, run_bg, fmt, signed_pct, FONT_BIG
+from .common import TextBox, button, run_bg, fmt, signed_pct, FONT_BIG, FlowFrame
 
 
 class ItemPage(ttk.Frame):
@@ -18,8 +18,8 @@ class ItemPage(ttk.Frame):
         super().__init__(parent, padding=10)
         self.state = state
         self.ev = None
-        ttk.Label(self, text='게임에서 아이템에 마우스를 올리고 Ctrl+Alt+C(옵션 등급까지) 또는 Ctrl+C로 복사한 뒤 '
-                             '붙여 넣으세요. 게임에서 Ctrl+C로 복사한 뒤 F7(복사한 아이템)을 누르면 자동으로 여기로 와요.',
+        ttk.Label(self, text='게임에서 아이템에 마우스를 올리고 F7을 누르면 자동으로 평가돼요. '
+                             '또는 Ctrl+Alt+C(옵션 등급까지)로 복사해서 아래에 붙여 넣고 "평가하기".',
                   wraplength=900).pack(anchor='w')
         self.inp = TextBox(self, height=4, readonly=False)
         self.inp.pack(fill='x', pady=4)
@@ -27,20 +27,24 @@ class ItemPage(ttk.Frame):
         row.pack(fill='x')
         button(row, '클립보드에서 붙여넣기', self.paste).pack(side='left')
         button(row, '평가하기', self.run).pack(side='left', padx=6)
-        ttk.Label(row, text='비교할 칸:').pack(side='left', padx=(16, 2))
+        self.gear_btn = button(row, '내 장비 등록 ▸', self.toggle_gear)
+        self.gear_btn.pack(side='right')
+        # what to do with the item: shown once an item has been read (UI review: result first, input tools later)
+        row2 = FlowFrame(self)
+        self.after_row = row2
+        self.row_anchor = ttk.Frame(self, height=1)
+        self.row_anchor.pack(fill='x')
+        ttk.Label(row2, text='이 아이템으로:').pack(side='left')
+        ttk.Label(row2, text='비교할 칸').pack(side='left', padx=(8, 2))
         self.slot = tk.StringVar()
-        self.slot_box = ttk.Combobox(row, textvariable=self.slot, width=24, state='readonly')
+        self.slot_box = ttk.Combobox(row2, textvariable=self.slot, width=24, state='readonly')
         self.slot_box.pack(side='left')
-        button(row, '내 빌드에 끼워 비교(PoB2)', self.compare).pack(side='left', padx=6)
-        button(row, '제작 코치로 보내기', self.to_craft).pack(side='left')
-        row2 = ttk.Frame(self)
-        row2.pack(fill='x', pady=4)
-        button(row2, '거래소에서 비슷한 매물 보기', self.trade).pack(side='left')
-        button(row2, '시세 탭에서 가격 정리', lambda: state.app.show('시세', self.ev and self.ev.item)).pack(side='left',
-                                                                                                    padx=6)
-        gr = ttk.LabelFrame(self, text='내 장비 등록 (게임 장비창에서 부위마다 마우스 올리고 Ctrl+Alt+C → F7)',
-                            padding=6)
-        gr.pack(fill='x', pady=(4, 0))
+        button(row2, '장착 비교 (PoB2)', self.compare).pack(side='left', padx=6)
+        button(row2, '제작 코치로', self.to_craft).pack(side='left')
+        button(row2, '비슷한 매물 (거래소)', self.trade).pack(side='left', padx=6)
+        button(row2, '시세 탭에서 가격 정리', lambda: state.app.show('시세', self.ev and self.ev.item)).pack(side='left')
+        gr = ttk.LabelFrame(self, text='내 장비 등록 (게임 장비창에서 부위마다 마우스 올리고 F7)', padding=6)
+        self.gear_box = gr
         self.registering = tk.BooleanVar(value=False)
         ttk.Checkbutton(gr, text='등록 모드 켜기 (복사하는 아이템을 내 장비로 저장)', variable=self.registering,
                         command=self._reg_toggled).pack(side='left')
@@ -56,6 +60,14 @@ class ItemPage(ttk.Frame):
         self.out.pack(fill='both', expand=True, pady=6)
         self.out.line('다음 할 일: 게임에서 아이템에 마우스를 올리고 F7, 또는 위 칸에 붙여 넣고 "평가하기"', 'gold')
         self.after(300, self._gear_summary)
+
+    def toggle_gear(self, show=None):
+        show = (not self.gear_box.winfo_manager()) if show is None else show
+        if show and not self.gear_box.winfo_manager():
+            self.gear_box.pack(fill='x', pady=(4, 0), before=self.out)
+        elif not show and self.gear_box.winfo_manager():
+            self.gear_box.pack_forget()
+        self.gear_btn.configure(text='내 장비 등록 ' + ('▾' if show else '▸'))
 
     def paste(self):
         try:
@@ -151,6 +163,8 @@ class ItemPage(ttk.Frame):
             messagebox.showwarning('아이템', f'아이템을 읽지 못했어요: {exc}', parent=self)
             return
         ev = self.ev
+        if not self.after_row.winfo_manager():
+            self.after_row.pack(fill='x', pady=4, after=self.row_anchor)
         slots = ev.slots
         self.slot_box['values'] = [f'{pob_code.SLOT_KO.get(s, s)} [{s}]' for s in slots]
         if slots:

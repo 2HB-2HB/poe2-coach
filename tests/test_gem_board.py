@@ -280,3 +280,65 @@ class OwnedPanel(unittest.TestCase):
             self.assertIsNone(p.owned_panel)
         finally:
             root.destroy()
+
+
+class HoverCard(unittest.TestCase):
+    """The atlas / passive hover card must never sit under the mouse (it blinked: Leave -> hide -> show)."""
+
+    def test_card_never_under_pointer(self):
+        import tkinter as tk
+        from poe2coach.ui.common import place_tip
+        try:
+            root = tk.Tk()
+        except tk.TclError:
+            self.skipTest('no display')
+        try:
+            root.geometry('700x500')
+            f = tk.Frame(root)
+            f.pack(fill='both', expand=True)
+            c = tk.Canvas(f, width=700, height=500)
+            c.pack(fill='both', expand=True)
+            tip = tk.Frame(f, width=380, height=260)
+            root.update()
+            for x, y in ((10, 10), (350, 250), (690, 490), (200, 480), (520, 30), (340, 10)):
+                place_tip(tip, c, x, y)
+                root.update()
+                px, py = tip.winfo_x(), tip.winfo_y()
+                w, h = tip.winfo_width(), tip.winfo_height()
+                self.assertFalse(px <= x <= px + w and py <= y <= py + h, (x, y, px, py, w, h))
+        finally:
+            root.destroy()
+
+
+class StageDelta(unittest.TestCase):
+    def test_delta_lists_gems_gear_points(self):
+        import os
+        import tempfile
+        import tkinter as tk
+        os.environ['LOCALAPPDATA'] = tempfile.mkdtemp()
+        try:
+            root = tk.Tk()
+        except tk.TclError:
+            self.skipTest('no display')
+        try:
+            from poe2coach.ui.common import AppState
+            from poe2coach.ui.page_build import BuildPage
+            fx = Path(__file__).resolve().parent / 'fixtures'
+            a = (fx / 'ranger62.xml').read_bytes()
+            b = (fx / 'pob2-ice-shot-synthetic.xml').read_bytes()
+            st = AppState(root)
+            st.engine = lambda: None
+            p = BuildPage(root, st)
+            p.stage_rows = [(1, '1단계'), (2, '2단계')]
+            p.stage_xml = lambda i: (a if i == 0 else b, '', None)
+            d = p._delta(1, b)
+            sa, sb = pob_code.summary(a), pob_code.summary(b)
+            ga = {g.name for grp in sa.groups for g in grp.gems}
+            gb = {g.name for grp in sb.groups for g in grp.gems}
+            self.assertEqual(d['gems_in'], sorted(gb - ga))
+            self.assertEqual(d['gems_out'], sorted(ga - gb))
+            self.assertEqual(d['points'], len(sb.nodes) - len(sa.nodes))
+            self.assertEqual((d['from'], d['to']), ('1단계', '2단계'))
+            self.assertIsNone(p._delta(0, a))
+        finally:
+            root.destroy()

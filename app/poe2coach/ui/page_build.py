@@ -13,8 +13,9 @@ from .. import datastore, builds_store
 from .gem_board import SkillBoard, parts, both
 from .paperdoll import Paperdoll, item_name
 from ..craft import moddb
-from .common import TextBox, button, run_bg, fmt, FONT_BIG, FONT_B, FlowFrame
+from .common import TextBox, button, run_bg, fmt, FONT, FONT_BIG, FONT_B, FlowFrame, COLORS
 
+TILES = [('CombinedDPS', 'DPS'), ('TotalEHP', '실질 생존력(EHP)'), ('Life', '생명력'), ('Res', '원소 저항 (화/냉/번)')]
 SHOW_STATS = [('CombinedDPS', '주력 스킬 DPS'), ('TotalEHP', '실질 생존력(EHP)'), ('Life', '생명력'),
               ('EnergyShield', '에너지 보호막'), ('Mana', '마나'), ('Spirit', '정신력'),
               ('FireResist', '화염 저항'), ('ColdResist', '냉기 저항'), ('LightningResist', '번개 저항'),
@@ -35,17 +36,22 @@ class BuildPage(ttk.Frame):
                   font=FONT_BIG).pack(anchor='w')
         self.code = TextBox(self.import_box, height=3, readonly=False)
         self.code.pack(fill='x', pady=4)
+        irow = FlowFrame(self.import_box)                  # all the ways in live inside the fold (UI review)
+        irow.pack(fill='x', pady=(0, 6))
+        self.paste_btn = button(irow, '클립보드에서 붙여넣기', self.paste)
+        self.paste_btn.pack(side='left')
+        button(irow, '빌드 불러오기', self.load).pack(side='left', padx=6)
+        button(irow, '게임 빌드 파일(.build) 열기', self.open_game_builds).pack(side='left')
         self.import_open = True
         row = ttk.Frame(self)
         row.pack(fill='x')
         self.import_row = row
+        self.head_var = tk.StringVar(value='')
         self.import_btn = button(row, '빌드 가져오기·바꾸기 ▸', self.toggle_import)
-        self.paste_btn = button(row, '클립보드에서 붙여넣기', self.paste)
-        self.paste_btn.pack(side='left')
         self.import_btn_shown = False
-        button(row, '빌드 불러오기', self.load).pack(side='left', padx=6)
-        button(row, '이 빌드로 계산(PoB2)', self.calc).pack(side='left')
-        button(row, '게임 빌드 파일(.build) 열기', self.open_game_builds).pack(side='left', padx=6)
+        self.calc_btn = button(row, '빌드 계산 (PoB2)', self.calc)
+        self.calc_btn.pack(side='left')
+        ttk.Label(row, textvariable=self.head_var, font=FONT_B).pack(side='left', padx=10)
         srow = FlowFrame(self)
         srow.pack(fill='x', pady=(4, 0))
         ttk.Label(srow, text='단계(PoB 세트):').pack(side='left')
@@ -60,15 +66,21 @@ class BuildPage(ttk.Frame):
         self.saved = ttk.Combobox(brow, width=44, state='readonly')
         self.saved.pack(side='left', padx=4)
         self.saved.bind('<<ComboboxSelected>>', lambda _e: self.open_saved())
-        button(brow, '이름 바꾸기', self.rename_saved).pack(side='left')
-        button(brow, '목록에서 지우기', self.delete_saved).pack(side='left', padx=4)
+        mb = ttk.Menubutton(brow, text='⋯', width=3)
+        menu = tk.Menu(mb, tearoff=0)
+        menu.add_command(label='이름 바꾸기', command=self.rename_saved)
+        menu.add_command(label='목록에서 지우기', command=self.delete_saved)
+        mb['menu'] = menu
+        mb.pack(side='left')
         ttk.Label(brow, text='   내 캐릭터 레벨').pack(side='left')
         self.char_level = tk.IntVar(value=state.settings.char_level or 0)
         sp = ttk.Spinbox(brow, from_=0, to=100, width=5, textvariable=self.char_level,
                          command=lambda: self.set_char_level(self.char_level.get(), source='직접'))
         sp.pack(side='left', padx=4)
         sp.bind('<Return>', lambda _e: self.set_char_level(self.char_level.get(), source='직접'))
-        ttk.Label(brow, text='(0 = 모름 · 게임 캐릭터 창 레벨 숫자에 마우스 올리고 F6(화면 읽기))', foreground='#9a978f').pack(side='left')
+        self.level_note = ttk.Label(brow, text='', foreground='#9a978f')
+        self.level_note.pack(side='left')
+        self._level_note()
         self.mine = tk.BooleanVar(value=state.settings.build_is_mine)
         ttk.Checkbutton(brow, text='이 빌드는 내 캐릭터예요', variable=self.mine, command=self._set_mine).pack(side='left', padx=8)
         self.saved_ids = []
@@ -76,8 +88,19 @@ class BuildPage(ttk.Frame):
         self.base_xml = None
         self.stage_rows = []
         self.game_builds = []          # when .build files are loaded: one GameBuild per stage
-        self.out = TextBox(self, height=7)
-        self.out.pack(fill='x', pady=(8, 4))
+        tiles = tk.Frame(self, bg=COLORS['bg'])              # DPS / EHP / life / resists at a glance
+        tiles.pack(fill='x', pady=(8, 0))
+        self.tiles = {}
+        for key, label in TILES:
+            f = tk.Frame(tiles, bg=COLORS['panel'], highlightthickness=1, highlightbackground=COLORS['line'],
+                         padx=10, pady=4)
+            f.pack(side='left', fill='x', expand=True, padx=(0, 6))
+            tk.Label(f, text=label, bg=COLORS['panel'], fg=COLORS['dim'], font=FONT).pack(anchor='w')
+            v = tk.Label(f, text='-', bg=COLORS['panel'], fg=COLORS['gold'], font=FONT_BIG, anchor='w')
+            v.pack(anchor='w')
+            self.tiles[key] = v
+        self.out = TextBox(self, height=6)
+        self.out.pack(fill='x', pady=(6, 4))
         # game-like view: skill panel (gems + support sockets) and the equipment layout
         vis = ttk.Panedwindow(self, orient='horizontal')
         vis.pack(fill='both', expand=True, pady=(0, 6))
@@ -182,6 +205,14 @@ class BuildPage(ttk.Frame):
         self.state.settings.build_is_mine = bool(self.mine.get())
         self.state.settings.save()
         self.state.status(self.state.input_summary())
+        if self.state.build:
+            self.show_summary()
+
+    def _level_note(self):
+        lv = self.state.settings.char_level or 0
+        self.level_note.configure(
+            text='미등록 · 게임 캐릭터 창 레벨 숫자에 마우스 올리고 F6 (또는 직접 입력)' if not lv
+            else '(게임에서 F6으로 다시 읽을 수 있어요 · 0 = 지우기)')
 
     def set_char_level(self, level, source=''):
         """Remember the level and switch to the stage for it. Returns the stage title picked (or '')."""
@@ -193,6 +224,7 @@ class BuildPage(ttk.Frame):
         self.char_level.set(level)
         self.state.settings.char_level = level
         self.state.settings.save()
+        self._level_note()
         title = ''
         i = builds_store.stage_for_level(self.stage_ranges(), level) if level else None
         if i is not None and len(self.stage_rows) > 1 and i != self.stage.current():
@@ -306,40 +338,72 @@ class BuildPage(ttk.Frame):
         self.stage.current(want)
         self.pick_stage()
 
-    def pick_stage(self):
-        """Guide builds: switch passive tree + matching item set + skill set together, like PoB's dropdowns."""
-        self._remember_stage()
+    def stage_xml(self, i):
+        """(xml, note, notes) for stage i, without switching to it. None when it can't be made."""
         if self.game_builds:
             from ..build import game_build
-            gb = self.game_builds[self.stage.current()]
-            try:
-                xml, notes = game_build.to_pob_xml(gb, self.state.get_tree())
-            except ValueError as exc:
-                messagebox.showwarning('빌드 파일', str(exc), parent=self)
-                return
-            self.stage_note.set(f'레벨 {pob_code.summary(xml).level}로 계산 · 단계 {len(self.game_builds)}개')
-            self.state.set_build(xml, pob_code.summary(xml))
-            self.show_summary()
-            self.out.line()
-            self.out.line('게임 빌드 파일에서 만든 빌드라 아래처럼 계산해요:', 'bold')
-            for n in notes:
-                self.out.line('  · ' + n, 'dim')
-            return
-        if not self.base_xml or not self.stage_rows:
-            return
-        i = self.stage.current()
+            if not 0 <= i < len(self.game_builds):
+                return None
+            xml, notes = game_build.to_pob_xml(self.game_builds[i], self.state.get_tree())
+            return xml, f'레벨 {pob_code.summary(xml).level}로 계산 · 단계 {len(self.game_builds)}개', notes
+        if not self.base_xml or not 0 <= i < len(self.stage_rows):
+            return None
         spec_index, title = self.stage_rows[i]
         item_set, skill_set = pob_code.matching_sets(self.base_xml, spec_index)
         xml = pob_code.with_stage(self.base_xml, spec_index, item_set, skill_set)
-        import re
         nums = [int(n) for n in re.findall(r'\d+', title)[1:]]   # 'Levels 15 to 27' -> [15, 27]
         note = f'장비 세트 {item_set or "-"} · 스킬 세트 {skill_set or "-"}'
         if nums and 1 <= max(nums) <= 100:
             xml = pob_code.with_level(xml, max(nums))
             note += f' · 레벨 {max(nums)}로 계산'
+        return xml, note, None
+
+    def pick_stage(self):
+        """Guide builds: switch passive tree + matching item set + skill set together, like PoB's dropdowns."""
+        self._remember_stage()
+        i = self.stage.current()
+        try:
+            got = self.stage_xml(i)
+        except ValueError as exc:
+            messagebox.showwarning('빌드 파일', str(exc), parent=self)
+            return
+        if got is None:
+            return
+        xml, note, notes = got
         self.stage_note.set(note)
-        self.state.set_build(xml, pob_code.summary(xml))
+        self.state.set_build(xml, pob_code.summary(xml), delta=self._delta(i, xml))
         self.show_summary()
+        if notes:
+            self.out.line()
+            self.out.line('게임 빌드 파일에서 만든 빌드라 아래처럼 계산해요:', 'bold')
+            for n in notes:
+                self.out.line('  · ' + n, 'dim')
+
+    def _delta(self, i, xml):
+        """What changes from the stage before (gems in / out, gear slots changed, passive points): the level
+        guide shows this first (UI review). None for the first stage or when it can't be worked out."""
+        if i <= 0:
+            return None
+        try:
+            prev = self.stage_xml(i - 1)
+            a, b = pob_code.summary(prev[0]), pob_code.summary(xml)
+        except Exception:                                   # noqa: BLE001 - only a hint
+            return None
+
+        def gems(s):
+            return {g.name for grp in s.groups for g in grp.gems}
+
+        def gear(s):
+            return {slot: item_name(it.text)[1] for slot, it in (s.items or {}).items()}
+        ga, gb = gems(a), gems(b)
+        ia, ib = gear(a), gear(b)
+        titles = [r[1] for r in self.stage_rows] if self.stage_rows else []
+        return {'from': titles[i - 1] if i - 1 < len(titles) else f'{i}단계',
+                'to': titles[i] if i < len(titles) else f'{i + 1}단계',
+                'gems_in': sorted(gb - ga), 'gems_out': sorted(ga - gb),
+                'gear': sorted((slot, ia.get(slot), ib.get(slot)) for slot in set(ia) | set(ib)
+                               if ia.get(slot) != ib.get(slot)),
+                'points': len(b.nodes) - len(a.nodes)}
 
     def toggle_import(self, show=None):
         show = (not self.import_open) if show is None else show
@@ -357,11 +421,13 @@ class BuildPage(ttk.Frame):
         if not s:
             return
         if not self.import_btn_shown:                   # a build is open: the code box folds away
-            self.import_btn.pack(side='left', before=self.paste_btn, padx=(0, 6))
+            self.import_btn.pack(side='left', before=self.calc_btn, padx=(0, 6))
             self.import_btn_shown = True
             self.toggle_import(False)
         cls = CLASS_KO.get(s.class_name, s.class_name)
         asc = '' if s.ascendancy in ('', 'None') else s.ascendancy
+        src = '내 캐릭터' if self.mine.get() else '참고 빌드'
+        self.head_var.set(f'{datastore.ko_name(s.main_skill)} {asc or cls} · {src} · 빌드 레벨 {s.level}')
         o.line(f'{cls} {asc}  레벨 {s.level}', 'big', 'gold')
         o.line(f'주력 스킬: {datastore.ko_name(s.main_skill)} · 패시브 {len(s.nodes)}개 · 트리 버전 {s.tree_version or "?"}')
         if s.tree_version and not s.tree_version.startswith('1_0'):
@@ -373,18 +439,34 @@ class BuildPage(ttk.Frame):
         self.item_box.clear()
         self.item_box.line('장비 칸을 누르면 그 아이템 옵션이 여기 나와요.', 'dim')
         stats = stats or (self.state.build_stats or {}).get('stats') or s.stats
+        self._fill_tiles(stats or {})
         if not stats:
             o.line()
             if self.state.engine_ok is False:
                 o.line('능력치: 계산 엔진 미연결 (위 "PoB2 계산 엔진" 상태를 보세요). 고장이 아니라 아직 계산을 못 한 거예요.', 'warn')
             else:
-                o.line('능력치: 아직 계산 안 함 ("이 빌드로 계산(PoB2)")', 'dim')
+                o.line('능력치: 아직 계산 안 함 ("빌드 계산 (PoB2)")', 'dim')
         if stats:
             o.line()
-            o.line('능력치' + (' (PoB2 계산)' if self.state.build_stats else ' (빌드 파일에 저장된 값)'), 'bold')
+            o.line('그 밖의 능력치' + (' (PoB2 계산)' if self.state.build_stats else ' (빌드 파일에 저장된 값, 위 4칸도 같음)'), 'bold')
+            shown = {'CombinedDPS', 'TotalEHP', 'Life', 'FireResist', 'ColdResist', 'LightningResist'}  # in the tiles
             for k, ko in SHOW_STATS:
-                if k in stats:
+                if k in stats and k not in shown:
                     o.line(f'  {ko}: {fmt(stats[k])}')
+
+    def _fill_tiles(self, stats):
+        for key, lab in self.tiles.items():
+            if key == 'Res':
+                rs = [stats.get(k) for k in ('FireResist', 'ColdResist', 'LightningResist')]
+                if all(r is not None for r in rs):
+                    low = min(rs)
+                    lab.configure(text=' / '.join(f'{r:.0f}' for r in rs),
+                                  fg=COLORS['good'] if low >= 75 else COLORS['bad'])
+                else:
+                    lab.configure(text='-', fg=COLORS['dim'])
+                continue
+            v = stats.get(key)
+            lab.configure(text=fmt(v) if v is not None else '-', fg=COLORS['gold'] if v is not None else COLORS['dim'])
 
     # ------------------------------------------------------------ game-like panels
     def _skill_clicked(self, gi, si):

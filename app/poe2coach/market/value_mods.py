@@ -65,6 +65,9 @@ MUST = {'Boots': 'move'}          # without it the item rarely sells, whatever e
 HIGH_TIER = 2                     # best or second-best roll of that mod on this base = "높은 등급"
 
 
+LINE_WORDS = {'phys_pct': 'physical damage'}      # the copied (English) line must say this to count
+
+
 def families_for(base_type: str) -> list:
     if base_type in BY_TYPE:
         return list(dict.fromkeys(BY_TYPE[base_type]))
@@ -103,6 +106,9 @@ def check(item) -> dict | None:
             continue
         fam = family_of(md.group)
         if fam not in want:
+            continue
+        need = LINE_WORDS.get(fam)               # hybrid mods (phys % + accuracy): only the line of this family
+        if need and need not in m.text.casefold():
             continue
         sure = _fits(item.base, m, md)
         # 1 = best (from the top), not the game's tier number; a number outside every roll range = 미확인

@@ -178,6 +178,7 @@ class AppState:
         self.app = None                 # set by App (for page switching)
         self.extra_guides = []          # guides made from loaded .build files
         self.tree_from_screen = False   # passives replaced by what was read off the game screen
+        self.stage_delta = None         # guide builds: what changed from the stage before (set by the build page)
         self.engine_ok = None           # PoB2 engine: None = not checked yet, True / False
         self.gear_put = 0               # how many of my registered gear slots went into the build
 
@@ -196,8 +197,9 @@ class AppState:
         return self.tree
 
     # ---- build
-    def set_build(self, xml, summary, gear=True, from_screen=False):
+    def set_build(self, xml, summary, gear=True, from_screen=False, delta=None):
         self.gear_put = 0
+        self.stage_delta = delta
         if gear and self.settings.use_my_gear and xml:
             try:
                 from .. import gear_store
@@ -447,3 +449,44 @@ class FlowFrame(ttk.Frame):
             line_h = max(line_h, wh)
         self.pack_propagate(False)
         self.configure(height=y + line_h + 4)
+
+
+def place_tip(tip, canvas, x, y, gap=18):
+    """Put a hover card next to the mouse but never under it: a card under the pointer takes the pointer
+    from the canvas (Leave), hides, comes back on the next move and so blinks (user report, atlas tree)."""
+    if not tip.winfo_ismapped():
+        tip.update_idletasks()
+    w, h = tip.winfo_reqwidth(), tip.winfo_reqheight()
+    cw, ch = canvas.winfo_width(), canvas.winfo_height()
+    if x + gap + w <= cw:
+        px = x + gap
+    elif x - gap - w >= 0:
+        px = x - gap - w
+    else:                                              # no room at either side: above or below the pointer
+        px = max(0, min(x - w // 2, cw - w))
+    py = min(max(0, y + 14), max(0, ch - h))
+    if px <= x <= px + w and py <= y <= py + h:        # still under the pointer: above or below it, on the
+        if y - gap - h >= 0:                           # roomier side, even if a bit of the card is cut off
+            py = y - gap - h
+        elif ch - y >= y:
+            py = y + gap
+        else:
+            py = y - gap - h
+    old = getattr(tip, '_at', None)
+    if old != (px, py):
+        tip.place(x=px, y=py)
+        tip._at = (px, py)
+    tip.lift()
+
+
+def pointer_left(canvas, tip) -> bool:
+    """True when the mouse really left the canvas (not just moved onto the hover card)."""
+    try:
+        w = canvas.winfo_containing(*canvas.winfo_pointerxy())
+    except (tk.TclError, KeyError):
+        return True
+    while w is not None:
+        if w in (canvas, tip):
+            return False
+        w = w.master
+    return True

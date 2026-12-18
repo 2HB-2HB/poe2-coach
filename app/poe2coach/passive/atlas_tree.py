@@ -108,6 +108,16 @@ class AtlasTree:
         path = self.path_to(plan, key)
         return plan | set(path or [])
 
+    def add_order(self, order, plan, key) -> list:
+        """The take order after clicking `key`: new path nodes go to the end in path order (nearest first),
+        dropped nodes leave the list."""
+        path = self.path_to(plan, key) or []
+        new = self.toggle(plan, key)
+        out = [k for k in order if k in new]
+        out += [k for k in path if k in new and k not in out]
+        out += sorted(k for k in new if k not in out)
+        return out
+
     def used(self, plan, tree):
         return sum(1 for k in plan if k in self.nodes and self.nodes[k].tree == tree and k not in self.starts)
 
@@ -122,12 +132,17 @@ def load() -> AtlasTree:
     return _TREE
 
 
-def load_plan(league='') -> set:
+def load_order(league='') -> list:
+    """Planned nodes in the order they were taken (files from before 1.0.79 hold them sorted)."""
     try:
         d = json.loads((paths.user_dir() / PLAN_FILE).read_text(encoding='utf-8'))
     except (OSError, ValueError):
-        return set()
-    return set(d.get(league or 'default', []))
+        return []
+    return list(dict.fromkeys(d.get(league or 'default', [])))
+
+
+def load_plan(league='') -> set:
+    return set(load_order(league))
 
 
 def save_plan(plan, league=''):
@@ -136,6 +151,6 @@ def save_plan(plan, league=''):
         d = json.loads(f.read_text(encoding='utf-8'))
     except (OSError, ValueError):
         d = {}
-    d[league or 'default'] = sorted(plan)
+    d[league or 'default'] = list(plan) if isinstance(plan, list) else sorted(plan)   # a list keeps the take order
     f.parent.mkdir(parents=True, exist_ok=True)
     f.write_text(json.dumps(d, ensure_ascii=False, indent=1), encoding='utf-8')

@@ -66,8 +66,8 @@ class GemPage(ttk.Frame):
         self.edited_lbl.pack(side='left', padx=8)
         self.board = SkillBoard(left, on_click=self._pick, on_hover=self._hover, on_right=self._right_remove)
         self.board.pack(fill='both', expand=True)
-        bb = ttk.Frame(left)
-        bb.pack(fill='x', pady=(4, 0))
+        bb = ttk.Frame(left)                         # shown only while there is an unapplied change (UI review)
+        self.apply_bar = bb
         button(bb, '빌드에 적용', self.apply).pack(side='left')
         button(bb, '원래대로', self.reset).pack(side='left', padx=4)
         self.hint = ttk.Label(left, text='', foreground=COLORS['dim'], wraplength=560, justify='left')
@@ -163,7 +163,7 @@ class GemPage(ttk.Frame):
         b = self.state.build
         if b and b.groups:
             self.sel = (b.main_group, 1)
-        self.edited_lbl.configure(text='')
+        self._edited(False)
         self.draw()
         self.fill_cands()
         self.show_sel()
@@ -365,16 +365,23 @@ class GemPage(ttk.Frame):
         self._changed()
 
     def _changed(self):
-        self.edited_lbl.configure(text='● 바꾼 상태 (아직 빌드에 적용 안 함)')
+        self._edited(True)
         self.draw()
         self.fill_cands()
         self.show_sel()
         self.calc()
 
+    def _edited(self, on):
+        self.edited_lbl.configure(text='● 바꾼 상태 (아직 빌드에 적용 안 함)' if on else '')
+        if on and not self.apply_bar.winfo_manager():
+            self.apply_bar.pack(fill='x', pady=(4, 0), before=self.hint)
+        elif not on and self.apply_bar.winfo_manager():
+            self.apply_bar.pack_forget()
+
     def reset(self):
         self._new_request()
         self.work = None
-        self.edited_lbl.configure(text='')
+        self._edited(False)
         self.draw()
         self.fill_cands()
         self.show_sel()
