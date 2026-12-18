@@ -32,8 +32,16 @@ class Store(unittest.TestCase):
             my_tree_store.save_plan('Ranger', {'1', '3', '5', '9'})
             self.assertEqual(my_tree_store.load_plan('Ranger'), {'1', '3', '5', '9'})
             self.assertEqual(my_tree_store.load('Ranger'), {'1', '3', '5'})       # plan never touches the real tree
+            my_tree_store.add_read('Witch', {'7'}, visible={'7'})
             my_tree_store.clear('Ranger')
             self.assertEqual(my_tree_store.load('Ranger'), set())
+            self.assertEqual(my_tree_store.load_plan('Ranger'), {'1', '3', '5', '9'})   # plan kept
+            self.assertEqual(my_tree_store.load('Witch'), {'7'})                        # other profile untouched
+            my_tree_store.add_read('Ranger', {'1'}, visible={'1'})
+            self.assertEqual(my_tree_store.load_plan('Ranger'), {'1', '3', '5', '9'})
+            my_tree_store.save_plan('Druid', {'4'})                                     # plan only, no reads
+            my_tree_store.clear('Druid')
+            self.assertEqual(my_tree_store.load_plan('Druid'), {'4'})
 
 
 class Plan(unittest.TestCase):

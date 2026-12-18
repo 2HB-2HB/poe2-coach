@@ -87,8 +87,17 @@ def add_read(cls, taken, visible=()) -> set:
 
 
 def clear(cls):
+    """Forget the read (real) tree only. The separate plan stays (it is removed only on its own)."""
     d = _read()
-    d['classes'].pop((cls or '').strip(), None)
+    key = (cls or '').strip()
+    e = d['classes'].get(key)
+    if not isinstance(e, dict):
+        return
+    e = {k: v for k, v in e.items() if k == 'plan'}
+    if e.get('plan') is None:
+        d['classes'].pop(key, None)
+    else:
+        d['classes'][key] = e
     _write(d)
 
 

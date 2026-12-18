@@ -651,7 +651,13 @@ class PassivePage(ttk.Frame):
             return
         self._suggest_tidy(cls)
         if not self._tidy or not (self._tidy[1] or self._tidy[2]):
-            messagebox.showinfo('읽은 트리 정리', '고칠 곳이 없어요. 읽은 트리가 한 덩어리로 이어져 있어요.', parent=self)
+            t = self.state.tree
+            one = t is not None and not ({k for k in self.read_nodes if k in t.normal}
+                                         - t.reachable_allocated(cls, self.read_nodes))
+            messagebox.showinfo('읽은 트리 정리', '읽은 트리가 시작점에서 한 덩어리로 이어져 있어요.' if one else
+                                '확실한 정리 제안이 없어요. 안 이어진 곳이 있지만, 이을 길이 여러 개이거나 '
+                                '떨어진 덩어리가 커서 앱이 정하지 않았어요. 게임에서 그 부분을 화면에 띄우고 F6로 한 번 더 읽어 보세요.',
+                                parent=self)
             return
         filled, added, loose = self._tidy
         nodes = set(self.read_nodes)
@@ -745,7 +751,7 @@ class PassivePage(ttk.Frame):
 
     def clear_read_tree(self):
         cls = self.cls()
-        if self.read_nodes and not messagebox.askyesno('내 트리', '저장된 내 트리를 지울까요? (다음 F6 때 다시 읽어요)',
+        if self.read_nodes and not messagebox.askyesno('내 트리', '읽은 내 트리를 지울까요? (계획한 트리는 그대로 둬요. 다음 F6 때 다시 읽어요)',
                                                        parent=self):
             return
         if cls:
