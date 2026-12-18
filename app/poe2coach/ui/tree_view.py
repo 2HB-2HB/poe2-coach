@@ -117,6 +117,7 @@ class TreeWindow:
         self._drag = None
         self._touched = False      # zoomed or dragged by hand: stop refitting on resize
         self._settle_job = None    # pending width/picture update after zooming
+        self._wheel, self._wheel_job = None, None
         self._width_key = None
         self._draw()
         self.recolor()
@@ -257,10 +258,10 @@ class TreeWindow:
                 if arc:
                     cx, cy, r, start, ext = arc
                     it = c.create_arc(cx - r, cy - r, cx + r, cy + r, start=start, extent=ext, style='arc',
-                                      outline=C_OFF_LINE, width=2)
+                                      outline=C_OFF_LINE, width=2, tags=('edge',))
                     self.arcs.add(it)
                 else:
-                    it = c.create_line(na.x, na.y, nb.x, nb.y, fill=C_OFF_LINE, width=2)
+                    it = c.create_line(na.x, na.y, nb.x, nb.y, fill=C_OFF_LINE, width=2, tags=('edge',))
                 self.edges[(a, b)] = it
         for k in t.normal:
             n = t.nodes.get(k)
@@ -275,21 +276,15 @@ class TreeWindow:
         s = t.nodes.get(self.start)
         if s is not None:
             self.start_item = c.create_oval(s.x - 90, s.y - 90, s.x + 90, s.y + 90, outline=C_REAL, width=3)
-        # game-like pictures (frame + icon) on top of the circles; shown once zoomed in enough
+        # game-like pictures (frame + icon) on top of the circles, made only for the nodes in view once zoomed in
+        # enough (thousands of picture items made zooming and dragging slow on office PCs)
         self.pics = {}
+        self.shown = {}            # node -> [icon item, frame item, ring item or None, (frame img, icon img, ring)]
         if self.art.ok:
             for k in self.items:
                 n = t.nodes[k]
                 raw = t.raw.get(k) or {}
-                kind = tart.kind_of(n, raw)
-                rr = tart.FRAME_WORLD[kind] / 2 + 10
-                ring = c.create_oval(n.x - rr, n.y - rr, n.x + rr, n.y + rr, outline='', state='hidden',
-                                     tags=('pic',))
-                ic = c.create_image(n.x, n.y, state='hidden', tags=('pic',))
-                fr = c.create_image(n.x, n.y, state='hidden', tags=('pic',))       # frame over its icon
-                self.pics[k] = (kind, raw.get('icon'), ic, fr, ring)
-                self.by_item[ic] = k
-                self.by_item[fr] = k
+                self.pics[k] = (tart.kind_of(n, raw), raw.get('icon'))
 
     def _draw_ascendancy(self):
         """The build's ascendancy tree inside the centre circle (like the website viewers). The game keeps those
@@ -347,6 +342,7 @@ class TreeWindow:
         cx, cy = (min(xs) + max(xs)) / 2 * self.scale, (min(ys) + max(ys)) / 2 * self.scale
         bx, by = self._origin()
         c.move('all', w / 2 - (cx + bx), h / 2 - (cy + by))
+        self._apply_art()
 
     def center_on_start(self):
         """Fit the area around my tree (or the class start) in the window."""
@@ -361,6 +357,7 @@ class TreeWindow:
         cx, cy = (min(xs) + max(xs)) / 2 * self.scale, (min(ys) + max(ys)) / 2 * self.scale
         bx, by = self._origin()
         c.move('all', w / 2 - (cx + bx), h / 2 - (cy + by))
+        self._apply_art()
 
     def _origin(self):
         """Screen position of world (0, 0)."""
@@ -397,18 +394,34 @@ class TreeWindow:
         self._apply_art()
 
     def _user_zoom(self, f, x, y):
+        """Wheel notches that arrive close together are added up and applied once per frame."""
         self._touched = True
-        self.zoom(f, x, y, later=True)
+        self._wheel = (self._wheel[0] * f, x, y) if self._wheel else (f, x, y)
+        if not self._wheel_job:
+            self._wheel_job = self.win.after(16, self._wheel_apply)
+
+    def _wheel_apply(self):
+        self._wheel_job = None
+        w, self._wheel = self._wheel, None
+        if w and self.alive():
+            self.zoom(w[0], w[1], w[2], later=True)
 
     def _widths(self, force=False):
-        """Lines thin when zoomed out; my tree's links twice as thick so the path stands out."""
+        """Lines thin when zoomed out; my tree's links twice as thick so the path stands out.
+        Two tag-wide calls (all links, lit links) instead of one call per link."""
         base = max(1, min(4, int(2 * math.sqrt(self.scale / 0.15))))
-        lit = getattr(self, '_lit', set())
-        if not force and (base, id(lit)) == self._width_key:
-            return                                   # same widths as last time: nothing to touch
-        self._width_key = (base, id(lit))
-        for key, it in self.edges.items():
-            self.c.itemconfigure(it, width=base * 2 + 1 if key in lit else base)
+        if not force and base == self._width_key:
+            return
+        self._width_key = base
+        self.c.itemconfigure('edge', width=base)
+        self.c.itemconfigure('lit', width=base * 2 + 1)
+
+    def _mark_lit(self, lit):
+        c = self.c
+        c.dtag('lit', 'lit')
+        for key in lit:
+            c.addtag_withtag('lit', self.edges[key])
+        self._lit = lit
 
     def recolor(self):
         if self.show.get() == 'guide':
@@ -444,7 +457,7 @@ class TreeWindow:
                 lit.add((a, b))
                 c.tag_raise(it)
             c.itemconfigure(it, **({'outline': col} if it in self.arcs else {'fill': col}))
-        self._lit = lit
+        self._mark_lit(lit)
         self._widths(force=True)
         for it in self.items.values():
             c.tag_raise(it)
@@ -480,7 +493,7 @@ class TreeWindow:
                 c.tag_raise(it)
             col = C_REAL if on else C_OFF_LINE
             c.itemconfigure(it, **({'outline': col} if it in self.arcs else {'fill': col}))
-        self._lit = lit
+        self._mark_lit(lit)
         self._widths(force=True)
         for it in self.items.values():
             c.tag_raise(it)
@@ -500,40 +513,77 @@ class TreeWindow:
     def _set(self, k, fill, outline, pic, ring):
         self._oval[k] = (fill, outline)
         self._look[k] = (pic, ring)
-        if not self._art_key:
-            self.c.itemconfigure(self.items[k], fill=fill, outline=outline)
+        self.c.itemconfigure(self.items[k], fill=fill, outline=outline)
+
+    def _in_view(self, margin=120):
+        """Nodes whose centre is on the canvas (plus a margin), from the node circles' current positions."""
+        c = self.c
+        w, h = c.winfo_width(), c.winfo_height()
+        x0, y0 = c.canvasx(-margin), c.canvasy(-margin)
+        x1, y1 = c.canvasx(w + margin), c.canvasy(h + margin)
+        found = set()
+        for it in c.find_overlapping(x0, y0, x1, y1):
+            k = self.by_item.get(it)
+            if k is not None and k in self.pics:
+                found.add(k)
+        return found
+
+    def _drop_pic(self, k):
+        ic, fr, rg, _look = self.shown.pop(k)
+        for it in (ic, fr, rg):
+            if it:
+                self.by_item.pop(it, None)
+                self.c.delete(it)
+        if self.alive():
+            self.c.itemconfigure(self.items[k], state='normal')
 
     def _apply_art(self, force=False):
         """Zoomed in: game pictures (frame + icon, dim when not taken) with a coloured ring for planned /
-        guide / refund nodes. Zoomed out: plain coloured circles (pictures would be a few pixels)."""
+        guide / refund nodes, for the nodes in view only. Zoomed out: plain coloured circles."""
         c = self.c
         sizes = {kd: int(tart.FRAME_WORLD[kd] * self.scale) for kd in tart.FRAME_WORLD}
         on = bool(self.pics) and sizes['small'] >= 16
-        key = (tuple(tart.nearest(self.art.frame_tile, v)[0] for v in sizes.values()) if on else None)
-        if key == self._art_key and not force:
-            return
-        was = self._art_key
-        self._art_key = key
+        self._art_key = (tuple(tart.nearest(self.art.frame_tile, v)[0] for v in sizes.values()) if on else None)
         if not on:
-            if was or force:
-                c.itemconfigure('pic', state='hidden')
-                for k, it in self.items.items():
-                    fill, outline = self._oval.get(k, (C_OFF, C_OFF_LINE))
-                    c.itemconfigure(it, fill=fill, outline=outline, width=2, state='normal')
+            for k in list(self.shown):
+                self._drop_pic(k)
             return
+        view = self._in_view()
+        for k in [k for k in self.shown if k not in view]:
+            self._drop_pic(k)
         ring_w = max(2, int(10 * self.scale))
-        for k, (kind, icon, ic, fr, rg) in self.pics.items():
+        for k in view:
+            kind, icon = self.pics[k]
             pic, ring = self._look.get(k, ('off', ''))
             fimg = self.art.frame(kind, pic, sizes[kind])
             iimg = self.art.icon(icon, int(tart.ICON_WORLD[kind] * self.scale), bright=pic != 'off')
-            c.itemconfigure(fr, image=fimg or '', state='normal' if fimg else 'hidden')
-            c.itemconfigure(ic, image=iimg or '', state='normal' if iimg else 'hidden')
-            c.itemconfigure(rg, outline=ring, width=ring_w, state='normal' if ring else 'hidden')
-            if fimg or iimg:
-                c.itemconfigure(self.items[k], state='hidden')
+            look = (fimg, iimg, ring, ring_w)
+            got = self.shown.get(k)
+            if got and got[3] == look:
+                continue                                  # same pictures already there: nothing to touch
+            x0, y0, x1, y1 = c.coords(self.items[k])
+            x, y = (x0 + x1) / 2, (y0 + y1) / 2
+            img = self.art.combo(fimg, iimg)
+            if got:
+                fr, rg = got[1], got[2]
             else:
-                fill, outline = self._oval.get(k, (C_OFF, C_OFF_LINE))
-                c.itemconfigure(self.items[k], fill=fill, outline=outline, width=2, state='normal')
+                fr = c.create_image(x, y, tags=('pic',))          # icon + frame as one picture
+                rg = None
+                self.by_item[fr] = k
+            c.itemconfigure(fr, image=img or '', state='normal' if img else 'hidden')
+            if ring and not rg:
+                rr = (tart.FRAME_WORLD[kind] / 2 + 10) * self.scale
+                rg = c.create_oval(x - rr, y - rr, x + rr, y + rr, tags=('pic',))
+                c.tag_lower(rg, fr)
+            if rg:
+                if ring:
+                    rr = (tart.FRAME_WORLD[kind] / 2 + 10) * self.scale
+                    c.coords(rg, x - rr, y - rr, x + rr, y + rr)
+                    c.itemconfigure(rg, outline=ring, width=ring_w, state='normal')
+                else:
+                    c.itemconfigure(rg, state='hidden')
+            c.itemconfigure(self.items[k], state='hidden' if img else 'normal')
+            self.shown[k] = [None, fr, rg, look]
         c.tag_raise('pic')
         for it in self.pins.values():
             c.tag_raise(it)
@@ -575,6 +625,10 @@ class TreeWindow:
         self.c.move('all', e.x - lx, e.y - ly)
         self._touched = True
         self._drag = (x0, y0, e.x, e.y, True)
+        if self._art_key:                                  # new nodes came into view: their pictures soon
+            if self._settle_job:
+                self.win.after_cancel(self._settle_job)
+            self._settle_job = self.win.after(120, self._settle)
 
     def _release(self, e):
         d, self._drag = self._drag, None
@@ -748,6 +802,7 @@ class TreeWindow:
         x0, y0, x1, y1 = self.c.coords(it)
         w, h = self.c.winfo_width(), self.c.winfo_height()
         self.c.move('all', w / 2 - (x0 + x1) / 2, h / 2 - (y0 + y1) / 2)
+        self._apply_art()
         self.c.itemconfigure(it, outline=C_HI, width=4)
         self.win.after(1500, lambda: (self.c.itemconfigure(it, width=2), self.recolor()))
 

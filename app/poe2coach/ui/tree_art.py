@@ -91,3 +91,19 @@ class Art:
             return None
         x, y = self.frames[name]
         return self._cut(self.frame_sheet, x, y, self.frame_tile, px)
+
+    def combo(self, frame_img, icon_img):
+        """Icon with its frame on top, as ONE picture (half the picture items to draw when zoomed in)."""
+        if frame_img is None or icon_img is None:
+            return frame_img or icon_img
+        key = ('combo', str(frame_img), str(icon_img))
+        img = self.cache.get(key)
+        if img is None:
+            fw, fh = frame_img.width(), frame_img.height()
+            iw, ih = icon_img.width(), icon_img.height()
+            img = tk.PhotoImage(master=self.root, width=fw, height=fh)
+            self.root.tk.call(img, 'copy', icon_img, '-to', max(0, (fw - iw) // 2), max(0, (fh - ih) // 2))
+            self.root.tk.call(img, 'copy', frame_img, '-compositingrule', 'overlay')
+            self.cache[key] = img
+        return img
+

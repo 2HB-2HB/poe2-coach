@@ -125,10 +125,13 @@ class Pictures(unittest.TestCase):
             w.click(asc[0])
             self.assertEqual(w.plan, before)                      # shown, not planned
             w.zoom(0.3 / w.scale, 0, 0)
-            self.assertIsNotNone(w._art_key)
             k = next(iter(real))
-            _kind, _icon, ic, fr, _rg = w.pics[k]
+            w.center_on(k)
+            w._apply_art()
+            self.assertIsNotNone(w._art_key)
+            ic, fr, _rg, _look = w.shown[k]                        # pictures only for nodes in view
             self.assertEqual(w.c.itemcget(fr, 'state'), 'normal')
+            self.assertLess(len(w.shown), len(w.pics) // 3)
             w.zoom(0.05 / w.scale, 0, 0)                      # zoomed out: plain circles again
             self.assertIsNone(w._art_key)
             self.assertEqual(w.c.itemcget(w.items[k], 'state'), 'normal')
