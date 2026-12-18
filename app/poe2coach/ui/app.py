@@ -1223,6 +1223,14 @@ def main():
     import os
     import time
     print(f'[app] {time.strftime("%Y-%m-%d %H:%M:%S")} start {APP_NAME} {VERSION} p{os.getpid()}', flush=True)
+    try:
+        from .. import update
+        root_dir = update.install_root()
+        if root_dir and (root_dir / 'app.new' / '.ready').exists():
+            # POE2Coach.exe swaps app.new in before starting us; still here = the swap failed this time
+            print(f'[app] update waiting in app.new was not applied (folder busy?); still {VERSION}', flush=True)
+    except Exception as exc:                                  # noqa: BLE001 - diagnostics only
+        print(f'[app] update check of app.new failed: {str(exc)[:60]}', flush=True)
     winapi.set_dpi_aware()
     from ..win import single
     restart = single.is_restart()
