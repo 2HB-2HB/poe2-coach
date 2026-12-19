@@ -53,6 +53,7 @@ class AtlasTreeView:
         self.rec_box = ttk.Combobox(rec, values=names, textvariable=self.rec_var, state='readonly', width=30)
         self.rec_box.pack(fill='x', padx=4, pady=(4, 2))
         self.rec_box.bind('<<ComboboxSelected>>', lambda _e: self.show_rec())
+        self.rec_var.set('추천 트리 선택 ▾')
         rr = ttk.Frame(rec)
         rr.pack(fill='x', padx=4, pady=(0, 4))
         button(rr, '이 순서로 찍기', self.load_rec).pack(side='left')
@@ -72,12 +73,12 @@ class AtlasTreeView:
         legend = tk.Canvas(side, height=62, bg=BG, highlightthickness=0)
         legend.pack(fill='x', pady=(4, 0))
         legend.create_oval(6, 4, 18, 16, fill='#232a35', outline=C_ON, width=3)
-        legend.create_text(26, 10, text='찍은 노드 (금색 실선 테두리)', anchor='w', fill='#e8edf3', font=FONT)
+        legend.create_text(26, 10, text='찍은 노드 (금색 실선)', anchor='w', fill='#e8edf3', font=FONT)
         legend.create_oval(6, 23, 18, 35, fill='#232a35', outline=C_CAN, width=2, dash=(3, 2))
-        legend.create_text(26, 29, text='다음에 찍을 수 있는 노드 (하늘색 점선)', anchor='w', fill='#e8edf3', font=FONT)
+        legend.create_text(26, 29, text='찍을 수 있는 노드 (하늘색 점선)', anchor='w', fill='#e8edf3', font=FONT)
         legend.create_oval(4, 40, 20, 56, fill=C_NUM, outline='#ffffff')
         legend.create_text(12, 48, text='1', fill='#ffffff', font=(FONT[0], 8, 'bold'))
-        legend.create_text(26, 48, text='찍는 순서 번호 (파란 동그라미)', anchor='w', fill='#e8edf3', font=FONT)
+        legend.create_text(26, 48, text='찍는 순서 (파란 번호, 확대하면 보여요)', anchor='w', fill='#e8edf3', font=FONT)
         ttk.Label(side, text='찾기 (한글·영어)', font=FONT_B).pack(anchor='w', pady=(6, 0))
         r2 = ttk.Frame(side)
         r2.pack(fill='x')
@@ -241,6 +242,8 @@ class AtlasTreeView:
         if not sel:
             return
         tree = self.tree_order[sel[0]]
+        self.focus_tree = tree
+        self._draw_can()
         self._touched = True
         self._fit([k for k, n in self.t.nodes.items() if n.tree == tree])
 
@@ -309,6 +312,7 @@ class AtlasTreeView:
 
     def click(self, k):
         n = self.t.nodes[k]
+        self.focus_tree = n.tree
         self.show_info(k)
         if n.tree == 'unique_maps' or k in self.t.starts:
             return
@@ -358,19 +362,26 @@ class AtlasTreeView:
         blue frame): taken = solid gold ring, can be taken next = cyan dashed ring."""
         c = self.c
         c.delete('can')
+        k_zoom = max(0.25, min(1.0, self.scale / 0.12))  # rings, gaps and widths shrink when zoomed out
+        focus = getattr(self, 'focus_tree', 'core')
         for k in self.items:
             st = self._state(k)
             if st == 'off':
                 continue
             n = self.t.nodes[k]
+            if st == 'path' and n.tree != focus:
+                continue                            # "can take next" only on the tree being worked on
             x, y = self.to_screen(n.x, n.y)
-            fw = tart.FRAME_WORLD.get(n.kind if n.kind in tart.FRAME_WORLD else 'small', 0)
-            r = max(node_r(n.kind) * 1.2, fw / 2) * self.scale + 3      # just outside the drawn frame
+            # just outside what is drawn: the game frame when pictures are on, else the plain dot
+            fw = tart.FRAME_WORLD.get(n.kind if n.kind in tart.FRAME_WORLD else 'small', 0) if self._art_key else 0
+            r = max(node_r(n.kind) * 1.1, fw / 2) * self.scale + 3 * k_zoom
             if st == 'on':
-                c.create_oval(x - r, y - r, x + r, y + r, outline=C_ON, width=3, tags=('can',))
+                c.create_oval(x - r, y - r, x + r, y + r, outline=C_ON, width=max(1, round(3 * k_zoom)),
+                              tags=('can',))
             else:                                  # a bit wider, so it stands clear of the game's blue frame
-                r2 = r + 5
-                c.create_oval(x - r2, y - r2, x + r2, y + r2, outline=C_CAN, width=3, dash=(5, 4), tags=('can',))
+                r2 = r + 5 * k_zoom
+                c.create_oval(x - r2, y - r2, x + r2, y + r2, outline=C_CAN, width=max(1, round(3 * k_zoom)),
+                              dash=(5, 4) if k_zoom > 0.5 else (2, 2), tags=('can',))
         c.tag_raise('can')
 
     def _draw_nums(self):
@@ -387,8 +398,8 @@ class AtlasTreeView:
                 continue
             seen[n.tree] = seen.get(n.tree, 0) + 1
             x, y = self.to_screen(n.x, n.y)
-            fw = tart.FRAME_WORLD.get(n.kind if n.kind in tart.FRAME_WORLD else 'small', 0)
-            r = max(node_r(n.kind) * 1.2, fw / 2) * self.scale + 3
+            fw = tart.FRAME_WORLD.get(n.kind if n.kind in tart.FRAME_WORLD else 'small', 0) if self._art_key else 0
+            r = max(node_r(n.kind) * 1.1, fw / 2) * self.scale + 3
             rb = max(8, size)                      # badge outside the gold ring (top-right), never on the icon
             bx, by = x + r * 0.71 + rb * 0.75, y - r * 0.71 - rb * 0.75
             c.create_oval(bx - rb, by - rb, bx + rb, by + rb, fill=C_NUM, outline='#ffffff', width=1, tags=('num',))
@@ -513,12 +524,19 @@ class AtlasTreeView:
         if not p:
             self.show_rec()
             return
-        had = R.overlap(self.t, self.order, p)
         name = self.t.name_of(p['tree'])
-        if had and not messagebox.askyesno('추천 트리', f'{name} 트리에 이미 찍어 둔 노드 {had}개가 있어요.\n'
-                                           '이 트리만 추천 순서로 바꿀까요? (다른 트리는 그대로)', parent=self.win):
+        new_order = R.apply(self.t, self.order, p)
+        add = [k for k in new_order if k not in self.plan]
+        drop = [k for k in self.order if k not in set(new_order)]
+        mx = self.t.points.get(p['tree'])
+        need = sum(1 for k in new_order if self.t.nodes[k].tree == p['tree'] and k not in self.t.starts)
+        msg = (f'{name} 트리를 추천 순서로 바꾸면:\n· 새로 찍는 노드 {len(add)}개\n· 빠지는 노드 {len(drop)}개\n'
+               f'· 이 트리에 필요한 포인트 {need}' + (f' / 최대 {mx}' if mx else '') +
+               '\n\n다른 트리와 경로 기록은 그대로예요. 바꿀까요?')
+        if not messagebox.askyesno('추천 트리 미리보기', msg, parent=self.win):
             return
-        self.order = R.apply(self.t, self.order, p)
+        self.focus_tree = p['tree']
+        self.order = new_order
         self.plan = set(self.order)
         A.save_plan(self.order, self.league)
         self.recolor()
@@ -530,6 +548,9 @@ class AtlasTreeView:
                       '점을 앱 계획에 넣었어요 (번호 = 찍는 순서). 게임에 실제로 찍은 것과는 별개예요.', 'good')
 
     def clear(self):
+        if self.order and not messagebox.askyesno('계획 지우기', '이 리그의 아틀라스 계획을 전부 지울까요?',
+                                                  parent=self.win):
+            return
         self.plan = set()
         self.order = []
         A.save_plan(self.order, self.league)
