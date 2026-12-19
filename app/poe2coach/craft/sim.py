@@ -379,8 +379,9 @@ def _use(item, what, rng, essence, omens, want=()):
         return line
     elif what == 'fracture':
         # 1.0: rare with 4+ mods, one random non-desecrated mod becomes fractured (craft_rules fracture)
-        if item.rarity != 'Rare' or len(item.mods) < 4:
-            raise SimError('분열의 오브는 옵션이 4개 이상인 희귀 아이템에 써요.')
+        if item.rarity != 'Rare' or sum(1 for r in item.mods if not r.desecrated) < 4:
+            # 1.0: 4+ mods that can fracture; a desecrated mod neither fractures nor counts (poe2db Fracturing Orb)
+            raise SimError('분열의 오브는 분열 가능한 옵션(훼손 제외)이 4개 이상인 희귀 아이템에 써요.')
         if any(r.fractured for r in item.mods):
             raise SimError('이미 분열된 옵션이 있어요.')
         pool = [r for r in item.mods if not r.desecrated]

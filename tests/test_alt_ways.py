@@ -125,3 +125,16 @@ class MapUses(unittest.TestCase):
         self.assertEqual(m(['완벽한 제련의 징표(영원의 골드) × 2', '바릭 재련']), [(('forgemark_2:2',), [])])
         self.assertIsNone(m(['모르는 것']))
         self.assertIsNone(m(['좌측 말소의 징조']))                              # an omen with no orb
+
+
+class FractureCount(unittest.TestCase):
+    def test_desecrated_mod_does_not_count(self):
+        it, rng = rare(8)
+        while len([r for r in it.mods if not r.desecrated]) > 3:
+            sim.use(it, 'annul', rng)
+        while len(it.mods) < 3:
+            sim.use(it, 'exalt', rng)
+        sim.use(it, 'bone_preserved', rng)                      # 3 normal + 1 desecrated
+        self.assertEqual(len(it.mods), 4)
+        with self.assertRaises(sim.SimError):
+            sim.use(it, 'fracture', rng)
