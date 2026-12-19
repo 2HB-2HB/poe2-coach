@@ -7,7 +7,7 @@ from tkinter import ttk, messagebox
 
 from .. import evaluate, gear_store
 from ..build import pob_code
-from .common import COLORS, TextBox, button, run_bg, fmt, FlowFrame
+from .common import COLORS, FONT_B, TextBox, button, run_bg, fmt, FlowFrame
 from .game_icons import Icons
 from .paperdoll import Paperdoll
 from .result_cards import ResultCards
@@ -65,12 +65,13 @@ class ItemPage(ttk.Frame):
         # layout (user ask 2026-12-19): "내 아이템 창" = the game's equipment window on the left; every item read
         # (F7) or pasted (one paste button = read the clipboard at once) goes into its slot, the picked slot is
         # drawn like the game's tooltip on the right, evaluation / comparison below
-        top = FlowFrame(self)
+        top = ttk.Frame(self)                                   # plain row: the paste button hides while empty
         top.pack(fill='x')
-        button(top, '📋 붙여넣기 (복사한 아이템 바로 넣기)', self.paste).pack(side='left')
-        ttk.Label(top, text='게임에서는 아이템에 마우스를 올리고 F7', foreground=COLORS['dim']).pack(side='left', padx=8)
+        self.paste_btn = button(top, '📋 붙여넣기 (복사한 아이템 바로 넣기)', self.paste)
+        self.paste_btn.pack(side='left', padx=(0, 12))
+        self.top = top
         self.gear_btn = button(top, '내 장비 등록 ▸', self.toggle_gear)
-        self.gear_btn.pack(side='left', padx=(12, 0))
+        self.gear_btn.pack(side='left')
         button(top, '아이템 창 비우기', self.clear_window).pack(side='left', padx=4)
         self.inp = TextBox(self, height=4, readonly=False)      # not shown: holds the text being looked at
         self.icons = Icons(self)
@@ -86,8 +87,18 @@ class ItemPage(ttk.Frame):
         self._from_window = None
         self._fill_doll()
         self.iview = ItemView(mid, self.icons)
-        self.iview.pack(side='left', anchor='n', padx=(14, 0), fill='x', expand=True)
-        self.iview.set(None, note='읽은 아이템이 여기 게임처럼 보여요.')
+        # one empty state (review 0e581fd): no big "아이템 없음" box, no second hint; one card with the action
+        self.start = tk.Frame(mid, bg=COLORS['panel'], padx=18, pady=16, highlightthickness=1,
+                              highlightbackground=COLORS['line'])
+        tk.Label(self.start, text='평가할 아이템이 없어요', bg=COLORS['panel'], fg=COLORS['fg'],
+                 font=(FONT_B[0], FONT_B[1] + 2, 'bold'), anchor='w').pack(fill='x')
+        tk.Label(self.start, text='게임에서는 아이템에 마우스를 올리고 F7', bg=COLORS['panel'], fg=COLORS['dim'],
+                 anchor='w').pack(fill='x', pady=(2, 10))
+        button(self.start, '복사한 아이템 붙여넣기', self.paste).pack(anchor='w')
+        self.start_msg = tk.Label(self.start, text='', bg=COLORS['panel'], fg=COLORS['warn'], anchor='w', justify='left',
+                                  wraplength=420)
+        self.start_msg.pack(fill='x', pady=(8, 0))
+        self._show_start(True)
         # what to do with the item: shown once an item has been read (UI review: result first, input tools later)
         row2 = FlowFrame(self)
         self.after_row = row2
@@ -116,7 +127,7 @@ class ItemPage(ttk.Frame):
         self.round = set()
         self.out = ResultCards(self)                           # cards, not one long text box (user 2026-12-19)
         self.out.pack(fill='both', expand=True, pady=6)
-        self.out.empty('아이템을 읽으면 여기에 평가 카드가 나와요.')
+        self.out.clear()
         self.after(300, self._gear_summary)
 
     def toggle_gear(self, show=None):
@@ -134,11 +145,27 @@ class ItemPage(ttk.Frame):
         except tk.TclError:
             clip = ''
         if not any(k in clip for k in ('Item Class', '아이템 종류', 'Rarity', '아이템 희귀도')):
-            self.out.empty('클립보드에 아이템이 없어요. 게임에서 아이템에 마우스를 올리고 Ctrl+C(옵션 등급까지는 Ctrl+Alt+C)로 '
-                           '복사한 뒤 다시 눌러요.', 'warn')
+            msg = ('클립보드에 아이템이 없어요. 게임에서 아이템에 마우스를 올리고 Ctrl+C(옵션 등급까지는 Ctrl+Alt+C)로 '
+                   '복사한 뒤 다시 눌러요.')
+            if self.ev is None:
+                self.start_msg.configure(text=msg)
+            else:
+                self.state.status(msg)
             return
         self.inp.set(clip)
         self.run()
+
+    def _show_start(self, on):
+        """Empty: the start card instead of the tooltip, and no paste button on top (it is in the card)."""
+        if on:
+            self.iview.pack_forget()
+            self.start.pack(side='left', anchor='n', padx=(14, 0))
+            self.paste_btn.pack_forget()
+        else:
+            self.start.pack_forget()
+            self.iview.pack(side='left', anchor='n', padx=(14, 0), fill='x', expand=True)
+            if not self.paste_btn.winfo_manager():
+                self.paste_btn.pack(side='left', padx=(0, 12), before=self.gear_btn)
 
     def _fill_doll(self):
         items = {}
@@ -279,6 +306,7 @@ class ItemPage(ttk.Frame):
         except Exception:                                   # noqa: BLE001
             b = None
         self.iview.set(ev.item, b)
+        self._show_start(False)
         if not self.after_row.winfo_manager():
             self.after_row.pack(fill='x', pady=4, after=self.row_anchor)
         slots = ev.slots

@@ -55,7 +55,8 @@ class CraftPage(ttk.Frame):
         self.bench = bench
         bl = ttk.Frame(bench)
         bl.pack(side='left', fill='y', anchor='n')
-        ttk.Label(bl, text='① 만들 아이템 (게임에서 마우스 올리고 F10, 또는 Ctrl+Alt+C로 복사해서 붙여넣기)',
+        self.bench_left = bl
+        ttk.Label(bl, text='① 만들 아이템 (다음 결과는 F10 또는 복사 후 붙여넣기)',
                   font=FONT_B).pack(anchor='w')
         self.icons = Icons(self)
         from .item_view import ItemView
@@ -180,6 +181,70 @@ class CraftPage(ttk.Frame):
         self.out.pack(fill='both', expand=True)
         self._empty_help()
         self.fill_targets()
+        self._build_start()
+        self._empty_mode(True)
+
+    # ------------------------------------------------------------ before an item (review 0e581fd)
+    def _build_start(self):
+        """One start card where the item will be: title, one line, ONE accent button, practice link; pasting by
+        hand stays as a small second link. Steps, option table and coach text wait until an item is read."""
+        st = tk.Frame(self.bench, bg=COLORS['panel'], padx=20, pady=16, highlightthickness=1,
+                      highlightbackground=COLORS['line'])
+        self.start = st
+        tk.Label(st, text='제작할 아이템 선택', bg=COLORS['panel'], fg=COLORS['fg'],
+                 font=(FONT_B[0], FONT_B[1] + 3, 'bold'), anchor='w').pack(fill='x')
+        tk.Label(st, text='게임에서 장비에 마우스를 올리고 F10을 누르세요.', bg=COLORS['panel'], fg=COLORS['dim'],
+                 anchor='w').pack(fill='x', pady=(2, 12))
+        row = tk.Frame(st, bg=COLORS['panel'])
+        row.pack(fill='x')
+        tk.Button(row, text='복사한 아이템 불러오기', command=self.grab_clip, bg=COLORS['gold'], fg='#141923',
+                  activebackground='#f0c869', relief='flat', font=FONT_B, padx=14, pady=5,
+                  cursor='hand2').pack(side='left')
+        for text, cmd in (('아이템 없이 연습', self._practice), ('직접 붙여넣기', self._manual)):
+            lk = tk.Label(row, text=text, bg=COLORS['panel'], fg=COLORS['blue'], cursor='hand2', font=FONT)
+            lk.pack(side='left', padx=(16, 0))
+            lk.bind('<Button-1>', lambda _e, c=cmd: c())
+        self.start_msg = tk.Label(st, text='', bg=COLORS['panel'], fg=COLORS['warn'], anchor='w', justify='left',
+                                  wraplength=520)
+        self.start_msg.pack(fill='x', pady=(10, 0))
+        self.start_inp = TextBox(st, height=4, readonly=False)
+        self.start_read = button(st, '아이템 읽기', lambda: self._read_from(self.start_inp.get()))
+
+    def _empty_mode(self, on):
+        if on:
+            self.bench_left.pack_forget()
+            self.bench_right.pack_forget()
+            self.mid.pack_forget()
+            self.start.pack(side='left', anchor='n')
+            self.start_msg.configure(text='')
+        else:
+            self.start.pack_forget()
+            if not self.bench_left.winfo_manager():
+                self.bench_left.pack(side='left', fill='y', anchor='n')
+                self.bench_right.pack(side='left', fill='both', expand=True, padx=(16, 0), anchor='n')
+            if not self.mid.winfo_manager():
+                self.mid.pack(fill='both', expand=True, pady=6)
+
+    def _practice(self):
+        if not self.mid.winfo_manager():
+            self.mid.pack(fill='both', expand=True, pady=6)
+        self.open_sim()
+
+    def _manual(self):
+        if self.start_inp.winfo_manager():
+            self.start_inp.pack_forget()
+            self.start_read.pack_forget()
+            return
+        self.start_inp.pack(fill='x', pady=(8, 4))
+        self.start_read.pack(anchor='w')
+        self.start_inp.text.focus_set()
+
+    def _read_from(self, text):
+        if not text.strip():
+            self.start_msg.configure(text='붙여 넣은 글이 없어요.')
+            return
+        self.inp.set(text)
+        self.read_item(auto_advise=True)
 
     def _empty_help(self):
         o = self.out
@@ -196,6 +261,10 @@ class CraftPage(ttk.Frame):
         except tk.TclError:
             clip = ''
         if not any(k in clip for k in ('Item Class', '아이템 종류', 'Rarity', '아이템 희귀도')):
+            if self.item is None:
+                self.start_msg.configure(text='클립보드에 아이템이 없어요. 게임에서 장비에 마우스를 올리고 Ctrl+Alt+C로 '
+                                              '복사한 뒤 다시 눌러요 (게임 안에서는 F10).')
+                return
             self.c_now.configure(text='클립보드에 아이템이 없어요. 게임에서 아이템에 마우스를 올리고 Ctrl+Alt+C로 '
                                       '복사한 뒤 다시 눌러요 (게임 안에서는 F10).', fg=COLORS['warn'])
             return
@@ -232,18 +301,10 @@ class CraftPage(ttk.Frame):
         self.item = None
         self.rows = []
         self.fill_targets()
-        for lb in self.c_lines:
-            lb.pack_forget()
-        self.c_cb.pack_forget()
-        self.c_now.configure(text='다른 아이템을 가져와요: 게임에서 마우스 올리고 F10, 또는 복사한 뒤 아래 버튼.',
-                             fg=COLORS['gold'])
-        self.card.configure(highlightbackground=COLORS['gold'])
-        self.c_get.pack(fill='x', pady=(6, 0))
-        self._empty_help()
         self.iview.set(None)
         self.inp.set('')
-        self.inp.pack(fill='x', pady=3, before=self.top_row)
-        self.inp.text.focus_set()
+        self._empty_help()
+        self._empty_mode(True)
 
     def receive(self, text):
         self.inp.set(text)
@@ -269,8 +330,13 @@ class CraftPage(ttk.Frame):
         try:
             item = reader.read(text)
         except Exception as exc:
-            messagebox.showwarning('제작 코치', f'아이템을 읽지 못했어요: {exc}', parent=self)
+            # a failed read never replaces the item already on the bench (review 0e581fd)
+            if self.item is None:
+                self.start_msg.configure(text=f'아이템을 읽지 못했어요: {exc}. 게임에서 다시 복사해 보세요.')
+            else:
+                messagebox.showwarning('제작 코치', f'아이템을 읽지 못했어요: {exc}', parent=self)
             return
+        self._empty_mode(False)
         same_base = self.item is not None and self.item.base == item.base
         self.item = item
         b = moddb.base(item.base) if item.base else None
@@ -395,7 +461,7 @@ class CraftPage(ttk.Frame):
             return
         self.owned_btn.configure(text='가진 징조·재료 ▴')
         pan = tk.Frame(self, bg=COLORS['panel'], highlightthickness=1, highlightbackground=COLORS['line'])
-        pan.pack(fill='x', pady=(6, 0), before=self.mid)
+        pan.pack(fill='x', pady=(6, 0), **({'before': self.mid} if self.mid.winfo_manager() else {}))
         self.owned_panel = pan
         head = tk.Frame(pan, bg=COLORS['panel'])
         head.pack(fill='x', padx=8, pady=(6, 2))
