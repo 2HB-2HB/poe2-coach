@@ -1006,8 +1006,12 @@ def _option_matches_step(o: Option, step: dict) -> bool:
         # recipe ids name grade + bone ('preserved_jawbone'), the coach names the grade ('bone_preserved')
         if not any(u.startswith(main[5:] + '_') for u in use):
             return False
-        # a bone step lists omens to choose from ('우측 강령술 또는 리에주'): none or any of them fits
-        return not ((set(o.keys or ()) - {main}) - omens)
+        # a bone step's omens are choices ('우측 강령술 또는 군주 징조'): exactly one of them must be on; a bare bone
+        # fits only a step that names no omen or says the omen is optional (review fe99953: no side guarantee)
+        on = set(o.keys or ()) - {main}
+        if not omens or step.get('omen_optional'):
+            return on <= omens
+        return len(on) == 1 and on <= omens
     elif main not in use:
         return False
     keys = set(o.keys or ())

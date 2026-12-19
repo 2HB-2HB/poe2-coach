@@ -149,7 +149,9 @@ class BoneStepOmens(unittest.TestCase):
                 self.key, self.keys, self.uses = key, keys, []
         step = {'use': ['preserved_jawbone'], 'omen': ['omen_sinistral_necro', 'omen_dextral_necro', 'omen_liege']}
         m = coach._option_matches_step
-        self.assertTrue(m(O('bone_preserved', ('bone_preserved',)), step))
+        self.assertFalse(m(O('bone_preserved', ('bone_preserved',)), step))     # no side guarantee (review fe99953)
+        self.assertTrue(m(O('bone_preserved', ('bone_preserved',)), dict(step, omen_optional=True)))
+        self.assertTrue(m(O('bone_preserved', ('bone_preserved',)), {'use': ['preserved_jawbone']}))
         self.assertTrue(m(O('bone_preserved+sinistral_necromancy', ('bone_preserved', 'sinistral_necromancy')), step))
         self.assertFalse(m(O('bone_preserved+sovereign', ('bone_preserved', 'sovereign')), step))
         self.assertFalse(m(O('bone_ancient', ('bone_ancient',)), step))
