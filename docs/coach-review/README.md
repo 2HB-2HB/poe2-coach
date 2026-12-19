@@ -739,3 +739,16 @@ v1.1.7과 검토 시점 기본 브랜치의 관련 소스 3개가 동일합니�
 - [GGG 공식 노드 데이터](https://github.com/grindinggear/poe2-skilltree-export), [PoB2 공식 데이터 변환기](https://github.com/PathOfBuildingCommunity/PathOfBuilding-PoE2/blob/dev/src/Export/Scripts/passivetree_ggg.lua), [OpenCV 특징점 매칭 예제](https://github.com/opencv/opencv/blob/4.x/samples/python/find_obj.py). 노드 위치/연결 구조의 기준과 두 이미지의 좌표 맞추기 참고. 플레이어 할당 노드를 라이브 화면에서 안정적으로 추적하는 완제품은 이번에 확인하지 못했다.
 - 현재 F6 3점 정합을 비교 기준으로 삼는다. 같은 한 프레임에서 특징이 뚜렷한 아이콘과 연결 구조로 이동·배율 추정(반복 원형 아이콘은 단독 기준 금지), OCR은 툴팁 이름 확인 보조. 위치 정합과 활성 노드 판정을 따로 검증. 애매하면 좌표·할당 저장을 보류하고 수동 기준점으로 복귀.
 - Windows 실기 합격 기준: 100/125/150% DPI, 창 이동·줌·다른 모니터, 한국어 클라이언트, 탐험 보상 옆 인벤토리, 거래소 표본 부족, 키를 다시 누르지 않은 상태에서 추가 캡처 0회. 앱 코드나 실게임 동작은 이 검토에서 변경·검증하지 않음.
+
+## 2026-12-19 · F10 제작 동행 오버레이: 실제 결과를 읽고 다음 수 갱신
+
+### 바로 참고할 공개 파일
+- [LazyPoe2 ItemView.vue](https://github.com/andyanthoine/LazyPoe2/blob/4d953185ac7db04340ee6eae9a93d7536743d1af/src/components/ItemView.vue), [overlay.rs](https://github.com/andyanthoine/LazyPoe2/blob/4d953185ac7db04340ee6eae9a93d7536743d1af/src-tauri/src/overlay.rs#L242-L295) (GPL-3.0): 가장 가까운 게임 위 UI 레퍼런스. 아이템·빈 옵션·재료 후보를 보여주고 게임 포커스를 뺏지 않고 배치한다. 영/불 지원 표기. 목표까지 진행을 이어가는 것과는 별개. 코드 복사 대신 UI·동작만 비교.
+- [POE2_HTC CraftAlong.tsx](https://github.com/Dboire9/POE2_HTC/blob/5bc6638509359631b4011131b37e80c34b9cc91c/src/features/engine/CraftAlong.tsx#L104-L120), [세션 처리](https://github.com/Dboire9/POE2_HTC/blob/5bc6638509359631b4011131b37e80c34b9cc91c/src/lib/craftAlong.ts) (AGPL-3.0): 브라우저 제작 동행. 붙여넣은 아이템이 계획의 어느 상태인지 찾고, 맞으면 그 단계로 이동, 못 맞추면 이유 출력. 후보 선택·재시작·완료의 UI도 참고. 포함 확률과 알고리즘을 복사하는 게 아니라 상태 흐름을 재구현.
+- [poe2-craftsim ops.py](https://github.com/turlockmike/poe2-craftsim/blob/42493b0c7c1c3b7293cf808130afe5c5433435bb/src/poe2_craftsim/ops.py), [exact.py의 compare_next_actions](https://github.com/turlockmike/poe2-craftsim/blob/42493b0c7c1c3b7293cf808130afe5c5433435bb/src/poe2_craftsim/exact.py#L435) (MIT): 현재 README 1.0 표기, Python 제작 상태·재료 모델과 다음 수 비교 참고. 징표·혈병·절사 등 규칙과 비용/가중치는 패치 및 슬롯별로 공식 문구와 대조하고 추정치는 분리한다. 의존 데이터·이미지 라이선스는 코드와 별도.
+
+### Coach 우선순위: 새 창보다 먼저 F10의 다시 읽기
+- [v1.2.4 소스의 F10 분기](https://github.com/2HB-2HB/poe2-coach/blob/dad7e8f086dd0c8ec0876d197a74b2239bea5f65/app/poe2coach/ui/app.py#L668-L689)는 카드가 아직 떠 있고 커서가 같은 위치 근처면 복사하기 전에 카드를 닫고 반환한다. [제작 카드의 같은 키로 다시 읽으라는 안내](https://github.com/2HB-2HB/poe2-coach/blob/dad7e8f086dd0c8ec0876d197a74b2239bea5f65/app/poe2coach/ui/app.py#L1474-L1490)와 충돌할 수 있다. [card.py](https://github.com/2HB-2HB/poe2-coach/blob/dad7e8f086dd0c8ec0876d197a74b2239bea5f65/app/poe2coach/win/card.py#L127-L134)는 아이템 동일성이 아니라 커서 위치를 본다. 소스 경로 확인, 실제 게임 재현 전.
+- P0: 제작 중 F10을 새 복사·재평가로, 닫기는 F9로 분리하고 F7 등의 기존 동작은 유지. 복사 전에는 제작을 진행했다고 추정하지 않는다. 같은 파싱 결과면 단계 유지, 옵션 변경이면 추가·삭제 표시 후 실제 상태에서 다음 수 재계산. 다른 아이템/판별 애매/잘린 텍스트면 이전 추천을 숨기고 대상 확인. 동일 베이스라고 같은 아이템으로 단정하지 않는다. 처리 중 빠른 연속 입력/지연 응답은 이전 결과가 최신 카드를 덮지 않게 한다.
+- P0 카드: 아이템 이름·아이콘·ilvl, 이전 대비 달라진 한 줄, ‘지금 할 것’ 한 줄 + 이유, ‘멈춰야 할 때’. 성공·실패 예상만 보고 실제 단계 넘기지 않는다. v1.2.4에 추가된 절사 가드(레벨 미확인 또는 최저 레벨에 보호 옵션이 있으면 추천 금지)를 유지. 제거 확정과 새 옵션 확률은 분리.
+- QA: 같은 자리에서 만들기 전 F10→실제 옵션 한 줄 변화→카드가 떠 있을 때 F10, 같은 베이스 다른 아이템, 복사 실패, 절사 동률 보호, 지원 안 되는 상태, 늦게 도착한 시세, F9 닫기, 시뮬 목표 불변. [GGG 오버레이 지침](https://www.pathofexile.com/developer/docs): 사용자 입력 1회당 1회 읽기; 자동 재료 사용·클릭·배경 스캔 없이 화면 표시만. 앱 코드는 이 문서에서 변경하지 않음.
