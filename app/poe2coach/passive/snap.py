@@ -296,6 +296,11 @@ def read_tree(tree, class_name, fit_, shot, known=(), rounds=2, bgra=True):
     w, h, data = shot
     box = game_box(shot)
     pixel = rgb_reader(w, h, data, bgra)
+    if box:                                # pixels outside the game window are never node colour (review 19de2cd)
+        _inner, (bl, bt, br, bb) = pixel, box
+
+        def pixel(x, y, _p=_inner):
+            return _p(x, y) if bl <= x < br and bt <= y < bb else (0, 0, 0)
     # line up on this very picture (no build needed): the all-lines vote gets close, the taken-path (cream) vote
     # makes it exact; candidates are compared by how well their read agrees with what we knew, else by size
     cands = [fit_]
@@ -328,7 +333,10 @@ def read_tree(tree, class_name, fit_, shot, known=(), rounds=2, bgra=True):
             break
         pts = [fit_.to_screen(p) for p in samples]
         xs, ys = [p[0] for p in pts], [p[1] for p in pts]
-        mask = PathMask(w, h, data, (min(xs) - 60, min(ys) - 60, max(xs) + 60, max(ys) + 60), bgra=bgra)
+        area = (min(xs) - 60, min(ys) - 60, max(xs) + 60, max(ys) + 60)
+        if box:
+            area = (max(area[0], box[0]), max(area[1], box[1]), min(area[2], box[2]), min(area[3], box[3]))
+        mask = PathMask(w, h, data, area, bgra=bgra)
         better = snap(fit_, samples, mask, shift=12, zoom=0.02)
         if better is None:
             break
