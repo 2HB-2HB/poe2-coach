@@ -168,7 +168,7 @@ def odds_line(o) -> str:
         if o.counts and len(o.counts) >= 5 and o.counts[4]:
             txt += ' (추정 · poe2db 가중치, 공식값 아님)'
     elif o.counts and o.counts[1]:
-        txt = f'후보 {o.counts[1]}종 · 목표 {o.counts[0]}종 · 확률 미검증'
+        txt = f'후보 {o.counts[1]}종 중 목표 {o.counts[0]}종 · 확률 미검증 (붙는 비율이 공개 안 돼서 숫자 생략)'
     else:
         txt = f'{what} 확률: 미검증 (훼손 후보 비율이 공개 안 됨)'
     if o.p_loss:
@@ -975,8 +975,8 @@ def short(plan: Plan) -> dict:
     out = {'verdict': plan.verdict, 'left': left, 'done': plan.verdict == '완성', 'now': '', 'why': '', 'odds': '',
            'ok': '', 'fail': '', 'uses': [], 'rare': ''}
     if not st.targets and not plan.options:
-        out['now'] = '원하는 속성을 먼저 골라 주세요'
-        out['why'] = '제작 코치 탭 왼쪽 목록에서 원하는 속성을 두 번 클릭하면, 그걸 기준으로 뭘 쓸지 알려줘요.'
+        out['now'] = '원하는 옵션을 먼저 골라 주세요'
+        out['why'] = '아래 "② 원하는 옵션" 목록에서 원하는 옵션을 클릭해 체크하면, 그걸 기준으로 뭘 쓸지 알려줘요.'
         return out
     if out['done']:
         out['now'] = '완성! 더 굴리지 마세요'

@@ -226,7 +226,7 @@ class SimWindow:
             self.coach.configure(text='못 써요: ' + str(exc), foreground=COLORS['bad'])
             return False
         for k in omens:                       # an omen is spent by the currency it changes
-            if sim.OMENS.get(k, ('',))[0] == what and k in self.omen_vars:
+            if sim.OMENS.get(k, ('',))[0] == sim.tiered(what)[0] and k in self.omen_vars:
                 self.omen_vars[k].set(False)
         self.undo.append(before)
         self.push()
@@ -245,8 +245,8 @@ class SimWindow:
         if not self.item or not uses:
             self.coach.configure(text='코치 추천이 없어요. 제작 코치 화면에서 원하는 옵션을 먼저 골라 주세요.',
                                  foreground=COLORS['warn'])
-            return
-        cur = {sim.currency_ko(k): k for k in sim.ORDER}
+            return False
+        cur = {sim.currency_ko(k): k for k in tuple(sim.ORDER) + tuple(sim.tiered_keys())}   # + greater/perfect
         ess = {sim.essence_ko(e): (e, m) for e, m in self.essences}
         oms = {omen_ko(k): k for k in sim.OMENS}
         main = [u for u in uses if u in cur or u in ess]
@@ -254,12 +254,11 @@ class SimWindow:
         if len(main) != 1 or len(main) + len(omens) != len(uses):
             self.coach.configure(text='이 추천(' + ', '.join(uses) + ')은 시뮬레이션에 없는 재료가 섞여 있어서 '
                                  '직접 골라 써 주세요.', foreground=COLORS['warn'])
-            return
+            return False
         u = main[0]
         if u in cur:
-            self.act(cur[u], omens=omens)
-        else:
-            self.act('essence', ess[u], omens=omens)
+            return self.act(cur[u], omens=omens)
+        return self.act('essence', ess[u], omens=omens)
 
     # ------------------------------------------------------------ display
     def push(self):

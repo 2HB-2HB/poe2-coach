@@ -1,0 +1,2480 @@
+{
+"Aberrant Sledge": [
+68.0,
+141.0,
+5.0,
+1.2
+],
+"Abyssal Flail": [
+34.0,
+63.0,
+10.0,
+1.45
+],
+"Adherent Bow": [
+35.0,
+59.0,
+5.0,
+1.2
+],
+"Aegis Quarterstaff": [
+63.0,
+104.0,
+10.0,
+1.3
+],
+"Aeonic Quarterstaff": [
+49.0,
+82.0,
+10.0,
+1.3
+],
+"Akoyan Club": [
+50.0,
+83.0,
+5.0,
+1.4
+],
+"Akoyan Spear": [
+37.0,
+69.0,
+7.5,
+1.55
+],
+"Alloy Crossbow": [
+13.0,
+45.0,
+5.0,
+1.65
+],
+"Alpha Talisman": [
+71.0,
+107.0,
+9.0,
+1.25
+],
+"Amphora Trap": [
+46.0,
+69.0,
+10.0,
+1.75
+],
+"Ancestral Sword": [
+59.0,
+110.0,
+5.0,
+1.25
+],
+"Anima Quarterstaff": [
+47.0,
+79.0,
+10.0,
+1.3
+],
+"Anvil Maul": [
+86.0,
+117.0,
+5.0,
+1.1
+],
+"Arced Blade": [
+30.0,
+55.0,
+5.0,
+1.3
+],
+"Arced Claw": [
+12.0,
+46.0,
+5.0,
+1.65
+],
+"Arched Greataxe": [
+16.0,
+54.0,
+5.0,
+1.15
+],
+"Arcing Quarterstaff": [
+13.0,
+53.0,
+10.0,
+1.35
+],
+"Arming Longsword": [
+46.0,
+96.0,
+5.0,
+1.2
+],
+"Armoured Claw": [
+27.0,
+63.0,
+5.0,
+1.55
+],
+"Arsonist's Trap": [
+38.0,
+63.0,
+10.0,
+1.65
+],
+"Artillery Bow": [
+31.0,
+57.0,
+5.0,
+1.15
+],
+"Ashbark Talisman": [
+51.0,
+107.0,
+8.0,
+1.2
+],
+"Balanced Longsword": [
+92.0,
+124.0,
+5.0,
+1.2
+],
+"Bandit Hatchet": [
+13.0,
+31.0,
+5.0,
+1.5
+],
+"Bandit Mace": [
+47.0,
+64.0,
+5.0,
+1.4
+],
+"Barbarous Quarterstaff": [
+42.0,
+70.0,
+13.0,
+1.3
+],
+"Barbed Spear": [
+20.0,
+38.0,
+6.0,
+1.5
+],
+"Barrier Quarterstaff": [
+37.0,
+62.0,
+10.0,
+1.3
+],
+"Basket Trap": [
+6.0,
+9.0,
+10.0,
+1.8
+],
+"Bastard Sword": [
+12.0,
+22.0,
+5.0,
+1.25
+],
+"Battle Axe": [
+29.0,
+67.0,
+5.0,
+1.5
+],
+"Battle Pick": [
+36.0,
+48.0,
+7.0,
+1.4
+],
+"Bearded Axe": [
+8.0,
+21.0,
+5.0,
+1.45
+],
+"Blackfire Crossbow": [
+11.0,
+66.0,
+5.0,
+1.5
+],
+"Blacksmith Maul": [
+65.0,
+88.0,
+5.0,
+1.1
+],
+"Bladed Quarterstaff": [
+44.0,
+91.0,
+10.0,
+1.35
+],
+"Bladed Spear": [
+33.0,
+62.0,
+5.0,
+1.5
+],
+"Bladed Trap": [
+18.0,
+33.0,
+14.0,
+1.75
+],
+"Bleak Crossbow": [
+24.0,
+95.0,
+5.0,
+1.55
+],
+"Bloodletting Dagger": [
+13.0,
+34.0,
+15.0,
+1.7
+],
+"Boarding Hatchet": [
+24.0,
+55.0,
+5.0,
+1.55
+],
+"Bolting Quarterstaff": [
+23.0,
+93.0,
+10.0,
+1.35
+],
+"Bombard Crossbow": [
+12.0,
+55.0,
+5.0,
+1.55
+],
+"Branched Spear": [
+23.0,
+69.0,
+5.0,
+1.55
+],
+"Brazier Trap": [
+14.0,
+24.0,
+10.0,
+1.65
+],
+"Brigand Mace": [
+26.0,
+35.0,
+5.0,
+1.4
+],
+"Broad Spear": [
+32.0,
+48.0,
+5.0,
+1.4
+],
+"Broadsword": [
+9.0,
+12.0,
+5.0,
+1.5
+],
+"Calescent Hammer": [
+23.0,
+38.0,
+5.0,
+1.4
+],
+"Cannonade Crossbow": [
+19.0,
+90.0,
+5.0,
+1.55
+],
+"Carving Hatchet": [
+19.0,
+44.0,
+5.0,
+1.5
+],
+"Cavalry Bow": [
+49.0,
+82.0,
+5.0,
+1.2
+],
+"Ceremonial Halberd": [
+50.0,
+116.0,
+5.0,
+1.2
+],
+"Chain Flail": [
+8.0,
+14.0,
+10.0,
+1.45
+],
+"Changeling Talisman": [
+8.0,
+13.0,
+8.0,
+1.25
+],
+"Charged Dirk": [
+9.0,
+49.0,
+15.0,
+1.7
+],
+"Charred Shortsword": [
+15.0,
+28.0,
+5.0,
+1.45
+],
+"Chieftain Bow": [
+38.0,
+79.0,
+5.0,
+1.15
+],
+"Chieftain Sword": [
+39.0,
+72.0,
+5.0,
+1.25
+],
+"Cinderbark Talisman": [
+12.0,
+25.0,
+8.0,
+1.2
+],
+"Cinquedea": [
+15.0,
+45.0,
+15.0,
+1.75
+],
+"Clamping Trap": [
+11.0,
+20.0,
+10.0,
+1.7
+],
+"Clay Trap": [
+8.0,
+14.0,
+10.0,
+1.75
+],
+"Claymore": [
+67.0,
+91.0,
+5.0,
+1.2
+],
+"Clockwork Trap": [
+31.0,
+58.0,
+10.0,
+1.8
+],
+"Commander Sword": [
+40.0,
+54.0,
+5.0,
+1.45
+],
+"Composite Bow": [
+19.0,
+31.0,
+5.0,
+1.2
+],
+"Condemned Talisman": [
+63.0,
+106.0,
+9.0,
+1.15
+],
+"Conduit Trap": [
+15.0,
+44.0,
+10.0,
+1.75
+],
+"Conscripted Instrument": [
+28.0,
+96.0,
+5.0,
+1.65
+],
+"Construct Crossbow": [
+16.0,
+63.0,
+5.0,
+1.55
+],
+"Construct Hammer": [
+37.0,
+45.0,
+5.0,
+1.3
+],
+"Corroded Longsword": [
+9.0,
+14.0,
+5.0,
+1.3
+],
+"Coursing Spear": [
+31.0,
+52.0,
+5.0,
+1.55
+],
+"Covetous Blade": [
+62.0,
+104.0,
+5.0,
+1.25
+],
+"Crackling Quarterstaff": [
+6.0,
+23.0,
+10.0,
+1.35
+],
+"Crescent Axe": [
+18.0,
+37.0,
+6.5,
+1.4
+],
+"Crescent Dagger": [
+22.0,
+50.0,
+15.0,
+1.8
+],
+"Crescent Quarterstaff": [
+18.0,
+38.0,
+10.0,
+1.4
+],
+"Crone Knife": [
+4.0,
+9.0,
+17.0,
+1.8
+],
+"Crossblade Spear": [
+26.0,
+53.0,
+5.0,
+1.55
+],
+"Crown Mace": [
+41.0,
+84.0,
+5.0,
+1.35
+],
+"Crude Bow": [
+6.0,
+9.0,
+5.0,
+1.2
+],
+"Crude Claw": [
+4.0,
+10.0,
+5.0,
+1.65
+],
+"Cruel Talisman": [
+70.0,
+117.0,
+8.0,
+1.15
+],
+"Crumbling Maul": [
+56.0,
+69.0,
+8.0,
+1.1
+],
+"Cultist Bow": [
+22.0,
+37.0,
+6.5,
+1.2
+],
+"Cultist Greathammer": [
+35.0,
+48.0,
+5.0,
+1.05
+],
+"Cumbrous Crossbow": [
+23.0,
+90.0,
+5.0,
+1.5
+],
+"Cursed Blade": [
+62.0,
+104.0,
+5.0,
+1.25
+],
+"Cutlass": [
+33.0,
+49.0,
+5.0,
+1.5
+],
+"Dark Blade": [
+33.0,
+69.0,
+5.0,
+1.45
+],
+"Dedalian Crossbow": [
+23.0,
+93.0,
+7.0,
+1.3
+],
+"Desolate Crossbow": [
+28.0,
+113.0,
+5.0,
+1.55
+],
+"Disintegrating Maul": [
+84.0,
+102.0,
+8.0,
+1.1
+],
+"Double Limb Bow": [
+37.0,
+55.0,
+5.0,
+1.15
+],
+"Dread Hatchet": [
+32.0,
+74.0,
+5.0,
+1.5
+],
+"Dread Longsword": [
+54.0,
+112.0,
+5.0,
+1.2
+],
+"Dreaming Quarterstaff": [
+97.0,
+131.0,
+0.0,
+1.4
+],
+"Dualstring Bow": [
+19.0,
+35.0,
+5.0,
+1.15
+],
+"Dull Hatchet": [
+4.0,
+10.0,
+5.0,
+1.5
+],
+"Dyad Crossbow": [
+10.0,
+39.0,
+5.0,
+1.55
+],
+"Edged Claw": [
+11.0,
+38.0,
+5.0,
+1.7
+],
+"Elegant Crossbow": [
+24.0,
+111.0,
+8.5,
+1.55
+],
+"Elegant Glaive": [
+17.0,
+59.0,
+5.0,
+1.2
+],
+"Ember Greataxe": [
+0,
+0,
+5.0,
+1.2
+],
+"Energy Blade One Handed": [
+0.0,
+0.0,
+7.0,
+1.7
+],
+"Energy Blade Two Handed": [
+0.0,
+0.0,
+7.0,
+1.6
+],
+"Engraved Crossbow": [
+30.0,
+90.0,
+5.0,
+1.6
+],
+"Engraved Knife": [
+8.0,
+33.0,
+15.0,
+1.6
+],
+"Esoteric Crossbow": [
+29.0,
+87.0,
+5.0,
+1.45
+],
+"Ethereal Blade": [
+5.0,
+10.0,
+6.0,
+1.5
+],
+"Execratus Hammer": [
+41.0,
+62.0,
+5.0,
+1.45
+],
+"Executioner Greataxe": [
+9.0,
+38.0,
+5.0,
+1.2
+],
+"Extended Cleaver": [
+8.0,
+25.0,
+5.0,
+1.5
+],
+"Extravagant Crossbow": [
+37.0,
+111.0,
+5.0,
+1.4
+],
+"Falchion": [
+40.0,
+67.0,
+5.0,
+1.4
+],
+"Familial Talisman": [
+22.0,
+37.0,
+8.0,
+1.2
+],
+"Fanatic Bow": [
+45.0,
+75.0,
+6.5,
+1.2
+],
+"Fanatic Greathammer": [
+92.0,
+125.0,
+5.0,
+1.05
+],
+"Fang Talisman": [
+74.0,
+124.0,
+8.0,
+1.2
+],
+"Felled Greatclub": [
+11.0,
+15.0,
+5.0,
+1.2
+],
+"Fishing Rod": [
+9.0,
+17.0,
+5.0,
+1.2
+],
+"Flamberge": [
+57.0,
+118.0,
+8.0,
+1.25
+],
+"Flanged Mace": [
+48.0,
+72.0,
+5.0,
+1.45
+],
+"Flared Mace": [
+36.0,
+54.0,
+5.0,
+1.45
+],
+"Flexed Crossbow": [
+24.0,
+111.0,
+5.0,
+1.6
+],
+"Flourished Longsword": [
+45.0,
+60.0,
+5.0,
+1.2
+],
+"Flying Spear": [
+47.0,
+79.0,
+5.0,
+1.55
+],
+"Forge Maul": [
+22.0,
+30.0,
+5.0,
+1.1
+],
+"Forked Claw": [
+10.0,
+26.0,
+5.0,
+1.55
+],
+"Forked Spear": [
+12.0,
+35.0,
+5.0,
+1.55
+],
+"Fortified Hammer": [
+70.0,
+86.0,
+5.0,
+1.3
+],
+"Frenzied Talisman": [
+26.0,
+44.0,
+8.0,
+1.3
+],
+"Fungal Talisman": [
+70.0,
+117.0,
+8.0,
+1.3
+],
+"Fury Cleaver": [
+30.0,
+62.0,
+5.0,
+1.55
+],
+"Fury Talisman": [
+53.0,
+98.0,
+8.0,
+1.2
+],
+"Gemini Bow": [
+39.0,
+72.0,
+5.0,
+1.15
+],
+"Gemini Crossbow": [
+29.0,
+118.0,
+5.0,
+1.55
+],
+"Giant Maul": [
+104.0,
+156.0,
+5.0,
+1.0
+],
+"Glass Shank": [
+4.0,
+7.0,
+15.0,
+1.85
+],
+"Golden Blade": [
+6.0,
+9.0,
+5.0,
+1.55
+],
+"Gothic Quarterstaff": [
+16.0,
+26.0,
+13.0,
+1.3
+],
+"Gothic Sword": [
+35.0,
+53.0,
+5.0,
+1.45
+],
+"Graceful Quarterstaff": [
+42.0,
+78.0,
+12.0,
+1.35
+],
+"Grand Spear": [
+56.0,
+84.0,
+5.0,
+1.4
+],
+"Great Flail": [
+35.0,
+58.0,
+10.0,
+1.45
+],
+"Greatbow": [
+33.0,
+68.0,
+6.5,
+1.1
+],
+"Greatmace": [
+70.0,
+117.0,
+5.0,
+1.1
+],
+"Greatsword": [
+81.0,
+190.0,
+7.5,
+1.0
+],
+"Guarded Flail": [
+31.0,
+57.0,
+10.0,
+1.4
+],
+"Guardian Bow": [
+53.0,
+88.0,
+5.0,
+1.15
+],
+"Guardian Quarterstaff": [
+55.0,
+92.0,
+10.0,
+1.3
+],
+"Guardian Spear": [
+38.0,
+79.0,
+5.0,
+1.55
+],
+"Hardwood Spear": [
+5.0,
+9.0,
+5.0,
+1.6
+],
+"Heartwood Shortbow": [
+41.0,
+76.0,
+5.0,
+1.25
+],
+"Heavy Bow": [
+45.0,
+75.0,
+5.0,
+1.15
+],
+"Heavy Greathammer": [
+86.0,
+116.0,
+5.0,
+1.1
+],
+"Heavy Trap": [
+59.0,
+88.0,
+10.0,
+1.5
+],
+"Hefty Quarterstaff": [
+37.0,
+78.0,
+10.0,
+1.25
+],
+"Helix Spear": [
+38.0,
+71.0,
+5.0,
+1.45
+],
+"Hexed Blade": [
+20.0,
+42.0,
+17.5,
+1.8
+],
+"Holy Flail": [
+10.0,
+17.0,
+10.0,
+1.45
+],
+"Holy Longsword": [
+79.0,
+131.0,
+5.0,
+1.25
+],
+"Honed Dagger": [
+22.0,
+51.0,
+15.0,
+1.9
+],
+"Hook Axe": [
+5.0,
+14.0,
+5.0,
+1.45
+],
+"Hook Trap": [
+40.0,
+67.0,
+10.0,
+1.7
+],
+"Hooked Claw": [
+16.0,
+49.0,
+5.0,
+1.55
+],
+"Howling Talisman": [
+55.0,
+83.0,
+9.0,
+1.25
+],
+"Hungering Longsword": [
+64.0,
+107.0,
+5.0,
+1.25
+],
+"Hunting Spear": [
+10.0,
+17.0,
+5.0,
+1.55
+],
+"Icicle Flail": [
+0,
+0,
+10.0,
+1.45
+],
+"Imperial Sword": [
+55.0,
+74.0,
+5.0,
+1.45
+],
+"Infernal Crossbow": [
+18.0,
+106.0,
+5.0,
+1.5
+],
+"Intricate Crossbow": [
+29.0,
+101.0,
+5.0,
+1.65
+],
+"Iron Flail": [
+14.0,
+23.0,
+10.0,
+1.45
+],
+"Ironhead Spear": [
+9.0,
+12.0,
+5.0,
+1.6
+],
+"Ironwood Greathammer": [
+90.0,
+168.0,
+5.0,
+1.05
+],
+"Ironwood Shortbow": [
+41.0,
+76.0,
+5.0,
+1.25
+],
+"Jade Club": [
+34.0,
+56.0,
+5.0,
+1.4
+],
+"Jade Talisman": [
+92.0,
+138.0,
+5.0,
+1.1
+],
+"Jagged Greataxe": [
+39.0,
+91.0,
+5.0,
+1.15
+],
+"Jagged Spear": [
+33.0,
+61.0,
+6.0,
+1.5
+],
+"Jaw Trap": [
+39.0,
+73.0,
+10.0,
+1.7
+],
+"Kalguuran Forgehammer": [
+33.0,
+55.0,
+5.0,
+1.45
+],
+"Kalguuran Shortsword": [
+35.0,
+74.0,
+6.0,
+1.5
+],
+"Keyblade": [
+1.0,
+1.0,
+5.0,
+1.2
+],
+"Khanda": [
+72.0,
+133.0,
+5.0,
+1.2
+],
+"Kopis": [
+30.0,
+56.0,
+8.0,
+1.4
+],
+"Lead Trap": [
+40.0,
+61.0,
+10.0,
+1.5
+],
+"Leaden Greathammer": [
+53.0,
+72.0,
+5.0,
+1.1
+],
+"Lethal Trap": [
+36.0,
+67.0,
+14.0,
+1.75
+],
+"Light Halberd": [
+9.0,
+23.0,
+5.0,
+1.25
+],
+"Lithe Blade": [
+64.0,
+118.0,
+5.0,
+1.3
+],
+"Long Quarterstaff": [
+8.0,
+17.0,
+10.0,
+1.35
+],
+"Lumbering Talisman": [
+65.0,
+98.0,
+5.0,
+1.1
+],
+"Lumen Mace": [
+37.0,
+62.0,
+5.0,
+1.45
+],
+"Lunar Quarterstaff": [
+44.0,
+91.0,
+10.0,
+1.4
+],
+"Machete": [
+58.0,
+87.0,
+5.0,
+1.35
+],
+"Mail Breaker": [
+17.0,
+35.0,
+15.0,
+1.8
+],
+"Maji Talisman": [
+62.0,
+115.0,
+8.0,
+1.2
+],
+"Makeshift Crossbow": [
+6.0,
+11.0,
+5.0,
+1.6
+],
+"Marauding Mace": [
+45.0,
+74.0,
+5.0,
+1.4
+],
+"Marching Mace": [
+35.0,
+73.0,
+5.0,
+1.35
+],
+"Massive Greathammer": [
+109.0,
+147.0,
+5.0,
+1.1
+],
+"Massive Spear": [
+46.0,
+69.0,
+5.0,
+1.4
+],
+"Masterwork Trap": [
+43.0,
+71.0,
+10.0,
+1.7
+],
+"Mechanised Trap": [
+41.0,
+75.0,
+10.0,
+1.75
+],
+"Medallion Trap": [
+34.0,
+56.0,
+12.0,
+1.7
+],
+"Messer": [
+52.0,
+78.0,
+5.0,
+1.5
+],
+"Midnight Dirk": [
+16.0,
+49.0,
+17.0,
+1.8
+],
+"Militant Bow": [
+46.0,
+69.0,
+5.0,
+1.2
+],
+"Molten Hammer": [
+37.0,
+61.0,
+5.0,
+1.4
+],
+"Molten Shortsword": [
+43.0,
+79.0,
+5.0,
+1.45
+],
+"Montante": [
+67.0,
+100.0,
+6.5,
+1.15
+],
+"Monument Greataxe": [
+44.0,
+133.0,
+5.0,
+1.2
+],
+"Moon Dagger": [
+9.0,
+20.0,
+15.0,
+1.8
+],
+"Morning Star": [
+34.0,
+51.0,
+6.5,
+1.35
+],
+"Mortuary Sword": [
+40.0,
+67.0,
+5.0,
+1.45
+],
+"Nettle Talisman": [
+12.0,
+20.0,
+11.0,
+1.25
+],
+"Oak Greathammer": [
+14.0,
+25.0,
+5.0,
+1.05
+],
+"Obliterator Bow": [
+49.0,
+91.0,
+5.0,
+1.15
+],
+"Obsidian Dagger": [
+10.0,
+29.0,
+16.0,
+1.8
+],
+"Orichalcum Spear": [
+46.0,
+62.0,
+5.0,
+1.6
+],
+"Ornate Knife": [
+17.0,
+68.0,
+15.0,
+1.6
+],
+"Ornate Longsword": [
+64.0,
+133.0,
+5.0,
+1.25
+],
+"Painted Crossbow": [
+28.0,
+73.0,
+5.0,
+1.6
+],
+"Parrying Dagger": [
+14.0,
+49.0,
+15.0,
+1.8
+],
+"Phantom Kris": [
+14.0,
+43.0,
+15.0,
+1.75
+],
+"Pict Claw": [
+4.0,
+16.0,
+5.0,
+1.7
+],
+"Piercing Claw": [
+23.0,
+68.0,
+5.0,
+1.6
+],
+"Piercing Crossbow": [
+17.0,
+78.0,
+8.5,
+1.55
+],
+"Pious Quarterstaff": [
+59.0,
+98.0,
+10.0,
+1.3
+],
+"Plate Piercer": [
+24.0,
+50.0,
+15.0,
+1.8
+],
+"Plated Claw": [
+13.0,
+31.0,
+5.0,
+1.6
+],
+"Plated Mace": [
+17.0,
+36.0,
+5.0,
+1.35
+],
+"Pointed Maul": [
+62.0,
+93.0,
+6.5,
+1.1
+],
+"Precise Greathammer": [
+74.0,
+101.0,
+8.0,
+1.15
+],
+"Primal Talisman": [
+33.0,
+49.0,
+9.0,
+1.25
+],
+"Primordial Blade": [
+64.0,
+119.0,
+7.0,
+1.25
+],
+"Profane Cleaver": [
+28.0,
+73.0,
+5.0,
+1.5
+],
+"Pronged Spear": [
+24.0,
+71.0,
+5.0,
+1.55
+],
+"Protector Bow": [
+35.0,
+53.0,
+5.0,
+1.15
+],
+"Rabid Talisman": [
+32.0,
+59.0,
+8.0,
+1.2
+],
+"Razor Quarterstaff": [
+62.0,
+104.0,
+10.0,
+1.35
+],
+"Razorglass Claw": [
+23.0,
+54.0,
+5.0,
+1.6
+],
+"Reaching Quarterstaff": [
+34.0,
+70.0,
+10.0,
+1.35
+],
+"Reaver Glaive": [
+39.0,
+103.0,
+5.0,
+1.2
+],
+"Recurve Bow": [
+15.0,
+31.0,
+5.0,
+1.1
+],
+"Refined Trap": [
+36.0,
+59.0,
+10.0,
+1.7
+],
+"Regalia Longsword": [
+63.0,
+104.0,
+5.0,
+1.25
+],
+"Rending Halberd": [
+24.0,
+83.0,
+6.5,
+1.2
+],
+"Rider Bow": [
+36.0,
+61.0,
+5.0,
+1.2
+],
+"Ring Flail": [
+23.0,
+44.0,
+10.0,
+1.45
+],
+"Rippled Longsword": [
+18.0,
+38.0,
+8.0,
+1.25
+],
+"Ritual Dagger": [
+20.0,
+53.0,
+16.0,
+1.7
+],
+"Ritual Sword": [
+26.0,
+49.0,
+5.0,
+1.2
+],
+"Roaring Talisman": [
+55.0,
+92.0,
+8.0,
+1.2
+],
+"Robust Crossbow": [
+22.0,
+86.0,
+5.0,
+1.45
+],
+"Ruination Maul": [
+95.0,
+116.0,
+8.0,
+1.1
+],
+"Runeforged Arced Blade": [
+46.0,
+86.0,
+5.0,
+1.4
+],
+"Runeforged Barbed Spear": [
+26.0,
+49.0,
+6.0,
+1.5
+],
+"Runeforged Bastard Sword": [
+52.0,
+96.0,
+5.0,
+1.35
+],
+"Runeforged Bombard Crossbow": [
+20.0,
+94.0,
+5.0,
+1.55
+],
+"Runeforged Changeling Talisman": [
+83.0,
+138.0,
+8.0,
+1.25
+],
+"Runeforged Composite Bow": [
+53.0,
+88.0,
+5.0,
+1.2
+],
+"Runeforged Crescent Quarterstaff": [
+0,
+0,
+10.0,
+1.4
+],
+"Runeforged Crude Bow": [
+0,
+0,
+5.0,
+1.2
+],
+"Runeforged Crumbling Maul": [
+96.0,
+117.0,
+8.0,
+1.1
+],
+"Runeforged Cultist Greathammer": [
+131.0,
+178.0,
+5.0,
+1.05
+],
+"Runeforged Dualstring Bow": [
+45.0,
+83.0,
+6.5,
+1.15
+],
+"Runeforged Dyad Crossbow": [
+27.0,
+109.0,
+7.0,
+1.55
+],
+"Runeforged Familial Talisman": [
+53.0,
+88.0,
+8.0,
+1.2
+],
+"Runeforged Felled Greatclub": [
+118.0,
+160.0,
+5.0,
+1.2
+],
+"Runeforged Forge Maul": [
+126.0,
+171.0,
+10.0,
+1.1
+],
+"Runeforged Forked Spear": [
+8.0,
+57.0,
+7.0,
+1.6
+],
+"Runeforged Gothic Quarterstaff": [
+0,
+0,
+13.0,
+1.4
+],
+"Runeforged Hardwood Spear": [
+24.0,
+45.0,
+5.0,
+1.6
+],
+"Runeforged Hunting Spear": [
+65.0,
+108.0,
+5.0,
+1.55
+],
+"Runeforged Ironhead Spear": [
+40.0,
+54.0,
+5.0,
+1.6
+],
+"Runeforged Kalguuran Forgehammer": [
+59.0,
+99.0,
+5.0,
+1.45
+],
+"Runeforged Leaden Greathammer": [
+121.0,
+164.0,
+5.0,
+1.1
+],
+"Runeforged Long Quarterstaff": [
+20.0,
+42.0,
+10.0,
+1.35
+],
+"Runeforged Makeshift Crossbow": [
+37.0,
+70.0,
+5.0,
+1.6
+],
+"Runeforged Marching Mace": [
+49.0,
+101.0,
+7.5,
+1.35
+],
+"Runeforged Morning Star": [
+0,
+0,
+6.5,
+1.35
+],
+"Runeforged Nettle Talisman": [
+47.0,
+78.0,
+11.0,
+1.25
+],
+"Runeforged Oak Greathammer": [
+62.0,
+116.0,
+5.0,
+1.05
+],
+"Runeforged Pointed Maul": [
+114.0,
+172.0,
+6.5,
+1.1
+],
+"Runeforged Recurve Bow": [
+41.0,
+84.0,
+5.0,
+1.1
+],
+"Runeforged Shortbow": [
+44.0,
+81.0,
+5.0,
+1.4
+],
+"Runeforged Slim Mace": [
+51.0,
+77.0,
+5.0,
+1.45
+],
+"Runeforged Spiked Club": [
+60.0,
+99.0,
+5.0,
+1.4
+],
+"Runeforged Steelpoint Quarterstaff": [
+87.0,
+161.0,
+10.0,
+1.35
+],
+"Runeforged Studded Greatclub": [
+20.0,
+53.0,
+5.0,
+1.15
+],
+"Runeforged Sturdy Crossbow": [
+4.0,
+40.0,
+5.0,
+1.5
+],
+"Runeforged Temple Maul": [
+59.0,
+122.0,
+5.0,
+1.3
+],
+"Runeforged Tense Crossbow": [
+41.0,
+75.0,
+5.0,
+1.6
+],
+"Runeforged Vicious Talisman": [
+112.0,
+187.0,
+8.0,
+1.25
+],
+"Runeforged War Spear": [
+61.0,
+101.0,
+5.0,
+1.55
+],
+"Runeforged Warden Bow": [
+38.0,
+63.0,
+5.0,
+1.15
+],
+"Runeforged Warpick": [
+78.0,
+106.0,
+7.0,
+1.4
+],
+"Runeforged Winged Spear": [
+0,
+0,
+5.0,
+1.6
+],
+"Runeforged Wooden Club": [
+83.0,
+138.0,
+5.0,
+1.45
+],
+"Runeforged Wrapped Quarterstaff": [
+85.0,
+141.0,
+10.0,
+1.4
+],
+"Runeforged Zealot Bow": [
+44.0,
+67.0,
+10.0,
+1.2
+],
+"Runemastered Aberrant Sledge": [
+27.0,
+56.0,
+5.0,
+1.2
+],
+"Runemastered Dyad Crossbow": [
+35.0,
+142.0,
+10.0,
+1.55
+],
+"Runemastered Familial Talisman": [
+71.0,
+118.0,
+8.0,
+1.2
+],
+"Runemastered Felled Greatclub": [
+176.0,
+238.0,
+10.0,
+1.2
+],
+"Runemastered Gothic Quarterstaff": [
+0,
+0,
+13.0,
+1.5
+],
+"Runemastered Ironhead Spear": [
+94.0,
+127.0,
+5.0,
+1.25
+],
+"Runemastered Long Quarterstaff": [
+0,
+0,
+10.0,
+1.5
+],
+"Runemastered Nettle Talisman": [
+62.0,
+104.0,
+11.0,
+1.25
+],
+"Runemastered Oak Greathammer": [
+96.0,
+177.0,
+5.0,
+1.05
+],
+"Runemastered Studded Greatclub": [
+13.0,
+120.0,
+5.0,
+1.15
+],
+"Runemastered Tense Crossbow": [
+57.0,
+105.0,
+5.0,
+1.6
+],
+"Runemastered Torment Club": [
+54.0,
+91.0,
+5.0,
+1.45
+],
+"Runemastered Vampiric Longsword": [
+28.0,
+47.0,
+5.0,
+1.45
+],
+"Runemastered Warding Quarterstaff": [
+78.0,
+129.0,
+10.0,
+1.4
+],
+"Runemastered Wooden Club": [
+132.0,
+220.0,
+5.0,
+1.45
+],
+"Runic Shortsword": [
+25.0,
+51.0,
+6.0,
+1.5
+],
+"Sabre": [
+42.0,
+70.0,
+5.0,
+1.55
+],
+"Sacred Maul": [
+69.0,
+144.0,
+5.0,
+1.2
+],
+"Sacrificial Axe": [
+20.0,
+42.0,
+5.0,
+1.5
+],
+"Sanctuary Sword": [
+10.0,
+17.0,
+5.0,
+1.45
+],
+"Savage Greataxe": [
+21.0,
+64.0,
+5.0,
+1.2
+],
+"Saw Blade": [
+49.0,
+73.0,
+5.0,
+1.15
+],
+"Scimitar": [
+14.0,
+23.0,
+5.0,
+1.55
+],
+"Seaglass Spear": [
+26.0,
+49.0,
+7.5,
+1.55
+],
+"Sharktooth Claw": [
+25.0,
+52.0,
+5.0,
+1.7
+],
+"Shortbow": [
+7.0,
+14.0,
+5.0,
+1.25
+],
+"Shortsword": [
+6.0,
+9.0,
+5.0,
+1.55
+],
+"Sickle Sword": [
+17.0,
+36.0,
+7.0,
+1.4
+],
+"Siege Crossbow": [
+24.0,
+114.0,
+5.0,
+1.55
+],
+"Simple Dagger": [
+6.0,
+14.0,
+15.0,
+1.9
+],
+"Sinister Quarterstaff": [
+54.0,
+90.0,
+13.0,
+1.3
+],
+"Skinning Knife": [
+8.0,
+21.0,
+14.0,
+1.7
+],
+"Skullcrusher Quarterstaff": [
+57.0,
+118.0,
+10.0,
+1.25
+],
+"Slaughter Blade": [
+29.0,
+43.0,
+5.0,
+1.35
+],
+"Slender Flail": [
+19.0,
+32.0,
+8.0,
+1.5
+],
+"Slicing Quarterstaff": [
+28.0,
+58.0,
+10.0,
+1.35
+],
+"Slim Mace": [
+12.0,
+18.0,
+5.0,
+1.45
+],
+"Smithing Hammer": [
+5.0,
+9.0,
+5.0,
+1.4
+],
+"Smooth Quarterstaff": [
+57.0,
+78.0,
+0.0,
+1.4
+],
+"Snakewood Greathammer": [
+57.0,
+105.0,
+5.0,
+1.05
+],
+"Snakewood Shortbow": [
+29.0,
+54.0,
+5.0,
+1.25
+],
+"Snare Trap": [
+28.0,
+47.0,
+10.0,
+1.7
+],
+"Soaring Spear": [
+37.0,
+69.0,
+5.0,
+1.6
+],
+"Solemn Maul": [
+54.0,
+112.0,
+5.0,
+1.2
+],
+"Spectral Kris": [
+18.0,
+55.0,
+15.0,
+1.75
+],
+"Spike Trap": [
+21.0,
+43.0,
+10.0,
+1.7
+],
+"Spiked Club": [
+15.0,
+25.0,
+5.0,
+1.4
+],
+"Spiked Spear": [
+41.0,
+77.0,
+6.0,
+1.5
+],
+"Spiny Talisman": [
+61.0,
+101.0,
+11.0,
+1.25
+],
+"Splintered Flail": [
+6.0,
+9.0,
+10.0,
+1.45
+],
+"Splitting Greataxe": [
+8.0,
+18.0,
+5.0,
+1.2
+],
+"Stalking Spear": [
+47.0,
+79.0,
+5.0,
+1.55
+],
+"Steelhead Spear": [
+33.0,
+44.0,
+5.0,
+1.6
+],
+"Steelpoint Quarterstaff": [
+27.0,
+49.0,
+10.0,
+1.35
+],
+"Stone Flail": [
+23.0,
+38.0,
+10.0,
+1.45
+],
+"Storm Dagger": [
+10.0,
+60.0,
+15.0,
+1.7
+],
+"Stout Crossbow": [
+30.0,
+121.0,
+5.0,
+1.45
+],
+"Strife Pick": [
+51.0,
+69.0,
+7.0,
+1.4
+],
+"Striking Quarterstaff": [
+51.0,
+107.0,
+10.0,
+1.35
+],
+"Striking Spear": [
+13.0,
+53.0,
+5.0,
+1.55
+],
+"Structured Hammer": [
+55.0,
+67.0,
+5.0,
+1.3
+],
+"Studded Greatclub": [
+28.0,
+42.0,
+5.0,
+1.15
+],
+"Sturdy Crossbow": [
+11.0,
+25.0,
+5.0,
+1.45
+],
+"Swift Spear": [
+33.0,
+55.0,
+5.0,
+1.55
+],
+"Talon Claw": [
+23.0,
+79.0,
+5.0,
+1.65
+],
+"Taut Crossbow": [
+16.0,
+75.0,
+5.0,
+1.6
+],
+"Tawhoan Greatclub": [
+103.0,
+140.0,
+5.0,
+1.1
+],
+"Tearing Flail": [
+28.0,
+58.0,
+12.5,
+1.4
+],
+"Temple Maul": [
+32.0,
+66.0,
+5.0,
+1.2
+],
+"Temple Spear": [
+17.0,
+67.0,
+5.0,
+1.55
+],
+"Temporal Blade": [
+47.0,
+78.0,
+7.0,
+1.4
+],
+"Tense Crossbow": [
+9.0,
+16.0,
+5.0,
+1.6
+],
+"Thunder Talisman": [
+27.0,
+155.0,
+8.0,
+1.2
+],
+"Torment Club": [
+41.0,
+69.0,
+5.0,
+1.45
+],
+"Totemic Greatclub": [
+71.0,
+96.0,
+5.0,
+1.1
+],
+"Trarthan Cannon": [
+53.0,
+123.0,
+5.0,
+1.4
+],
+"Treasured Blade": [
+29.0,
+39.0,
+5.0,
+1.45
+],
+"Tribal Bow": [
+37.0,
+55.0,
+5.0,
+1.15
+],
+"Twilight Longsword": [
+48.0,
+101.0,
+5.0,
+1.25
+],
+"Twin Bow": [
+32.0,
+60.0,
+5.0,
+1.15
+],
+"Twin Crossbow": [
+22.0,
+86.0,
+5.0,
+1.55
+],
+"Twin Flail": [
+8.0,
+18.0,
+10.0,
+1.4
+],
+"Tyrant Blade": [
+66.0,
+138.0,
+5.0,
+1.2
+],
+"Urn Trap": [
+13.0,
+20.0,
+10.0,
+1.75
+],
+"Vampiric Longsword": [
+15.0,
+25.0,
+5.0,
+1.25
+],
+"Vampiric Sword": [
+43.0,
+64.0,
+5.0,
+1.45
+],
+"Varnished Crossbow": [
+9.0,
+28.0,
+5.0,
+1.6
+],
+"Vicious Talisman": [
+43.0,
+72.0,
+8.0,
+1.25
+],
+"Vile Greataxe": [
+51.0,
+134.0,
+5.0,
+1.2
+],
+"Voltaic Trap": [
+25.0,
+76.0,
+10.0,
+1.75
+],
+"Voltfang Talisman": [
+17.0,
+99.0,
+8.0,
+1.2
+],
+"War Spear": [
+16.0,
+27.0,
+5.0,
+1.55
+],
+"Warbow": [
+46.0,
+77.0,
+5.0,
+1.1
+],
+"Warden Bow": [
+12.0,
+20.0,
+5.0,
+1.15
+],
+"Warding Quarterstaff": [
+47.0,
+78.0,
+10.0,
+1.4
+],
+"Warmonger Bow": [
+56.0,
+84.0,
+5.0,
+1.2
+],
+"Warpick": [
+19.0,
+25.0,
+7.0,
+1.4
+],
+"Waxing Quarterstaff": [
+39.0,
+80.0,
+10.0,
+1.4
+],
+"Wildwood Talisman": [
+68.0,
+114.0,
+8.0,
+1.25
+],
+"Wingbeat Talisman": [
+50.0,
+93.0,
+7.0,
+1.25
+],
+"Winged Dagger": [
+23.0,
+69.0,
+15.0,
+1.4
+],
+"Winged Spear": [
+12.0,
+23.0,
+5.0,
+1.6
+],
+"Wolfbone Claw": [
+7.0,
+23.0,
+5.0,
+1.6
+],
+"Wooden Club": [
+6.0,
+10.0,
+5.0,
+1.45
+],
+"Wrapped Quarterstaff": [
+7.0,
+12.0,
+10.0,
+1.4
+],
+"Zealot Bow": [
+31.0,
+47.0,
+5.0,
+1.2
+],
+"Zealot Greathammer": [
+64.0,
+87.0,
+5.0,
+1.05
+]
+}

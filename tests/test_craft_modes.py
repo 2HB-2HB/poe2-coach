@@ -86,6 +86,68 @@ class CraftModes(unittest.TestCase):
         p.receive(BOOTS)
         self.assertIsNone(p.last_error)
 
+    def test_one_click_checks_and_second_click_unchecks_same_row(self):
+        p = self.p
+        self.app.show('제작 코치')
+        self.root.geometry('1300x900+0+0')
+        p.receive(BOOTS)
+        p.chosen = {}
+        p.fill_targets()
+        p.tabs.select(0)
+        self.root.update()
+        row = p.tv.get_children()[2]
+        x, y, _w, h = p.tv.bbox(row)
+
+        class E:
+            pass
+        e = E()
+        e.x, e.y = x + 5, y + h // 2
+        p._click_target(e)
+        self.assertEqual(len(p.chosen), 1)
+        self.assertEqual(p.tv.get_children()[2], row)       # rows do not move on a click
+        p._click_target(e)
+        self.assertEqual(p.chosen, {})
+
+    def test_sim_card_button_uses_the_coach_step(self):
+        p = self.p
+        p.set_mode('sim')
+        w = p._sim
+        w.new_item('Recurve Bow')
+        p.chosen = {(r['group'], r['side']): None for r in p.rows[:3]}
+        p.save_targets()
+        p.advise()
+        self.assertTrue(p.c_sim_btn.winfo_manager())
+        self.assertFalse(p.c_real_btn.winfo_manager())
+        before = w.item.rarity
+        p._sim_use_now()
+        self.assertNotEqual(w.item.rarity, before)
+
+
+class WeaponDps(unittest.TestCase):
+    def test_practice_weapon_dps_from_base_and_local_mods(self):
+        from poe2coach.items import reader
+        from poe2coach.craft import weapon_dps as W
+        it = reader.read('Item Class: Bows\nRarity: Magic\nRecurve Bow of Speed\n--------\nItem Level: 82\n--------\n'
+                         '80% increased Physical Damage\n12% increased Attack Speed\n')
+        d = W.weapon_dps(it)
+        self.assertFalse(d.from_game)
+        self.assertAlmostEqual(d.aps, 1.23)
+        self.assertAlmostEqual(d.phys, (27 + 56) / 2 * 1.23, places=2)     # base 15-31, x1.8
+
+    def test_copy_uses_game_numbers(self):
+        from poe2coach.items import reader
+        from poe2coach.craft import weapon_dps as W
+        it = reader.read('Item Class: Bows\nRarity: Magic\nRecurve Bow\n--------\nPhysical Damage: 41-77\n'
+                         'Elemental Damage: 10-20\nAttacks per Second: 1.10\n--------\nItem Level: 82\n')
+        d = W.weapon_dps(it)
+        self.assertTrue(d.from_game)
+        self.assertAlmostEqual(d.total, (59 + 15) * 1.1, places=2)
+
+    def test_not_a_weapon(self):
+        from poe2coach.items import reader
+        from poe2coach.craft import weapon_dps as W
+        self.assertIsNone(W.weapon_dps(reader.read(BOOTS)))
+
 
 if __name__ == '__main__':
     unittest.main()

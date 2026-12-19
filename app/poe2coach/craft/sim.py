@@ -22,7 +22,29 @@ CURRENCY_EN = {'transmute': 'Orb of Transmutation', 'augment': 'Orb of Augmentat
 ORDER = ('transmute', 'augment', 'regal', 'alchemy', 'exalt', 'chaos', 'annul')
 
 
+TIERS = ('greater_', 'perfect_')
+
+
+def tiered(what: str):
+    """'perfect_transmute' -> ('transmute', 70): Greater/Perfect orbs = the base orb with a minimum mod level
+    (craft_rules.json min_mod_level). Plain orbs -> (what, 0)."""
+    for t in TIERS:
+        if what.startswith(t):
+            c = (datastore.load('craft_rules.json').get('currencies') or {}).get(what) or {}
+            return what[len(t):], int(c.get('min_mod_level') or 0)
+    return what, 0
+
+
+def tiered_keys():
+    cur = datastore.load('craft_rules.json').get('currencies') or {}
+    return [k for k in cur if k.startswith(TIERS) and tiered(k)[0] in ORDER]
+
+
 def currency_ko(what: str) -> str:
+    if what.startswith(TIERS):
+        c = (datastore.load('craft_rules.json').get('currencies') or {}).get(what) or {}
+        if c.get('ko'):
+            return c['ko']
     en = CURRENCY_EN.get(what)
     return (datastore.ko_name(en) or en) if en else what
 
@@ -89,20 +111,20 @@ def _roll_line(line: str, rng) -> str:
     return re.sub(r'\((-?[\d.]+)-(-?[\d.]+)\)', pick, line)
 
 
-def candidates(item: SimItem, side: str | None = None, forced_group=None):
+def candidates(item: SimItem, side: str | None = None, forced_group=None, min_level=0):
     """[(ModDef, weight)] that could be added now: level <= item level, a group not on the item yet, room."""
     groups = {r.mod.group for r in item.mods}
     sides = [s for s in ('prefix', 'suffix') if item.free(s) > 0 and (side is None or s == side)]
     out = []
     for m, w in moddb.weighted_pool(item.base):
-        if m.level > item.ilvl or m.group in groups or m.side not in sides:
+        if m.level > item.ilvl or m.level < min_level or m.group in groups or m.side not in sides:
             continue
         out.append((m, w))
     return out
 
 
-def _add(item: SimItem, rng, side=None) -> Rolled:
-    cands = candidates(item, side)
+def _add(item: SimItem, rng, side=None, min_level=0) -> Rolled:
+    cands = candidates(item, side, min_level=min_level)
     if not cands:
         raise SimError('붙일 수 있는 옵션이 없어요 (칸이 꽉 찼거나 후보가 없음).')
     total = sum(w for _m, w in cands)
@@ -152,51 +174,53 @@ def use(item: SimItem, what: str, rng=None, essence=None, omens=()) -> str:
         item.rarity, item.mods = item_before
         raise
     for o in omens:
-        if OMENS.get(o, ('',))[0] == what:
+        if OMENS.get(o, ('',))[0] == tiered(what)[0]:
             item.used['omen:' + o] = item.used.get('omen:' + o, 0) + 1
     return line
 
 
 def _use(item, what, rng, essence, omens):
+    ko = currency_ko(what)
+    full = what
+    what, ml = tiered(what)                       # greater/perfect = same orb, higher minimum mod level
     eff = {OMENS[o][1] for o in omens if o in OMENS and OMENS[o][0] == what}
     rm_side = 'prefix' if 'remove_prefix' in eff else 'suffix' if 'remove_suffix' in eff else None
     add_side = 'prefix' if 'add_prefix' in eff else 'suffix' if 'add_suffix' in eff else None
-    ko = currency_ko(what)
     if eff:
         ko += ' (+징조)'
     if what == 'transmute':
         if item.rarity != 'Normal':
             raise SimError('변화의 오브는 일반(흰) 아이템에만 써요.')
         item.rarity = 'Magic'
-        got = [_add(item, rng)]
+        got = [_add(item, rng, min_level=ml)]
     elif what == 'augment':
         if item.rarity != 'Magic' or len(item.mods) >= 2:
             raise SimError('확장의 오브는 옵션이 1개인 마법 아이템에만 써요.')
-        got = [_add(item, rng)]
+        got = [_add(item, rng, min_level=ml)]
     elif what == 'regal':
         if item.rarity != 'Magic':
             raise SimError('제왕의 오브는 마법(파랑) 아이템에만 써요.')
         item.rarity = 'Rare'
-        got = [_add(item, rng)]
+        got = [_add(item, rng, min_level=ml)]
     elif what == 'alchemy':
         if item.rarity != 'Normal':
             raise SimError('연금술의 오브는 일반(흰) 아이템에만 써요.')
         item.rarity = 'Rare'
-        got = [_add(item, rng) for _ in range(4)]
+        got = [_add(item, rng, min_level=ml) for _ in range(4)]
     elif what == 'exalt':
         if item.rarity != 'Rare' or len(item.mods) >= 6:
             raise SimError('엑잘티드 오브는 빈 칸이 있는 희귀(노랑) 아이템에만 써요.')
         if add_side and item.free(add_side) <= 0:
             raise SimError('징조가 고른 쪽에 빈 칸이 없어요.')
-        got = [_add(item, rng, add_side)]
+        got = [_add(item, rng, add_side, min_level=ml)]
         if 'add_two' in eff and len(item.mods) < 6:
-            got.append(_add(item, rng, add_side))
+            got.append(_add(item, rng, add_side, min_level=ml))
     elif what == 'chaos':
         if item.rarity != 'Rare' or not item.mods:
             raise SimError('카오스 오브는 희귀 아이템에 써요.')
         gone = _remove(item, rng, rm_side, lowest='remove_lowest' in eff)
-        got = [_add(item, rng)]
-        item.used[what] = item.used.get(what, 0) + 1
+        got = [_add(item, rng, min_level=ml)]
+        item.used[full] = item.used.get(full, 0) + 1
         line = f'{ko}: {_ko(gone)} 빠지고 → {_ko(got[0])}'
         item.log.append(line)
         return line
@@ -204,7 +228,7 @@ def _use(item, what, rng, essence, omens):
         if item.rarity not in ('Magic', 'Rare') or not item.mods:
             raise SimError('소멸의 오브는 옵션이 있는 마법·희귀 아이템에 써요.')
         gone = _remove(item, rng, rm_side)
-        item.used[what] = item.used.get(what, 0) + 1
+        item.used[full] = item.used.get(full, 0) + 1
         line = f'{ko}: {_ko(gone)} 빠짐'
         item.log.append(line)
         return line
@@ -246,7 +270,7 @@ def _use(item, what, rng, essence, omens):
         got = [r]
     else:
         raise SimError(f'모르는 화폐: {what}')
-    item.used[what] = item.used.get(what, 0) + 1
+    item.used[full] = item.used.get(full, 0) + 1
     line = f'{ko}: ' + ', '.join(_ko(r) for r in got)
     item.log.append(line)
     return line

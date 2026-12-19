@@ -49,6 +49,23 @@ class ItemView(tk.Frame):
         tk.Label(parent, text=text, bg=BG, fg=fg, font=font or (FONT[0], 10), justify='center',
                  wraplength=420).pack(fill='x', pady=pady)
 
+    def _dps_line(self, body, item):
+        """Weapons: DPS like the game tooltip, plus the change since the last item of the same base was shown
+        (so each orb in practice shows what it did). Copies use the game's own numbers."""
+        from ..craft import weapon_dps as W
+        try:
+            d = W.weapon_dps(item)
+        except Exception:                                   # noqa: BLE001 (the card must still draw)
+            d = None
+        if d is None:
+            return
+        text = W.line(d)
+        last = getattr(self, '_last_dps', None)
+        if last and last[0] == item.base and abs(d.total - last[1]) >= 0.05:
+            text += f'  ({d.total - last[1]:+.1f})'
+        self._last_dps = (item.base, d.total)
+        self._line(body, text, '#e8d9a8', (FONT[0], 10, 'bold'), pady=(4, 0))
+
     def _sep(self, parent, col):
         tk.Frame(parent, bg=col, height=1).pack(fill='x', padx=20, pady=5)
 
@@ -84,6 +101,7 @@ class ItemView(tk.Frame):
         sub = RARITY_KO.get(item.rarity, item.rarity or '')
         lv = f'아이템 레벨: {item.item_level}' if item.item_level else '아이템 레벨: ?'
         self._line(body, f'{sub} · {lv}', DIM, (FONT[0], 9))
+        self._dps_line(body, item)
         from ..craft import moddb
         imp = [m for m in item.mods if m.kind in ('implicit', 'enchant', 'rune')]
         lines = [moddb.ko_line(m.text) for m in imp]

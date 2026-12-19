@@ -62,7 +62,7 @@ def _theme(root):
     st.configure('TNotebook.Tab', background=panel, foreground=COLORS['dim'], padding=(14, 6), bordercolor=line,
                  lightcolor=panel, darkcolor=panel)
     st.map('TNotebook.Tab', background=[('selected', '#2b2a24')], foreground=[('selected', COLORS['gold'])],
-           lightcolor=[('selected', '#2b2a24')])
+           lightcolor=[('selected', '#2b2a24')], focuscolor=[('selected', '#2b2a24'), ('!selected', panel)])
     st.configure('Sub.TNotebook', background=bg, borderwidth=0, lightcolor=bg, darkcolor=bg)
     st.configure('Sub.TNotebook.Tab', background=bg, foreground=COLORS['dim'], padding=(9, 4), bordercolor=bg,
                  lightcolor=bg, darkcolor=bg)
@@ -77,6 +77,9 @@ def _theme(root):
     st.configure('Treeview', background=inp, fieldbackground=inp, foreground=fg, rowheight=22, bordercolor=line)
     st.configure('Treeview.Heading', background=panel, foreground=fg, bordercolor=line, lightcolor=panel,
                  darkcolor=panel)
+    # clam paints a hovered heading near-white (the blank heading in the user's screenshot): keep it dark
+    st.map('Treeview.Heading', background=[('pressed', btn_hi), ('active', btn_hi)],
+           foreground=[('active', fg)], lightcolor=[('active', btn_hi)])
     st.map('Treeview', background=[('selected', '#4a3f2a')])
     st.configure('TCombobox', fieldbackground=inp, foreground=fg, background=btn, arrowcolor=fg,
                  selectbackground=inp, selectforeground=fg, bordercolor=line, lightcolor=inp, darkcolor=inp)
@@ -91,9 +94,11 @@ def _theme(root):
            bordercolor=[('focus', COLORS['gold'])])
     st.configure('TSpinbox', fieldbackground=inp, foreground=fg, arrowcolor=fg, background=btn, bordercolor=line,
                  lightcolor=inp, darkcolor=inp)
-    st.configure('TCheckbutton', background=bg, foreground=fg, indicatorbackground=inp, indicatorforeground=fg)
+    st.configure('TCheckbutton', background=bg, foreground=fg, indicatorbackground=inp, indicatorforeground=fg,
+                 focuscolor=bg)
     st.map('TCheckbutton', background=[('active', bg)])
-    st.configure('TRadiobutton', background=bg, foreground=fg, indicatorbackground=inp, indicatorforeground=fg)
+    st.configure('TRadiobutton', background=bg, foreground=fg, indicatorbackground=inp, indicatorforeground=fg,
+                 focuscolor=bg)                     # no dotted focus ring (user screenshot)
     st.map('TRadiobutton', background=[('active', bg)])
     st.configure('TEntry', fieldbackground=inp, foreground=fg, insertcolor=fg, bordercolor=line, lightcolor=inp,
                  darkcolor=inp)
@@ -649,8 +654,8 @@ class App:
                 rows = [('이 아이템은 안내할 수 없어요', 'warn'), ('sep', 'sep'), (err, 'body'),
                         (f'다른 아이템에 마우스를 올리고 다시 {key} 키를 누르세요.', 'dim')]
             elif not page.chosen:
-                rows = [('원하는 속성을 아직 안 골랐어요', 'title'), ('sep', 'sep'),
-                        (f'제작 코치 탭 왼쪽 목록에서 원하는 속성을 두 번 클릭해 고른 다음, 다시 {key} 키를 누르세요.', 'body')]
+                rows = [('원하는 옵션을 아직 안 골랐어요', 'title'), ('sep', 'sep'),
+                        (f'제작 코치 탭 "② 원하는 옵션" 목록에서 옵션을 클릭해 체크한 다음, 다시 {key} 키를 누르세요.', 'body')]
             elif plan and a and getattr(page, 'last_kind', 'real') == 'real':
                 rows = craft_card_rows(plan, a, key)
             else:

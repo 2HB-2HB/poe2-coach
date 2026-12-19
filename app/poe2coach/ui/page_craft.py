@@ -103,45 +103,51 @@ class CraftPage(ttk.Frame):
         mid = ttk.Panedwindow(self, orient='horizontal')
         mid.pack(fill='both', expand=True, pady=6)
         self.mid = mid
-        self.tabs = ttk.Notebook(mid)
+        self.tabs = ttk.Notebook(mid, takefocus=0)            # no dotted focus ring on the tab (user screenshot)
         left = ttk.Frame(self.tabs, padding=(0, 4, 0, 0))
         self.sim_tab = ttk.Frame(self.tabs, padding=(0, 4, 0, 0))
-        self.tabs.add(left, text=' ② 원하는 옵션 고르기 ')
-        self.tabs.add(self.sim_tab, text=' 🧪 시뮬레이션 (가상으로 만들어 보기) ')
+        self.tabs.add(left, text=' ② 원하는 옵션 ')
+        self.tabs.add(self.sim_tab, text=' 시뮬레이션 (연습) ')
         self.tabs.bind('<<NotebookTabChanged>>', lambda _e: self._tab_changed())
         right = ttk.Frame(mid)
         mid.add(self.tabs, weight=3)
         mid.add(right, weight=2)
+        mid.bind('<Configure>', self._first_sash, add='+')
 
-        ttk.Label(left, text='두 번 클릭 = 선택/해제', foreground=COLORS['dim']).pack(anchor='w')
-        pr = ttk.Frame(left)
+        hint = ttk.Label(left, text='옵션을 한 번 클릭하면 ☑ 체크/해제돼요. 체크한 옵션을 기준으로 코치가 안내해요.',
+                  foreground=COLORS['dim'], wraplength=520)
+        hint.pack(anchor='w', fill='x')
+        hint.bind('<Configure>', lambda e: hint.configure(wraplength=max(200, e.width - 8)))
+        pr = FlowFrame(left)                               # wraps on a narrow window (buttons were cut)
         pr.pack(fill='x', pady=2)
         ttk.Label(pr, text='빠른 선택:').pack(side='left')
         for label, kinds in PRESETS:
             button(pr, label, lambda k=kinds: self.preset(k)).pack(side='left', padx=1)
-        fr = ttk.Frame(left)
+        fr = FlowFrame(left)
         fr.pack(fill='x')
         ttk.Label(fr, text='검색:').pack(side='left')
         self.filter = tk.StringVar()
         self.filter.trace_add('write', lambda *_: self.fill_targets())
-        ttk.Entry(fr, textvariable=self.filter, width=18).pack(side='left', padx=4)
-        ttk.Label(fr, text='고른 옵션 최소 등급:').pack(side='left', padx=(10, 2))
+        ttk.Entry(fr, textvariable=self.filter, width=14).pack(side='left', padx=4)
+        ttk.Label(fr, text='고른 옵션 최소 등급:').pack(side='left', padx=(6, 2))
         self.tier = tk.StringVar(value='아무거나')
         tb = ttk.Combobox(fr, textvariable=self.tier, width=8, state='readonly',
                           values=['아무거나'] + [f'{i}등급' for i in range(1, 9)])
         tb.pack(side='left')
         tb.bind('<<ComboboxSelected>>', lambda _e: self.set_tier())
-        button(fr, '모두 해제', self.clear_targets).pack(side='right')
+        button(fr, '모두 해제', self.clear_targets).pack(side='left', padx=(6, 0))
         cols = ('pick', 'side', 'text', 'tier')
         self.tv = ttk.Treeview(left, columns=cols, show='headings', height=16, selectmode='browse')
-        for c, t, w in (('pick', '선택', 46), ('side', '자리', 48), ('text', '옵션 (이 아이템 레벨에서 최고 등급)', 330),
-                        ('tier', '이 레벨에서', 150)):
-            self.tv.heading(c, text=t)
-            self.tv.column(c, width=w, stretch=(c == 'text'))
+        for c, t, w in (('pick', '선택', 40), ('side', '자리', 42), ('text', '옵션 (이 레벨 최고 등급)', 200),
+                        ('tier', '등급', 84)):
+            self.tv.heading(c, text=t, anchor='w' if c == 'text' else 'center')
+            self.tv.column(c, width=w, minwidth=w if c != 'text' else 160, stretch=(c == 'text'),
+                           anchor='w' if c == 'text' else 'center')
         self.tv.tag_configure('on', foreground=COLORS['gold'])
         self.tv.tag_configure('have', foreground=COLORS['good'])
         self.tv.pack(fill='both', expand=True)
-        self.tv.bind('<Double-1>', self.toggle)
+        self.tv.bind('<Button-1>', self._click_target)
+        self.tv.bind('<Double-1>', lambda _e: 'break')    # a double click counts once (first press already toggled)
         rr = ttk.Frame(left)
         rr.pack(fill='x', pady=(4, 0))
         ttk.Label(rr, text='제작법:').pack(side='left')
@@ -161,7 +167,7 @@ class CraftPage(ttk.Frame):
         ttk.Label(hdr, text='코치 자세히', font=FONT_B).pack(side='left')
         self.view = tk.StringVar(value='step')
         for val, txt in (('all', '전체 보기'), ('step', '단계별 보기')):
-            ttk.Radiobutton(hdr, text=txt, value=val, variable=self.view,
+            ttk.Radiobutton(hdr, text=txt, value=val, variable=self.view, takefocus=0,
                             command=lambda: self.item and self.advise()).pack(side='right', padx=(6, 0))
         self.bar = tk.Canvas(self.bench_right, height=34, bg=COLORS['bg'], highlightthickness=0)
         self.bar.pack(fill='x', pady=(4, 2))
@@ -185,12 +191,21 @@ class CraftPage(ttk.Frame):
         for col in (COLORS['fg'], COLORS['blue'], COLORS['good'], COLORS['bad']):
             lb = tk.Label(self.card, bg=COLORS['panel'], fg=col, font=FONT, anchor='w', justify='left')
             self.c_lines.append(lb)
+        self.c_more = tk.Label(self.card, bg=COLORS['panel'], fg=COLORS['blue'], font=FONT, anchor='w',
+                               cursor='hand2', text='')
+        self.c_more.bind('<Button-1>', lambda _e: self._toggle_card_more())
+        self.card_more = False                 # 되면/안 되면 folded: the card grew and squeezed the option list
         cb = tk.Frame(self.card, bg=COLORS['panel'])
         self.c_cb = cb                         # shown only once there is a step to do (review: no result button before that)
-        button(cb, '✔ 했어요 → 결과 붙여넣기 (다음 단계)', self.next_step).pack(side='top', anchor='w')
+        self.c_real_btn = button(cb, '✔ 했어요 → 결과 붙여넣기 (다음 단계)', self.next_step)
+        self.c_real_btn.pack(side='top', anchor='w')
+        self.c_sim_btn = tk.Button(cb, text='', command=self._sim_use_now, bg=COLORS['gold'], fg='#141923',
+                                   activebackground='#f0c869', relief='flat', font=FONT_B, padx=12, pady=3,
+                                   cursor='hand2')
         self.c_hint = tk.Label(cb, bg=COLORS['panel'], fg=COLORS['dim'], font=FONT, anchor='w',
                                text='게임에서 결과 아이템을 Ctrl+Alt+C로 복사한 뒤 누르세요 (F10이면 자동)', justify='left')
         self.c_hint.pack(side='top', anchor='w', pady=(4, 0))
+        self.chips_all = False
         self.card.bind('<Configure>', lambda e: [lb.configure(wraplength=max(200, e.width - 30))
                                                 for lb in [self.c_now, self.c_hint] + self.c_lines])
         self.open_secs = {'아이템 상태'}
@@ -242,6 +257,16 @@ class CraftPage(ttk.Frame):
                 self.bench_right.pack(side='left', fill='both', expand=True, padx=(16, 0), anchor='n')
             if not self.mid.winfo_manager():
                 self.mid.pack(fill='both', expand=True, pady=6)
+
+    def _first_sash(self, e):
+        """Give the option list ~58% of the width once (it was squeezed to ~30%, columns cut); the user can drag."""
+        if getattr(self, '_sash_done', False) or e.width < 400:
+            return
+        self._sash_done = True
+        try:
+            self.mid.sashpos(0, int(e.width * 0.58))
+        except tk.TclError:
+            pass
 
     def _practice(self):
         self.set_mode('sim')
@@ -323,7 +348,7 @@ class CraftPage(ttk.Frame):
         o.clear()
         o.line('시작하는 순서', 'bold', 'gold')
         o.line('1. 아이템 가져오기: 게임에서 마우스 올리고 F10 (또는 Ctrl+Alt+C 복사 → 위 버튼)')
-        o.line('2. 왼쪽 목록에서 원하는 옵션을 두 번 클릭해 고르기')
+        o.line('2. 아래 "② 원하는 옵션" 목록에서 원하는 옵션을 클릭해 체크하기')
         o.line('3. 위 카드의 "지금 할 것"대로 재료를 쓰고, 결과를 다시 가져오기')
         o.line('아이템 없이 연습하려면 왼쪽 위 "🧪 시뮬레이션" 탭을 눌러요.', 'dim')
 
@@ -650,29 +675,50 @@ class CraftPage(ttk.Frame):
 
     # ------------------------------------------------------------ targets
     def fill_targets(self):
+        top = self.tv.yview()[0]                       # a click near the bottom must not jump the list to the top
         self.tv.delete(*self.tv.get_children())
         f = self.filter.get().strip().casefold()
         have = set()
         if self.item and self.item.base:
             st = coach.analyze(self.item, [])
             have = {(s.mod.group, s.side) for s in st.slots if s.mod}
-        rows = sorted(self.rows, key=lambda r: ((r['group'], r['side']) not in self.chosen, r['best_tier'] is None,
-                                                r['text'].startswith('[훼손'), r['side'], r['text']))
-        for r in rows:
+        if getattr(self, '_sorted_for', None) is not self.rows:
+            # checked rows first, but only when a new item's list comes in: a click never moves rows, so a second
+            # click on the same spot unchecks the same option
+            self._sorted_rows = sorted(self.rows, key=lambda r: ((r['group'], r['side']) not in self.chosen,
+                                                                 r['best_tier'] is None, r['text'].startswith('[훼손'),
+                                                                 r['side'], r['text']))
+            self._sorted_for = self.rows
+            top = 0.0
+        for r in self._sorted_rows:
             key = (r['group'], r['side'])
             if f and f not in r['text'].casefold() and f not in r['group'].casefold():
                 continue
             on = key in self.chosen
-            tier = ('최고 등급 가능' if r['best_tier'] == 1 else f'{r["best_tier"]}등급까지 (레벨 제한)') \
-                if r['best_tier'] else '불가 (레벨 부족)'
+            tier = ('최고 가능' if r['best_tier'] == 1 else f'{r["best_tier"]}등급까지') \
+                if r['best_tier'] else '레벨 부족'
             if on and self.chosen[key]:
                 tier = f'{self.chosen[key]}등급 이상'
             side = '접두' if r['side'] == 'prefix' else '접미'
             tags = ('on',) if on else (('have',) if key in have else ())
             self.tv.insert('', 'end', iid=f'{r["group"]}|{r["side"]}',
-                           values=('✔' if on else ('있음' if key in have else ''), side, r['text'], tier), tags=tags)
+                           values=('☑' if on else ('☐ 있음' if key in have else '☐'), side, r['text'], tier), tags=tags)
         if not self.rows:
             self.tv.insert('', 'end', iid='__empty__', values=('', '', '아이템을 가져오면 여기에 붙을 수 있는 옵션이 나와요', ''))
+        if top:
+            self.tv.yview_moveto(top)
+
+    def _click_target(self, e):
+        """One click on a row = check / uncheck it (user: checkbox instead of double click). Headings ignored."""
+        if self.tv.identify_region(e.x, e.y) not in ('cell', 'tree'):
+            return
+        row = self.tv.identify_row(e.y)
+        if not row or '|' not in row:
+            return
+        self.tv.focus(row)
+        self.tv.selection_set(row)
+        self.toggle()
+        return 'break'
 
     def toggle(self, _e=None):
         sel = self.tv.focus()
@@ -862,18 +908,32 @@ class CraftPage(ttk.Frame):
             return
         missing = {id(t) for t in st.missing()}
         ttk.Label(self.chips, text=f'목표 {len(st.targets) - len(missing)}/{len(st.targets)}:').pack(side='left')
-        for t in st.targets:
+        # met ones first; only 3 chips unless opened (6 chips took 3 lines and squeezed the option list)
+        order = sorted(st.targets, key=lambda t: id(t) in missing)
+        shown = order if self.chips_all else order[:3]
+        for t in shown:
             ok = id(t) not in missing
             tk.Label(self.chips, text=('✔ ' if ok else '✖ ') + self._chip_text(t.label or t.group),
                      bg='#1f3a29' if ok else COLORS['input'], fg=COLORS['good'] if ok else COLORS['dim'],
                      font=FONT, padx=6, pady=1).pack(side='left', padx=2, pady=1)
+        if len(order) > 3:
+            more = tk.Label(self.chips, text='접기' if self.chips_all else f'+{len(order) - 3}개 더', bg=COLORS['bg'],
+                            fg=COLORS['blue'], font=FONT, cursor='hand2', padx=4)
+            more.pack(side='left')
+            more.bind('<Button-1>', lambda _e: self._toggle_chips(plan))
         self.chips._reflow(force=True)
+
+    def _toggle_chips(self, plan):
+        self.chips_all = not self.chips_all
+        self._fill_chips(plan)
 
     def _fill_card(self, plan, a):
         self.c_get.pack_forget()
         for lb in self.c_lines:
             lb.pack_forget()
+        self.c_more.pack_forget()
         self.c_cb.pack_forget()
+        self._card_args = (plan, a)
         tag = VERDICT_TAG.get(plan.verdict, 'gold')
         col = {'good': COLORS['good'], 'bad': COLORS['bad'], 'warn': COLORS['warn']}.get(tag, COLORS['gold'])
         if a['done']:
@@ -889,13 +949,42 @@ class CraftPage(ttk.Frame):
                  '\n'.join(x for x in (('안 되면 → ' + a['fail']) if a['fail'] else '', a.get('rare', '')) if x)]
         if a['odds']:
             lines[0] = (lines[0] + '\n' if lines[0] else '') + '기대: ' + a['odds']
-        for lb, text in zip(self.c_lines, lines):
-            if text:
+        for i, (lb, text) in enumerate(zip(self.c_lines, lines)):
+            if text and (i < 2 or self.card_more):
                 lb.configure(text=text)
                 lb.pack(fill='x', anchor='w')
+            if i == 1 and (lines[2] or lines[3]):
+                self.c_more.configure(text='▾ 되면 / 안 되면 접기' if self.card_more else '▸ 되면 / 안 되면 보기')
+                self.c_more.pack(fill='x', anchor='w')
         if not a['done'] and plan.options and plan.verdict != '희귀 재화 필요':
             self.c_cb.pack(fill='x', pady=(6, 0))
-        self.c_hint.configure(text='게임에서 결과 아이템을 Ctrl+Alt+C로 복사한 뒤 누르세요 (F10이면 자동)', fg=COLORS['dim'])
+        if self.item_kind == 'sim':
+            # practice: use it on the virtual item right here, not the game copy flow (user screenshot)
+            self.c_real_btn.pack_forget()
+            self.c_sim_btn.configure(text=('연습 아이템에 ' + ' + '.join(uses) + ' 써 보기') if uses else '연습 아이템에 써 보기')
+            if not self.c_sim_btn.winfo_manager():
+                self.c_sim_btn.pack(side='top', anchor='w', before=self.c_hint)
+            self.c_hint.configure(text='가상 아이템에만 써요. 게임 아이템은 안 바뀌어요.', fg=COLORS['dim'])
+        else:
+            self.c_sim_btn.pack_forget()
+            if not self.c_real_btn.winfo_manager():
+                self.c_real_btn.pack(side='top', anchor='w', before=self.c_hint)
+            self.c_hint.configure(text='게임에서 결과 아이템을 Ctrl+Alt+C로 복사한 뒤 누르세요 (F10이면 자동)',
+                                  fg=COLORS['dim'])
+
+    def _toggle_card_more(self):
+        self.card_more = not self.card_more
+        if getattr(self, '_card_args', None):
+            self._fill_card(*self._card_args)
+
+    def _sim_use_now(self):
+        """The card's practice button: the simulator uses what the coach says on the virtual item."""
+        w = getattr(self, '_sim', None)
+        if w is None or w.item is None:
+            self.c_hint.configure(text='먼저 시뮬레이션 탭에서 가상 아이템을 만들어 주세요.', fg=COLORS['warn'])
+            return
+        if not w.follow_coach():
+            self.c_hint.configure(text=w.coach.cget('text') or '이 재료는 시뮬레이션에서 못 써요.', fg=COLORS['warn'])
 
     # ---- below: everything else, folded (click a heading to open)
     def _section(self, title, writer, count=None):
