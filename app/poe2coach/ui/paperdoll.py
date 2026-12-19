@@ -23,7 +23,7 @@ LAYOUT = {
 GRID_W, GRID_H = 9.0, 9.3
 SHORT = {'Weapon 1': '무기', 'Weapon 2': '보조', 'Helmet': '투구', 'Amulet': '목걸이', 'Ring 1': '반지',
          'Body Armour': '갑옷', 'Ring 2': '반지', 'Gloves': '장갑', 'Belt': '허리띠', 'Boots': '신발',
-         'Flask 1': '생명력', 'Flask 2': '마나', 'Charm 1': '호신부', 'Charm 2': '호신부', 'Charm 3': '호신부'}
+         'Flask 1': '생명력 플라스크', 'Flask 2': '마나 플라스크', 'Charm 1': '호신부', 'Charm 2': '호신부', 'Charm 3': '호신부'}
 RARITY_COL = {'UNIQUE': '#c8803c', 'RARE': '#e3c75a', 'MAGIC': '#7ea6ec', 'NORMAL': '#c8ccd2'}
 
 

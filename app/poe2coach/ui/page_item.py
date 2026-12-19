@@ -7,9 +7,10 @@ from tkinter import ttk, messagebox
 
 from .. import evaluate, gear_store
 from ..build import pob_code
-from .common import COLORS, TextBox, button, run_bg, fmt, signed_pct, FlowFrame
+from .common import COLORS, TextBox, button, run_bg, fmt, FlowFrame
 from .game_icons import Icons
 from .paperdoll import Paperdoll
+from .result_cards import ResultCards
 from .item_view import ItemView
 
 
@@ -86,7 +87,7 @@ class ItemPage(ttk.Frame):
         self._fill_doll()
         self.iview = ItemView(mid, self.icons)
         self.iview.pack(side='left', anchor='n', padx=(14, 0), fill='x', expand=True)
-        self.iview.set(None, note='게임에서 아이템에 마우스를 올리고 F7,\n또는 복사한 뒤 "붙여넣기". 읽은 아이템은 왼쪽 부위 칸에 들어가요.')
+        self.iview.set(None, note='읽은 아이템이 여기 게임처럼 보여요.')
         # what to do with the item: shown once an item has been read (UI review: result first, input tools later)
         row2 = FlowFrame(self)
         self.after_row = row2
@@ -97,7 +98,6 @@ class ItemPage(ttk.Frame):
         self.slot = tk.StringVar()
         self.slot_box = ttk.Combobox(row2, textvariable=self.slot, width=24, state='readonly')
         self.slot_box.pack(side='left')
-        button(row2, '장착 비교 (PoB2)', self.compare).pack(side='left', padx=6)
         button(row2, '제작 코치로', self.to_craft).pack(side='left')
         button(row2, '비슷한 매물 (거래소)', self.trade).pack(side='left', padx=6)
         button(row2, '시세 탭에서 가격 정리', lambda: state.app.show('시세', self.ev and self.ev.item)).pack(side='left')
@@ -114,9 +114,9 @@ class ItemPage(ttk.Frame):
         self.gear_var = tk.StringVar(value='')
         ttk.Label(gr, textvariable=self.gear_var, foreground='#9a978f', wraplength=700).pack(side='left', padx=8)
         self.round = set()
-        self.out = TextBox(self, height=18)
+        self.out = ResultCards(self)                           # cards, not one long text box (user 2026-12-19)
         self.out.pack(fill='both', expand=True, pady=6)
-        self.out.line('다음 할 일: 게임에서 아이템에 마우스를 올리고 F7, 또는 복사한 뒤 "📋 붙여넣기"', 'gold')
+        self.out.empty('아이템을 읽으면 여기에 평가 카드가 나와요.')
         self.after(300, self._gear_summary)
 
     def toggle_gear(self, show=None):
@@ -134,9 +134,8 @@ class ItemPage(ttk.Frame):
         except tk.TclError:
             clip = ''
         if not any(k in clip for k in ('Item Class', '아이템 종류', 'Rarity', '아이템 희귀도')):
-            self.out.clear()
-            self.out.line('클립보드에 아이템이 없어요. 게임에서 아이템에 마우스를 올리고 Ctrl+C(옵션 등급까지는 Ctrl+Alt+C)로 '
-                          '복사한 뒤 다시 눌러요.', 'warn')
+            self.out.empty('클립보드에 아이템이 없어요. 게임에서 아이템에 마우스를 올리고 Ctrl+C(옵션 등급까지는 Ctrl+Alt+C)로 '
+                           '복사한 뒤 다시 눌러요.', 'warn')
             return
         self.inp.set(clip)
         self.run()
@@ -209,8 +208,8 @@ class ItemPage(ttk.Frame):
         it = self.ev.item
         g = gear_store.put(slot, text, it.name or it.base or '')
         self._gear_summary()
-        self.out.line()
-        self.out.line(f'내 장비로 저장: {pob_code.SLOT_KO.get(slot, slot)} ← {it.name or it.base}', 'good')
+        b = self.out.card('saved', '내 장비 등록', COLORS['good'])
+        self.out.line(b, f'내 장비로 저장: {pob_code.SLOT_KO.get(slot, slot)} ← {it.name or it.base}', 'good')
         self.last_registered = (slot, len(g))
         return self.last_registered
 
@@ -288,35 +287,39 @@ class ItemPage(ttk.Frame):
             self.slot_box.current(slots.index(slot_in) if slot_in in slots else 0)
         else:
             self.slot.set('')
+        self._show_cards(ev, slot_in)
+
+    def _show_cards(self, ev, slot_in):
         o = self.out
         o.clear()
         it = ev.item
-        rar = {'Normal': '일반', 'Magic': '마법', 'Rare': '희귀', 'Unique': '고유'}.get(it.rarity, it.rarity or '?')
-        o.line(f'[{rar}] {it.name or ""} {evaluate.datastore.ko_name(it.base) if it.base else ""}', 'big', 'gold')
-        o.line(ev.base_note, 'dim')
-        if not slot_in:
-            o.line('장비 칸에 끼는 아이템이 아니라서 아이템 창에는 안 들어가요 (평가만 해요).', 'dim')
-        if it.flags:
-            o.line('상태: ' + ', '.join(sorted(it.flags)), 'warn')
-        # the mods themselves are in the game-like window above (no second list here)
-        if ev.unknown:
-            o.line()
-            o.line(f'읽지 못한 줄 {len(ev.unknown)}개 (미확인, 계산에서 빠짐):', 'warn')
-            for u in ev.unknown[:12]:
-                o.line('  ' + u, 'dim')
-        o.line()
-        o.line('한줄 평가: ' + ev.verdict, 'bold')
+        verdict_style = (ev.value or {}).get('style') or 'gold'
+        accent = {'good': COLORS['good'], 'bad': COLORS['bad'], 'warn': COLORS['warn']}.get(verdict_style, COLORS['gold'])
+        b = o.card('verdict', '결론', accent)
+        o.line(b, ev.verdict, 'bold', big=True)
+        if ev.value:
+            o.line(b, ev.value['verdict'], ev.value['style'])
         if ev.craft_note:
-            o.line('제작 관점: ' + ev.craft_note)
+            o.line(b, '제작 관점: ' + ev.craft_note, 'dim')
+        if not slot_in:
+            o.line(b, '장비 칸에 끼는 아이템이 아니라서 아이템 창에는 안 들어가요 (평가만 해요).', 'dim')
+        if it.flags:
+            o.line(b, '상태: ' + ', '.join(sorted(it.flags)), 'warn')
+        c = o.card('compare', '지금 장비와 비교 (PoB2)', '#5a6478')
+        if self.state.build_xml:
+            o.line(c, '비교할 칸을 확인하고 눌러요.', 'dim')
+            button(o.buttons(c), '장착 비교 (PoB2)', self.compare).pack(side='left')
+        else:
+            o.line(c, '빌드 탭에서 빌드를 불러오면 DPS·생존력 변화를 막대로 보여줘요.', 'dim')
         if ev.value:
             from ..market import value_mods
-            o.line()
-            o.line('이 부위에서 값나가는 옵션 (시세 아님 · 상위 1 = 그 옵션의 최고 단계):', 'bold')
-            o.line('  ' + ev.value['verdict'], ev.value['style'])
+            v = o.card('value', '이 부위에서 값나가는 옵션 · 시세 아님 · 상위 1 = 최고 단계', COLORS['blue'])
             for text, style in value_mods.short_rows(ev.value, limit=8):
-                o.line('  ' + text, style)
-        if not self.state.build_xml:
-            o.line('빌드 탭에서 빌드를 불러오면 지금 장비와 DPS/생존력을 비교할 수 있어요.', 'dim')
+                o.line(v, text, style)
+        if ev.unknown:
+            u = o.card('unread', f'읽지 못한 줄 {len(ev.unknown)}개 · 계산에서 빠짐', COLORS['warn'])
+            for x in ev.unknown[:12]:
+                o.line(u, x, 'dim')
 
     def _slot_key(self):
         v = self.slot.get()
@@ -353,47 +356,48 @@ class ItemPage(ttk.Frame):
     def _compare_fail(self, msg):
         if self.state.app and hasattr(self.state.app, 'card_compare'):
             self.state.app.card_compare(None)
-        self.out.line()
-        self.out.line('PoB2 비교 실패: ' + msg, 'bad')
+        c = self.out.card('compare', '지금 장비와 비교 (PoB2)', COLORS['bad'])
+        self.out.line(c, 'PoB2 비교 실패: ' + msg, 'bad')
 
     def _compared(self, res):
         o = self.out
-        o.line()
-        o.line(f'PoB2 비교 · {res["slot_ko"]} (지금: {res["current_name"]})', 'big', 'gold')
-        src = self.state.input_summary()
-        if src:
-            o.line('  ' + src, 'blue')
         unread = len(self.ev.unknown) if self.ev else 0
-        if unread:
-            o.line(f'  ※ 이 아이템에 못 읽은 줄 {unread}개가 있어요 (계산에서 빠짐). DPS에 영향을 주는 옵션일 수 있어서 '
-                   '아래 %는 확정이 아니라 참고값이에요.', 'warn')
-        for r in res['rows']:
-            d = r['diff'] or 0
-            tag = 'good' if d > 0 else ('bad' if d < 0 else 'dim')
-            if r['key'].endswith('Resist') and d == 0:
-                continue
-            o.line(f'  {r["name"]}: {fmt(r["before"])} → {fmt(r["after"])}  {signed_pct(r["pct"])}', tag)
-        req = res.get('requirement') or {}
-        if req.get('requirement'):
-            names = {'Level': '레벨', 'Str': '힘', 'Dex': '민첩', 'Int': '지능'}
-            o.line(f'  ※ 착용 조건 부족: {names.get(req["requirement"], req["requirement"])} {fmt(req.get("required"))} 필요 '
-                   f'(지금 {fmt(req.get("available"))}). 계산은 조건을 채웠다고 보고 했어요.', 'warn')
-        if res.get('old_tree'):
-            o.line(f'  ※ 빌드가 예전 트리({res["old_tree"].replace("_", ".")})라 1.0 게임과 숫자가 조금 다를 수 있어요.', 'dim')
-        for w in res.get('baseline_warnings') or []:
-            o.line('  ※ ' + str(w), 'warn')
         dps = next((r for r in res['rows'] if r['key'] == 'CombinedDPS'), None)
         ehp = next((r for r in res['rows'] if r['key'] == 'TotalEHP'), None)
+        verdict, style = '', 'dim'
         if dps and ehp and unread:
-            o.line('  → 못 읽은 줄이 있어서 교체 추천은 보류해요. 아이템을 Ctrl+Alt+C로 다시 복사해 보세요.', 'warn')
+            verdict, style = '못 읽은 줄이 있어서 교체 추천은 보류해요. Ctrl+Alt+C로 다시 복사해 보세요.', 'warn'
         elif dps and ehp:
             a, b = dps['pct'] or 0, ehp['pct'] or 0
             if a > 1 and b > -3:
-                o.line('  → 교체 추천: 화력이 오르고 생존력은 거의 그대로예요.', 'good')
+                verdict, style = '교체 추천: 화력이 오르고 생존력은 거의 그대로예요.', 'good'
             elif a < -1 and b < 1:
-                o.line('  → 지금 장비가 더 좋아요.', 'bad')
+                verdict, style = '지금 장비가 더 좋아요.', 'bad'
             else:
-                o.line('  → 장단점이 있어요. 저항/생존력을 같이 보고 고르세요.', 'warn')
+                verdict, style = '장단점이 있어요. 저항·생존력을 같이 보고 고르세요.', 'warn'
+        accent = {'good': COLORS['good'], 'bad': COLORS['bad'], 'warn': COLORS['warn']}.get(style, '#5a6478')
+        c = o.card('compare', f'지금 장비와 비교 (PoB2) · {res["slot_ko"]} · 지금: {res["current_name"]}', accent)
+        if verdict:
+            o.line(c, verdict, style if style != 'dim' else 'bold', big=True)
+        src = self.state.input_summary()
+        if src:
+            o.line(c, src, 'blue')
+        if unread:
+            o.line(c, f'※ 못 읽은 줄 {unread}개가 계산에서 빠져서 아래 %는 참고값이에요.', 'warn')
+        for r in res['rows']:
+            d = r['diff'] or 0
+            if r['key'].endswith('Resist') and d == 0:
+                continue
+            o.bar(c, r['name'], fmt(r['before']), fmt(r['after']), r['pct'])
+        req = res.get('requirement') or {}
+        if req.get('requirement'):
+            names = {'Level': '레벨', 'Str': '힘', 'Dex': '민첩', 'Int': '지능'}
+            o.line(c, f'※ 착용 조건 부족: {names.get(req["requirement"], req["requirement"])} {fmt(req.get("required"))} 필요 '
+                      f'(지금 {fmt(req.get("available"))}). 계산은 조건을 채웠다고 보고 했어요.', 'warn')
+        if res.get('old_tree'):
+            o.line(c, f'※ 빌드가 예전 트리({res["old_tree"].replace("_", ".")})라 1.0 게임과 숫자가 조금 다를 수 있어요.', 'dim')
+        for w in res.get('baseline_warnings') or []:
+            o.line(c, '※ ' + str(w), 'warn')
         if self.state.app and hasattr(self.state.app, 'card_compare'):
             self.state.app.card_compare(res)
 
