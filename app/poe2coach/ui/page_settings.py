@@ -314,6 +314,30 @@ class SettingsPage(ttk.Frame):
                   ).pack(anchor='w')
         toggle(tr, self.min_tray, '최소화 시 트레이로')
         toggle(tr, self.start_tray, '켤 때 트레이에 숨긴 채로 시작')
+        lg = ttk.LabelFrame(tab_gen, text='게임 로그 읽기 (Client.txt, 기본 꺼짐)', padding=6)
+        lg.pack(fill='x', pady=(8, 0))
+        self.clog = tk.BooleanVar(value=s.client_log)
+        self.clog_maps = tk.BooleanVar(value=s.client_log_maps)
+        self.clog_path = tk.StringVar(value=s.client_log_path)
+        self.clog_name = tk.StringVar(value=s.client_log_name)
+        toggle(lg, self.clog, '게임 로그 읽기',
+               '켜면 게임이 남기는 Client.txt의 새 줄만 읽어요 (게임에 아무것도 안 보내요). 지역이 바뀌면 레벨 가이드 '
+               '갱신, 레벨업 자동 인식, 맵 시간·사망 기록')
+        toggle(lg, self.clog_maps, '맵 기록 자동 시작·끝', '새 맵에 들어가면 시작, 다른 맵이나 맵 밖 지역으로 가면 끝 '
+               '(은신처·마을 왕복은 같은 맵)')
+        pr = ttk.Frame(lg)
+        pr.pack(fill='x', pady=(4, 0))
+        ttk.Label(pr, text='파일:').pack(side='left')
+        ttk.Entry(pr, textvariable=self.clog_path, width=48).pack(side='left', padx=4, fill='x', expand=True)
+        button(pr, '자동 찾기', self.find_client_log).pack(side='left', padx=(4, 0))
+        button(pr, '직접 고르기', self.pick_client_log).pack(side='left', padx=4)
+        nr = ttk.Frame(lg)
+        nr.pack(fill='x', pady=(4, 0))
+        ttk.Label(nr, text='내 캐릭터 이름:').pack(side='left')
+        ttk.Entry(nr, textvariable=self.clog_name, width=20).pack(side='left', padx=4)
+        ttk.Label(nr, text='비우면 첫 레벨업 줄에서 가져와요 (파티원 레벨업과 구분용)', foreground='#8a93a3').pack(side='left')
+        self.clog_note = ttk.Label(lg, text='', foreground='#8a93a3')
+        self.clog_note.pack(anchor='w', pady=(2, 0))
         mo = ttk.LabelFrame(tab_gen, text='왼쪽 메뉴 순서 (바로 적용, 저장 필요 없음)', padding=6)
         mo.pack(fill='x', pady=(8, 0))
         ttk.Label(mo, text='메뉴 이름을 마우스로 끌어서 옮기거나, 오른쪽 클릭 → 위로/아래로.').pack(side='left')
@@ -354,7 +378,8 @@ class SettingsPage(ttk.Frame):
         # unsaved-changes tracking (menu order and the admin box apply at once and are not counted)
         self._tracked = [self.pob, self.secs, self.steps, self.diff, self.card, self.reward_tags, self.send_copy,
                          self.restore_clip, self.trade_lookup, self.fkeys_always, self.close_tray, self.min_tray,
-                         self.start_tray, self.auto_update, self.update_silently] + list(self.hk.values())
+                         self.start_tray, self.auto_update, self.update_silently, self.clog, self.clog_maps,
+                         self.clog_path, self.clog_name] + list(self.hk.values())
         self._saved_values = self._values()
         no_tab_stops(self)
         for v in self._tracked:
@@ -513,7 +538,16 @@ class SettingsPage(ttk.Frame):
         s.update_silently = bool(self.update_silently.get())
         if s.auto_update:
             s.skip_version = ''
+        log_changed = (bool(self.clog.get()), self.clog_path.get().strip()) != (s.client_log, s.client_log_path)
+        s.client_log = bool(self.clog.get())
+        s.client_log_maps = bool(self.clog_maps.get())
+        s.client_log_path = self.clog_path.get().strip()
+        s.client_log_name = self.clog_name.get().strip()
         s.save()
+        if log_changed and self.state.app:
+            used = self.state.app.start_client_log()
+            self.clog_note.configure(text=(f'읽는 중: {used}' if used else
+                                           ('파일을 못 찾았어요: 직접 골라 주세요' if s.client_log else '꺼짐')))
         self._saved_values = self._values()
         self._check_dirty()
         # keys are registered again only when a key (or the F-key mode) changed (review 2026-12-19)
@@ -525,6 +559,23 @@ class SettingsPage(ttk.Frame):
             self._note('저장 완료 · 일부 단축키 등록 실패 (⚠ 줄)', COLORS['warn'])
         else:
             self._note('저장 완료 · 단축키 적용됨' if (self.state.app and keys_changed) else '저장 완료', COLORS['good'])
+
+    def find_client_log(self):
+        from .. import client_log
+        found = client_log.find_logs()
+        if found:
+            self.clog_path.set(str(found[0]))
+            self.clog_note.configure(text=f'찾았어요 ({len(found)}개 중 최근 것). 저장하면 적용돼요.')
+        else:
+            self.clog_note.configure(text='자동으로 못 찾았어요. 게임 폴더의 logs\\Client.txt (카카오는 KakaoClient.txt)를 '
+                                          '직접 골라 주세요.')
+
+    def pick_client_log(self):
+        from tkinter import filedialog
+        p = filedialog.askopenfilename(parent=self, title='게임 로그 파일 고르기',
+                                       filetypes=[('게임 로그', '*Client.txt'), ('텍스트', '*.txt')])
+        if p:
+            self.clog_path.set(p)
 
     def _note(self, text, colour):
         """Short result beside the save area instead of a pop-up; fades after a few seconds."""

@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import sys
+from pathlib import Path
 import tkinter as tk
 from tkinter import ttk, messagebox
 
@@ -266,6 +267,7 @@ class App:
         except Exception:
             pass
         root.after(80, self._poll)
+        self.start_client_log()
         self.follow_league()
         from .updater import check_on_start
         try:
@@ -456,6 +458,11 @@ class App:
                     self.state.status('단축키 ' + ', '.join(self.hotkeys.failed) + ' 를 다른 프로그램이 쓰고 있어요. 설정 탭에서 바꿔 주세요.')
             except Exception as exc:
                 print('[hotkey] game check failed:', exc, flush=True)
+        if self._ticks % 19 == 0 and getattr(self, 'clog', None) is not None:   # ~1.5 s: new log lines only
+            try:
+                self._client_log_tick()
+            except Exception as exc:
+                print('[clientlog] tick failed:', type(exc).__name__, flush=True)
         try:
             self.card.tick()
         except Exception:
@@ -479,6 +486,72 @@ class App:
         except Exception:
             pass
         self.root.after(80, self._poll)
+
+    # ------------------------------------------------------------ game log (Client.txt), off by default
+    def start_client_log(self):
+        """(Re)start or stop reading the game log as the settings say. Returns the file used or None."""
+        from .. import client_log
+        self.clog = None
+        s = self.state.settings
+        if not s.client_log:
+            print('[clientlog] off', flush=True)
+            return None
+        path = s.client_log_path.strip()
+        if not path:
+            found = client_log.find_logs()
+            path = str(found[0]) if found else ''
+        if not path or not Path(path).is_file():
+            print('[clientlog] no log file found', flush=True)
+            self.state.status('게임 로그(Client.txt)를 못 찾았어요. 설정에서 파일을 직접 골라 주세요.')
+            return None
+        self.clog = client_log.LogTail(path)
+        self.clog_maps = client_log.MapTracker()
+        self.clog_counts = {'area': 0, 'level': 0, 'death': 0}
+        print('[clientlog] reading new lines of', Path(path).name, flush=True)   # never the lines themselves
+        return path
+
+    def _client_log_tick(self):
+        from .. import client_log, loot_store
+        s = self.state.settings
+        for line in self.clog.poll():
+            ev = client_log.parse(line, s.client_log_name)
+            if ev is None:
+                continue
+            self.clog_counts[ev.kind] += 1
+            if ev.kind == 'level':
+                if not s.client_log_name:
+                    s.client_log_name = ev.name
+                    s.save()
+                if ev.name == s.client_log_name:
+                    self.pages['빌드'].set_char_level(ev.level, source='게임 로그')
+                    self.state.status(f'게임 로그: 레벨 {ev.level}')
+            elif ev.kind == 'death':
+                if s.client_log_maps and loot_store.add_death():
+                    self.state.status('게임 로그: 사망 1회 기록')
+            elif ev.kind == 'area':
+                self.state.zone = ev.area
+                act = self.clog_maps.on_area(ev)
+                if s.client_log_maps and act:
+                    if act[0] == 'start':
+                        loot_store.start_map(act[1], league=s.league, unit='divine', source='log')
+                        self.state.status(f'게임 로그: 새 맵 시작 기록 (T{act[1]} 추정)' if act[1] else
+                                          '게임 로그: 새 맵 시작 기록')
+                    elif act[0] == 'end':
+                        m = loot_store.current_map()
+                        if m and m.get('source') == 'log':
+                            loot_store.end_map()
+                            self.state.status('게임 로그: 맵 끝 기록')
+                if s.client_log_maps and act:
+                    try:
+                        self.pages['시세'].refresh_runs()
+                    except Exception:
+                        pass
+                guide = self.pages.get('레벨 가이드')
+                if guide is not None and not client_log.is_map(ev.area):
+                    try:
+                        guide.show(keep_scroll=True)
+                    except Exception:
+                        pass
 
     def on_hotkey(self, name):
         if name == 'smart':

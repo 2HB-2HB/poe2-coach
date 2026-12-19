@@ -67,14 +67,14 @@ def add_loot(name, kind, value=None, unit='', source='', now=None, league='', ma
     return e
 
 
-def start_map(tier=0, cost=0.0, strategy='', now=None, league='', unit='') -> dict:
+def start_map(tier=0, cost=0.0, strategy='', now=None, league='', unit='', source='') -> dict:
     d = load()
     m = current_map(d)
     if m:                                   # forgot to end the last one: close it now
         m['end'] = now or time.time()
     m = {'id': int((now or time.time()) * 1000), 'start': now or time.time(), 'end': None, 'tier': int(tier or 0),
          'cost': float(cost or 0), 'strategy': strategy, 'failed': False, 'back': 0, 'jackpot': False,
-         'league': league or '', 'unit': unit or ''}
+         'league': league or '', 'unit': unit or '', 'deaths': 0, 'source': source or ''}
     d['maps'].append(m)
     _save(d)
     return m
@@ -86,6 +86,17 @@ def end_map(failed=False, back=0, jackpot=False, now=None):
     if not m:
         return None
     m.update(end=now or time.time(), failed=bool(failed), back=int(back or 0), jackpot=bool(jackpot))
+    _save(d)
+    return m
+
+
+def add_death(now=None):
+    """One death in the map running now (game log). None when no map runs."""
+    d = load()
+    m = current_map(d)
+    if not m:
+        return None
+    m['deaths'] = int(m.get('deaths', 0)) + 1
     _save(d)
     return m
 
@@ -131,4 +142,6 @@ def summary(last=10, league=None) -> dict:
                      and not _counts(e, ids[e['map']]))
     return {'maps': len(done), 'minutes': mins, 'profit': profit, 'other_maps': other, 'mismatched': mismatched,
             'per_hour': (profit / mins * 60) if mins > 0 else None,
-            'back': sum(m.get('back', 0) for m in done), 'tiers': tiers, 'unpriced': unpriced}
+            'back': sum(m.get('back', 0) for m in done), 'tiers': tiers, 'unpriced': unpriced,
+            'deaths': sum(m.get('deaths', 0) for m in done),
+            'avg_minutes': (sum((m['end'] - m['start']) / 60 for m in done) / len(done))}

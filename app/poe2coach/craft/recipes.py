@@ -172,6 +172,9 @@ def step_warn(step: dict, free_slots=None) -> str:
     out = []
     if use & set(IRREVERSIBLE):
         out.append('되돌릴 수 없음: 바알 타락 결과는 랜덤이고, 그 뒤엔 일반 재화를 못 써요')
+        if '소켓' in step.get('do', '') or '홈' in step.get('do', ''):
+            # poe2db Exceptional_Item (checked 2026-12-19): extra augment socket or quality over max
+            out.append('추가 홈은 처음부터 특상품(Exceptional) 베이스를 사는 방법도 있어요 (타락 없음)')
     rr = use & roll_runes()
     if rr:
         names = ', '.join(name_of(x) for x in sorted(rr))

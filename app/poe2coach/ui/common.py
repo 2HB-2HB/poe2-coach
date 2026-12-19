@@ -124,6 +124,10 @@ class Settings:
     start_in_tray: bool = False         # start hidden in the tray
     tray_tip_shown: bool = False        # the one-time "still running in the tray" balloon was shown
     tree_draw: str = 'picture'          # passive tree: 'picture' = one Pillow image (fast), 'canvas' = old items
+    client_log: bool = False            # read the game's Client.txt (read only; user's choice: off by default)
+    client_log_path: str = ''           # '' = find it automatically
+    client_log_maps: bool = True        # with the log on: start / end the map record by itself
+    client_log_name: str = ''           # my character's name in the log ('' = taken from the first level-up)
 
     @classmethod
     def load(cls):

@@ -212,12 +212,14 @@ class MarketPage(ttk.Frame):
         txt = ''
         if cur:
             mins = (_t.time() - cur['start']) / 60
-            txt = f'지금 맵: {cur["tier"]}티어 · {mins:.0f}분째 · 이번 판 획득 {fmt(loot_store.map_value(d, cur))} · '
+            txt = (f'지금 맵: {cur["tier"]}티어{" (로그 추정)" if cur.get("source") == "log" else ""} · {mins:.0f}분째'
+                   + (f' · 사망 {cur["deaths"]}' if cur.get('deaths') else '')
+                   + f' · 이번 판 획득 {fmt(loot_store.map_value(d, cur))} · ')
         if sm.get('maps'):
             ph = sm.get('per_hour')
             txt += (f'최근 {sm["maps"]}판: 평균 {sm["minutes"] / max(1, sm["maps"]):.0f}분 · '
                     f'순이익 {fmt(sm["profit"])}' + (f' · 시간당 {fmt(ph)}' if ph is not None else '') +
-                    f' · 회수 경로석 {sm["back"]}개' + (f' · 시세 없는 획득 {sm["unpriced"]}개(합계에서 빠짐)' if sm['unpriced'] else '')
+                    f' · 회수 경로석 {sm["back"]}개' + (f' · 사망 {sm["deaths"]}회' if sm.get('deaths') else '') + (f' · 시세 없는 획득 {sm["unpriced"]}개(합계에서 빠짐)' if sm['unpriced'] else '')
                     + (f' · 리그·단위가 달라 빠진 값 {sm["mismatched"]}개' if sm.get('mismatched') else ''))
             if sm.get('other_maps'):
                 txt += f' · 다른 리그/예전 기록 {sm["other_maps"]}판은 따로 둠'
