@@ -164,7 +164,7 @@ class SimWindow:
         self.coach = ttk.Label(f, text='', foreground=COLORS['gold'], wraplength=520, justify='left')
         self.coach.pack(anchor='w', fill='x', pady=(6, 2))
         ttk.Label(f, text='쓴 것 · 기록' if self.embedded else '③ 지금 아이템', font=FONT_B).pack(anchor='w', pady=(4, 0))
-        self.box = TextBox(f, height=6 if self.embedded else 14)
+        self.box = TextBox(f, height=8 if self.embedded else 14)
         self.box.pack(fill='both', expand=True)
         ttk.Label(f, text='연습용이에요. 옵션 확률은 코치와 같은 값(poe2db, 없으면 추정)으로 굴려요. '
                           '훼손·분열·제련의 징표는 아직 시뮬레이션하지 않아요. 원하는 옵션은 제작 코치 화면 왼쪽에서 고르세요.',
@@ -240,6 +240,7 @@ class SimWindow:
             lvl = 82
         self.item = sim.SimItem(base, lvl)
         self.undo = []
+        self.page.last_result = None
         self._picked = base
         if self.picker.base != base:
             self.picker.select(base)
@@ -268,8 +269,10 @@ class SimWindow:
         if omens is None:
             omens = [k for k, v in self.omen_vars.items() if v.get()]
         before = self._snapshot()
+        want = set(getattr(self.page, 'chosen', {}) or {})
+        had = {(r.mod.group, r.side) for r in self.item.mods} & want
         try:
-            sim.use(self.item, what, self.rng, essence, omens)
+            line = sim.use(self.item, what, self.rng, essence, omens, want=tuple(want))
         except sim.SimError as exc:
             self.item = before
             self.coach.configure(text='못 써요: ' + str(exc), foreground=COLORS['bad'])
@@ -278,6 +281,10 @@ class SimWindow:
             if sim.OMENS.get(k, ('',))[0] == sim.tiered(what)[0] and k in self.omen_vars:
                 self.omen_vars[k].set(False)
         self.undo.append(before)
+        now = {(r.mod.group, r.side) for r in self.item.mods} & want
+        # what this use did, for the card: a new wanted mod = 성공, a wanted one lost = 손해, else 목표 아님
+        self.page.last_result = {'line': line, 'gained': len(now - had), 'lost': len(had - now),
+                                 'what': sim.currency_ko(what) if what != 'essence' else '에센스'} if want else None
         self.push()
         return True
 
@@ -296,6 +303,11 @@ class SimWindow:
                                  foreground=COLORS['warn'])
             return False
         cur = {sim.currency_ko(k): k for k in tuple(sim.ORDER) + tuple(sim.tiered_keys())}   # + greater/perfect
+        for u in uses:                            # abyssal bones: '보존된 턱뼈' -> bone_preserved
+            for grade, ko in sim.BONE_KO.items():
+                if u.startswith(ko + ' ') and u.endswith(('뼈', '두개골')):
+                    cur[u] = 'bone_' + grade
+        uses = [u for u in uses if u != '영혼의 우물']   # the reveal is part of the practice bone step
         ess = {sim.essence_ko(e): (e, m) for e, m in self.essences}
         oms = {omen_ko(k): k for k in sim.OMENS}
         main = [u for u in uses if u in cur or u in ess]

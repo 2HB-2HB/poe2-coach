@@ -133,6 +133,7 @@ class Option:
         return odds_line(self).split(' · 이미 있는')[0]
 
 
+MIN_COVER = 0.8                    # share of candidates with their own weight before a % is shown (user 2026-12-19)
 UNVERIFIED_PROGRESS = 0.1          # ranking stand-in for options whose odds are not verified (never shown)
 
 
@@ -163,10 +164,15 @@ def moddb_real_default(o) -> bool:
 def odds_line(o) -> str:
     """The odds sentence for the card/answer: a % only when it is backed by real weights."""
     what = '이번 한 번에 쓸모없는 속성이 지워질' if '지울 확률' in (o.note or '') else '이번 한 번에 원하는 속성이 하나라도 붙을'
-    if verified_odds(o):
-        txt = f'{what} 확률 약 {o.p_progress * 100:.0f}%'
+    if verified_odds(o) and o.p_progress >= 0.995 and 'ess' in (o.key or ''):
+        txt = '에센스라서 원하는 옵션이 확정으로 붙어요'
+    elif verified_odds(o):
+        txt = f'{what} 확률 약 {o.p_progress * 100:.1f}%' if o.p_progress < 0.1 else \
+            f'{what} 확률 약 {o.p_progress * 100:.0f}%'
         if o.counts and len(o.counts) >= 5 and o.counts[4]:
-            txt += ' (추정 · poe2db 가중치, 공식값 아님)'
+            gap = 1 - float(o.counts[4])
+            txt += ' (추정 · poe2db 커뮤니티 가중치, 공식값 아님' + \
+                (f', 가중치 없는 후보 {gap * 100:.0f}%는 평균값' if gap > 0.005 else '') + ')'
     elif o.counts and o.counts[1]:
         txt = f'후보 {o.counts[1]}종 중 목표 {o.counts[0]}종 · 확률 미검증 (붙는 비율이 공개 안 돼서 숫자 생략)'
     else:
@@ -420,6 +426,46 @@ def _simulate(state: State, apply, rarity=None, n=SIMULATIONS, clear=False):
     return progress / n, loss / n, complete / n
 
 
+def next_add_chance(state, side=None, min_level=0):
+    """Chance that one add (exalt) on `side` (None = either) brings a still-missing wanted mod, by weight,
+    as if that side had room. Used to value slot-clearing steps."""
+    missing = state.missing()
+    if not missing or not state.base:
+        return 0.0
+    taken = {s.mod.group for s in state.slots if s.mod}
+    pool = [(m, w) for m, w in moddb.weighted_pool(state.base.name)
+            if m.level <= state.ilvl and m.level >= min_level and m.group not in taken and (side is None or m.side == side)]
+    total = sum(w for _m, w in pool)
+    hit = sum(w for m, w in pool if any(t.met_by(state.base.name, m) for t in missing))
+    return hit / total if total else 0.0
+
+
+def route_table(state):
+    """The rest of the way, one row per wanted mod still missing: the chance one exalted orb of each grade adds it
+    (side omen on, by weight, as if that side had room) and the average number needed (1/p). The order is easiest
+    first. Each row assumes the earlier ones worked; clearing bad lines costs extra."""
+    rows = []
+    if not state.base:
+        return rows
+    taken = {s.mod.group for s in state.slots if s.mod}
+    for t in state.missing():
+        r = {'target': t, 'side': t.side, 'p': {}, 'cover': 0.0}
+        for key in ('exalt', 'greater_exalt', 'perfect_exalt'):
+            ml = _cur(key).get('min_mod_level', 0)
+            pool = [(m, w) for m, w in moddb.weighted_pool(state.base.name)
+                    if m.level <= state.ilvl and m.level >= ml and m.group not in taken and m.side == t.side]
+            total = sum(w for _m, w in pool)
+            hit = sum(w for m, w in pool if t.met_by(state.base.name, m))
+            r['p'][key] = hit / total if total else 0.0
+            if key == 'exalt':
+                r['cover'] = moddb.weights_cover(state.base.name, [m for m, _w in pool])
+        best = max(r['p'], key=lambda k: r['p'][k])
+        r['best'] = best
+        rows.append(r)
+    rows.sort(key=lambda r: -max(r['p'].values()))
+    return rows
+
+
 def _counts(state, rarity, side, min_level):
     original = state.rarity
     state.rarity = rarity or original
@@ -429,7 +475,9 @@ def _counts(state, rarity, side, min_level):
         state.rarity = original
     missing = state.missing()
     hits = [w for m, w in pool if any(t.met_by(state.base.name, m) for t in missing)]
-    real = moddb.weights_known(state.base.name, [m for m, _w in pool])   # every candidate, not just the class
+    # 1.0 = every candidate has its own poe2db weight; 0.8+ = shown as an estimate with the gap named; else hidden
+    cover = moddb.weights_cover(state.base.name, [m for m, _w in pool])
+    real = cover if cover >= MIN_COVER else 0
     return len(hits), len(pool), sum(hits), sum(w for _, w in pool), real
 
 
@@ -708,7 +756,12 @@ def _plan(state: State) -> Plan:
             COST_RANK.index('essence') if o.key.startswith('essence') else len(COST_RANK))
         sure = verified_odds(o)
         # an unverified % must not decide the ranking: those options all get the same neutral chance
-        progress = (o.p_progress if sure else UNVERIFIED_PROGRESS) * (0.4 if '지울 확률' in o.note else 1.0)
+        progress = o.p_progress if sure else UNVERIFIED_PROGRESS
+        if '지울 확률' in o.note:
+            # clearing a slot is only worth what the NEXT add can bring: p(clear) x p(wanted on the follow-up add).
+            # Ranking it by p(clear) alone made the coach loop on 소멸 (user report 2026-12-19)
+            side = 'prefix' if 'sinistral' in o.key else 'suffix' if 'dextral' in o.key else None
+            progress *= next_add_chance(state, side)
         complete = o.p_complete if sure else 0.0
         o.score = progress + 2 * complete - 1.5 * o.p_loss - 0.004 * rank - (0.02 if not o.verified else 0)
         o.score -= o.penalty
@@ -814,8 +867,7 @@ def _desecration_options(state: State, add_option, need_side, options):
                 x.note += ' · ' + last_note
         if o and free_total > 1:
             o.penalty = 0.5                     # desecration is the LAST slot: fill the others first (guides agree)
-        if len(need_side) == 1:
-            side = next(iter(need_side))
+        for side in sorted(need_side):          # one per side the wanted mods need (recipes name the side)
             okey = 'sinistral_necromancy' if side == 'prefix' else 'dextral_necromancy'
             om = _omen(okey)
             o2 = add_option(f'bone_{gk}+{okey}', f'{om["ko"]} 켜고 {name}로 훼손',
@@ -931,6 +983,10 @@ def _option_matches_step(o: Option, step: dict) -> bool:
                 wanted |= {e.get('kr'), datastore.ko_name(e.get('en', '')) if e.get('en') else None}
         wanted.discard(None)
         if not wanted or not (set(o.uses or ()) & wanted):
+            return False
+    elif main.startswith('bone_'):
+        # recipe ids name grade + bone ('preserved_jawbone'), the coach names the grade ('bone_preserved')
+        if not any(u.startswith(main[5:] + '_') for u in use):
             return False
     elif main not in use:
         return False

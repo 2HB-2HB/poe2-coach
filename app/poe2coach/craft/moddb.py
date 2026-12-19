@@ -138,6 +138,18 @@ def weights_known(base_name: str, mods) -> bool:
     return bool(mods) and all(m.id in real for m in mods)
 
 
+def weights_cover(base_name: str, mods) -> float:
+    """Share of these candidate mods that have their own poe2db weight (0..1). The rest use the class's typical
+    weight. User ask 2026-12-19: show the estimated % when most candidates are covered, saying so."""
+    b = base(base_name)
+    page = weight_class(b) if b else None
+    mods = list(mods)
+    if not page or not mods:
+        return 0.0
+    real = _real_weights()['weights'].get(page, {})
+    return sum(1 for m in mods if m.id in real) / len(mods)
+
+
 @lru_cache(maxsize=256)
 def weighted_pool(base_name: str) -> tuple:
     """(ModDef, weight) of every mod that can roll on the base. Weights are the game's real spawn weights

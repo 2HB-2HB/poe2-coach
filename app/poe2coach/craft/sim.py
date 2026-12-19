@@ -40,7 +40,12 @@ def tiered_keys():
     return [k for k in cur if k.startswith(TIERS) and tiered(k)[0] in ORDER]
 
 
+BONE_KO = {'gnawed': '갉힌', 'preserved': '보존된', 'ancient': '고대'}
+
+
 def currency_ko(what: str) -> str:
+    if what.startswith('bone'):
+        return BONE_KO.get(what.split('_', 1)[-1], '') + ' 뼈 (훼손)'
     if what.startswith(TIERS):
         c = (datastore.load('craft_rules.json').get('currencies') or {}).get(what) or {}
         if c.get('ko'):
@@ -73,6 +78,7 @@ class SimError(ValueError):
 class Rolled:
     mod: moddb.ModDef
     lines: list               # rolled English lines
+    desecrated: bool = False  # came from an abyssal bone (shown revealed: the practice picks at once)
 
     @property
     def side(self):
@@ -156,20 +162,65 @@ OMENS = {'sinistral_exaltation': ('exalt', 'add_prefix'), 'dextral_exaltation': 
          'sinistral_annulment': ('annul', 'remove_prefix'), 'dextral_annulment': ('annul', 'remove_suffix'),
          'sinistral_erasure': ('chaos', 'remove_prefix'), 'dextral_erasure': ('chaos', 'remove_suffix'),
          'whittling': ('chaos', 'remove_lowest'),
-         'sinistral_crystallisation': ('essence', 'remove_prefix'), 'dextral_crystallisation': ('essence', 'remove_suffix')}
+         'sinistral_crystallisation': ('essence', 'remove_prefix'), 'dextral_crystallisation': ('essence', 'remove_suffix'),
+         'sinistral_necromancy': ('bone', 'add_prefix'), 'dextral_necromancy': ('bone', 'add_suffix')}
+BONES = {'gnawed': 0, 'preserved': 0, 'ancient': 40}      # bone grade -> minimum mod level (craft_rules bones)
+
+
+def desecrate(item: SimItem, rng, grade='preserved', side=None, want=()) -> Rolled:
+    """Abyssal bone + Well of Souls in one go: 3 candidates (the base's normal mods by weight + lord-only mods at
+    the average weight; how often each shows up is not public), the practice picks a wanted one if offered,
+    else the highest level. A full side loses a random mod first. One desecrated mod per item."""
+    if item.rarity != 'Rare':
+        raise SimError('훼손은 희귀 아이템에 써요.')
+    if any(r.desecrated for r in item.mods):
+        raise SimError('훼손된 옵션은 아이템당 1개예요.')
+    ml = BONES.get(grade, 0)
+    if side is None:
+        open_sides = [s for s in ('prefix', 'suffix') if item.free(s) > 0]
+        side = rng.choice(open_sides) if open_sides else None
+    gone = None
+    if side is None:
+        gone = _remove(item, rng)
+        side = gone.side
+    elif item.free(side) <= 0:
+        gone = _remove(item, rng, side)
+    normal = candidates(item, side, min_level=ml)
+    avg = (sum(w for _m, w in normal) / len(normal)) if normal else 1
+    groups = {r.mod.group for r in item.mods}
+    lords = [(m, avg) for m in moddb.desecrated_pool(item.base)
+             if m.side == side and m.level <= item.ilvl and m.group not in groups]
+    pool = list(normal) + lords
+    if not pool:
+        raise SimError('훼손으로 붙을 옵션 후보가 없어요.')
+    picks = []
+    for _ in range(min(3, len(pool))):
+        total = sum(w for _m, w in pool)
+        x = rng.uniform(0, total)
+        for i, (m, w) in enumerate(pool):
+            x -= w
+            if x <= 0:
+                break
+        picks.append(pool.pop(i)[0])
+    wanted = [m for m in picks if (m.group, m.side) in set(want)]
+    m = wanted[0] if wanted else max(picks, key=lambda m: m.level)
+    r = Rolled(m, [_roll_line(line, rng) for line in m.lines], True)
+    item.mods.append(r)
+    return r, gone, picks
+
 
 
 def omens_for(what: str) -> list:
     return [k for k, (cur, _e) in OMENS.items() if cur == what]
 
 
-def use(item: SimItem, what: str, rng=None, essence=None, omens=()) -> str:
+def use(item: SimItem, what: str, rng=None, essence=None, omens=(), want=()) -> str:
     """Use one currency on the item (with omens switched on). Returns a Korean log line; raises SimError when it
     can't be used. Omens are spent only when the currency they change is used."""
     rng = rng or random.Random()
     item_before = (item.rarity, list(item.mods))
     try:
-        line = _use(item, what, rng, essence, omens)
+        line = _use(item, what, rng, essence, omens, want)
     except SimError:
         item.rarity, item.mods = item_before
         raise
@@ -179,7 +230,7 @@ def use(item: SimItem, what: str, rng=None, essence=None, omens=()) -> str:
     return line
 
 
-def _use(item, what, rng, essence, omens):
+def _use(item, what, rng, essence, omens, want=()):
     ko = currency_ko(what)
     full = what
     what, ml = tiered(what)                       # greater/perfect = same orb, higher minimum mod level
@@ -268,6 +319,14 @@ def _use(item, what, rng, essence, omens):
         r = Rolled(m, [_roll_line(line, rng) for line in m.lines])
         item.mods.append(r)
         got = [r]
+    elif what.startswith('bone'):
+        grade = what.split('_', 1)[1] if '_' in what else 'preserved'
+        r, gone, picks = desecrate(item, rng, grade, add_side, want)
+        item.used[full] = item.used.get(full, 0) + 1
+        line = (f'{ko}: ' + (f'{_ko(gone)} 빠지고 → ' if gone else '') + f'훼손 {_ko(r)} (후보 '
+                + ', '.join(moddb.ko_mod_text(m) for m in picks) + ' 중)')
+        item.log.append(line)
+        return line
     else:
         raise SimError(f'모르는 화폐: {what}')
     item.used[full] = item.used.get(full, 0) + 1
@@ -319,6 +378,7 @@ def to_text(item: SimItem) -> str:
     for r in sorted(item.mods, key=lambda r: (r.side != 'prefix', -r.mod.level)):
         kind = 'Prefix' if r.side == 'prefix' else 'Suffix'
         tier = game_tier(item.base, r.mod)
-        lines.append(f'{{ {kind} Modifier "{r.mod.affix}"' + (f' (Tier: {tier})' if tier else '') + ' }')
+        lines.append(f'{{ {"Desecrated " if r.desecrated else ""}{kind} Modifier "{r.mod.affix}"'
+                     + (f' (Tier: {tier})' if tier else '') + ' }')
         lines += r.lines
     return '\n'.join(lines) + '\n'

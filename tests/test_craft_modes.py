@@ -177,3 +177,42 @@ class WeaponDps(unittest.TestCase):
 
 if __name__ == '__main__':
     unittest.main()
+
+
+class RecipeRoute(unittest.TestCase):
+    def setUp(self):
+        from poe2coach.craft import coach
+        rows = coach.possible_targets('Warmonger Bow', 82)
+        self.tg = [coach.Target(r['group'], r['side'], None, r['text']) for r in rows
+                   if any(k in r['text'] for k in ('물리 피해 (170', '냉기 피해 (72', '투사체 스킬 레벨'))]
+
+    def test_bone_step_followed_and_simulated(self):
+        import random
+        from poe2coach.craft import coach, moddb, recipes as R, sim
+        from poe2coach.items import reader
+        r = R.best_for_targets(R.for_base('Bow', None), [t.label for t in self.tg])
+        self.assertEqual(r['id'], 'bow_cold_noncrit')
+        it = sim.SimItem('Warmonger Bow', 82)
+        rng = random.Random(5)
+        sim.use(it, 'perfect_transmute', rng)
+        ess = [(e, m) for e, m in moddb.essences_for(moddb.base('Warmonger Bow')) if e['name'] == 'Greater Essence of Ice']
+        sim.use(it, 'essence', rng, ess[0])
+        plan = coach.plan(coach.analyze(reader.read(sim.to_text(it)), self.tg))
+        self.assertEqual(coach.follow_recipe(plan, r, 'mid'), 2)
+        self.assertTrue(plan.options[0].key.startswith('bone_preserved+sinistral_necromancy'))
+        sim.use(it, 'bone_preserved', rng, omens=['sinistral_necromancy'])
+        des = [x for x in it.mods if x.desecrated]
+        self.assertEqual(len(des), 1)
+        self.assertEqual(des[0].side, 'prefix')
+        self.assertTrue(reader.read(sim.to_text(it)).mods)
+
+    def test_clearing_is_valued_by_the_next_add(self):
+        from poe2coach.craft import coach
+        from poe2coach.items import reader
+        from poe2coach.craft import sim
+        st = coach.analyze(reader.read(sim.to_text(sim.SimItem('Warmonger Bow', 82))), self.tg)
+        p = coach.next_add_chance(st, 'prefix')
+        self.assertTrue(0 < p < 0.5)
+        rows = coach.route_table(st)
+        self.assertEqual(len(rows), len(self.tg))
+        self.assertTrue(all(0 <= v <= 1 for r in rows for v in r['p'].values()))

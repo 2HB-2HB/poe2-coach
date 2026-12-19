@@ -158,3 +158,29 @@ def steps_view(recipe: dict, tier: str, state=None, base_type: str = '') -> list
 def tier_cost(recipe: dict, tier: str) -> str:
     t = next((x for x in recipe['tiers'] if x['tier'] == tier), None)
     return t.get('est_cost', '') if t else ''
+
+
+def _words(text: str) -> set:
+    import re
+    text = re.sub(r'\(.*?\)|[+%~\d.\-]', ' ', text or '')
+    return {w for w in re.split(r'[\s/,·]+', text) if len(w) >= 2}
+
+
+def best_for_targets(recipes: list, labels: list):
+    """The built-in recipe whose must/nice mods overlap the wanted mods most (slot recipes first, generic last).
+    None when nothing overlaps."""
+    want = [_words(x) for x in labels]
+    best, best_score = None, 0
+    for r in recipes:
+        t = r.get('targets') or {}
+        score = 0
+        for k, wt in (('must', 2), ('nice', 1)):
+            for entry in t.get(k, []):
+                ew = _words(entry)
+                if any(len(ew & w) >= 2 or (ew and ew <= w) for w in want):
+                    score += wt
+        if is_generic(r):
+            score -= 0.5
+        if score > best_score:
+            best, best_score = r, score
+    return best

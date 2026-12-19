@@ -153,7 +153,8 @@ class CraftPage(ttk.Frame):
         ttk.Label(rr, text='제작법:').pack(side='left')
         self.recipe_pick = ttk.Combobox(rr, width=34, state='readonly')
         self.recipe_pick.pack(side='left', padx=2)
-        self.recipe_pick.bind('<<ComboboxSelected>>', lambda _e: self._recipe_changed())
+        self.recipe_pick.bind('<<ComboboxSelected>>', lambda _e: (setattr(self, '_recipe_user', True),
+                                                                   self._recipe_changed()))
         ttk.Label(rr, text='예산:').pack(side='left', padx=(6, 2))
         self.recipe_tier = ttk.Combobox(rr, width=7, state='readonly')
         self.recipe_tier.pack(side='left')
@@ -195,6 +196,10 @@ class CraftPage(ttk.Frame):
                                cursor='hand2', text='')
         self.c_more.bind('<Button-1>', lambda _e: self._toggle_card_more())
         self.card_more = False                 # 되면/안 되면 folded: the card grew and squeezed the option list
+        self.c_result = tk.Label(self.card, bg=COLORS['panel'], fg=COLORS['bad'], font=FONT_B, anchor='w',
+                                 justify='left')
+        self.c_result.pack(fill='x', before=self.c_now)
+        self.c_result.pack_forget()
         cb = tk.Frame(self.card, bg=COLORS['panel'])
         self.c_cb = cb                         # shown only once there is a step to do (review: no result button before that)
         self.c_real_btn = button(cb, '✔ 했어요 → 결과 붙여넣기 (다음 단계)', self.next_step)
@@ -202,12 +207,16 @@ class CraftPage(ttk.Frame):
         self.c_sim_btn = tk.Button(cb, text='', command=self._sim_use_now, bg=COLORS['gold'], fg='#141923',
                                    activebackground='#f0c869', relief='flat', font=FONT_B, padx=12, pady=3,
                                    cursor='hand2')
+        self.c_restart = button(cb, '↺ 새 베이스로 다시 시작', self._sim_restart)
         self.c_hint = tk.Label(cb, bg=COLORS['panel'], fg=COLORS['dim'], font=FONT, anchor='w',
                                text='게임에서 결과 아이템을 Ctrl+Alt+C로 복사한 뒤 누르세요 (F10이면 자동)', justify='left')
         self.c_hint.pack(side='top', anchor='w', pady=(4, 0))
         self.chips_all = False
         self.card.bind('<Configure>', lambda e: [lb.configure(wraplength=max(200, e.width - 30))
                                                 for lb in [self.c_now, self.c_hint] + self.c_lines])
+        # 단계별 계획 (user 2026-12-19): the recipe's steps + the odds of each missing mod, under the card
+        self.plan_box = TextBox(self.bench_right, height=8)
+        self.plan_box.pack(fill='both', expand=True, pady=(2, 0))
         self.open_secs = {'아이템 상태'}
         self.out = TextBox(right, height=18)
         self.out.pack(fill='both', expand=True)
@@ -833,6 +842,14 @@ class CraftPage(ttk.Frame):
             self.read_item()
             if not self.item:
                 return
+        if self._recipe() is None and self.chosen and not getattr(self, '_recipe_user', False):
+            # a real recipe, not loose currency spam (user 2026-12-19): pick the built-in one matching the targets
+            fit = [x for x in self.recipe_list if x in R.for_base(*(lambda b: (b.type, b.sub_type))(
+                moddb.base(self.item.base)))] if moddb.base(self.item.base) else []
+            pick = R.best_for_targets(fit, [t.label for t in self.targets()])
+            if pick is not None:
+                self.recipe_pick.current(self.recipe_list.index(pick) + 1)
+                self._recipe_changed(run=False)
         state = coach.analyze(self.item, self.targets(), None)   # owned list dropped: common first, rare apart (💎)
         plan = coach.plan(state)
         r = self._recipe()
@@ -841,10 +858,15 @@ class CraftPage(ttk.Frame):
         self.last_plan = plan
         self.last_short = a = coach.short(plan)
         self.last_kind = self.item_kind
+        # same advice again and again on the practice item (e.g. 소멸 loop) -> say a fresh base may be cheaper
+        key = (self.item_kind, a.get('now'))
+        self._repeat = (self._repeat[0], self._repeat[1] + 1) if getattr(self, '_repeat', (None, 0))[0] == key \
+            else (key, 1)
         self.stage_no = self._stage_of(plan)
         self._draw_bar()
         self._fill_chips(plan)
         self._fill_card(plan, a)
+        self._draw_plan()
         self._show_item_card(self.item, state.base)               # ✔ on the mods that meet a wanted option
         o = self.out
         o.clear()
@@ -943,11 +965,27 @@ class CraftPage(ttk.Frame):
         uses = a['uses']
         now = a['now']
         if uses and not a['done']:
-            now = '지금 할 것: ' + now
+            now = ('다음 할 것: ' if self._sim_failed() else '지금 할 것: ') + now
+        res = getattr(self, 'last_result', None) if self.item_kind == 'sim' else None
+        if res:
+            if res['lost']:
+                msg, fg = f'✖ 방금 {res["what"]}: 원하는 옵션을 잃었어요 (손해)', COLORS['bad']
+            elif res['gained']:
+                msg, fg = f'✔ 방금 {res["what"]}: 원하는 옵션이 붙었어요', COLORS['good']
+            else:
+                msg, fg = f'✖ 방금 {res["what"]}: 실패, 붙은 건 목표 옵션이 아니에요', COLORS['bad']
+            self.c_result.configure(text=msg, fg=fg)
+            self.c_result.pack(fill='x', before=self.c_now)
+        else:
+            self.c_result.pack_forget()
         self.c_now.configure(text=now, fg=col)
         self.card.configure(highlightbackground=col)
-        lines = [a['why'], ('준비물: ' + ', '.join(uses)) if uses else '',
-                 ('되면 → ' + a['ok']) if a['ok'] else '',
+        why, why_more = a['why'], ''
+        cut = why.find('. ')
+        if cut > 0 and len(why) > 90:            # first sentence on the card, the rest folds with 되면/안 되면
+            why, why_more = why[:cut + 1], why[cut + 2:]
+        lines = [why, ('준비물: ' + ', '.join(uses)) if uses else '',
+                 '\n'.join(x for x in (why_more, ('되면 → ' + a['ok']) if a['ok'] else '') if x),
                  '\n'.join(x for x in (('안 되면 → ' + a['fail']) if a['fail'] else '', a.get('rare', '')) if x)]
         if a['odds']:
             lines[0] = (lines[0] + '\n' if lines[0] else '') + '기대: ' + a['odds']
@@ -958,17 +996,41 @@ class CraftPage(ttk.Frame):
             if i == 1 and (lines[2] or lines[3]):
                 self.c_more.configure(text='▾ 되면 / 안 되면 접기' if self.card_more else '▸ 되면 / 안 되면 보기')
                 self.c_more.pack(fill='x', anchor='w')
-        if not a['done'] and plan.options and plan.verdict != '희귀 재화 필요':
+        stuck = not a['done'] and not uses
+        if (not a['done'] and plan.options and plan.verdict != '희귀 재화 필요') or (self.item_kind == 'sim' and stuck):
             self.c_cb.pack(fill='x', pady=(6, 0))
         if self.item_kind == 'sim':
             # practice: use it on the virtual item right here, not the game copy flow (user screenshot)
             self.c_real_btn.pack_forget()
-            self.c_sim_btn.configure(text=('연습 아이템에 ' + ' + '.join(uses) + ' 써 보기') if uses else '연습 아이템에 써 보기')
-            if not self.c_sim_btn.winfo_manager():
+            if stuck:
+                self.c_sim_btn.pack_forget()
+            elif not self.c_sim_btn.winfo_manager():
                 self.c_sim_btn.pack(side='top', anchor='w', before=self.c_hint)
-            self.c_hint.configure(text='가상 아이템에만 써요. 게임 아이템은 안 바뀌어요.', fg=COLORS['dim'])
+            names = [u for u in uses if u != '영혼의 우물']
+            self.c_sim_btn.configure(text=('써 보기: ' + ' + '.join(names)) if names else '연습 아이템에 써 보기',
+                                     wraplength=max(240, self.card.winfo_width() - 40), justify='left')
+            hint = '가상 아이템에만 써요. 게임 아이템은 안 바뀌어요.'
+            rep = getattr(self, '_repeat', (None, 0))[1]
+            if stuck:
+                if not self.c_restart.winfo_manager():
+                    self.c_restart.pack(side='top', anchor='w', pady=(4, 0), before=self.c_hint)
+                hint = '이 아이템은 일반 재화로는 여기까지예요. 새 베이스로 다시 시작하는 게 정석이에요.'
+            elif self._sim_failed() or rep >= 3:
+                if not self.c_restart.winfo_manager():
+                    self.c_restart.pack(side='top', anchor='w', pady=(4, 0), before=self.c_hint)
+                if rep >= 3:
+                    hint = (f'같은 걸 {rep}번째 추천 중이에요. 이렇게 계속 굴리면 비싸요: 새 베이스로 다시 시작하는 게 '
+                            '더 쌀 수 있어요.')
+                else:
+                    hint = ('이어가려면 위 버튼, 이 아이템을 버리고 처음부터 하려면 "새 베이스로 다시 시작". '
+                            + (a.get('fail') or ''))
+            else:
+                self.c_restart.pack_forget()
+            self.c_hint.configure(text=hint, fg=COLORS['warn'] if (stuck or self._sim_failed() or rep >= 3)
+                                  else COLORS['dim'])
         else:
             self.c_sim_btn.pack_forget()
+            self.c_restart.pack_forget()
             if not self.c_real_btn.winfo_manager():
                 self.c_real_btn.pack(side='top', anchor='w', before=self.c_hint)
             self.c_hint.configure(text='게임에서 결과 아이템을 Ctrl+Alt+C로 복사한 뒤 누르세요 (F10이면 자동)',
@@ -978,6 +1040,71 @@ class CraftPage(ttk.Frame):
         self.card_more = not self.card_more
         if getattr(self, '_card_args', None):
             self._fill_card(*self._card_args)
+
+    def _draw_plan(self):
+        """단계별 계획표: the recipe's steps (done ✔ / now ▶ / later ○) and, for every wanted mod still missing, the
+        chance one exalted orb of each grade adds it (by weight) and how many it takes on average."""
+        page = self
+        o = self.plan_box
+        o.clear()
+        if not page.chosen or not page.item:
+            o.line('단계별 계획', 'bold', 'gold')
+            o.line('"② 원하는 옵션"에서 옵션을 체크하면 여기에 제작법 단계와 확률이 나와요.', 'dim')
+            return
+        r = page._recipe()
+        plan = getattr(page, 'last_plan', None)
+        a = getattr(page, 'last_short', None) or {}
+        if r:
+            tier = page._tier()
+            o.line(f'단계별 계획 · 제작법: {r["slot_kr"]} {r["archetype"]} ({R.TIER_KO.get(tier, tier)}, '
+                   f'{R.tier_cost(r, tier)})', 'bold', 'gold')
+            now = getattr(page, 'recipe_now', -1)
+            for sv in R.steps_view(r, tier, None, getattr(page, '_recipe_base', '')):
+                i = sv.index - 1
+                mark, tag = ('✔', 'dim') if 0 <= now and i < now else (('▶', 'gold') if i == now else ('○', ''))
+                o.line(f'{mark} {sv.index}. {sv.text}' + ('   ← 지금' if i == now else ''), tag)
+                if i == now and sv.on_fail:
+                    o.line(f'     안 되면: {sv.on_fail}', 'dim')
+            if now < 0 and a.get('now'):
+                o.line(f'▶ 지금 (코치): {a["now"]}', 'gold')
+        else:
+            o.line('단계별 계획', 'bold', 'gold')
+            if a.get('now'):
+                o.line(f'▶ 지금: {a["now"]}', 'gold')
+        rows = coach.route_table(plan.state) if plan is not None else []
+        if rows:
+            o.line()
+            o.line('남은 원하는 옵션: 엑잘티드 한 번에 붙을 확률 (쪽 징조 켰을 때)', 'bold')
+            names = {'exalt': '엑잘', 'greater_exalt': '상위', 'perfect_exalt': '완벽'}
+            for row in rows:
+                t, p = row['target'], row['p']
+                best = row['best']
+                side = '접두' if t.side == 'prefix' else '접미'
+                if p[best] <= 0:
+                    o.line(f'· [{side}] {t.label}: 이 아이템 레벨에선 안 붙어요', 'bad')
+                    continue
+                o.line(f'· [{side}] {t.label}', '')
+                o.line('    ' + ' · '.join(f'{names[k]} {v * 100:.1f}%' for k, v in p.items())
+                       + f'  → {names[best]} 평균 {1 / p[best]:.0f}개', 'good' if p[best] >= 0.1 else '')
+            gap = 1 - min(x['cover'] for x in rows)
+            o.line('확률은 poe2db 커뮤니티 가중치로 계산한 추정이에요 (공식값 아님'
+                   + (f', 가중치 없는 후보 {gap * 100:.0f}%는 평균값' if gap > 0.005 else '')
+                   + '). 각 줄은 앞 단계가 성공했다고 보고, 실패한 줄을 지우는 비용은 따로예요.', 'dim')
+
+    def _sim_failed(self):
+        res = getattr(self, 'last_result', None)
+        return bool(self.item_kind == 'sim' and res and (res['lost'] or not res['gained']))
+
+    def _sim_restart(self):
+        """Fresh white base of the same type in practice (the old one stays in 되돌리기)."""
+        w = getattr(self, '_sim', None)
+        if w is None or w.item is None:
+            return
+        old = w._snapshot()
+        self.last_result = None
+        self._repeat = (None, 0)
+        w.new_item(w.item.base)
+        w.undo = [old]
 
     def _sim_use_now(self):
         """The card's practice button: the simulator uses what the coach says on the virtual item."""

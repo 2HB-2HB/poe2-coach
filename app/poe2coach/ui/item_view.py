@@ -27,6 +27,7 @@ HANGUL = re.compile('[가-힣]')
 
 
 
+LORD_KO = {'Amanamu': '아마나무', 'Kurgal': '쿠르갈', 'Ulaman': '울라만'}
 TAG_KO = {'attack': '공격', 'physical': '물리', 'damage': '피해', 'elemental': '원소', 'fire': '화염', 'cold': '냉기',
           'lightning': '번개', 'chaos': '카오스', 'speed': '속도', 'critical': '치명타', 'life': '생명력', 'mana': '마나',
           'defences': '방어', 'armour': '방어도', 'evasion': '회피', 'energy_shield': '에너지 보호막',
@@ -207,13 +208,14 @@ class ItemView(tk.Frame):
                 d = (defs or {}).get(m.text)
                 head = f'{label}' if label else ''
                 if d is not None:                       # affix name, like the game's advanced copy
-                    head += f' "{moddb.affix_name_ko(d)}"'
+                    lord = LORD_KO.get(d.affix) if d.group.startswith('훼손:') else None
+                    head += f' "{lord + " (군주 전용)" if lord else moddb.affix_name_ko(d)}"'
                 elif m.affix_name:
                     head += f' "{m.affix_name}"'
                 if m.tier:
                     head += f' (티어 {m.tier})'
                 if m.kind in ('desecrated', 'fractured', 'crafted'):
-                    head += ' · ' + (m.label() if callable(getattr(m, 'label', None)) else m.label)
+                    head += ' · ' + {'desecrated': '훼손', 'fractured': '분열', 'crafted': '제작'}[m.kind]
                 tags = tags_ko(d.tags) if d is not None else ''
                 if head.strip() or tags:
                     tk.Label(body, text=head.strip() + (f' — {tags}' if tags else ''), bg=BG, fg=DIM,
