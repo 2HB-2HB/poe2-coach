@@ -844,3 +844,9 @@ v1.1.7과 검토 시점 기본 브랜치의 관련 소스 3개가 동일합니�
 ### v1.3.0 배포 확인: 보조 화면 패시브 맞춤
 
 [공개 v1.3.0](https://github.com/2HB-2HB/poe2-coach/releases/tag/v1.3.0)의 설치 파일·ZIP과 [태그 커밋](https://github.com/2HB-2HB/poe2-coach/commit/84c48edfa20123b88404e2b52496041461961a15)을 확인했다. v1.2.9 이후 세 커밋에 오른쪽·아래 보조 화면의 맞춤 창, 코치가 앞에 있을 때 게임 창 위치 조회, 자동 맞춤·추적의 게임 창 내부 검색 및 최종 보정이 포함됐다. 새 태그는 위치 조회 대체 경로에서 최소화한 창을 제외해 주 화면으로 돌아간다([Issue #1](https://github.com/2HB-2HB/poe2-coach/issues/1#issuecomment-7869736618)). 위치 조회는 화면 캡처가 아니며 F6 캡처의 전면 게임 조건은 그대로다. 왼쪽·위 모니터 및 혼합 DPI 실기는 미검증. 다음 Windows 검증은 주 화면 기준 후 오른쪽·아래 게임에서 앱 버튼으로 기준점을 찍고 화면을 옮긴 뒤 배지 위치를 확인한다. 테스트 판독을 개인 트리에 적용하지 않는다.
+
+### 실기 절차 정정: 기준점 확인·패시브 읽기·화살표를 분리
+
+1. **저장 없는 기준점 확인:** ‘게임 트리 읽기 시작’을 열어 맞춤 창이 보조 화면의 기준점에 닿는지만 확인한다. Enter/F6 전에 Esc로 닫는다. [직접 읽기 경로](https://github.com/2HB-2HB/poe2-coach/blob/v1.3.0/app/poe2coach/win/overlay.py#L349-L389)는 Enter 뒤 F6 한 번을 기다렸다가 노드를 읽고 끝나므로 화살표가 안 뜨는 것이 정상이다.
+2. **화살표 테스트:** 아직 찍지 않은 목표 노드가 있는 가이드에서 ‘게임 위에 화살표 표시’ → ‘화면에서 직접 맞추기’를 사용한다. 트리를 옮긴 뒤 게임을 전면에 두고 F6 한 번으로 같은 노드에 번호가 다시 붙는지 본다. 실시간 추적 검사가 아니다.
+3. **F6 저장 주의:** ‘내 빌드에 적용’을 누르지 않아도, 성공한 읽기는 [직접 읽기](https://github.com/2HB-2HB/poe2-coach/blob/v1.3.0/app/poe2coach/ui/page_passive.py#L612-L645)와 [화살표 재맞춤](https://github.com/2HB-2HB/poe2-coach/blob/v1.3.0/app/poe2coach/ui/page_passive.py#L497-L513) 양쪽에서 [기존 읽기 기록에 병합·저장](https://github.com/2HB-2HB/poe2-coach/blob/v1.3.0/app/poe2coach/my_tree_store.py#L57-L86)된다. F6 테스트 전 별도 빌드 ID 또는 격리된 데이터 경로를 확인한다. 같은 PoB2 코드를 다시 불러오거나 이름만 바꾸는 건 [ID 분리가 아니다](https://github.com/2HB-2HB/poe2-coach/blob/v1.3.0/app/poe2coach/builds_store.py#L56-L84). 기존 프로필 기록을 초기화하지 않는다. 공개 소스 확인이며 Windows 실기는 아니다.
