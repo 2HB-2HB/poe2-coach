@@ -49,6 +49,18 @@ class CraftPage(ttk.Frame):
         self.chosen = {}          # (group, side) -> min_tier or None
         self.history = []
 
+        # ---- top: title + real item / simulation switch (review 2744018); switching never wipes either side
+        mb = ttk.Frame(self)
+        mb.pack(fill='x', pady=(0, 8))
+        ttk.Label(mb, text='제작 코치', font=(FONT_B[0], FONT_B[1] + 3, 'bold')).pack(side='left')
+        self.mode = 'real'
+        self.mode_btns = {}
+        for key, text in (('real', '실제 아이템'), ('sim', '시뮬레이션')):
+            b = tk.Label(mb, text=text, padx=14, pady=4, cursor='hand2', font=FONT_B)
+            b.pack(side='left', padx=(16 if key == 'real' else 0, 0))
+            b.bind('<Button-1>', lambda _e, k=key: self.set_mode(k))
+            self.mode_btns[key] = b
+        self.real_text = ''                      # the last real item read (kept while practising)
         # ---- work bench: the item as the game shows it (big picture + tooltip) beside "what to do now"
         bench = ttk.Frame(self)
         bench.pack(fill='x')
@@ -56,8 +68,8 @@ class CraftPage(ttk.Frame):
         bl = ttk.Frame(bench)
         bl.pack(side='left', fill='y', anchor='n')
         self.bench_left = bl
-        ttk.Label(bl, text='① 만들 아이템 (다음 결과는 F10 또는 복사 후 붙여넣기)',
-                  font=FONT_B).pack(anchor='w')
+        self.bench_head = ttk.Label(bl, text='① 만들 아이템 (다음 결과는 F10 또는 복사 후 붙여넣기)', font=FONT_B)
+        self.bench_head.pack(anchor='w')
         self.icons = Icons(self)
         from .item_view import ItemView
         self.iview = ItemView(bl, self.icons)
@@ -183,6 +195,7 @@ class CraftPage(ttk.Frame):
         self.fill_targets()
         self._build_start()
         self._empty_mode(True)
+        self._paint_mode()
 
     # ------------------------------------------------------------ before an item (review 0e581fd)
     def _build_start(self):
@@ -226,9 +239,63 @@ class CraftPage(ttk.Frame):
                 self.mid.pack(fill='both', expand=True, pady=6)
 
     def _practice(self):
-        if not self.mid.winfo_manager():
-            self.mid.pack(fill='both', expand=True, pady=6)
-        self.open_sim()
+        self.set_mode('sim')
+
+    def _paint_mode(self):
+        for k, b in self.mode_btns.items():
+            on = k == self.mode
+            b.configure(bg=COLORS['gold'] if on else COLORS['panel'], fg='#141923' if on else COLORS['fg'])
+
+    def set_mode(self, mode):
+        """real: the start card or the real item read last. sim: the practice panel; the start card and its
+        help are hidden, the bench shows the picked base / virtual item."""
+        self.mode = mode
+        self._paint_mode()
+        if mode == 'sim':
+            self.start.pack_forget()
+            if not self.bench_left.winfo_manager():
+                self.bench_left.pack(side='left', fill='y', anchor='n')
+                self.bench_right.pack(side='left', fill='both', expand=True, padx=(16, 0), anchor='n')
+            if not self.mid.winfo_manager():
+                self.mid.pack(fill='both', expand=True, pady=6)
+            self.top_row.pack_forget()
+            self.inp.pack_forget()
+            self.bench_head.configure(text='연습 아이템 (게임 아이템 아님)')
+            w = self.open_sim()
+            if w.item is not None:
+                w.push()
+            else:
+                # before a virtual item: only the base preview; the real-item card and its help stay hidden
+                self.item = None
+                self.bench_right.pack_forget()
+                self.out.clear()
+                self.out.line('연습 모드', 'bold', 'gold')
+                self.out.line('1. 아래에서 베이스와 아이템 레벨을 고르면 위에 미리보기가 나와요.')
+                self.out.line('2. "가상 아이템 만들기"를 누르면 오브·에센스를 쓸 수 있어요.')
+                self.out.line('3. 원하는 옵션은 "② 원하는 옵션 고르기" 탭에서 골라요. 코치가 연습 아이템을 따라가요.')
+                w.preview()
+            return
+        self.bench_head.configure(text='① 만들 아이템 (다음 결과는 F10 또는 복사 후 붙여넣기)')
+        if not self.top_row.winfo_manager():
+            self.top_row.pack(fill='x')
+        self.tabs.select(0)
+        if self.real_text:
+            self.inp.set(self.real_text)
+            self.read_item(auto_advise=True)
+        else:
+            self.item = None
+            self.iview.set(None)
+            self._empty_mode(True)
+
+    def preview_base(self, base, lvl):
+        """Sim: show the picked base (picture, name, implicit) before a virtual item exists; nothing is stored."""
+        from ..craft import sim as S
+        try:
+            it = reader.read(S.to_text(S.SimItem(base, lvl)))
+        except Exception:                                   # noqa: BLE001
+            return
+        b = moddb.base(it.base) if it.base else None
+        self.iview.set(it, b, note='미리보기 (가상 아이템 만들기 전)')
 
     def _manual(self):
         if self.start_inp.winfo_manager():
@@ -299,6 +366,7 @@ class CraftPage(ttk.Frame):
 
     def _new_input(self):
         self.item = None
+        self.real_text = ''
         self.rows = []
         self.fill_targets()
         self.iview.set(None)
@@ -337,6 +405,10 @@ class CraftPage(ttk.Frame):
                 messagebox.showwarning('제작 코치', f'아이템을 읽지 못했어요: {exc}', parent=self)
             return
         self._empty_mode(False)
+        if not self.bench_right.winfo_manager():
+            self.bench_right.pack(side='left', fill='both', expand=True, padx=(16, 0), anchor='n')
+        if not getattr(self, '_sim_note', False):
+            self.real_text = text
         same_base = self.item is not None and self.item.base == item.base
         self.item = item
         b = moddb.base(item.base) if item.base else None
@@ -949,3 +1021,5 @@ class CraftPage(ttk.Frame):
     def _tab_changed(self):
         if self.tabs.select() == str(self.sim_tab):
             self._ensure_sim()
+            if self.mode != 'sim':
+                self.set_mode('sim')

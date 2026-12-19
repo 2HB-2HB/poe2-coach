@@ -89,7 +89,8 @@ class SimWindow:
         self.lb.pack(side='left', fill='x', expand=True)
         sb.pack(side='left', fill='y')
         self.lb.bind('<Double-1>', lambda _e: self.new_item())
-        button(f, '새 흰 아이템 만들기', self.new_item).pack(fill='x', pady=4)
+        self.lb.bind('<<ListboxSelect>>', lambda _e: self.preview())
+        button(f, '가상 아이템 만들기 (흰 아이템)', self.new_item).pack(fill='x', pady=4)
 
         ttk.Label(f, text='② 오브·에센스 쓰기', font=FONT_B).pack(anchor='w', pady=(6, 0))
         cr = FlowFrame(f)
@@ -163,6 +164,18 @@ class SimWindow:
         if names:
             self.lb.selection_set(0)
 
+    def preview(self):
+        """Picking a base shows it on the work bench at once (picture, name, implicit), before any item exists."""
+        if self.item is not None:
+            return
+        base = self.picked_base()
+        if base and hasattr(self.page, 'preview_base'):
+            try:
+                lvl = max(1, min(86, int(self.ilvl.get())))
+            except (tk.TclError, ValueError):
+                lvl = 82
+            self.page.preview_base(base, lvl)
+
     def picked_base(self):
         sel = self.lb.curselection()
         if sel:
@@ -198,7 +211,7 @@ class SimWindow:
 
     def act(self, what, essence=None, omens=None):
         if not self.item:
-            self.coach.configure(text='먼저 "새 흰 아이템 만들기"를 눌러 주세요.', foreground=COLORS['warn'])
+            self.coach.configure(text='먼저 "가상 아이템 만들기"를 눌러 주세요.', foreground=COLORS['warn'])
             return False
         if what == 'essence' and essence is None:
             i = self.ess.current()
@@ -267,8 +280,13 @@ class SimWindow:
         o = self.box
         o.clear()
         it = self.item
+        for b in self.cur_buttons:                    # no currency before a virtual item exists (review 2744018)
+            try:
+                b.state(['!disabled'] if it else ['disabled'])
+            except tk.TclError:
+                pass
         if not it:
-            o.line('베이스를 고르고 "새 흰 아이템 만들기"를 누르세요.', 'dim')
+            o.line('베이스를 고르면 위에 미리보기가 나와요. "가상 아이템 만들기"를 누르면 오브·에센스를 쓸 수 있어요.', 'dim')
             self.coach.configure(text='')
             return
         b = moddb.base(it.base)

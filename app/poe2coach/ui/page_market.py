@@ -7,7 +7,7 @@ from tkinter import ttk, messagebox
 
 from .. import evaluate
 from ..market import prices
-from .common import TextBox, button, run_bg, fmt, FONT_B
+from .common import COLORS, TextBox, button, run_bg, fmt, FONT_B
 
 
 class MarketPage(ttk.Frame):
@@ -19,7 +19,84 @@ class MarketPage(ttk.Frame):
         self.state = state
         self.item = None
         self.rates = {}
-        r = ttk.Frame(self)
+        # order (review 47ca6e2): item price first; league / links / map log are small or folded below it
+        head = ttk.Frame(self)
+        head.pack(fill='x')
+        self.league_lab = ttk.Label(head, text='', foreground=COLORS['dim'])
+        self.league_lab.pack(side='left')
+        self._fold_link(head, '리그·외부 링크 설정', '_set_box')
+
+        # ---- 1. the item (main card)
+        card = tk.Frame(self, bg=COLORS['panel'], padx=18, pady=14, highlightthickness=1,
+                        highlightbackground=COLORS['line'])
+        card.pack(fill='x', pady=(8, 0))
+        tk.Label(card, text='아이템 시세', bg=COLORS['panel'], fg=COLORS['fg'],
+                 font=(FONT_B[0], FONT_B[1] + 3, 'bold'), anchor='w').pack(fill='x')
+        tk.Label(card, text='게임에서는 아이템에 마우스를 올리고 F7 (아이템 평가 탭에서 넘어와도 여기로 와요)',
+                 bg=COLORS['panel'], fg=COLORS['dim'], anchor='w').pack(fill='x', pady=(2, 10))
+        row = tk.Frame(card, bg=COLORS['panel'])
+        row.pack(fill='x')
+        tk.Button(row, text='복사한 아이템 불러오기', command=self.grab, bg=COLORS['gold'], fg='#141923',
+                  activebackground='#f0c869', relief='flat', font=FONT_B, padx=14, pady=5,
+                  cursor='hand2').pack(side='left')
+        self.trade_btn = button(row, '공식 거래소에서 비슷한 매물 보기 (브라우저)', self.trade)
+        self.item_lab = tk.Label(card, text='', bg=COLORS['panel'], fg=COLORS['gold'], font=FONT_B, anchor='w',
+                                 justify='left', wraplength=900)
+        self.item_lab.pack(fill='x', pady=(10, 0))
+        self.item_opts = tk.Label(card, text='', bg=COLORS['panel'], fg=COLORS['dim'], anchor='w', justify='left',
+                                  wraplength=900)
+        self.item_opts.pack(fill='x')
+        self._fold_link(card, '직접 입력 (아이템 글·본 가격 여러 개)', '_manual_box', bg=COLORS['panel'])
+        it = ttk.Frame(card)
+        self._manual_box = it
+        ttk.Label(it, text='아이템 글을 붙여 넣으세요:').pack(anchor='w')
+        self.inp = TextBox(it, height=4, readonly=False)
+        self.inp.pack(fill='x')
+        ttk.Label(it, text='거래소에서 본 가격을 한 줄에 하나씩 적으면 (예: 12 ex, 1.5 div) 중간값을 계산해요:',
+                  font=FONT_B).pack(anchor='w', pady=(6, 0))
+        self.quotes = TextBox(it, height=4, readonly=False)
+        self.quotes.pack(fill='x')
+        rr = ttk.Frame(it)
+        rr.pack(fill='x', pady=4)
+        button(rr, '가격 정리 (직접 본 가격의 중간값)', self.summarize).pack(side='left')
+        button(rr, '이 고유 아이템 공개 시세', self.unique).pack(side='left', padx=6)
+
+        # ---- 2. map profit: one summary line, the controls folded
+        mp_head = ttk.Frame(self)
+        mp_head.pack(fill='x', pady=(10, 0))
+        self._fold_link(mp_head, '맵 수익 기록', '_map_box')
+        self.run_var = tk.StringVar(value='')
+        ttk.Label(mp_head, textvariable=self.run_var, foreground='#e8b64c', wraplength=900).pack(side='left', padx=10)
+        mp = ttk.Frame(self, padding=(12, 4, 0, 0))
+        self._map_box = mp
+        mr = ttk.Frame(mp)
+        mr.pack(fill='x')
+        ttk.Label(mr, text='경로석 티어').pack(side='left')
+        self.tier = tk.IntVar(value=1)
+        ttk.Spinbox(mr, from_=1, to=16, width=4, textvariable=self.tier).pack(side='left', padx=4)
+        ttk.Label(mr, text='들어간 비용(디바인)').pack(side='left')
+        self.cost = tk.DoubleVar(value=0)
+        ttk.Entry(mr, textvariable=self.cost, width=6).pack(side='left', padx=4)
+        button(mr, '▶ 맵 시작', self.map_start).pack(side='left', padx=4)
+        mr = ttk.Frame(mp)
+        mr.pack(fill='x', pady=(4, 0))
+        self.failed = tk.BooleanVar(value=False)
+        ttk.Checkbutton(mr, text='실패', variable=self.failed).pack(side='left')
+        ttk.Label(mr, text='회수 경로석').pack(side='left', padx=(8, 0))
+        self.back = tk.IntVar(value=0)
+        ttk.Spinbox(mr, from_=0, to=9, width=3, textvariable=self.back).pack(side='left', padx=4)
+        self.jackpot = tk.BooleanVar(value=False)
+        ttk.Checkbutton(mr, text='대박(평균에서 빼기)', variable=self.jackpot).pack(side='left')
+        button(mr, '■ 맵 끝', self.map_end).pack(side='left', padx=4)
+        self.loot_var = tk.StringVar(value='')
+        ttk.Label(mp, text='맵 진행 중에 F7로 확인한 아이템만 이번 판 획득으로 쳐요 (확인 안 한 드롭은 안 들어가요).',
+                  foreground='#9a978f').pack(anchor='w', pady=(4, 0))
+        ttk.Label(mp, textvariable=self.loot_var, foreground='#9a978f').pack(anchor='w')
+
+        # ---- 3. league, links, rates (folded)
+        sb = ttk.Frame(self, padding=(12, 4, 0, 0))
+        self._set_box = sb
+        r = ttk.Frame(sb)
         r.pack(fill='x')
         ttk.Label(r, text='리그:').pack(side='left')
         self.league = tk.StringVar(value=state.settings.league)
@@ -31,58 +108,83 @@ class MarketPage(ttk.Frame):
         self.kr = tk.BooleanVar(value=state.settings.korean_trade)
         ttk.Checkbutton(r, text='카카오 한글 거래소로 열기', variable=self.kr).pack(side='left')
         button(r, '저장', self.save).pack(side='left', padx=4)
-        ex = ttk.LabelFrame(self, text='exile.kr (브라우저로 열기)', padding=6)
-        ex.pack(fill='x', pady=6)
+        ex = ttk.Frame(sb)
+        ex.pack(fill='x', pady=(6, 0))
+        ttk.Label(ex, text='exile.kr (브라우저에서 열기):').pack(side='left')
         for label, url in prices.EXILE_KR.items():
             button(ex, label, lambda u=url: webbrowser.open(u)).pack(side='left', padx=3)
-        nin = ttk.LabelFrame(self, text='공개 시세 (poe.ninja, 누를 때만 인터넷 사용)', padding=6)
-        nin.pack(fill='x')
-        button(nin, '화폐 환율 불러오기', self.load_rates).pack(side='left')
-        button(nin, '이 고유 아이템 시세', self.unique).pack(side='left', padx=6)
-        button(nin, '고르기 기준표 (의식 징조·원정 룬)', self.pick_guide).pack(side='left')
+        nin = ttk.Frame(sb)
+        nin.pack(fill='x', pady=(6, 0))
+        ttk.Label(nin, text='공개 시세 (poe.ninja, 누를 때만 인터넷):').pack(side='left')
+        button(nin, '화폐 환율', self.load_rates).pack(side='left', padx=3)
+        button(nin, '고르기 기준표 (의식 징조·원정 룬)', self.pick_guide).pack(side='left', padx=3)
         self.rate_var = tk.StringVar(value='')
         ttk.Label(nin, textvariable=self.rate_var).pack(side='left', padx=8)
-        mp = ttk.LabelFrame(self, text='맵 기록 · 획득 기록 (F7로 확인한 아이템이 자동으로 쌓여요)', padding=6)
-        mp.pack(fill='x', pady=(6, 0))
-        mr = ttk.Frame(mp)
-        mr.pack(fill='x')
-        ttk.Label(mr, text='경로석 티어').pack(side='left')
-        self.tier = tk.IntVar(value=1)
-        ttk.Spinbox(mr, from_=1, to=16, width=4, textvariable=self.tier).pack(side='left', padx=4)
-        ttk.Label(mr, text='들어간 비용(디바인)').pack(side='left')
-        self.cost = tk.DoubleVar(value=0)
-        ttk.Entry(mr, textvariable=self.cost, width=6).pack(side='left', padx=4)
-        button(mr, '▶ 맵 시작', self.map_start).pack(side='left', padx=4)
-        mr = ttk.Frame(mp)                      # end of map on its own row (buttons were cut, review 2026-12-19)
-        mr.pack(fill='x', pady=(4, 0))
-        self.failed = tk.BooleanVar(value=False)
-        ttk.Checkbutton(mr, text='실패', variable=self.failed).pack(side='left')
-        ttk.Label(mr, text='회수 경로석').pack(side='left', padx=(8, 0))
-        self.back = tk.IntVar(value=0)
-        ttk.Spinbox(mr, from_=0, to=9, width=3, textvariable=self.back).pack(side='left', padx=4)
-        self.jackpot = tk.BooleanVar(value=False)
-        ttk.Checkbutton(mr, text='대박(평균에서 빼기)', variable=self.jackpot).pack(side='left')
-        button(mr, '■ 맵 끝', self.map_end).pack(side='left', padx=4)
-        self.run_var = tk.StringVar(value='')
-        ttk.Label(mp, textvariable=self.run_var, foreground='#e8b64c').pack(anchor='w', pady=(4, 0))
-        self.loot_var = tk.StringVar(value='')
-        ttk.Label(mp, textvariable=self.loot_var, foreground='#9a978f').pack(anchor='w')
-        it = ttk.LabelFrame(self, text='아이템 시세 확인', padding=6)
-        it.pack(fill='both', expand=True, pady=6)
-        ttk.Label(it, text='아이템 평가 탭에서 넘어오거나, 여기 붙여 넣으세요:').pack(anchor='w')
-        self.inp = TextBox(it, height=5, readonly=False)
-        self.inp.pack(fill='x')
-        rr = ttk.Frame(it)
-        rr.pack(fill='x', pady=4)
-        button(rr, '공식 거래소에서 비슷한 매물 검색', self.trade).pack(side='left')
-        ttk.Label(it, text='거래소에서 본 가격을 한 줄에 하나씩 적으면 (예: 12 ex, 1.5 div) 중간값을 계산해요:',
-                  font=FONT_B).pack(anchor='w', pady=(6, 0))
-        self.quotes = TextBox(it, height=5, readonly=False)
-        self.quotes.pack(fill='x')
-        button(it, '가격 정리', self.summarize).pack(anchor='w', pady=4)
-        self.out = TextBox(it, height=8)
-        self.out.pack(fill='both', expand=True)
+
+        self.out = TextBox(self, height=8)                 # shown once something is written in it (no empty box)
+        self._league_text()
+        self.bind('<Map>', lambda _e: self._league_text(), add='+')
         self.after(500, self.refresh_runs)
+
+    def _fold_link(self, parent, text, attr, bg=None):
+        var = tk.StringVar(value=text + ' ▸')
+        kw = {'bg': bg} if bg else {}
+        lab = (tk.Label(parent, textvariable=var, fg=COLORS['blue'], cursor='hand2', **kw) if bg else
+               ttk.Label(parent, textvariable=var, foreground=COLORS['blue'], cursor='hand2'))
+        if bg:
+            lab.pack(anchor='w', pady=(8, 0))
+        else:
+            lab.pack(side='left', padx=(12, 0) if parent.winfo_children()[0] is not lab else 0)
+
+        def flip(_e=None):
+            box = getattr(self, attr)
+            if box.winfo_manager():
+                box.pack_forget()
+                var.set(text + ' ▸')
+            else:
+                if attr == '_manual_box':
+                    box.pack(fill='x', pady=(6, 0))
+                else:
+                    box.pack(fill='x', after=parent)
+                var.set(text + ' ▾')
+        lab.bind('<Button-1>', flip)
+
+    def _show_out(self):
+        if not self.out.winfo_manager():
+            self.out.pack(fill='both', expand=True, pady=(10, 0))
+
+    def _league_text(self):
+        s = self.state.settings
+        self.league_lab.configure(text=f'리그: {s.league}' + (' (자동)' if s.league_auto else '') +
+                                  (' · 카카오 한글 거래소' if s.korean_trade else ''))
+
+    def grab(self):
+        """One press: read the copied item and show it here (no text box step)."""
+        try:
+            clip = self.clipboard_get()
+        except tk.TclError:
+            clip = ''
+        if not any(k in clip for k in ('Item Class', '아이템 종류', 'Rarity', '아이템 희귀도')):
+            self.item_lab.configure(text='클립보드에 아이템이 없어요. 게임에서 아이템에 마우스를 올리고 Ctrl+C로 복사한 뒤 '
+                                         '다시 눌러요.', fg=COLORS['warn'])
+            return
+        self.inp.set(clip)
+        self._show_item(self._item())
+
+    def _show_item(self, it):
+        if not it or not it.base:
+            self.item_lab.configure(text='아이템을 읽지 못했어요.', fg=COLORS['warn'])
+            self.item_opts.configure(text='')
+            self.trade_btn.pack_forget()
+            return
+        from .. import datastore
+        name = ' '.join(x for x in (datastore.ko_name(it.name) if it.name and it.name != it.base else '',
+                                    datastore.ko_name(it.base)) if x)
+        self.item_lab.configure(text=name, fg=COLORS['gold'])
+        n = len(prices.stat_filters(it))
+        self.item_opts.configure(text=f'비교에 쓸 조건: 베이스 + 옵션 {n}개 (수치는 90% 이상)')
+        if not self.trade_btn.winfo_manager():
+            self.trade_btn.pack(side='left', padx=10)
 
     def map_start(self):
         from .. import loot_store
@@ -121,7 +223,7 @@ class MarketPage(ttk.Frame):
                 txt += f' · 다른 리그/예전 기록 {sm["other_maps"]}판은 따로 둠'
             txt += ' (시세 단위 = poe.ninja 기준)'
         elif not cur:
-            txt = '맵 시작 → 맵에서 F7로 아이템 확인 → 맵 끝을 누르면 판당·시간당 수익이 쌓여요.'
+            txt = '기록 없음 (펼쳐서 맵 시작)'
         self.run_var.set(txt)
         last = d['loot'][-5:]
         self.loot_var.set('최근 획득: ' + ' · '.join(
@@ -145,6 +247,7 @@ class MarketPage(ttk.Frame):
         self.state.settings.league_auto = bool(self.league_auto.get())
         self.state.settings.korean_trade = bool(self.kr.get())
         self.state.settings.save()
+        self._league_text()
         refresh = getattr(self.state, 'refresh_header', None)
         if refresh:
             refresh()
@@ -155,6 +258,7 @@ class MarketPage(ttk.Frame):
             return
         self.item = item
         self.inp.set(item.raw)
+        self._show_item(item)
 
     def _item(self):
         text = self.inp.get()
@@ -167,6 +271,7 @@ class MarketPage(ttk.Frame):
         return self.item
 
     def trade(self):
+        self._show_out()
         it = self._item()
         if not it or not it.base:
             messagebox.showinfo('시세', '아이템을 먼저 붙여 넣으세요.', parent=self)
@@ -190,6 +295,7 @@ class MarketPage(ttk.Frame):
                busy='환율 불러오는 중...')
 
     def pick_guide(self):
+        self._show_out()
         """The generic order for ritual omens and expedition runes (used when no price shows), in the output box."""
         from ..market import reward_pick
         d = reward_pick.pick_tiers()
@@ -216,6 +322,7 @@ class MarketPage(ttk.Frame):
                'dim')
 
     def unique(self):
+        self._show_out()
         it = self._item()
         if not it or it.rarity != 'Unique':
             messagebox.showinfo('시세', '고유 아이템을 붙여 넣으세요.', parent=self)
@@ -225,6 +332,7 @@ class MarketPage(ttk.Frame):
                                        f'{r["source"]} {r["checked"]})', 'gold'), state=self.state)
 
     def summarize(self):
+        self._show_out()
         div_in_ex = None
         if self.rates.get('Divine Orb') and self.rates.get('Exalted Orb'):
             div_in_ex = self.rates['Divine Orb'] / self.rates['Exalted Orb']
