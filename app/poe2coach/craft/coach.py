@@ -1006,6 +1006,8 @@ def _option_matches_step(o: Option, step: dict) -> bool:
         # recipe ids name grade + bone ('preserved_jawbone'), the coach names the grade ('bone_preserved')
         if not any(u.startswith(main[5:] + '_') for u in use):
             return False
+        # a bone step lists omens to choose from ('우측 강령술 또는 리에주'): none or any of them fits
+        return not ((set(o.keys or ()) - {main}) - omens)
     elif main not in use:
         return False
     keys = set(o.keys or ())
@@ -1036,7 +1038,9 @@ def follow_recipe(plan: Plan, recipe: dict | None, tier: str) -> int:
                              'matched': False, 'free': free}
         if now < 0 or check in (False, 'stop'):
             return now
-        hit = next((o for o in plan.options if _option_matches_step(o, steps[now])), None)
+        hits = [o for o in plan.options if _option_matches_step(o, steps[now])]
+        # several ways fit one step (a bone with or without a side omen): the one most likely to add a wanted mod
+        hit = max(hits, key=lambda o: o.p_progress) if hits else None
         if hit is not None:
             plan.options.remove(hit)
             plan.options.insert(0, hit)
@@ -1044,7 +1048,8 @@ def follow_recipe(plan: Plan, recipe: dict | None, tier: str) -> int:
         return now
     now = R.guess_step(steps, st.rarity, free, bool(st.desecrated))
     if 0 <= now < len(steps):
-        hit = next((o for o in plan.options if _option_matches_step(o, steps[now])), None)
+        hits = [o for o in plan.options if _option_matches_step(o, steps[now])]
+        hit = max(hits, key=lambda o: o.p_progress) if hits else None
         if hit is not None:
             plan.options.remove(hit)
             plan.options.insert(0, hit)

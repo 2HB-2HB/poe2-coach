@@ -138,3 +138,25 @@ class FractureCount(unittest.TestCase):
         self.assertEqual(len(it.mods), 4)
         with self.assertRaises(sim.SimError):
             sim.use(it, 'fracture', rng)
+
+
+class BoneStepOmens(unittest.TestCase):
+    def test_listed_omens_are_choices(self):
+        from poe2coach.craft import coach
+
+        class O:
+            def __init__(self, key, keys):
+                self.key, self.keys, self.uses = key, keys, []
+        step = {'use': ['preserved_jawbone'], 'omen': ['omen_sinistral_necro', 'omen_dextral_necro', 'omen_liege']}
+        m = coach._option_matches_step
+        self.assertTrue(m(O('bone_preserved', ('bone_preserved',)), step))
+        self.assertTrue(m(O('bone_preserved+sinistral_necromancy', ('bone_preserved', 'sinistral_necromancy')), step))
+        self.assertFalse(m(O('bone_preserved+sovereign', ('bone_preserved', 'sovereign')), step))
+        self.assertFalse(m(O('bone_ancient', ('bone_ancient',)), step))
+
+    def test_weapon_and_armour_abyssal_start_with_essence(self):
+        for rid, ess in (('real_bow_phys', 'ess:g_abrasion'), ('real_body', 'ess:g_enhancement')):
+            r = next(x for x in R.data()['recipes'] if x['id'] == rid)
+            t = next(t for t in r['tiers'] if t['tier'] == 'abyssal')
+            self.assertIn(ess, t['steps'][0]['use'])
+            self.assertNotIn('regal', t['steps'][0]['use'])

@@ -1,5 +1,5 @@
 {
- "version": "crafting-recipes 1.0 (2026-12-19b, Sanguar 개명·특상품 3홈·추가 루트 3개)",
+ "version": "crafting-recipes 1.0 (2026-12-19c, 무기·갑옷·투구 훼손 루트 = 에센스 먼저 → 좌측 강령술 뼈, 신발·목걸이·반지·허리띠 베이스 구매 시작 선택지)",
  "game_patch": "POE2 1.0.0 (RePoE 1.0.0.4 data)",
  "legend": {
   "🟢": "여러 출처 일치",
@@ -3692,14 +3692,18 @@
      "est_cost": "~0.5-1 div",
      "steps": [
       {
-       "do": "진화 → 확장 → 리갈",
+       "do": "진화 → 확장 → 핵심 줄(접두) 확인 후 상위 마모의 에센스(추가 물리 확정)로 희귀 (리갈 대신 에센스: 한 줄이 확정)",
        "use": [
         "transmute",
         "augment",
-        "regal"
+        "ess:g_abrasion"
        ],
-       "status": "luck",
-       "source": "rankedboost 1.0 제작 가이드 (12/13 시세, 예시 결과는 운 좋은 1회) 🟡"
+       "status": "confirmed_if",
+       "on_fail": "핵심 줄이 없으면 리셋",
+       "source": [
+        "ChatGPT 검토 2026-12-19 (해외 1.0 제작 순서: Fubgun 1.0 Ice Shot 제작 구간 등, 원문은 Cloudflare로 직접 못 봄) 🟡",
+        "poe2db 1.0: 상위 에센스 = 마법 → 희귀 + 확정 옵션 ✅"
+       ]
       },
       {
        "do": "체크: 접두에 물리% 또는 추가 물리가 있고, 빈칸이 하나 이상 남았나?",
@@ -3710,17 +3714,21 @@
        "source": "rankedboost 1.0 제작 가이드 (12/13 시세, 예시 결과는 운 좋은 1회) 🟡"
       },
       {
-       "do": "보존된 턱뼈 + (접미 원하면) 우측 강령술의 징조 또는 리에주의 징조(아마나무: 공속 등) → 훼손 옵션 추가",
+       "do": "보존된 턱뼈 + (접미 원하면) 우측 강령술의 징조 또는 리에주의 징조(아마나무: 공속 등) → 훼손 옵션 추가 — 순서 참고: 물리%가 접두라 빈 칸은 접두 1개: 좌측 강령술로 접두에 고정 물리/냉기 등 빌드에 맞는 것, 접미는 마지막에 엑잘로 마감",
        "use": [
         "preserved_jawbone"
        ],
        "status": "confirmed_if",
        "omen": [
+        "omen_sinistral_necro",
         "omen_dextral_necro",
         "omen_liege"
        ],
        "if": "빈칸 1개 이상 (꽉 차 있으면 기존 줄 하나가 사라짐)",
-       "source": "rankedboost 1.0 제작 가이드 (12/13 시세, 예시 결과는 운 좋은 1회) 🟡"
+       "source": [
+        "rankedboost 1.0 제작 가이드 (12/13 시세, 예시 결과는 운 좋은 1회) 🟡",
+        "ChatGPT 검토 2026-12-19 (해외 1.0 제작 순서: Fubgun 1.0 Ice Shot 제작 구간 등, 원문은 Cloudflare로 직접 못 봄) 🟡"
+       ]
       },
       {
        "do": "영혼의 우물에서 3개 중 선택. 셋 다 별로면 심연의 메아리 징조로 한 번 다시",
@@ -4476,6 +4484,12 @@
      "name_kr": "① 저예산",
      "steps": [
       {
+       "do": "(선택) 이속 + 저항이 이미 좋은 베이스를 싸게 사서 여기서 시작하면 저예산엔 더 싸요 (Hysteria로 이속 30%를 만들 땐 교체될 기존 접두 먼저 확인)",
+       "use": [],
+       "status": "confirmed_if",
+       "source": "ChatGPT 검토 2026-12-19 (해외 1.0 제작 순서: Fubgun 1.0 Ice Shot 제작 구간 등, 원문은 Cloudflare로 직접 못 봄) 🟡"
+      },
+      {
        "do": "진화 → 확장 → 체크 (이속 있나?)",
        "use": [
         "transmute",
@@ -4836,18 +4850,21 @@
      "name_kr": "③ 훼손 루트",
      "steps": [
       {
-       "do": "진화 → 확장 → 리갈 → 체크",
+       "do": "진화 → 확장 → 핵심 줄(접두) 확인 후 상위 강화의 에센스(방어력 % 증가 확정)로 희귀 (리갈 대신 에센스: 한 줄이 확정)",
        "use": [
         "transmute",
         "augment",
-        "regal"
+        "ess:g_enhancement"
        ],
-       "status": "luck",
-       "on_fail": "핵심 줄 0개면 리셋",
-       "source": "rankedboost 1.0 제작 가이드 (12/13 시세, 예시 결과는 운 좋은 1회) 🟡"
+       "status": "confirmed_if",
+       "on_fail": "핵심 줄이 없으면 리셋",
+       "source": [
+        "ChatGPT 검토 2026-12-19 (해외 1.0 제작 순서: Fubgun 1.0 Ice Shot 제작 구간 등, 원문은 Cloudflare로 직접 못 봄) 🟡",
+        "poe2db 1.0: 상위 에센스 = 마법 → 희귀 + 확정 옵션 ✅"
+       ]
       },
       {
-       "do": "보존된 갈비뼈 + 쪽 지정 징조(좌=접두/우=접미) 또는 군주 징조 → 영혼의 우물에서 3중 1",
+       "do": "보존된 갈비뼈 + 쪽 지정 징조(좌=접두/우=접미) 또는 군주 징조 → 영혼의 우물에서 3중 1 — 순서 참고: 빈 접두에 좌측 강령술: 혼합 방어 접두. 소환수 레벨 같은 빌드 필수 줄이 있으면 그걸 먼저, 접미는 마지막에 엑잘로 마감",
        "use": [
         "preserved_rib"
        ],
@@ -4861,7 +4878,8 @@
        ],
        "source": [
         "rankedboost 1.0 제작 가이드 (12/13 시세, 예시 결과는 운 좋은 1회) 🟡",
-        "conquestcapped 1.0 crafting guide 🟢"
+        "conquestcapped 1.0 crafting guide 🟢",
+        "ChatGPT 검토 2026-12-19 (해외 1.0 제작 순서: Fubgun 1.0 Ice Shot 제작 구간 등, 원문은 Cloudflare로 직접 못 봄) 🟡"
        ]
       },
       {
@@ -5065,18 +5083,21 @@
      "name_kr": "③ 훼손 루트",
      "steps": [
       {
-       "do": "진화 → 확장 → 리갈 → 체크",
+       "do": "진화 → 확장 → 핵심 줄(접두) 확인 후 상위 강화의 에센스(방어력 % 증가 확정)로 희귀 (리갈 대신 에센스: 한 줄이 확정)",
        "use": [
         "transmute",
         "augment",
-        "regal"
+        "ess:g_enhancement"
        ],
-       "status": "luck",
-       "on_fail": "핵심 줄 0개면 리셋",
-       "source": "rankedboost 1.0 제작 가이드 (12/13 시세, 예시 결과는 운 좋은 1회) 🟡"
+       "status": "confirmed_if",
+       "on_fail": "핵심 줄이 없으면 리셋",
+       "source": [
+        "ChatGPT 검토 2026-12-19 (해외 1.0 제작 순서: Fubgun 1.0 Ice Shot 제작 구간 등, 원문은 Cloudflare로 직접 못 봄) 🟡",
+        "poe2db 1.0: 상위 에센스 = 마법 → 희귀 + 확정 옵션 ✅"
+       ]
       },
       {
-       "do": "보존된 갈비뼈 + 쪽 지정 징조(좌=접두/우=접미) 또는 군주 징조 → 영혼의 우물에서 3중 1",
+       "do": "보존된 갈비뼈 + 쪽 지정 징조(좌=접두/우=접미) 또는 군주 징조 → 영혼의 우물에서 3중 1 — 순서 참고: 빈 접두에 좌측 강령술: 혼합 방어 접두, 또는 빌드가 필요하면 정신력 (둘을 동시에 약속하지 않음), 접미는 마지막에 엑잘로 마감",
        "use": [
         "preserved_rib"
        ],
@@ -5090,7 +5111,8 @@
        ],
        "source": [
         "rankedboost 1.0 제작 가이드 (12/13 시세, 예시 결과는 운 좋은 1회) 🟡",
-        "conquestcapped 1.0 crafting guide 🟢"
+        "conquestcapped 1.0 crafting guide 🟢",
+        "ChatGPT 검토 2026-12-19 (해외 1.0 제작 순서: Fubgun 1.0 Ice Shot 제작 구간 등, 원문은 Cloudflare로 직접 못 봄) 🟡"
        ]
       },
       {
@@ -5221,6 +5243,12 @@
      "route": "budget",
      "name_kr": "① 저예산",
      "steps": [
+      {
+       "do": "(선택) 필요한 스킬 레벨 줄이 분열된 베이스를 사서 시작 (분열 줄 축으로 나머지 정리, 소멸·카오스 반복은 기본 안내 안 함, 완제품 시세와 비교)",
+       "use": [],
+       "status": "confirmed_if",
+       "source": "ChatGPT 검토 2026-12-19 (해외 1.0 제작 순서: Fubgun 1.0 Ice Shot 제작 구간 등, 원문은 Cloudflare로 직접 못 봄) 🟡"
+      },
       {
        "do": "진화 → 확장 → 체크 (레벨 줄?)",
        "use": [
@@ -5447,6 +5475,12 @@
      "name_kr": "① 저예산",
      "steps": [
       {
+       "do": "(선택) 좋은 접두·접미 한 줄이 있는 베이스를 사서 부족한 쪽만 채우기. 반지는 시장 완제품과 꼭 비교",
+       "use": [],
+       "status": "confirmed_if",
+       "source": "ChatGPT 검토 2026-12-19 (해외 1.0 제작 순서: Fubgun 1.0 Ice Shot 제작 구간 등, 원문은 Cloudflare로 직접 못 봄) 🟡"
+      },
+      {
        "do": "진화 → 확장 → 체크 → 리갈 → 엑잘 2번",
        "use": [
         "transmute",
@@ -5631,6 +5665,12 @@
      "route": "budget",
      "name_kr": "① 저예산",
      "steps": [
+      {
+       "do": "(선택) 생명력·저항 등 부족한 줄 하나가 이미 좋은 베이스를 사서 시작 (반지 촉매 루트를 허리띠에 그대로 쓰지 않음)",
+       "use": [],
+       "status": "confirmed_if",
+       "source": "ChatGPT 검토 2026-12-19 (해외 1.0 제작 순서: Fubgun 1.0 Ice Shot 제작 구간 등, 원문은 Cloudflare로 직접 못 봄) 🟡"
+      },
       {
        "do": "진화 → 확장 → 체크 → 리갈 → 엑잘 2번",
        "use": [
@@ -5889,18 +5929,21 @@
      "name_kr": "③ 훼손 루트",
      "steps": [
       {
-       "do": "진화 → 확장 → 리갈 → 체크",
+       "do": "진화 → 확장 → 핵심 줄(접두) 확인 후 상위 마모의 에센스(추가 물리 확정)로 희귀 (리갈 대신 에센스: 한 줄이 확정)",
        "use": [
         "transmute",
         "augment",
-        "regal"
+        "ess:g_abrasion"
        ],
-       "status": "luck",
-       "on_fail": "핵심 줄 0개면 리셋",
-       "source": "rankedboost 1.0 제작 가이드 (12/13 시세, 예시 결과는 운 좋은 1회) 🟡"
+       "status": "confirmed_if",
+       "on_fail": "핵심 줄이 없으면 리셋",
+       "source": [
+        "ChatGPT 검토 2026-12-19 (해외 1.0 제작 순서: Fubgun 1.0 Ice Shot 제작 구간 등, 원문은 Cloudflare로 직접 못 봄) 🟡",
+        "poe2db 1.0: 상위 에센스 = 마법 → 희귀 + 확정 옵션 ✅"
+       ]
       },
       {
-       "do": "보존된 턱뼈 + 쪽 지정 징조(좌=접두/우=접미) 또는 군주 징조 → 영혼의 우물에서 3중 1",
+       "do": "보존된 턱뼈 + 쪽 지정 징조(좌=접두/우=접미) 또는 군주 징조 → 영혼의 우물에서 3중 1 — 순서 참고: 빈 접두에 좌측 강령술: 혼합 물리·명중 등 빌드에 맞는 것, 접미는 마지막에 엑잘로 마감",
        "use": [
         "preserved_jawbone"
        ],
@@ -5914,7 +5957,8 @@
        ],
        "source": [
         "rankedboost 1.0 제작 가이드 (12/13 시세, 예시 결과는 운 좋은 1회) 🟡",
-        "conquestcapped 1.0 crafting guide 🟢"
+        "conquestcapped 1.0 crafting guide 🟢",
+        "ChatGPT 검토 2026-12-19 (해외 1.0 제작 순서: Fubgun 1.0 Ice Shot 제작 구간 등, 원문은 Cloudflare로 직접 못 봄) 🟡"
        ]
       },
       {
