@@ -440,6 +440,20 @@ def grab_area(ctx, sw, sh):
     return 0, 0, max(sw, r), max(sh, b)
 
 
+def desk_span(sw, sh, ctx=None):
+    """Size of a full-cover window placed at +0+0 so its own coordinates stay desktop coordinates and it still
+    covers a game on a monitor right of / below the main one (same area as the F6 capture)."""
+    ctx = ctx if ctx is not None else game_window()
+    area = grab_area(ctx, sw, sh) if ctx else None
+    return (area[2], area[3]) if area else (sw, sh)
+
+
+def game_rect(sw, sh, ctx=None):
+    """The game window (l, t, r, b) on the desktop, else the main screen."""
+    ctx = ctx if ctx is not None else game_window()
+    return tuple(ctx[2:6]) if ctx else (0, 0, sw, sh)
+
+
 def grab(ctx):
     """THE one screen read of a key press: (width, height, BGRA) covering the game window, only while POE2 is in front."""
     if not ctx or not IS_WIN:

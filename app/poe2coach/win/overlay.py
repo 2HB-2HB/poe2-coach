@@ -93,7 +93,8 @@ class RouteOverlay:
         self.win.withdraw()
         self.win.overrideredirect(True)
         self.win.attributes('-topmost', True)
-        w, h = self.root.winfo_screenwidth(), self.root.winfo_screenheight()
+        # canvas coordinates = desktop coordinates, also over a game on a monitor right of / below the main one
+        w, h = winapi.desk_span(self.root.winfo_screenwidth(), self.root.winfo_screenheight())
         self.win.geometry(f'{w}x{h}+0+0')
         self.canvas = tk.Canvas(self.win, highlightthickness=0)
         self.canvas.pack(fill='both', expand=True)
@@ -211,9 +212,9 @@ class RouteOverlay:
         tk.Label(frame, text='이 상자를 누르면 반대쪽으로 옮겨져요', bg='#0b0b12', fg='#7d786e',
                  font=(FONT, 9)).pack(anchor='e', padx=10, pady=(0, 6))
         top.update_idletasks()
-        sw, sh = self.root.winfo_screenwidth(), self.root.winfo_screenheight()
-        left = getattr(self, '_guide_left', False)
-        top.geometry(f'+{30 if left else sw - top.winfo_reqwidth() - 30}+{int(sh * 0.2)}')
+        gl, gt, gr, gb = winapi.game_rect(self.root.winfo_screenwidth(), self.root.winfo_screenheight())
+        left = getattr(self, '_guide_left', False)          # beside the game's own edge, on its monitor
+        top.geometry(f'+{gl + 30 if left else gr - top.winfo_reqwidth() - 30}+{int(gt + (gb - gt) * 0.2)}')
 
         def flip(_e):
             self._guide_left = not left
@@ -503,7 +504,7 @@ class RouteOverlay:
         c.delete('all')
         w, h = c.winfo_width(), c.winfo_height()
         if w < 50 or h < 50:                       # not laid out yet: use the window's own size
-            w, h = self.win.winfo_screenwidth(), self.win.winfo_screenheight()
+            w, h = winapi.desk_span(self.win.winfo_screenwidth(), self.win.winfo_screenheight())
         print(f'[overlay] draw: canvas {c.winfo_width()}x{c.winfo_height()} (using {w}x{h}), '
               f'{len(self.scene.steps)} steps', flush=True)
         off = 0
@@ -662,7 +663,7 @@ class AtlasRecorder:
         self.win.overrideredirect(True)
         self.win.attributes('-topmost', True)
         self.win.attributes('-alpha', 0.40)
-        w, h = root.winfo_screenwidth(), root.winfo_screenheight()
+        w, h = winapi.desk_span(root.winfo_screenwidth(), root.winfo_screenheight())
         self.win.geometry(f'{w}x{h}+0+0')
         self.c = tk.Canvas(self.win, bg='#14141e', highlightthickness=0, cursor='crosshair')
         self.c.pack(fill='both', expand=True)

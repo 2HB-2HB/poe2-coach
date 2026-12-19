@@ -345,13 +345,21 @@ def read_tree(tree, class_name, fit_, shot, known=(), rounds=2, bgra=True):
     return keep, fit_
 
 
-def _gold_points(w, h, data, step=3, bgra=True):
-    """Path-coloured pixels on the tree area (game HUD at the top/bottom left out)."""
+def _band(w, h, box, top, bottom):
+    """x range and y range of the tree area inside the game window (the whole picture when box is None)."""
+    l, t, r, b = box if box else (0, 0, w, h)
+    l, t, r, b = max(0, int(l)), max(0, int(t)), min(w, int(r)), min(h, int(b))
+    return range(l, r), (t + int((b - t) * top), t + int((b - t) * bottom))
+
+
+def _gold_points(w, h, data, step=3, bgra=True, box=None):
+    """Path-coloured pixels on the tree area (game HUD at the top/bottom left out), inside the game window."""
     bpp = 4 if bgra else 3
     pts = []
-    for y in range(int(h * 0.06), int(h * 0.86), step):
+    xs, (y0, y1) = _band(w, h, box, 0.06, 0.86)
+    for y in range(y0, y1, step):
         row = y * w
-        for x in range(0, w, step):
+        for x in range(xs.start, xs.stop, step):
             o = (row + x) * bpp
             if bgra:
                 b, g, r = data[o], data[o + 1], data[o + 2]
@@ -367,7 +375,7 @@ def auto_fit(tree, fit_, shot, bgra=True, zoom_range=0.16, radius=90):
     the shift that would put the tree there; the shift most lines agree on wins (per zoom step), then a fine pass.
     Returns a Fit or None."""
     w, h, data = shot
-    gold = _gold_points(w, h, data, bgra=bgra)
+    gold = _gold_points(w, h, data, bgra=bgra, box=game_box(shot))
     if len(gold) < 40:
         return None
     cell = 32
@@ -442,13 +450,14 @@ def auto_fit(tree, fit_, shot, bgra=True, zoom_range=0.16, radius=90):
     return snap(rough, hits, mask, shift=10, zoom=0.03)
 
 
-def _cream_points(w, h, data, step=2, bgra=True):
-    """Pixels in the bright 'taken' colour (the allocated path only), tree area."""
+def _cream_points(w, h, data, step=2, bgra=True, box=None):
+    """Pixels in the bright 'taken' colour (the allocated path only), tree area inside the game window."""
     bpp = 4 if bgra else 3
     pts = []
-    for y in range(int(h * 0.04), int(h * 0.88), step):
+    xs, (y0, y1) = _band(w, h, box, 0.04, 0.88)
+    for y in range(y0, y1, step):
         row = y * w
-        for x in range(0, w, step):
+        for x in range(xs.start, xs.stop, step):
             o = (row + x) * bpp
             if bgra:
                 b, g, r = data[o], data[o + 1], data[o + 2]
@@ -464,7 +473,7 @@ def cream_fit(tree, fit_, shot, bgra=True, zoom_range=0.05, zstep=0.005, radius=
     bright cream pixels. The taken path is the only cream thing, so this is sharp where the all-lines vote is
     blurred by the many dim free lines. Returns a Fit or None."""
     w, h, data = shot
-    cream = _cream_points(w, h, data, bgra=bgra)
+    cream = _cream_points(w, h, data, bgra=bgra, box=game_box(shot))
     if len(cream) < 30:
         return None
     cell = 16
@@ -523,7 +532,7 @@ def track(fit_, samples, shot, bgra=True, radius=420, zooms=(-0.04, -0.02, 0.0, 
         return None, 0.0
     if len(samples) > 160:
         samples = samples[::len(samples) // 160 + 1]
-    gold = _gold_points(w, h, data, step=4, bgra=bgra)
+    gold = _gold_points(w, h, data, step=4, bgra=bgra, box=game_box(shot))
     if len(gold) < 20:
         return None, 0.0
     cell = 64

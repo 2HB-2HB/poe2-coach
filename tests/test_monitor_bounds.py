@@ -46,3 +46,28 @@ class Visible(unittest.TestCase):
 
 if __name__ == '__main__':
     unittest.main()
+
+
+class Bands(unittest.TestCase):
+    def test_gold_search_band_follows_the_game_window(self):
+        from poe2coach.passive import snap
+        W, H = 2560, 2520
+        data = bytearray(W * H * 4)
+
+        def put(x, y):                          # BGRA gold-ish pixel
+            o = (y * W + x) * 4
+            data[o:o + 3] = bytes((90, 160, 200))
+        put(500, 604)                           # outside the game (main screen above)
+        put(500, 2305)                          # inside the game (y 865 in the window)
+        box = (0, 1440, 1920, 2520)
+        pts = snap._gold_points(W, H, bytes(data), step=1, box=box)
+        self.assertIn((500, 2305), pts)
+        self.assertNotIn((500, 604), pts)
+        whole = snap._gold_points(W, H, bytes(data), step=1)
+        self.assertIn((500, 604), whole)        # old behaviour without a box
+
+    def test_cover_window_spans_the_game(self):
+        from poe2coach.win import winapi
+        self.assertEqual(winapi.desk_span(2560, 1440, (0, 0, 2560, 0, 4480, 1080, 1)), (4480, 1440))
+        self.assertEqual(winapi.desk_span(2560, 1440, (0, 0, -1920, 0, 0, 1080, 1)), (2560, 1440))
+        self.assertEqual(winapi.game_rect(2560, 1440, (0, 0, 2560, 0, 4480, 1080, 1)), (2560, 0, 4480, 1080))
