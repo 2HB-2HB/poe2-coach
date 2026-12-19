@@ -35,7 +35,8 @@ class TemplePage(ttk.Frame):
         self._icons = {}
 
         ttk.Label(self, text='바알 사원(앗지리의 사원) 배치 도우미: 지금 사원 모습을 칸에 찍어 넣고, 받은 방 카드를 '
-                             '오른쪽에 고르면 "이 카드 → 이 칸"을 추천해요. 규칙과 점수는 커뮤니티 규칙 기반 추정이에요.',
+                             '오른쪽에 고르면 "이 카드 → 이 칸"을 추천해요. 규칙과 점수는 커뮤니티 규칙 기반 추정이고, '
+                             '방 수치는 게임 데이터 기준이지만 게임에서 확인 전이에요.',
                   wraplength=1100).pack(anchor='w')
         top = FlowFrame(self)
         top.pack(fill='x', pady=6)
@@ -173,6 +174,13 @@ class TemplePage(ttk.Frame):
             self.h, self.ox = h, ox
             self.draw()
 
+    def _cells(self):
+        """All grid cells, plus Atziri's chamber when it sits outside the grid."""
+        out = [(r, c) for r in range(T.N) for c in range(T.N)]
+        if self.grid_.atziri not in out:
+            out.append(self.grid_.atziri)
+        return out
+
     def centre(self, cell):
         r, c = cell
         return self.ox + self.h * 9 + (c - r) * self.h, 20 + self.h + (c + r) * self.h
@@ -182,7 +190,7 @@ class TemplePage(ttk.Frame):
         u = (x - self.ox - self.h * 9) / self.h
         v = (y - 20 - self.h) / self.h
         c, r = round((u + v) / 2), round((v - u) / 2)
-        if 0 <= r < T.N and 0 <= c < T.N:
+        if (0 <= r < T.N and 0 <= c < T.N) or (r, c) == self.grid_.atziri:
             cx, cy = self.centre((r, c))
             if abs(x - cx) + abs(y - cy) <= self.h:
                 return (r, c)
@@ -196,39 +204,37 @@ class TemplePage(ttk.Frame):
         legal = set()
         if self.pick and self.pick != ERASE:
             legal = {(r, c) for r in range(T.N) for c in range(T.N) if T.can_place(g, (r, c), self.pick)[0]}
-        for r in range(T.N):
-            for c in range(T.N):
-                cell = (r, c)
-                x, y = self.centre(cell)
-                t = g.type_at(cell)
-                fill = EMPTY_FILL if t is None else (PATH_FILL if t in T.CONNECT else ROOM_FILL)
-                if t in T.FIXED:
-                    fill = '#4a2a2a' if t == "Atziri's Chamber" else '#3a3a24'
-                outline = COLORS['line']
-                width = 1
-                if cell in legal:
-                    outline, width = COLORS['good'], 2
-                e = ev.get(cell)
-                if e and e['powered'] is False:
-                    outline, width = COLORS['bad'], 2
-                if cell == self.hover:
-                    outline, width = '#ffffff', 2
-                pts = (x, y - self.h + 1, x + self.h - 1, y, x, y + self.h - 1, x - self.h + 1, y)
-                cv.create_polygon(*pts, fill=fill, outline=outline, width=width)
-                if t is None:
-                    continue
-                img = self.room_icon(t, 2 if self.h >= 24 else 3)
-                if img:
-                    cv.create_image(x, y - 2, image=img)
-                elif t == 'Path':
-                    cv.create_text(x, y, text='길', fill='#d8c8a0', font=FONT)
-                elif t == 'Entrance':
-                    cv.create_text(x, y, text='현관', fill=COLORS['fg'], font=FONT_B)
-                if e and t not in T.CONNECT:              # roman numerals at the lower right, like the game
-                    cv.create_text(x + self.h * 0.42, y + self.h * 0.42, text=ROMAN.get(e['tier'], str(e['tier'])),
-                                   fill=TIER_COL.get(e['tier'], COLORS['fg']), font=(FONT[0], 9, 'bold'))
-                if t not in T.CONNECT and t not in T.FIXED and T.exposure(g, cell) >= 1.0:
-                    cv.create_text(x + self.h - 12, y, text='·', fill=COLORS['bad'], font=FONT_B)
+        for cell in self._cells():
+            x, y = self.centre(cell)
+            t = g.type_at(cell)
+            fill = EMPTY_FILL if t is None else (PATH_FILL if t in T.CONNECT else ROOM_FILL)
+            if t in T.FIXED:
+                fill = '#4a2a2a' if t == "Atziri's Chamber" else '#3a3a24'
+            outline = COLORS['line']
+            width = 1
+            if cell in legal:
+                outline, width = COLORS['good'], 2
+            e = ev.get(cell)
+            if e and e['powered'] is False:
+                outline, width = COLORS['bad'], 2
+            if cell == self.hover:
+                outline, width = '#ffffff', 2
+            pts = (x, y - self.h + 1, x + self.h - 1, y, x, y + self.h - 1, x - self.h + 1, y)
+            cv.create_polygon(*pts, fill=fill, outline=outline, width=width)
+            if t is None:
+                continue
+            img = self.room_icon(t, 2 if self.h >= 24 else 3)
+            if img:
+                cv.create_image(x, y - 2, image=img)
+            elif t == 'Path':
+                cv.create_text(x, y, text='길', fill='#d8c8a0', font=FONT)
+            elif t == 'Entrance':
+                cv.create_text(x, y, text='현관', fill=COLORS['fg'], font=FONT_B)
+            if e and t not in T.CONNECT:              # roman numerals at the lower right, like the game
+                cv.create_text(x + self.h * 0.42, y + self.h * 0.42, text=ROMAN.get(e['tier'], str(e['tier'])),
+                               fill=TIER_COL.get(e['tier'], COLORS['fg']), font=(FONT[0], 9, 'bold'))
+            if t not in T.CONNECT and t not in T.FIXED and T.exposure(g, cell) >= 1.0:
+                cv.create_text(x + self.h - 12, y, text='·', fill=COLORS['bad'], font=FONT_B)
         # generator range of the hovered generator
         if self.hover and g.type_at(self.hover) == 'Generator' and self.hover in ev:
             rng = T.gen_range(ev[self.hover]['tier'])
@@ -300,7 +306,10 @@ class TemplePage(ttk.Frame):
             for k in range(1, 5):
                 m.add_command(label=f'{k}등급으로 정하기', command=lambda k=k: self._set_tier(cell, k))
             m.add_separator()
-        if cell not in (g.entrance, g.atziri):
+        if cell == g.atziri and g.atziri != T.DEFAULT_ATZIRI:
+            m.add_command(label='앗지리 석실을 기본 자리(판 위쪽 바깥)로',
+                          command=lambda: self._do(lambda: setattr(g, 'atziri', T.DEFAULT_ATZIRI)))
+        if cell not in (g.entrance, g.atziri) and 0 <= cell[0] < T.N and 0 <= cell[1] < T.N:
             m.add_command(label='현관을 여기로', command=lambda: self._do(lambda: g.move_fixed('entrance', cell)))
             m.add_command(label='앗지리 석실을 여기로', command=lambda: self._do(lambda: g.move_fixed('atziri', cell)))
         rec = next((r for r in self.recs if r['cell'] == cell), None)

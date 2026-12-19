@@ -33,10 +33,12 @@ N = 9
 # From a 0.5 console picture (video capture, low detail): the entrance pad sits in the middle of the lower-left
 # side of the diamond and Atziri's room in the middle of the opposite (upper-right) side. Drawn here with
 # (0, 0) at the top corner, that is row 8 col 4 and row 0 col 4. Not confirmed on a 1.0 screenshot yet.
+# A community planner (ideas only) agrees: entrance = bottom-centre cell (row 8, col 4); Atziri's chamber sits
+# OUTSIDE the grid above row 0 col 4, so a room on (0, 4) always reaches it.
 DEFAULT_ENTRANCE = (8, 4)
-DEFAULT_ATZIRI = (0, 4)
-OLD_DEFAULTS = ((8, 8), (0, 0))     # 1.0.90 placeholders: moved to the new spots when never changed by hand
-LAYOUT = 2
+DEFAULT_ATZIRI = (-1, 4)
+OLD_DEFAULTS = (((8, 8), (0, 0)), ((8, 4), (0, 4)))   # earlier placeholders: moved when never changed by hand
+LAYOUT = 3
 CONNECT = ('Path', 'Entrance', "Architect's Chamber")
 FIXED = ('Entrance', "Atziri's Chamber")
 
@@ -76,6 +78,7 @@ GOALS = {
             'Commander': 3, 'Golem Works': 3, 'Generator': 4, 'Flesh Surgeon': 2},
            {'route': 5, 'collapse': 4}),
 }
+BUFF_ROOMS = ('Spymaster', 'Golem Works', 'Thaumaturge')
 VAULT_VALUE = {'Currency Vault': 4, 'Tablets Vault': 3, 'Extraction Chamber': 2, 'Lineage Gems Vault': 2,
                'Augments Vault': 2}
 
@@ -180,7 +183,7 @@ class Grid:
     def from_dict(cls, d: dict) -> 'Grid':
         ent = tuple(d.get('entrance') or DEFAULT_ENTRANCE)
         atz = tuple(d.get('atziri') or DEFAULT_ATZIRI)
-        if d.get('layout', 1) < LAYOUT and (ent, atz) == OLD_DEFAULTS:
+        if d.get('layout', 1) < LAYOUT and (ent, atz) in OLD_DEFAULTS:
             ent, atz = DEFAULT_ENTRANCE, DEFAULT_ATZIRI
         g = cls(ent, atz, int(d.get('max_tier') or 3))
         for row in d.get('cells') or []:
@@ -199,6 +202,17 @@ def neighbours(cell):
         rr, cc = r + dr, c + dc
         if 0 <= rr < N and 0 <= cc < N:
             yield (rr, cc)
+
+
+def touches(a, b) -> bool:
+    return abs(a[0] - b[0]) + abs(a[1] - b[1]) == 1
+
+
+def gateways(g: Grid) -> list:
+    """Grid cells next to Atziri's chamber (it may sit outside the grid)."""
+    return [c for c in ((g.atziri[0] + 1, g.atziri[1]), (g.atziri[0] - 1, g.atziri[1]),
+                        (g.atziri[0], g.atziri[1] + 1), (g.atziri[0], g.atziri[1] - 1))
+            if 0 <= c[0] < N and 0 <= c[1] < N]
 
 
 def network(g: Grid) -> set:
@@ -270,20 +284,40 @@ def evaluate(g: Grid) -> dict:
     gens = {}
     for cell, v in g.cells.items():
         if v['type'] == 'Generator':
-            n = count(cell, UPGRADES['Generator'])
-            tier = fixed_tier(cell, 'Generator') or min(cap, 1 + n)
+            nt, ns = count(cell, ('Thaumaturge',)), count(cell, ('Sacrificial Chamber',))
+            tier = fixed_tier(cell, 'Generator') or min(cap, 1 + (nt > 0) + (ns > 0))
             gens[cell] = tier
             out[cell] = {'type': 'Generator', 'tier': tier, 'powered': None, 'gens': 0,
-                         'why': [f'마석학자·희생의 방 이웃 {n}개' if n else '이웃 업그레이드 없음',
-                                 f'전력 범위 {gen_range(tier)}칸']}
+                         'why': [f'마석학자 {"있음" if nt else "없음"} · 희생의 방 {"있음" if ns else "없음"} '
+                                 '(하나면 2등급, 둘 다면 3등급)',
+                                 f'전력: 이어진 방을 따라 {gen_range(tier)}칸까지']}
+
+    # power spreads from each generator through joined (occupied) cells, up to its range in steps; rooms that use
+    # power take it but do not pass it on
+    reach = {}
+    for gc, gt in gens.items():
+        seen, q = {gc}, deque([(gc, 0)])
+        while q:
+            cur, d = q.popleft()
+            if d >= gen_range(gt):
+                continue
+            for nb in neighbours(cur):
+                if nb in seen or not g.taken(nb):
+                    continue
+                seen.add(nb)
+                reach[nb] = reach.get(nb, 0) + 1
+                if g.type_at(nb) not in NEEDS_POWER:
+                    q.append((nb, d + 1))
 
     def power(cell):
-        return sum(1 for gc, gt in gens.items() if abs(gc[0] - cell[0]) + abs(gc[1] - cell[1]) <= gen_range(gt))
+        return reach.get(cell, 0)
 
     powered.update({cell: power(cell) >= NEEDS_POWER[v['type']]
                     for cell, v in g.cells.items() if v['type'] in NEEDS_POWER})
 
-    for cell, v in g.cells.items():
+    later = [c for c, v in g.cells.items() if v['type'] == 'Flesh Surgeon']
+    for cell, v in [(c, v) for c, v in g.cells.items() if v['type'] != 'Flesh Surgeon'] + \
+            [(c, g.cells[c]) for c in later]:
         t = v['type']
         if t == 'Generator':
             continue
@@ -313,9 +347,10 @@ def evaluate(g: Grid) -> dict:
             tier = 1 + min(2, gcount) if on else 1
             why.append('범위 안 발전기 1개마다 +1등급 (최대 +2)')
         elif t == 'Flesh Surgeon':
-            n = count(cell, UPGRADES[t])
-            tier = 1 + n
-            why.append(f'전력 받는 인조육체 연구소 이웃 {n}개')
+            labs = [nb for nb in neighbours(cell) if g.type_at(nb) == 'Synthflesh Lab' and powered.get(nb)]
+            strong = any(out.get(nb, {}).get('tier', 1) >= 2 for nb in labs)
+            tier = 1 + bool(labs) + (bool(labs) and strong)
+            why.append(f'전력 받는 인조육체 연구소 이웃 {len(labs)}개 (3등급은 그 연구소가 2등급 이상일 때)')
         elif t in UPGRADES:
             n = count(cell, UPGRADES[t])
             tier = BASE_TIER.get(t, 1) + n
@@ -327,6 +362,9 @@ def evaluate(g: Grid) -> dict:
             tier = BASE_TIER.get(t, 1)
             if t in ('Spymaster', 'Sacrificial Chamber'):
                 why.append('등급은 게임 안에서 올라가: 오른쪽 클릭으로 정해 줘')
+        if need and on and t != 'Golem Works':
+            tier += 1
+            why.append('전력 받음 → +1등급')
         manual = v.get('tier')
         if manual:
             tier = manual
@@ -336,7 +374,7 @@ def evaluate(g: Grid) -> dict:
         if tiers:
             tier = min(tier, max(int(k) for k in tiers))
         if need:
-            why.append(f'발전기 {gcount}/{need}개 범위 안' + ('' if on else ' → 꺼짐 (효과 없음)'))
+            why.append(f'전력 닿는 발전기 {gcount}/{need}개' + ('' if on else ' → 꺼짐 (효과 없음)'))
         out[cell] = {'type': t, 'tier': tier, 'powered': on, 'gens': gcount, 'why': why}
     return out
 
@@ -350,16 +388,17 @@ def exposure(g: Grid, cell) -> float:
 def route_steps(g: Grid) -> int:
     """Empty cells still needed to join the path network to Atziri's chamber (0 = already next to it)."""
     net = network(g)
-    if any(nb in net for nb in neighbours(g.atziri)):
+    gate = set(gateways(g))
+    if gate & net:
         return 0
     q = deque((c, 0) for c in net)
     seen = set(net)
     while q:
         cur, d = q.popleft()
         for nb in neighbours(cur):
-            if nb == g.atziri:
-                return d
             if nb not in seen and not g.taken(nb):
+                if nb in gate:
+                    return d + 1
                 seen.add(nb)
                 q.append((nb, d + 1))
     return 99
@@ -369,16 +408,20 @@ def score(g: Grid, goal: str, ev=None) -> float:
     _name, _idea, w, x = GOALS[goal]
     ev = ev if ev is not None else evaluate(g)
     s = 0.0
-    for cell, e in ev.items():
+    seen_type = {}
+    for cell, e in sorted(ev.items(), key=lambda kv: -kv[1]['tier']):
         t = e['type']
+        k = seen_type.get(t, 0)
+        seen_type[t] = k + 1
+        fade = 1.0 if t in BUFF_ROOMS else round(0.9 ** k, 3)     # the same room again counts a bit less
         val = (w.get(t, 0) or VAULT_VALUE.get(t, 0)) * e['tier']
         if e['powered'] is False:
             val *= 0.3                  # does nothing yet, but works once a generator reaches it
         if e['tier'] >= 3:
             val += x.get('tier3', {}).get(t, 0)
-        if t == 'Royal Access Chamber' and g.atziri in neighbours(cell):
+        if t == 'Royal Access Chamber' and touches(g.atziri, cell):
             val += x.get('royal_next_to_atziri', 0)
-        s += val * (1 - 0.5 * exposure(g, cell) * x['collapse'] / 10)
+        s += fade * val * (1 - 0.5 * exposure(g, cell) * x['collapse'] / 10)
     s -= x['route'] * min(route_steps(g), 20) / 10
     return s
 

@@ -93,7 +93,7 @@ class Tiers(unittest.TestCase):
         ev = T.evaluate(g)
         self.assertTrue(ev[(6, 3)]['powered'])
         self.assertTrue(ev[(5, 3)]['powered'])
-        self.assertEqual(ev[(6, 3)]['tier'], 2)
+        self.assertEqual(ev[(6, 3)]['tier'], 3)                     # golem works +1, power +1
         g.cells[(6, 3)]['tier'] = 4                                  # set by hand, cap 3
         self.assertEqual(T.evaluate(g)[(6, 3)]['tier'], 3)
         g.max_tier = 4
@@ -119,6 +119,28 @@ class Tiers(unittest.TestCase):
         g.place((4, 3), 'Armoury')
         self.assertEqual(T.evaluate(g)[(5, 3)]['tier'], 3)          # commander + armoury
 
+    def test_power_runs_through_rooms_not_past_users(self):
+        g = self.g
+        g.place((7, 5), 'Generator')
+        g.place((6, 5), 'Synthflesh Lab')                            # takes power, does not pass it
+        ev = T.evaluate(g)
+        self.assertTrue(ev[(6, 5)]['powered'])
+        g.place((5, 5), 'Flesh Surgeon')
+        g.place((5, 6), 'Smithy')                                    # only reachable through the lab: no power
+        ev = T.evaluate(g)
+        self.assertFalse(ev[(5, 6)]['powered'])
+        self.assertEqual(ev[(5, 5)]['tier'], 3)                      # lab is T2 (surgeon) -> surgeon T3
+
+    def test_generator_tier_by_kinds(self):
+        g = self.g
+        g.place((5, 3), 'Generator')
+        g.place((5, 2), 'Thaumaturge')
+        g.place((4, 3), 'Thaumaturge')
+        self.assertEqual(T.evaluate(g)[(5, 3)]['tier'], 2)
+        g.remove((4, 3))
+        g.place((4, 3), 'Sacrificial Chamber')
+        self.assertEqual(T.evaluate(g)[(5, 3)]['tier'], 3)
+
     def test_alchemy_two_thaumaturges(self):
         g = self.g
         g.place((5, 3), 'Alchemy Lab')
@@ -130,6 +152,8 @@ class Tiers(unittest.TestCase):
 class Suggest(unittest.TestCase):
     def test_atziri_goal_walks_the_path(self):
         g = T.Grid(entrance=(8, 4), atziri=(0, 4))
+        g = T.Grid()                                                  # default spots: Atziri above (0, 4)
+        self.assertEqual(T.route_steps(g), 8)
         recs = T.recommend(g, ['Path', 'Garrison'], 'atziri')
         self.assertEqual(recs[0]['card'], 'Path')
         self.assertEqual(recs[0]['cell'], (7, 4))
@@ -172,7 +196,9 @@ class Suggest(unittest.TestCase):
         self.assertEqual((g.entrance, g.atziri), (T.DEFAULT_ENTRANCE, T.DEFAULT_ATZIRI))
         g = T.Grid.from_dict({'entrance': [8, 7], 'atziri': [0, 0], 'cells': []})     # moved by hand: kept
         self.assertEqual(g.entrance, (8, 7))
-        g = T.Grid.from_dict({'layout': 2, 'entrance': [8, 8], 'atziri': [0, 0], 'cells': []})
+        g = T.Grid.from_dict({'layout': 2, 'entrance': [8, 4], 'atziri': [0, 4], 'cells': []})
+        self.assertEqual(g.atziri, (-1, 4))                                       # 1.0.92 spot moved too
+        g = T.Grid.from_dict({'layout': 3, 'entrance': [8, 8], 'atziri': [0, 0], 'cells': []})
         self.assertEqual(g.entrance, (8, 8))
 
     def test_no_screen_reading_yet(self):
