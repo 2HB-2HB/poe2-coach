@@ -7,7 +7,10 @@ from tkinter import ttk, messagebox
 
 from .. import evaluate, gear_store
 from ..build import pob_code
-from .common import TextBox, button, run_bg, fmt, signed_pct, FONT_BIG, FlowFrame
+from .common import COLORS, TextBox, button, run_bg, fmt, signed_pct, FlowFrame
+from .game_icons import Icons
+from .inventory_grid import InventoryGrid
+from .item_view import ItemView
 
 
 class ItemPage(ttk.Frame):
@@ -18,17 +21,28 @@ class ItemPage(ttk.Frame):
         super().__init__(parent, padding=10)
         self.state = state
         self.ev = None
-        ttk.Label(self, text='게임에서 아이템에 마우스를 올리고 F7을 누르면 자동으로 평가돼요. '
-                             '또는 Ctrl+Alt+C(옵션 등급까지)로 복사해서 아래에 붙여 넣고 "평가하기".',
-                  wraplength=900).pack(anchor='w')
-        self.inp = TextBox(self, height=4, readonly=False)
-        self.inp.pack(fill='x', pady=4)
-        row = ttk.Frame(self)
-        row.pack(fill='x')
-        button(row, '클립보드에서 붙여넣기', self.paste).pack(side='left')
-        button(row, '평가하기', self.run).pack(side='left', padx=6)
-        self.gear_btn = button(row, '내 장비 등록 ▸', self.toggle_gear)
-        self.gear_btn.pack(side='right')
+        # layout (user ask 2026-12-19): a game-like inventory on the left that fills up with every item read
+        # (F7) or pasted (one paste button = read the clipboard at once), the picked item drawn like the game
+        # on the right, results below
+        top = FlowFrame(self)
+        top.pack(fill='x')
+        button(top, '📋 붙여넣기 (복사한 아이템 바로 넣기)', self.paste).pack(side='left')
+        ttk.Label(top, text='게임에서는 아이템에 마우스를 올리고 F7', foreground=COLORS['dim']).pack(side='left', padx=8)
+        self.gear_btn = button(top, '내 장비 등록 ▸', self.toggle_gear)
+        self.gear_btn.pack(side='left', padx=(12, 0))
+        button(top, '인벤토리 비우기', self.clear_inventory).pack(side='left', padx=4)
+        self.inp = TextBox(self, height=4, readonly=False)      # not shown: holds the text being looked at
+        self.icons = Icons(self)
+        mid = ttk.Frame(self)
+        mid.pack(fill='x', pady=(6, 0))
+        left = ttk.Frame(mid)
+        left.pack(side='left', anchor='n')
+        ttk.Label(left, text='인벤토리 · 누르면 보기, 오른쪽 클릭 = 빼기', foreground=COLORS['dim']).pack(anchor='w')
+        self.grid_inv = InventoryGrid(left, self.icons, self._picked)
+        self.grid_inv.pack(anchor='w', pady=(2, 0))
+        self.iview = ItemView(mid, self.icons)
+        self.iview.pack(side='left', anchor='n', padx=(14, 0), fill='x', expand=True)
+        self.iview.set(None, note='인벤토리에서 아이템을 누르면 게임처럼 여기 보여요.')
         # what to do with the item: shown once an item has been read (UI review: result first, input tools later)
         row2 = FlowFrame(self)
         self.after_row = row2
@@ -58,7 +72,7 @@ class ItemPage(ttk.Frame):
         self.round = set()
         self.out = TextBox(self, height=18)
         self.out.pack(fill='both', expand=True, pady=6)
-        self.out.line('다음 할 일: 게임에서 아이템에 마우스를 올리고 F7, 또는 위 칸에 붙여 넣고 "평가하기"', 'gold')
+        self.out.line('다음 할 일: 게임에서 아이템에 마우스를 올리고 F7, 또는 복사한 뒤 "📋 붙여넣기"', 'gold')
         self.after(300, self._gear_summary)
 
     def toggle_gear(self, show=None):
@@ -70,10 +84,27 @@ class ItemPage(ttk.Frame):
         self.gear_btn.configure(text='내 장비 등록 ' + ('▾' if show else '▸'))
 
     def paste(self):
+        """One press: read what was copied and put it in the inventory (no text box step)."""
         try:
-            self.inp.set(self.clipboard_get())
+            clip = self.clipboard_get()
         except tk.TclError:
-            pass
+            clip = ''
+        if not any(k in clip for k in ('Item Class', '아이템 종류', 'Rarity', '아이템 희귀도')):
+            self.out.clear()
+            self.out.line('클립보드에 아이템이 없어요. 게임에서 아이템에 마우스를 올리고 Ctrl+C(옵션 등급까지는 Ctrl+Alt+C)로 '
+                          '복사한 뒤 다시 눌러요.', 'warn')
+            return
+        self.inp.set(clip)
+        self.run()
+
+    def _picked(self, it):
+        """An item clicked in the inventory: show and evaluate it again (not added twice)."""
+        self.inp.set(it['text'])
+        self.run()
+
+    def clear_inventory(self):
+        if self.grid_inv.items and messagebox.askyesno('인벤토리', '인벤토리의 아이템을 모두 뺄까요?', parent=self):
+            self.grid_inv.clear()
 
     def receive(self, text):
         self.inp.set(text)
@@ -163,6 +194,13 @@ class ItemPage(ttk.Frame):
             messagebox.showwarning('아이템', f'아이템을 읽지 못했어요: {exc}', parent=self)
             return
         ev = self.ev
+        placed = self.grid_inv.add(text, ev.item)
+        try:
+            from ..craft import moddb
+            b = moddb.base(ev.item.base) if ev.item.base else None
+        except Exception:                                   # noqa: BLE001
+            b = None
+        self.iview.set(ev.item, b)
         if not self.after_row.winfo_manager():
             self.after_row.pack(fill='x', pady=4, after=self.row_anchor)
         slots = ev.slots
@@ -177,17 +215,11 @@ class ItemPage(ttk.Frame):
         rar = {'Normal': '일반', 'Magic': '마법', 'Rare': '희귀', 'Unique': '고유'}.get(it.rarity, it.rarity or '?')
         o.line(f'[{rar}] {it.name or ""} {evaluate.datastore.ko_name(it.base) if it.base else ""}', 'big', 'gold')
         o.line(ev.base_note, 'dim')
+        if placed is None:
+            o.line('인벤토리가 꽉 차서 넣지 못했어요 (오른쪽 클릭으로 빼거나 "인벤토리 비우기").', 'warn')
         if it.flags:
             o.line('상태: ' + ', '.join(sorted(it.flags)), 'warn')
-        o.line()
-        for label, ko, en, note in ev.lines:
-            o.write(f'  [{label}] ', 'dim')
-            o.write(ko)
-            if note:
-                o.write(f'  ({note})', 'blue')
-            if ko == en and any('가' <= ch <= '힣' for ch in text[:200]):
-                o.write('  · 한글 표시 미확인', 'dim')
-            o.line()
+        # the mods themselves are in the game-like window above (no second list here)
         if ev.unknown:
             o.line()
             o.line(f'읽지 못한 줄 {len(ev.unknown)}개 (미확인, 계산에서 빠짐):', 'warn')
