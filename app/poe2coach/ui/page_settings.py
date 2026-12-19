@@ -141,7 +141,7 @@ class Toggle(tk.Frame):
 
     def _picture(self, on):
         """Anti-aliased capsule + round knob (drawn 4x, scaled down once), cached; None without Pillow."""
-        key = (on, COLORS['bg'])
+        key = (on, COLORS['bg'], self._root().winfo_id())     # one picture per Tk root (tests make several)
         if key in Toggle._pics:
             return Toggle._pics[key]
         try:
@@ -157,7 +157,7 @@ class Toggle(tk.Frame):
         x = w - pad - r if on else pad
         d.ellipse((x * k, pad * k, (x + r) * k - 1, (pad + r) * k - 1), fill='#ffffff' if on else '#aab2bf')
         im = im.resize((w, h), Image.LANCZOS)
-        pic = ImageTk.PhotoImage(im, master=self)
+        pic = ImageTk.PhotoImage(im, master=self._root())
         Toggle._pics[key] = pic
         return pic
 

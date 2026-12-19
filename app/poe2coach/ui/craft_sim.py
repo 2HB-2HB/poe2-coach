@@ -239,7 +239,8 @@ class SimWindow:
 
     def follow_coach(self):
         """Use what the coach suggests now, when it is one currency or essence the simulator knows."""
-        a = getattr(self.page, 'last_short', None) or {}
+        # only advice made for this practice item; never the real item's advice (review 59c0ac0)
+        a = (getattr(self.page, 'last_short', None) if getattr(self.page, 'last_kind', None) == 'sim' else None) or {}
         uses = a.get('uses') or []
         if not self.item or not uses:
             self.coach.configure(text='코치 추천이 없어요. 제작 코치 화면에서 원하는 옵션을 먼저 골라 주세요.',
@@ -332,7 +333,7 @@ class SimWindow:
         self._coach_line()
 
     def _coach_line(self):
-        a = getattr(self.page, 'last_short', None)
+        a = getattr(self.page, 'last_short', None) if getattr(self.page, 'last_kind', None) == 'sim' else None
         if a and getattr(self.page, 'item', None) is not None and self.page.chosen:
             txt = '코치: ' + (('지금 ' if a.get('uses') else '') + a.get('now', ''))
             if a.get('uses'):

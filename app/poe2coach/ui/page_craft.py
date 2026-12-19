@@ -22,13 +22,15 @@ PRESETS = [('생명력+저항', ('life', 'res')), ('이동 속도', ('move',)), 
 VERDICT_TAG = {'완성': 'good', '진행': 'gold', '중단': 'bad', '베이스 교체': 'bad', '확인 필요': 'warn', '구매 검토': 'warn', '희귀 재화 필요': 'warn', '목표 고르기': 'gold'}
 
 
-def _targets_file():
-    return paths.user_dir() / 'craft_targets.json'
+def _targets_file(kind='real'):
+    """Wanted mods per base. Practice (sim) targets live in their own file so practising never changes the
+    targets of the real item (review 59c0ac0)."""
+    return paths.user_dir() / ('craft_targets_sim.json' if kind == 'sim' else 'craft_targets.json')
 
 
-def _load_saved():
+def _load_saved(kind='real'):
     try:
-        return json.loads(_targets_file().read_text(encoding='utf-8'))
+        return json.loads(_targets_file(kind).read_text(encoding='utf-8'))
     except (OSError, ValueError):
         return {}
 
@@ -45,6 +47,9 @@ class CraftPage(ttk.Frame):
         super().__init__(parent, padding=10)
         self.state = state
         self.item = None
+        self.item_kind = 'real'   # 'real' (game copy / F10) or 'sim' (practice item); targets are kept apart
+        self.last_kind = None     # which kind of item last_plan / last_short were made for
+        self.last_error = None    # why the newest copy could not be coached (F10 card shows this, not old advice)
         self.rows = []            # possible_targets rows shown in the tree
         self.chosen = {}          # (group, side) -> min_tier or None
         self.history = []
@@ -375,6 +380,10 @@ class CraftPage(ttk.Frame):
         self._empty_mode(True)
 
     def receive(self, text):
+        if not getattr(self, '_sim_note', False) and self.mode == 'sim':
+            # a real copy (F10 / paste) while practising: back to the real item; the practice item and its undo
+            # stay in the simulator for later (review 59c0ac0)
+            self.set_mode('real')               # puts the last real item (or the start card) back first
         self.inp.set(text)
         self.read_item(auto_advise=True)
 
@@ -399,30 +408,44 @@ class CraftPage(ttk.Frame):
             item = reader.read(text)
         except Exception as exc:
             # a failed read never replaces the item already on the bench (review 0e581fd)
+            self.last_error = f'아이템을 읽지 못했어요: {exc}'
             if self.item is None:
                 self.start_msg.configure(text=f'아이템을 읽지 못했어요: {exc}. 게임에서 다시 복사해 보세요.')
             else:
                 messagebox.showwarning('제작 코치', f'아이템을 읽지 못했어요: {exc}', parent=self)
             return
+        kind = 'sim' if getattr(self, '_sim_note', False) else 'real'
+        b = moddb.base(item.base) if item.base else None
+        if not b:
+            # unsupported base: no new advice, and the last good item + its targets stay as they were (review 59c0ac0)
+            self.last_error = f'베이스 "{item.base or "?"}"는 제작 데이터에 없어요'
+            o = self.out
+            o.clear()
+            o.line(f'베이스 "{item.base or "?"}"를 제작 데이터에서 찾지 못했어요.', 'bad')
+            o.line('이 아이템은 코치가 안내할 수 없어요. 다른 아이템을 복사해서 다시 가져와 주세요.')
+            if self.item is not None:
+                o.line('위 작업대와 목표는 이전 아이템 그대로예요 (새로 읽은 아이템 아님).', 'dim')
+                self.iview.set(self.item, moddb.base(self.item.base), note='이전 아이템 (방금 읽은 것은 미지원 베이스)')
+                self.inp.pack_forget()
+            else:
+                self.start_msg.configure(text=f'베이스 "{item.base or "?"}"는 제작 데이터에 없어요. 다른 아이템을 복사해 보세요.')
+            return
+        self.last_error = None
         self._empty_mode(False)
         if not self.bench_right.winfo_manager():
             self.bench_right.pack(side='left', fill='both', expand=True, padx=(16, 0), anchor='n')
-        if not getattr(self, '_sim_note', False):
+        if kind == 'real':
             self.real_text = text
-        same_base = self.item is not None and self.item.base == item.base
+        same = self.item is not None and self.item.base == item.base and self.item_kind == kind
         self.item = item
-        b = moddb.base(item.base) if item.base else None
-        if not b:
-            self.rows = []
-            self.fill_targets()
-            self.out.clear()
-            self.out.line(f'베이스 "{item.base or "?"}"를 제작 데이터에서 찾지 못했어요.', 'bad')
-            return
+        self.item_kind = kind
         self.rows = coach.possible_targets(b.name, item.item_level)
-        if not same_base:
+        if not same:
             self._fill_recipes(b)
-            saved = _load_saved().get(b.name, {})
-            self.chosen = {(g, s): t for g, s, t in saved.get('targets', [])}
+            saved = _load_saved(kind).get(b.name)
+            if saved is None and kind == 'sim':
+                saved = _load_saved('real').get(b.name, {})      # a copy to start from; saves go to the sim file
+            self.chosen = {(g, s): t for g, s, t in (saved or {}).get('targets', [])}
         self.fill_targets()
         self._show_item_card(item, b)
         if auto_advise or not self.chosen:
@@ -696,10 +719,11 @@ class CraftPage(ttk.Frame):
     def save_targets(self):
         if not self.item or not self.item.base:
             return
-        data = _load_saved()
+        kind = self.item_kind
+        data = _load_saved(kind)
         data[self.item.base] = {'targets': [[g, s, t] for (g, s), t in self.chosen.items()]}
         try:
-            _targets_file().write_text(json.dumps(data, ensure_ascii=False), encoding='utf-8')
+            _targets_file(kind).write_text(json.dumps(data, ensure_ascii=False), encoding='utf-8')
         except OSError:
             pass
 
@@ -768,6 +792,7 @@ class CraftPage(ttk.Frame):
         self.recipe_now = coach.follow_recipe(plan, r, tier)        # one answer for the card and the recipe
         self.last_plan = plan
         self.last_short = a = coach.short(plan)
+        self.last_kind = self.item_kind
         self.stage_no = self._stage_of(plan)
         self._draw_bar()
         self._fill_chips(plan)

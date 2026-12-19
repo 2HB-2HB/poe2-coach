@@ -644,10 +644,14 @@ class App:
             plan = getattr(page, 'last_plan', None)
             a = getattr(page, 'last_short', None)
             key = hotkey_for(self.state.settings, 'craft', 'copied') or 'F10'
-            if not page.chosen:
+            err = getattr(page, 'last_error', None)
+            if err:                                # never the previous item's advice for a copy that failed
+                rows = [('이 아이템은 안내할 수 없어요', 'warn'), ('sep', 'sep'), (err, 'body'),
+                        (f'다른 아이템에 마우스를 올리고 다시 {key} 키를 누르세요.', 'dim')]
+            elif not page.chosen:
                 rows = [('원하는 속성을 아직 안 골랐어요', 'title'), ('sep', 'sep'),
                         (f'제작 코치 탭 왼쪽 목록에서 원하는 속성을 두 번 클릭해 고른 다음, 다시 {key} 키를 누르세요.', 'body')]
-            elif plan and a:
+            elif plan and a and getattr(page, 'last_kind', 'real') == 'real':
                 rows = craft_card_rows(plan, a, key)
             else:
                 rows = [('아이템을 읽지 못했어요', 'warn')]
