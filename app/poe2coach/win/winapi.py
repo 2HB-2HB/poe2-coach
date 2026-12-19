@@ -451,7 +451,9 @@ def game_window_anywhere():
         user.FindWindowW.restype = w.HWND
         hwnd = user.FindWindowW(GAME_WINDOW_CLASS, None)
         rect = w.RECT()
-        if not hwnd or not user.GetWindowRect(hwnd, ctypes.byref(rect)):
+        if not hwnd or user.IsIconic(hwnd):          # minimised: its rect is (-32000, ...), not a place on screen
+            return None
+        if not user.GetWindowRect(hwnd, ctypes.byref(rect)):
             return None
     except Exception:                                   # noqa: BLE001
         return None
