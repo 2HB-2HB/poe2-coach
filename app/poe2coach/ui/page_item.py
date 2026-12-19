@@ -75,8 +75,10 @@ class ItemPage(ttk.Frame):
         button(top, '아이템 창 비우기', self.clear_window).pack(side='left', padx=4)
         self.inp = TextBox(self, height=4, readonly=False)      # not shown: holds the text being looked at
         self.icons = Icons(self)
+        # two columns that grow with the window (user 2026-12-19): equipment window left (cells scale with the
+        # window, 340-720 px), tooltip + actions + result cards right, filling the rest
         mid = ttk.Frame(self)
-        mid.pack(fill='x', pady=(6, 0))
+        mid.pack(fill='both', expand=True, pady=(6, 0))
         left = ttk.Frame(mid)
         left.pack(side='left', anchor='n')
         ttk.Label(left, text='내 아이템 창 · 칸을 누르면 보기, 오른쪽 클릭 = 칸 비우기', foreground=COLORS['dim']).pack(anchor='w')
@@ -86,23 +88,28 @@ class ItemPage(ttk.Frame):
         self.window = _load_window()                            # slot -> copied text
         self._from_window = None
         self._fill_doll()
-        self.iview = ItemView(mid, self.icons)
+        rc = ttk.Frame(mid)
+        rc.pack(side='left', fill='both', expand=True, padx=(16, 0))
+        self.rc = rc
+        self.bind('<Configure>', self._resize, add='+')
+        self.iview = ItemView(rc, self.icons)
         # one empty state (review 0e581fd): no big "아이템 없음" box, no second hint; one card with the action
-        self.start = tk.Frame(mid, bg=COLORS['panel'], padx=18, pady=16, highlightthickness=1,
+        self.start = tk.Frame(rc, bg=COLORS['panel'], padx=28, pady=26, highlightthickness=1,
                               highlightbackground=COLORS['line'])
         tk.Label(self.start, text='평가할 아이템이 없어요', bg=COLORS['panel'], fg=COLORS['fg'],
-                 font=(FONT_B[0], FONT_B[1] + 2, 'bold'), anchor='w').pack(fill='x')
+                 font=(FONT_B[0], FONT_B[1] + 5, 'bold'), anchor='w').pack(fill='x')
         tk.Label(self.start, text='게임에서는 아이템에 마우스를 올리고 F7', bg=COLORS['panel'], fg=COLORS['dim'],
-                 anchor='w').pack(fill='x', pady=(2, 10))
-        button(self.start, '복사한 아이템 붙여넣기', self.paste).pack(anchor='w')
+                 font=(FONT_B[0], FONT_B[1] + 1), anchor='w').pack(fill='x', pady=(4, 16))
+        tk.Button(self.start, text='복사한 아이템 붙여넣기', command=self.paste, bg=COLORS['gold'], fg='#141923',
+                  activebackground='#f0c869', relief='flat', font=FONT_B, padx=16, pady=6,
+                  cursor='hand2').pack(anchor='w')
         self.start_msg = tk.Label(self.start, text='', bg=COLORS['panel'], fg=COLORS['warn'], anchor='w', justify='left',
                                   wraplength=420)
         self.start_msg.pack(fill='x', pady=(8, 0))
-        self._show_start(True)
         # what to do with the item: shown once an item has been read (UI review: result first, input tools later)
-        row2 = FlowFrame(self)
+        row2 = FlowFrame(rc)
         self.after_row = row2
-        self.row_anchor = ttk.Frame(self, height=1)
+        self.row_anchor = ttk.Frame(rc, height=1)
         self.row_anchor.pack(fill='x')
         ttk.Label(row2, text='이 아이템으로:').pack(side='left')
         ttk.Label(row2, text='비교할 칸').pack(side='left', padx=(8, 2))
@@ -112,7 +119,7 @@ class ItemPage(ttk.Frame):
         button(row2, '제작 코치로', self.to_craft).pack(side='left')
         button(row2, '비슷한 매물 (거래소)', self.trade).pack(side='left', padx=6)
         button(row2, '시세 탭에서 가격 정리', lambda: state.app.show('시세', self.ev and self.ev.item)).pack(side='left')
-        gr = ttk.LabelFrame(self, text='내 장비 등록 (게임 장비창에서 부위마다 마우스 올리고 F7)', padding=6)
+        gr = ttk.LabelFrame(rc, text='내 장비 등록 (게임 장비창에서 부위마다 마우스 올리고 F7)', padding=6)
         self.gear_box = gr
         self.registering = tk.BooleanVar(value=False)
         ttk.Checkbutton(gr, text='등록 모드 켜기 (복사하는 아이템을 내 장비로 저장)', variable=self.registering,
@@ -125,9 +132,10 @@ class ItemPage(ttk.Frame):
         self.gear_var = tk.StringVar(value='')
         ttk.Label(gr, textvariable=self.gear_var, foreground='#9a978f', wraplength=700).pack(side='left', padx=8)
         self.round = set()
-        self.out = ResultCards(self)                           # cards, not one long text box (user 2026-12-19)
+        self.out = ResultCards(rc)                             # cards, not one long text box (user 2026-12-19)
         self.out.pack(fill='both', expand=True, pady=6)
         self.out.clear()
+        self._show_start(True)
         self.after(300, self._gear_summary)
 
     def toggle_gear(self, show=None):
@@ -159,13 +167,21 @@ class ItemPage(ttk.Frame):
         """Empty: the start card instead of the tooltip, and no paste button on top (it is in the card)."""
         if on:
             self.iview.pack_forget()
-            self.start.pack(side='left', anchor='n', padx=(14, 0))
+            self.start.pack(fill='x', before=self.row_anchor)
             self.paste_btn.pack_forget()
         else:
             self.start.pack_forget()
-            self.iview.pack(side='left', anchor='n', padx=(14, 0), fill='x', expand=True)
+            if not self.iview.winfo_manager():
+                self.iview.pack(fill='x', before=self.row_anchor)
             if not self.paste_btn.winfo_manager():
                 self.paste_btn.pack(side='left', padx=(0, 12), before=self.gear_btn)
+
+    def _resize(self, e):
+        if e.widget is not self:
+            return
+        size = int(max(340, min(720, e.height - 90, e.width * 0.42)))
+        if abs(size - int(self.doll.cget('width'))) > 4:
+            self.doll.configure(width=size, height=size)
 
     def _fill_doll(self):
         items = {}

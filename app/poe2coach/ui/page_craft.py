@@ -215,7 +215,7 @@ class CraftPage(ttk.Frame):
             self.bench_left.pack_forget()
             self.bench_right.pack_forget()
             self.mid.pack_forget()
-            self.start.pack(side='left', anchor='n')
+            self.start.pack(side='left', anchor='n', fill='x', expand=True)
             self.start_msg.configure(text='')
         else:
             self.start.pack_forget()
