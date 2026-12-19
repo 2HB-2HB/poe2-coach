@@ -8,7 +8,7 @@ import webbrowser
 from tkinter import ttk
 
 from .. import patchnotes as P
-from .common import TextBox, button, run_bg
+from .common import FlowFrame, TextBox, button, run_bg
 
 MINE = '내 빌드 (지금 불러온 빌드)'
 ALL = '전체 변경'
@@ -26,15 +26,15 @@ class PatchPage(ttk.Frame):
         ttk.Label(self, text='최신 패치노트에서 내 빌드(스킬·보조 젬·고유 아이템·전직·찍은 특출/핵심 노드)가 나오는 변경을 먼저 보여줘요. '
                              '원문(영어)은 그대로 두고, 걸린 이름은 한글로 붙여요. 출처: poe2db.tw (공식 패치노트를 옮긴 페이지).',
                   wraplength=1000).pack(anchor='w')
-        r = ttk.Frame(self)
+        r = FlowFrame(self)                       # wraps on narrow windows (the filters were pushed off-screen)
         r.pack(fill='x', pady=6)
         button(r, '최신 패치노트 받기 (인터넷)', self.fetch).pack(side='left')
-        ttk.Label(r, text='  보기:').pack(side='left')
+        ttk.Label(r, text='보기:').pack(side='left')
         self.view = tk.StringVar(value=MINE)
         self.view_cb = ttk.Combobox(r, textvariable=self.view, width=30, state='readonly')
         self.view_cb.pack(side='left', padx=4)
         self.view_cb.bind('<<ComboboxSelected>>', lambda _e: self.render())
-        ttk.Label(r, text='  검색:').pack(side='left')
+        ttk.Label(r, text='검색:').pack(side='left')
         self.q = tk.StringVar()
         e = ttk.Entry(r, textvariable=self.q, width=20)
         e.pack(side='left', padx=4)

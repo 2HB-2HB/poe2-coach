@@ -35,6 +35,17 @@ class Tags(unittest.TestCase):
         self.assertEqual([t['label'] for t in keep if t.get('best')], ['마석학 유동체 (17Lv)'])
         self.assertEqual(reward_pick.one_list(tags, (1000, 900)), ([], False))      # mouse on nothing: no tags
 
+    def test_unsure_list_gets_no_star(self):
+        """Review 2026-12-19: list edges not found -> no ★ and a plain list, even for a name near the mouse."""
+        ranked = [{'en': 'A', 'shown': 'A', 'total': 5.0, 'each': 5.0, 'count': 1, 'count_read': True},
+                  {'en': 'B', 'shown': 'B', 'total': 2.0, 'each': 2.0, 'count': 1, 'count_read': True}]
+        meta = {'unit': 'divine', 'rates': {}, 'league': 'L'}
+        sure = reward_pick.card_rows(ranked, meta, settings_league='L', near={'A', 'B'})
+        self.assertTrue(any(t.startswith('★') for t, _k in sure))
+        rows = reward_pick.card_rows(ranked, meta, settings_league='L', near={'A', 'B'}, unsure=True)
+        self.assertFalse(any(t.startswith('★') for t, _k in rows))
+        self.assertTrue(any('범위' in t for t, _k in rows))
+
     def test_each_row_priced_best_marked(self):
         forms = reward_pick.name_forms(TABLE)
         tags = reward_pick.row_tags(self.rows(), forms, TABLE, META)

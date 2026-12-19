@@ -224,15 +224,18 @@ def same_league(chosen: str, used: str) -> bool:
     return bool(a) and a == b
 
 
-def card_rows(ranked, meta, limit=8, settings_league=None, near=None) -> list[tuple[str, str]]:
+def card_rows(ranked, meta, limit=8, settings_league=None, near=None, unsure=False) -> list[tuple[str, str]]:
     """near = names read next to the mouse. ★ only goes to one of those: the whole picture can hold inventory
-    items too (review 2026-12-18); without near names (reward list away from the mouse) nothing gets a ★."""
+    items too (review 2026-12-18); without near names (reward list away from the mouse) nothing gets a ★.
+    unsure = the reward list's edges were not found (review 2026-12-19): no ★, a plain numbered list."""
     unit, rates = meta.get('unit') or 'divine', meta.get('rates') or {}
     rows = [('보상 시세 비교 (참고값)', 'title')]
     other = settings_league is not None and not same_league(settings_league, meta.get('league'))
     if other:
         rows.append((f'설정 리그({settings_league})와 다른 리그 시세라 추천 표시 없이 참고만 하세요. 시세 탭에서 리그를 바꿔 주세요.',
                      'warn'))
+    if unsure:
+        rows.append(('보상 목록 범위를 확실히 못 찾아서 추천 표시 없이 읽은 이름만 보여줘요.', 'warn'))
     sure = [r for r in ranked if r['total'] is not None and r['count_read']]
     single = [r for r in ranked if r['total'] is not None and not r['count_read']]
     n = 0
@@ -240,7 +243,7 @@ def card_rows(ranked, meta, limit=8, settings_league=None, near=None) -> list[tu
         n += 1
         cnt = f' ×{r["count"]}' if r['count'] > 1 else ''
         price = prices.say_price(r['total'], unit, rates)
-        if n == 1 and not other and near and r['en'] in near:
+        if n == 1 and not other and not unsure and near and r['en'] in near:
             rows.append((f'★ 개수까지 읽은 것 중 제일 비쌈: {r["shown"]}{cnt} = {price}{tier_note(r["en"])}', 'good'))
         else:
             away = '' if (near is None or r['en'] in near) else ' (마우스 근처 아님)'

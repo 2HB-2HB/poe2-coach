@@ -104,26 +104,30 @@ def no_tab_stops(w):
 
 
 class Toggle(tk.Frame):
-    """One on/off setting: short name (+ grey note) on the left, a round switch and 켬/끔 on the right.
-    Mouse click flips it (no Tab stop or focus outline: user ask 2026-12-19)."""
-    TW, TH = 40, 20
+    """One on/off setting: a smooth switch + 켬/끔 right before the short name (+ grey note), so the eye does not
+    travel across the window (review 2026-12-19). Mouse click on the switch or the name flips it (no Tab stop
+    or focus outline: user ask 2026-12-19)."""
+    TW, TH = 38, 20
+    ON, OFF = '#3f9e95', '#3a4252'          # muted teal / grey (review: low saturation)
+    _pics = {}
 
     def __init__(self, parent, var, text, note='', command=None):
         super().__init__(parent, bg=COLORS['bg'])
         self.var, self.command = var, command
+        self.sw = tk.Canvas(self, width=self.TW + 4, height=self.TH + 4, bg=COLORS['bg'], highlightthickness=0,
+                            takefocus=0, cursor='hand2')
+        self.sw.pack(side='left', anchor='n', pady=(1, 0))
+        self.state_lab = tk.Label(self, text='', width=2, bg=COLORS['bg'], fg=COLORS['dim'], font=FONT, anchor='w')
+        self.state_lab.pack(side='left', anchor='n', padx=(4, 10))
         left = tk.Frame(self, bg=COLORS['bg'])
         left.pack(side='left', fill='x', expand=True)
-        tk.Label(left, text=text, bg=COLORS['bg'], fg=COLORS['fg'], font=FONT, anchor='w', justify='left',
-                 wraplength=640).pack(fill='x')
+        name = tk.Label(left, text=text, bg=COLORS['bg'], fg=COLORS['fg'], font=FONT, anchor='w', justify='left',
+                        wraplength=640, cursor='hand2')
+        name.pack(fill='x')
         if note:
             tk.Label(left, text=note, bg=COLORS['bg'], fg='#8a93a3', font=(FONT[0], FONT[1] - 1), anchor='w',
                      justify='left', wraplength=640).pack(fill='x')
-        self.state_lab = tk.Label(self, text='', width=3, bg=COLORS['bg'], fg=COLORS['dim'], font=FONT)
-        self.state_lab.pack(side='right')
-        self.sw = tk.Canvas(self, width=self.TW + 4, height=self.TH + 4, bg=COLORS['bg'], highlightthickness=0, takefocus=0,
-                            cursor='hand2')
-        self.sw.pack(side='right', padx=6)
-        for w in (self.sw,):
+        for w in (self.sw, name, self.state_lab):
             w.bind('<Button-1>', lambda _e: self.flip())
         for key in ('<space>', '<Return>'):
             self.sw.bind(key, lambda _e: (self.flip(), 'break')[1])
@@ -135,17 +139,43 @@ class Toggle(tk.Frame):
         if self.command:
             self.command()
 
+    def _picture(self, on):
+        """Anti-aliased capsule + round knob (drawn 4x, scaled down once), cached; None without Pillow."""
+        key = (on, COLORS['bg'])
+        if key in Toggle._pics:
+            return Toggle._pics[key]
+        try:
+            from PIL import Image, ImageDraw, ImageTk
+        except Exception:                               # noqa: BLE001
+            Toggle._pics[key] = None
+            return None
+        k, w, h, pad = 4, self.TW, self.TH, 3
+        im = Image.new('RGBA', (w * k, h * k), (0, 0, 0, 0))
+        d = ImageDraw.Draw(im)
+        d.rounded_rectangle((0, 0, w * k - 1, h * k - 1), radius=h * k // 2, fill=self.ON if on else self.OFF)
+        r = h - 2 * pad
+        x = w - pad - r if on else pad
+        d.ellipse((x * k, pad * k, (x + r) * k - 1, (pad + r) * k - 1), fill='#ffffff' if on else '#aab2bf')
+        im = im.resize((w, h), Image.LANCZOS)
+        pic = ImageTk.PhotoImage(im, master=self)
+        Toggle._pics[key] = pic
+        return pic
+
     def draw(self):
         c, on = self.sw, bool(self.var.get())
         c.delete('all')
-        w, h = self.TW, self.TH
-        track = COLORS['gold'] if on else '#3a4252'
-        c.create_oval(2, 2, 2 + h, 2 + h, fill=track, outline=track)
-        c.create_oval(2 + w - h, 2, 2 + w, 2 + h, fill=track, outline=track)
-        c.create_rectangle(2 + h / 2, 2, 2 + w - h / 2, 2 + h, fill=track, outline=track)
-        x = 2 + w - h + 2 if on else 4
-        c.create_oval(x, 4, x + h - 4, h, fill='#ffffff' if on else '#9aa3b2', outline='')
-        self.state_lab.configure(text='켬' if on else '끔', fg=COLORS['gold'] if on else COLORS['dim'])
+        pic = self._picture(on)
+        if pic is not None:
+            c.create_image(2, 2, image=pic, anchor='nw')
+        else:
+            w, h = self.TW, self.TH
+            track = self.ON if on else self.OFF
+            c.create_oval(2, 2, 2 + h, 2 + h, fill=track, outline=track)
+            c.create_oval(2 + w - h, 2, 2 + w, 2 + h, fill=track, outline=track)
+            c.create_rectangle(2 + h / 2, 2, 2 + w - h / 2, 2 + h, fill=track, outline=track)
+            x = 2 + w - h + 3 if on else 5
+            c.create_oval(x, 5, x + h - 6, h - 1, fill='#ffffff' if on else '#aab2bf', outline='')
+        self.state_lab.configure(text='켬' if on else '끔', fg=COLORS['fg'] if on else COLORS['dim'])
 
 
 def toggle(parent, var, text, note='', command=None):
@@ -464,6 +494,7 @@ class SettingsPage(ttk.Frame):
             seen[c] = k
         for k, c in combos.items():
             self.hk[k].set(c)
+        keys_changed = any(c != normalize_combo(s.hotkeys.get(k, DEFAULT_HOTKEYS[k]) or '') for k, c in combos.items()) or bool(self.fkeys_always.get()) != bool(s.fkeys_always)
         s.pob_dir = self.pob.get().strip()
         s.hotkeys = combos
         s.overlay_seconds = int(self.secs.get())
@@ -485,14 +516,15 @@ class SettingsPage(ttk.Frame):
         s.save()
         self._saved_values = self._values()
         self._check_dirty()
-        failed = self.state.app.apply_hotkeys() if self.state.app else []
+        # keys are registered again only when a key (or the F-key mode) changed (review 2026-12-19)
+        failed = self.state.app.apply_hotkeys() if (self.state.app and keys_changed) else []
         if failed:
             for k, c in combos.items():
                 if c and c in failed:
                     self.hk_status[k].configure(text='⚠ 다른 프로그램이 쓰는 키라 등록 못 했어요')
             self._note('저장 완료 · 일부 단축키 등록 실패 (⚠ 줄)', COLORS['warn'])
         else:
-            self._note('저장 완료 · 단축키 적용됨' if self.state.app else '저장 완료', COLORS['good'])
+            self._note('저장 완료 · 단축키 적용됨' if (self.state.app and keys_changed) else '저장 완료', COLORS['good'])
 
     def _note(self, text, colour):
         """Short result beside the save area instead of a pop-up; fades after a few seconds."""

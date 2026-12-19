@@ -881,15 +881,25 @@ class App:
             tags = reward_pick.row_tags(self._whole_rows(shot), forms, table, meta)
             # only the list under the mouse (an open inventory beside it must not get tags or the gold mark)
             tags, sure = reward_pick.one_list(tags, (ctx[0], ctx[1]))
-            if sure and len(tags) >= 2:
+            unsure = not (sure and len(tags) >= 2)
+            if not unsure:
                 listed = {g['en'] for g in tags}
                 choices = [c for c in choices if c['en'] in listed] or choices
+            else:
+                # list edges not found: only names read next to the mouse, never the rest of the screen
+                # (an open inventory could hold pricier things); no gold mark, no ★ (review 2026-12-19)
+                tags = []
+                choices = [c for c in choices if c['en'] in near_names]
+                if len({c['en'] for c in choices}) < 2:
+                    omens = reward_pick.tier_choices(whole)
+                    return reward_pick.tier_rows(omens, '보상 목록 범위를 확실히 못 찾아서 범용 순서로 보여줘요.',
+                                                 near=near_names) if len(omens) >= 2 else None
             if not reward_pick.same_league(settings.league, meta.get('league')):
                 for g in tags:
                     g.pop('best', None)                # other league's prices: no "pick this" mark
             self._reward_tags = tags if len(tags) >= 2 else []
             return reward_pick.card_rows(reward_pick.rank(choices, table), meta, settings_league=settings.league,
-                                         near=near_names)
+                                         near=near_names, unsure=unsure)
 
         def done(rows):
             if rows:

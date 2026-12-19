@@ -148,9 +148,13 @@ class Timeline(tk.Canvas):
             cur = a <= self.level <= b
             self.create_rectangle(x0, y0, x1, y1, fill='#4a3d1e' if cur else cols[i % 2],
                                   outline=COLORS['gold'] if cur else COLORS['line'])
-            if x1 - x0 > 40:
-                self.create_text((x0 + x1) / 2, (y0 + y1) / 2, text=label, fill=COLORS['gold'] if cur else COLORS['dim'],
-                                 font=(FONT[0], 8), width=x1 - x0 - 4)
+            # level range only (names overlapped, review 2026-12-19); the stage you are in also gets its name
+            # when it fits on one line
+            rng = f'{a}–{min(b, 100)}' if b < 100 else f'{a}+'
+            text = f'{rng} {label}' if cur and label and (x1 - x0) > 9 * (len(rng) + len(label) + 1) else rng
+            if x1 - x0 > 7 * len(text) + 6:
+                self.create_text((x0 + x1) / 2, (y0 + y1) / 2, text=text, fill=COLORS['gold'] if cur else COLORS['dim'],
+                                 font=(FONT[0], 8))
         for lv, col in self.marks:
             x = self._x(lv)
             self.create_oval(x - 2, y1 + 4, x + 2, y1 + 8, fill=col, outline='')
