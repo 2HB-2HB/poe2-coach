@@ -677,7 +677,9 @@ class App:
             return
         if name in ('item', 'craft', 'copied'):
             ctx = winapi.game_window()
-            if self.card.same_spot(ctx):          # same hotkey again without moving the mouse = close
+            # F7 again on the same spot = close. F10 never closes: crafting presses it again after each orb
+            # to read the new result (review 2026-12-19, F9 closes)
+            if name == 'item' and self.card.same_spot(ctx):
                 self.card.hide()
                 return
             if not ctx and winapi.IS_WIN:
@@ -765,9 +767,9 @@ class App:
         if name == 'copied':
             name = self._route_copied(text)
         self.copied_item(name, text, ctx)
-        self.price_loot(text, ctx, log=(name == 'item'))     # the price line goes on the craft card too
+        self.price_loot(text, ctx, log=(name == 'item'), rec=self._item_rec)   # the price goes on the craft card too
 
-    def price_loot(self, text, ctx, log=True):
+    def price_loot(self, text, ctx, log=True, rec=None):
         """Price of the item just checked (poe.ninja for uniques/currency) on the card + the loot log."""
         from .. import loot_store
         from ..items import reader
@@ -781,6 +783,8 @@ class App:
         map_id = loot_store.map_at_press()       # the map this drop belongs to, even if the price comes late
 
         korean = self.state.settings.korean_trade
+        # this press owns its answer: a late price for item A never lands in B's record or on B's card (review 1.2.6)
+        self._price_gen = gen = getattr(self, '_price_gen', 0) + 1
 
         def work():
             r = prices.loot_price(league, it)
@@ -797,7 +801,6 @@ class App:
             return r
 
         def done(r):
-            rec = getattr(self, '_item_rec', None)
             if rec is not None:
                 rec.add(price={k: r.get(k) for k in ('value', 'unit', 'source', 'league', 'note', 'line')})
             other = bool(r.get('league')) and r['league'] != league
@@ -815,14 +818,14 @@ class App:
                        'gold')
             else:
                 row = (r.get('note') or '공개 시세 없음', 'dim')
-            if self.card.visible:
+            if self.card.visible and gen == self._price_gen:
                 self.card.update([row], drop=(PRICE_WAIT,))
             self.pages['시세'].refresh_runs()
 
         def fail(msg):
             if log:
                 loot_store.add_loot(name, it.rarity, None, '', '', league=league, map_id=map_id)
-            if self.card.visible:
+            if self.card.visible and gen == self._price_gen:
                 self.card.update([(f'시세 못 찾음: {msg[:60]}', 'dim')], drop=(PRICE_WAIT,))
             self.pages['시세'].refresh_runs()
         run_bg(self.root, work, done, fail, state=self.state, busy='시세 찾는 중...')
@@ -1114,8 +1117,8 @@ class App:
             tags, sure = reward_pick.one_list(tags, (ctx[0], ctx[1]))
             unsure = not (sure and len(tags) >= 2)
             if not unsure:
-                listed = {g['en'] for g in tags}
-                choices = [c for c in choices if c['en'] in listed] or choices
+                # the card ranks the very rows the tags sit on, not every same-name line on screen (review 1.2.5)
+                choices = reward_pick.choices_of_tags(tags)
             else:
                 # list edges not found: only names read next to the mouse, never the rest of the screen
                 # (an open inventory could hold pricier things); no gold mark, no ★ (review 2026-12-19)

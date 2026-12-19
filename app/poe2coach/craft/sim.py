@@ -5,21 +5,23 @@ virtual item. Mods roll from the same pool and weights the coach uses (poe2db sp
 Rules modelled (POE2 1.0): Transmutation normal->magic +1 mod, Augmentation magic +1 (max 1 prefix + 1 suffix),
 Regal magic->rare +1, Alchemy normal->rare with 4 mods, Exalted rare +1 (max 3 prefixes + 3 suffixes),
 Chaos rare: remove one random mod then add one, Annulment: remove one random mod, Essence: normal/magic ->
-rare (magic keeps its mods) with the essence's mod. Omens, desecration and fracturing are not simulated yet.
+rare (magic keeps its mods) with the essence's mod. Omens, desecration (lord omens too) and fracturing and forgemark (marks the unwanted lines) are simulated.
 Nothing here reads the game.
 """
 from __future__ import annotations
 
 import random
 import re
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 
 from . import moddb
 from .. import datastore
 
 CURRENCY_EN = {'transmute': 'Orb of Transmutation', 'augment': 'Orb of Augmentation', 'regal': 'Regal Orb',
-               'alchemy': 'Orb of Alchemy', 'exalt': 'Exalted Orb', 'chaos': 'Chaos Orb', 'annul': 'Orb of Annulment'}
+               'alchemy': 'Orb of Alchemy', 'exalt': 'Exalted Orb', 'chaos': 'Chaos Orb', 'annul': 'Orb of Annulment',
+               'fracture': 'Fracturing Orb'}
 ORDER = ('transmute', 'augment', 'regal', 'alchemy', 'exalt', 'chaos', 'annul')
+EXTRA = ('fracture',)        # rarer tools with their own button
 
 
 TIERS = ('greater_', 'perfect_')
@@ -35,6 +37,11 @@ def tiered(what: str):
     return what, 0
 
 
+def family(what: str) -> str:
+    """The currency an omen is written for: 'perfect_chaos' -> 'chaos', 'bone_ancient' -> 'bone'."""
+    return 'bone' if what.startswith('bone') else tiered(what)[0]
+
+
 def tiered_keys():
     cur = datastore.load('craft_rules.json').get('currencies') or {}
     return [k for k in cur if k.startswith(TIERS) and tiered(k)[0] in ORDER]
@@ -43,7 +50,20 @@ def tiered_keys():
 BONE_KO = {'gnawed': '갉힌', 'preserved': '보존된', 'ancient': '고대'}
 
 
+def forgemark_parts(what: str):
+    """'forgemark_2:3' -> (grade index 2, 3 marks). Not a forgemark -> None."""
+    if not what.startswith('forgemark_'):
+        return None
+    g, _, n = what[len('forgemark_'):].partition(':')
+    return int(g or 0), int(n or 1)
+
+
 def currency_ko(what: str) -> str:
+    fp = forgemark_parts(what)
+    if fp:
+        g = (datastore.load('craft_rules.json').get('forgemark') or {}).get('grades') or []
+        ko = g[fp[0]]['ko'] if fp[0] < len(g) else ''
+        return f'{ko} 제련의 징표 × {fp[1]} + 재련'
     if what.startswith('bone'):
         return BONE_KO.get(what.split('_', 1)[-1], '') + ' 뼈 (훼손)'
     if what.startswith(TIERS):
@@ -79,6 +99,7 @@ class Rolled:
     mod: moddb.ModDef
     lines: list               # rolled English lines
     desecrated: bool = False  # came from an abyssal bone (shown revealed: the practice picks at once)
+    fractured: bool = False   # Fracturing Orb: stays, never removed by chaos / annul / essence
 
     @property
     def side(self):
@@ -145,7 +166,7 @@ def _add(item: SimItem, rng, side=None, min_level=0) -> Rolled:
 
 
 def _remove(item: SimItem, rng, side=None, lowest=False) -> Rolled:
-    pool = [r for r in item.mods if side is None or r.side == side]
+    pool = [r for r in item.mods if (side is None or r.side == side) and not r.fractured]
     if not pool:
         raise SimError('지울 옵션이 없어요' + (' (징조가 고른 쪽이 비었어요).' if side else '.'))
     if lowest:
@@ -163,11 +184,13 @@ OMENS = {'sinistral_exaltation': ('exalt', 'add_prefix'), 'dextral_exaltation': 
          'sinistral_erasure': ('chaos', 'remove_prefix'), 'dextral_erasure': ('chaos', 'remove_suffix'),
          'whittling': ('chaos', 'remove_lowest'),
          'sinistral_crystallisation': ('essence', 'remove_prefix'), 'dextral_crystallisation': ('essence', 'remove_suffix'),
-         'sinistral_necromancy': ('bone', 'add_prefix'), 'dextral_necromancy': ('bone', 'add_suffix')}
+         'sinistral_necromancy': ('bone', 'add_prefix'), 'dextral_necromancy': ('bone', 'add_suffix'),
+         # lord omens: the Well of Souls offers only that lord's mods (craft_rules liege / blackblooded / sovereign)
+         'liege': ('bone', 'lord:Amanamu'), 'blackblooded': ('bone', 'lord:Kurgal'), 'sovereign': ('bone', 'lord:Ulaman')}
 BONES = {'gnawed': 0, 'preserved': 0, 'ancient': 40}      # bone grade -> minimum mod level (craft_rules bones)
 
 
-def desecrate(item: SimItem, rng, grade='preserved', side=None, want=()) -> Rolled:
+def desecrate(item: SimItem, rng, grade='preserved', side=None, want=(), lord=None) -> Rolled:
     """Abyssal bone + Well of Souls in one go: 3 candidates (the base's normal mods by weight + lord-only mods at
     the average weight; how often each shows up is not public), the practice picks a wanted one if offered,
     else the highest level. A full side loses a random mod first. One desecrated mod per item."""
@@ -176,6 +199,12 @@ def desecrate(item: SimItem, rng, grade='preserved', side=None, want=()) -> Roll
     if any(r.desecrated for r in item.mods):
         raise SimError('훼손된 옵션은 아이템당 1개예요.')
     ml = BONES.get(grade, 0)
+    if lord and side is None:              # a lord omen: only sides where that lord has a mod for this item
+        sides = {m.side for m in moddb.desecrated_pool(item.base) if m.affix == lord and m.level <= item.ilvl}
+        if not sides:
+            raise SimError(f'이 아이템에는 {moddb.LORD_KO.get(lord, lord)} 전용 속성이 없어요.')
+        open_sides = [s for s in sorted(sides) if item.free(s) > 0]
+        side = rng.choice(open_sides) if open_sides else rng.choice(sorted(sides))
     if side is None:
         open_sides = [s for s in ('prefix', 'suffix') if item.free(s) > 0]
         side = rng.choice(open_sides) if open_sides else None
@@ -191,6 +220,8 @@ def desecrate(item: SimItem, rng, grade='preserved', side=None, want=()) -> Roll
     lords = [(m, avg) for m in moddb.desecrated_pool(item.base)
              if m.side == side and m.level <= item.ilvl and m.group not in groups]
     pool = list(normal) + lords
+    if lord:
+        pool = [(m, w) for m, w in lords if m.affix == lord]
     if not pool:
         raise SimError('훼손으로 붙을 옵션 후보가 없어요.')
     picks = []
@@ -225,7 +256,7 @@ def use(item: SimItem, what: str, rng=None, essence=None, omens=(), want=()) -> 
         item.rarity, item.mods = item_before
         raise
     for o in omens:
-        if OMENS.get(o, ('',))[0] == tiered(what)[0]:
+        if OMENS.get(o, ('',))[0] == family(what):
             item.used['omen:' + o] = item.used.get('omen:' + o, 0) + 1
     return line
 
@@ -234,7 +265,7 @@ def _use(item, what, rng, essence, omens, want=()):
     ko = currency_ko(what)
     full = what
     what, ml = tiered(what)                       # greater/perfect = same orb, higher minimum mod level
-    eff = {OMENS[o][1] for o in omens if o in OMENS and OMENS[o][0] == what}
+    eff = {OMENS[o][1] for o in omens if o in OMENS and OMENS[o][0] == family(full)}
     rm_side = 'prefix' if 'remove_prefix' in eff else 'suffix' if 'remove_suffix' in eff else None
     add_side = 'prefix' if 'add_prefix' in eff else 'suffix' if 'add_suffix' in eff else None
     if eff:
@@ -295,7 +326,7 @@ def _use(item, what, rng, essence, omens, want=()):
             if any(r.mod.group == m.group for r in item.mods):
                 raise SimError('같은 종류 옵션이 이미 있어요.')
             trial = list(item.mods)
-            pick = [r for r in trial if rm_side is None or r.side == rm_side]
+            pick = [r for r in trial if (rm_side is None or r.side == rm_side) and not r.fractured]
             if not pick:
                 raise SimError('징조가 고른 쪽에 지울 옵션이 없어요.')
             gone = rng.choice(pick)
@@ -319,9 +350,53 @@ def _use(item, what, rng, essence, omens, want=()):
         r = Rolled(m, [_roll_line(line, rng) for line in m.lines])
         item.mods.append(r)
         got = [r]
+    elif what.startswith('forgemark_'):
+        # poe2db Forgemarks: mark the lines you choose, reforge once -> each becomes a random fractured mod from
+        # the item's normal pool (greater = min level 35, perfect = 50); not on an item that has a fractured mod.
+        # The practice marks the unwanted lines (lowest level first). Same side as the marked line = assumption.
+        gi, n = forgemark_parts(what)
+        grades = (datastore.load('craft_rules.json').get('forgemark') or {}).get('grades') or []
+        fml = int((grades[gi] if gi < len(grades) else {}).get('min_mod_level') or 0)
+        if item.rarity != 'Rare':
+            raise SimError('제련의 징표는 희귀 아이템에 써요.')
+        if any(r.fractured for r in item.mods):
+            raise SimError('분열된 옵션이 있는 아이템에는 제련의 징표를 못 찍어요.')
+        wanted = set(want)
+        bad = sorted([r for r in item.mods if (r.mod.group, r.side) not in wanted and not r.desecrated],
+                     key=lambda r: r.mod.level)[:n]
+        if not bad:
+            raise SimError('징표를 찍을 쓸모없는 옵션이 없어요.')
+        item.mods = [r for r in item.mods if not any(r is b for b in bad)]
+        got = []
+        for b in bad:
+            r = _add(item, rng, b.side, min_level=fml)
+            item.mods[-1] = r = replace(r, fractured=True)
+            got.append(r)
+        item.used[full] = item.used.get(full, 0) + 1
+        line = (f'{ko}: ' + ', '.join(_ko(b) for b in bad) + ' 지워지고 → ' + ', '.join(_ko(r) for r in got)
+                + ' (분열, 다시 못 바꿔요)')
+        item.log.append(line)
+        return line
+    elif what == 'fracture':
+        # 1.0: rare with 4+ mods, one random non-desecrated mod becomes fractured (craft_rules fracture)
+        if item.rarity != 'Rare' or len(item.mods) < 4:
+            raise SimError('분열의 오브는 옵션이 4개 이상인 희귀 아이템에 써요.')
+        if any(r.fractured for r in item.mods):
+            raise SimError('이미 분열된 옵션이 있어요.')
+        pool = [r for r in item.mods if not r.desecrated]
+        if not pool:
+            raise SimError('분열시킬 수 있는 옵션이 없어요 (훼손된 속성은 분열 안 돼요).')
+        old = rng.choice(pool)
+        r = replace(old, fractured=True)          # a new object: undo / rollback keep the old one
+        item.mods = [r if x is old else x for x in item.mods]
+        item.used[full] = item.used.get(full, 0) + 1
+        line = f'{ko}: {_ko(r)} 분열됨 (이제 안 지워져요)'
+        item.log.append(line)
+        return line
     elif what.startswith('bone'):
         grade = what.split('_', 1)[1] if '_' in what else 'preserved'
-        r, gone, picks = desecrate(item, rng, grade, add_side, want)
+        lord = next((e[5:] for e in eff if e.startswith('lord:')), None)
+        r, gone, picks = desecrate(item, rng, grade, add_side, want, lord=lord)
         item.used[full] = item.used.get(full, 0) + 1
         line = (f'{ko}: ' + (f'{_ko(gone)} 빠지고 → ' if gone else '') + f'훼손 {_ko(r)} (후보 '
                 + ', '.join(moddb.ko_mod_text(m) for m in picks) + ' 중)')
@@ -378,7 +453,8 @@ def to_text(item: SimItem) -> str:
     for r in sorted(item.mods, key=lambda r: (r.side != 'prefix', -r.mod.level)):
         kind = 'Prefix' if r.side == 'prefix' else 'Suffix'
         tier = game_tier(item.base, r.mod)
-        lines.append(f'{{ {"Desecrated " if r.desecrated else ""}{kind} Modifier "{r.mod.affix}"'
+        mark = 'Desecrated ' if r.desecrated else 'Fractured ' if r.fractured else ''
+        lines.append(f'{{ {mark}{kind} Modifier "{r.mod.affix}"'
                      + (f' (Tier: {tier})' if tier else '') + ' }')
         lines += r.lines
     return '\n'.join(lines) + '\n'

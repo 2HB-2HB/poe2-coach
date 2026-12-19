@@ -15,6 +15,42 @@ TIER_KO = {'budget': '간단', 'cheap': '저예산', 'mid': '중간', 'high': '�
            # real_* routes (research 2026-12-19: the ways people actually craft)
            'endgame_perfect': '완벽 재화', 'abyssal': '훼손', 'conqueror_reforge': '정복자 재련',
            'fracture_chaos': '분열 + 카오스'}
+# how much the player wants to spend: low while levelling, no limit for endgame gear (user, 2026-12-19:
+# "레벨업 단계때는 싼 아이템 제작하겠지만 결국은 좋은 아이템을 제작하긴 해야")
+BUDGETS = ('auto', 'low', 'normal', 'max')
+BUDGET_KO = {'auto': '자동 (레벨에 맞춰)', 'low': '저예산', 'normal': '보통', 'max': '제한 없음 (좋은 템)'}
+BUDGET_RANK = {'budget': 0, 'cheap': 0,
+               'mid': 1, 'abyssal': 1, 'fracture_chaos': 1, 'hysteria_prefix': 1,
+               'high': 2, 'endgame_perfect': 2, 'conqueror_reforge': 2, 'astrid_battle': 2,
+               'perfect_enhancement': 2}
+ENDGAME_LEVEL = 65          # maps open around here: from now on gear is made to keep
+
+
+def auto_budget(level: int) -> str:
+    """Levelling = cheap, endgame = the full route. Unknown level = middle."""
+    if not level:
+        return 'normal'
+    return 'low' if level < ENDGAME_LEVEL else 'max'
+
+
+def budget_of(choice: str, level: int = 0) -> str:
+    return auto_budget(level) if choice not in ('low', 'normal', 'max') else choice
+
+
+def pick_tier(recipe: dict, budget: str) -> str:
+    """The recipe's route for this budget: the dearest one the budget allows (first in recipe order on ties),
+    else the cheapest there is."""
+    tiers = [t['tier'] for t in (recipe or {}).get('tiers', [])]
+    if not tiers:
+        return ''
+    cap = {'low': 0, 'normal': 1, 'max': 2}.get(budget, 1)
+    ok = [t for t in tiers if BUDGET_RANK.get(t, 1) <= cap]
+    if not ok:
+        return min(tiers, key=lambda t: BUDGET_RANK.get(t, 1))
+    top = max(BUDGET_RANK.get(t, 1) for t in ok)
+    return next(t for t in ok if BUDGET_RANK.get(t, 1) == top)
+
+
 MARTIAL = {'Two Hand Mace', 'One Hand Mace', 'Spear', 'Crossbow', 'Flail', 'Two Hand Sword', 'One Hand Sword',
            'Two Hand Axe', 'One Hand Axe', 'Dagger', 'Claw', 'Talisman'}
 

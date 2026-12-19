@@ -1064,6 +1064,7 @@ def short(plan: Plan) -> dict:
     st = plan.state
     left = [t.label for t in st.missing()] if st.targets else []
     out = {'verdict': plan.verdict, 'left': left, 'done': plan.verdict == '완성', 'now': '', 'why': '', 'odds': '',
+           'alts': [],
            'ok': '', 'fail': '', 'uses': [], 'rare': ''}
     if not st.targets and not plan.options:
         out['now'] = '원하는 옵션을 먼저 골라 주세요'
@@ -1078,6 +1079,7 @@ def short(plan: Plan) -> dict:
         out['now'] = '일반 재화로는 방법 없음'
         out['why'] = plan.headline
         out['rare'] = '💎 희귀 재화가 있으면: ' + best.title + (f' ({best.rare})' if best.rare else '') if best else ''
+        out['alts'] = alternatives(plan, include_best=True)
         return out
     if not best:
         out['now'] = {'베이스 교체': '이 아이템으로는 안 돼요', '중단': '더 진행할 방법이 없어요'}.get(plan.verdict, plan.verdict)
@@ -1097,6 +1099,24 @@ def short(plan: Plan) -> dict:
         out['why'] += f' (희귀 재화: {best.rare})'
     rare = next((o for o in plan.options[1:] if o.rare), None)
     out['rare'] = f'💎 희귀 재화가 있으면: {rare.title} ({rare.rare})' if rare and not best.rare else ''
+    out['alts'] = alternatives(plan)
+    return out
+
+
+def alternatives(plan: Plan, include_best=False, limit=4) -> list:
+    """Other ways the coach lists (the 💎 rare-currency one first), as {'title', 'uses', 'rare'} so the practice
+    card can offer each one as its own "써 보기" button (user 2026-12-19: '이거를 하게 해야지')."""
+    opts = list(plan.options if include_best else plan.options[1:])
+    opts.sort(key=lambda o: not o.rare)              # the 💎 one the card mentions comes first
+    out, seen = [], set()
+    for o in opts:
+        uses = tuple(o.uses or ())
+        if not uses or uses in seen or o.key == 'reveal':
+            continue
+        seen.add(uses)
+        out.append({'title': o.title, 'uses': list(uses), 'rare': o.rare or ''})
+        if len(out) >= limit:
+            break
     return out
 
 

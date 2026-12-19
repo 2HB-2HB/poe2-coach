@@ -148,6 +148,17 @@ class CraftPage(ttk.Frame):
         self.tv.pack(fill='both', expand=True)
         self.tv.bind('<Button-1>', self._click_target)
         self.tv.bind('<Double-1>', lambda _e: 'break')    # a double click counts once (first press already toggled)
+        bb = ttk.Frame(left)
+        bb.pack(fill='x', pady=(4, 0))
+        ttk.Label(bb, text='제작 수준:').pack(side='left')
+        self.budget_pick = ttk.Combobox(bb, width=20, state='readonly',
+                                        values=[R.BUDGET_KO[b] for b in R.BUDGETS])
+        cur = getattr(self.state.settings, 'craft_budget', 'auto')
+        self.budget_pick.current(R.BUDGETS.index(cur) if cur in R.BUDGETS else 0)
+        self.budget_pick.pack(side='left', padx=2)
+        self.budget_pick.bind('<<ComboboxSelected>>', lambda _e: self._budget_changed())
+        self.budget_note = ttk.Label(bb, text='', foreground=COLORS['dim'])
+        self.budget_note.pack(side='left', padx=4)
         rr = ttk.Frame(left)
         rr.pack(fill='x', pady=(4, 0))
         ttk.Label(rr, text='제작법:').pack(side='left')
@@ -158,7 +169,8 @@ class CraftPage(ttk.Frame):
         ttk.Label(rr, text='예산:').pack(side='left', padx=(6, 2))
         self.recipe_tier = ttk.Combobox(rr, width=24, state='readonly')
         self.recipe_tier.pack(side='left')
-        self.recipe_tier.bind('<<ComboboxSelected>>', lambda _e: self.item and self.advise())
+        self.recipe_tier.bind('<<ComboboxSelected>>', lambda _e: (setattr(self, '_tier_user', True),
+                                                                  self.item and self.advise()))
         self.recipe_list = []
         self._fill_recipes(None)
         button(left, '③ 지금 할 일 보기', self.advise).pack(fill='x', pady=4)
@@ -207,6 +219,7 @@ class CraftPage(ttk.Frame):
         self.c_sim_btn = tk.Button(cb, text='', command=self._sim_use_now, bg=COLORS['gold'], fg='#141923',
                                    activebackground='#f0c869', relief='flat', font=FONT_B, padx=12, pady=3,
                                    cursor='hand2')
+        self.c_alts = tk.Frame(cb, bg=COLORS['panel'])   # other ways (💎 omen + orb etc.) as their own buttons
         self.c_restart = button(cb, '↺ 새 베이스로 다시 시작', self._sim_restart)
         self.c_hint = tk.Label(cb, bg=COLORS['panel'], fg=COLORS['dim'], font=FONT, anchor='w',
                                text='게임에서 결과 아이템을 Ctrl+Alt+C로 복사한 뒤 누르세요 (F10이면 자동)', justify='left')
@@ -508,12 +521,33 @@ class CraftPage(ttk.Frame):
         r = self._recipe()
         tiers = [t['tier'] for t in r['tiers']] if r else []
         self.recipe_tier['values'] = [R.tier_label(r, t) for t in tiers]
+        self._tier_user = False
         if tiers:
-            self.recipe_tier.current(tiers.index('mid') if 'mid' in tiers else 0)
+            self.recipe_tier.current(tiers.index(R.pick_tier(r, self._budget())))
         else:
             self.recipe_tier.set('')
+        self._budget_label()
         if run and self.item:
             self.advise()
+
+    def _budget(self) -> str:
+        s = self.state.settings
+        return R.budget_of(getattr(s, 'craft_budget', 'auto'), getattr(s, 'char_level', 0))
+
+    def _budget_label(self):
+        s = self.state.settings
+        if getattr(s, 'craft_budget', 'auto') != 'auto':
+            self.budget_note.configure(text='')
+            return
+        lv = getattr(s, 'char_level', 0)
+        b = R.BUDGET_KO[self._budget()].split(' ')[0]
+        self.budget_note.configure(text=f'지금: {b} (레벨 {lv})' if lv else f'지금: {b} (레벨 모름)')
+
+    def _budget_changed(self):
+        i = self.budget_pick.current()
+        self.state.settings.craft_budget = R.BUDGETS[i] if 0 <= i < len(R.BUDGETS) else 'auto'
+        self.state.settings.save()
+        self._recipe_changed()
 
     def _show_recipe(self, state, steps=True):
         r = self._recipe()
@@ -850,6 +884,12 @@ class CraftPage(ttk.Frame):
             self.read_item()
             if not self.item:
                 return
+        r = self._recipe()
+        if r and r['tiers'] and not getattr(self, '_tier_user', False):
+            # the level may have changed since (F6 / game log): follow the budget again unless picked by hand
+            tiers = [t['tier'] for t in r['tiers']]
+            self.recipe_tier.current(tiers.index(R.pick_tier(r, self._budget())))
+            self._budget_label()
         if self._recipe() is None and self.chosen and not getattr(self, '_recipe_user', False):
             # a real recipe, not loose currency spam (user 2026-12-19): pick the built-in one matching the targets
             fit = [x for x in self.recipe_list if x in R.for_base(*(lambda b: (b.type, b.sub_type))(
@@ -865,7 +905,7 @@ class CraftPage(ttk.Frame):
         self.recipe_now = coach.follow_recipe(plan, r, tier)        # one answer for the card and the recipe
         self.last_plan = plan
         self.last_short = a = coach.short(plan)
-        self._route_card(plan, a, r)
+        self._route_card(plan, a, r, self._budget())
         self.last_kind = self.item_kind
         # same advice again and again on the practice item (e.g. 소멸 loop) -> say a fresh base may be cheaper
         key = (self.item_kind, a.get('now'))
@@ -888,22 +928,27 @@ class CraftPage(ttk.Frame):
             sim_win.show()
 
     @staticmethod
-    def _route_card(plan, a, r):
+    def _route_card(plan, a, r, budget='normal'):
         """Real routes drive the card: a failed '체크' says reset (no loose currency spam), a matched step shows
-        its number, its stop point and its fixed warnings (Vaal, roll runes)."""
+        its number, its stop point and its fixed warnings (Vaal, roll runes). Above the low budget the 💎 fix
+        (omen + orb, whittling...) is offered first: good gear isn't always "cheapest = new base"."""
         rt = plan.recipe_route
         if not R.is_real(r) or not rt or rt.get('now', -1) < 0 or a.get('done'):
             return
         step, n = rt['step'], rt['now'] + 1
+        fix = next((x for x in a.get('alts') or [] if x.get('rare')), None) if budget != 'low' else None
+        fix_line = (f"\n💎 좋은 템이면 고쳐서 이어가기: {fix['title']} ({fix['rare']}, 참고 가격)" if fix else '')
         if rt.get('check') is False:
-            a.update(now='체크 실패: 새 베이스로 다시 시작',
-                     why=f'제작법 {n}단계 "{step["do"]}" → 아니에요 (내가 고른 옵션 기준, 추정).',
+            a.update(now='체크 실패: 💎 희귀 재화로 고치거나, 새 베이스로 다시 시작' if fix
+                     else '체크 실패: 새 베이스로 다시 시작',
+                     why=f'제작법 {n}단계 "{step["do"]}" → 아니에요 (내가 고른 옵션 기준, 추정).' + fix_line,
                      uses=[], odds='', ok='', fail=step.get('on_fail', ''), rare='', reset=True)
             return
         if rt.get('check') == 'stop':
             stop = step.get('stop_or_buy') or '쓸 만하면 여기서 멈추고 사용하세요.'
-            a.update(now='여기서 멈춤: 쓰거나, 새 베이스로 다시 시작',
-                     why=f'칸이 다 찼어요. 이 제작법은 소멸로 지우고 다시 굴리지 않아요. {stop}',
+            a.update(now='여기서 멈춤: 쓰거나, 💎 희귀 재화로 더 올리거나, 새 베이스' if fix
+                     else '여기서 멈춤: 쓰거나, 새 베이스로 다시 시작',
+                     why=f'칸이 다 찼어요. 이 제작법은 소멸로 지우고 다시 굴리지 않아요. {stop}' + fix_line,
                      uses=[], odds='', ok='', fail=step.get('on_fail') or '원하는 옵션이 부족하면 새 베이스가 더 싸요.',
                      rare='', reset=True)
             return
@@ -1055,6 +1100,7 @@ class CraftPage(ttk.Frame):
             names = [u for u in uses if u != '영혼의 우물']
             self.c_sim_btn.configure(text=('써 보기: ' + ' + '.join(names)) if names else '연습 아이템에 써 보기',
                                      wraplength=max(240, self.card.winfo_width() - 40), justify='left')
+            self._fill_alts(a.get('alts') or [], skip=names)
             hint = '가상 아이템에만 써요. 게임 아이템은 안 바뀌어요.'
             rep = getattr(self, '_repeat', (None, 0))[1]
             if stuck:
@@ -1077,6 +1123,7 @@ class CraftPage(ttk.Frame):
                                   else COLORS['dim'])
         else:
             self.c_sim_btn.pack_forget()
+            self.c_alts.pack_forget()
             self.c_restart.pack_forget()
             if not self.c_real_btn.winfo_manager():
                 self.c_real_btn.pack(side='top', anchor='w', before=self.c_hint)
@@ -1166,6 +1213,34 @@ class CraftPage(ttk.Frame):
         self._repeat = (None, 0)
         w.new_item(w.item.base)
         w.undo = [old]
+
+    def _fill_alts(self, alts, skip=()):
+        """Practice card: the other ways as buttons ("다른 방법 써 보기"), 💎 = rare currency (on the virtual item)."""
+        for w in self.c_alts.winfo_children():
+            w.destroy()
+        alts = [x for x in alts if [u for u in x['uses'] if u != '영혼의 우물'] != list(skip)]
+        w = getattr(self, '_sim', None)
+        if w is not None and hasattr(w, 'map_uses'):        # only ways the practice bench can really do
+            alts = [x for x in alts if w.map_uses(x['uses']) is not None]
+        if not alts:
+            self.c_alts.pack_forget()
+            return
+        tk.Label(self.c_alts, text='다른 방법도 써 보기:', bg=COLORS['panel'], fg=COLORS['dim'], font=FONT,
+                 anchor='w').pack(side='top', anchor='w')
+        for x in alts:
+            names = [u for u in x['uses'] if u != '영혼의 우물']
+            text = ('💎 ' if x['rare'] else '') + '써 보기: ' + ' + '.join(names)
+            button(self.c_alts, text, lambda u=x['uses']: self._sim_use(u)).pack(side='top', anchor='w', pady=1)
+        if not self.c_alts.winfo_manager():
+            self.c_alts.pack(side='top', anchor='w', pady=(4, 0), before=self.c_hint)
+
+    def _sim_use(self, uses):
+        w = getattr(self, '_sim', None)
+        if w is None or w.item is None:
+            self.c_hint.configure(text='먼저 시뮬레이션 탭에서 가상 아이템을 만들어 주세요.', fg=COLORS['warn'])
+            return
+        if not w.follow_uses(uses):
+            self.c_hint.configure(text=w.coach.cget('text') or '이 재료는 시뮬레이션에서 못 써요.', fg=COLORS['warn'])
 
     def _sim_use_now(self):
         """The card's practice button: the simulator uses what the coach says on the virtual item."""

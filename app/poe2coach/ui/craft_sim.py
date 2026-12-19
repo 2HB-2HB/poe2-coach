@@ -6,6 +6,7 @@
 from __future__ import annotations
 
 import random
+import re
 import tkinter as tk
 from tkinter import ttk
 
@@ -124,7 +125,7 @@ class SimWindow:
         cr = FlowFrame(f)
         cr.pack(fill='x', pady=2)
         self.cur_buttons = []
-        for key in sim.ORDER:
+        for key in sim.ORDER + sim.EXTRA:
             b = button(cr, sim.currency_ko(key), lambda k=key: self.act(k))
             try:
                 en = coach.rules()['currencies'].get(key, {}).get('en')
@@ -278,7 +279,7 @@ class SimWindow:
             self.coach.configure(text='못 써요: ' + str(exc), foreground=COLORS['bad'])
             return False
         for k in omens:                       # an omen is spent by the currency it changes
-            if sim.OMENS.get(k, ('',))[0] == sim.tiered(what)[0] and k in self.omen_vars:
+            if sim.OMENS.get(k, ('',))[0] == sim.family(what) and k in self.omen_vars:
                 self.omen_vars[k].set(False)
         self.undo.append(before)
         now = {(r.mod.group, r.side) for r in self.item.mods} & want
@@ -297,29 +298,59 @@ class SimWindow:
         """Use what the coach suggests now, when it is one currency or essence the simulator knows."""
         # only advice made for this practice item; never the real item's advice (review 59c0ac0)
         a = (getattr(self.page, 'last_short', None) if getattr(self.page, 'last_kind', None) == 'sim' else None) or {}
-        uses = a.get('uses') or []
+        return self.follow_uses(a.get('uses') or [])
+
+    def follow_uses(self, uses):
+        """Use one coach way (its currency / essence / bone with its omens switched on) on the practice item."""
+        uses = list(uses or [])
         if not self.item or not uses:
             self.coach.configure(text='코치 추천이 없어요. 제작 코치 화면에서 원하는 옵션을 먼저 골라 주세요.',
                                  foreground=COLORS['warn'])
             return False
-        cur = {sim.currency_ko(k): k for k in tuple(sim.ORDER) + tuple(sim.tiered_keys())}   # + greater/perfect
+        steps = self.map_uses(uses)
+        if steps is None:
+            self.coach.configure(text='이 추천(' + ', '.join(uses) + ')은 시뮬레이션에 없는 재료가 섞여 있어서 '
+                                 '직접 골라 써 주세요.', foreground=COLORS['warn'])
+            return False
+        for args, omens in steps:              # e.g. 좌측 소멸 + 소멸, then 좌측 찬미 + 엑잘티드: one after the other
+            if not self.act(*args, omens=omens):
+                return False
+        return True
+
+    def map_uses(self, uses):
+        """Coach names -> [(act args, omen keys), ...] in order (an omen goes with the next orb after it),
+        or None when something isn't in the practice bench."""
+        cur = {sim.currency_ko(k): k for k in tuple(sim.ORDER) + sim.EXTRA + tuple(sim.tiered_keys())}
         for u in uses:                            # abyssal bones: '보존된 턱뼈' -> bone_preserved
             for grade, ko in sim.BONE_KO.items():
                 if u.startswith(ko + ' ') and u.endswith(('뼈', '두개골')):
                     cur[u] = 'bone_' + grade
         uses = [u for u in uses if u != '영혼의 우물']   # the reveal is part of the practice bone step
+        fm = [u for u in uses if '제련의 징표' in u]
+        if fm:                                    # '상위 제련의 징표(금빛 골드) × 2' + '바릭 재련' -> forgemark_1:2
+            if len(fm) != 1 or any(u not in fm and u != '바릭 재련' for u in uses):
+                return None
+            grades = [g['ko'] for g in (coach.rules().get('forgemark') or {}).get('grades') or []]
+            gi = next((i for i, g in enumerate(grades) if fm[0].startswith(g + ' ')), None)
+            n = re.search(r'×\s*(\d+)', fm[0])
+            return [((f'forgemark_{gi}:{n.group(1) if n else 1}',), [])] if gi is not None else None
+        if not uses:
+            return None
         ess = {sim.essence_ko(e): (e, m) for e, m in self.essences}
         oms = {omen_ko(k): k for k in sim.OMENS}
-        main = [u for u in uses if u in cur or u in ess]
-        omens = [oms[u] for u in uses if u in oms]
-        if len(main) != 1 or len(main) + len(omens) != len(uses):
-            self.coach.configure(text='이 추천(' + ', '.join(uses) + ')은 시뮬레이션에 없는 재료가 섞여 있어서 '
-                                 '직접 골라 써 주세요.', foreground=COLORS['warn'])
-            return False
-        u = main[0]
-        if u in cur:
-            return self.act(cur[u], omens=omens)
-        return self.act('essence', ess[u], omens=omens)
+        steps, pending = [], []
+        for u in uses:
+            if u in oms:
+                pending.append(oms[u])
+            elif u in cur:
+                steps.append(((cur[u],), pending))
+                pending = []
+            elif u in ess:
+                steps.append((('essence', ess[u]), pending))
+                pending = []
+            else:
+                return None
+        return steps if steps and not pending else None
 
     # ------------------------------------------------------------ display
     def push(self):

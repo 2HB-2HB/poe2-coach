@@ -100,6 +100,7 @@ class Settings:
     passive_goal: list = field(default_factory=list)
     route_points: int = 8
     auto_update: bool = True
+    craft_budget: str = 'auto'          # auto (by char level) / low / normal / max
     craft_owned: list | None = None     # keys of omens/currencies the player has; None = not told
     skip_version: str = ''
     char_level: int = 0                 # character level read from the game (0 = not known)

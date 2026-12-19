@@ -198,6 +198,19 @@ def short_name(shown: str) -> str:
     return _LEVEL.sub(lambda m: f'({m.group(1) or m.group(2)}Lv)', shown or '')
 
 
+def choices_of_tags(tags) -> list[dict]:
+    """The card's list made from the SAME reward rows the tags sit on (review 2026-12-19 on 1.2.5): a same-name
+    stack elsewhere on screen (inventory) can never become the card's ★."""
+    out = []
+    for g in tags:
+        c = {'en': g['en'], 'shown': g.get('shown') or g.get('label') or g['en'], 'count': g['count'],
+             'count_read': g['count_read']}
+        if g.get('guess'):
+            c['fuzzy'] = g.get('score', 0)
+        out.append(c)
+    return out
+
+
 def row_tags(rows, forms, table, meta, unpriced=True) -> list[dict]:
     """One price tag per reward row on screen, from the OCR lines WITH their positions (same picture).
     rows = [(left, top, right, bottom, text)]. A row gets a tag when a priced name is on it; the count on the
@@ -211,7 +224,7 @@ def row_tags(rows, forms, table, meta, unpriced=True) -> list[dict]:
             known = find_choices(text, _offline_forms())       # a reward name poe.ninja has no price for
             if known:
                 ch = known[0]
-                tags.append({'box': (l, t, r, b), 'en': ch['en'], 'count': ch['count'],
+                tags.append({'box': (l, t, r, b), 'en': ch['en'], 'count': ch['count'], 'shown': ch['shown'],
                              'count_read': ch['count_read'], 'total': None,
                              'label': short_name(ch['shown']), 'price': '시세 없음'})
             continue
@@ -223,7 +236,7 @@ def row_tags(rows, forms, table, meta, unpriced=True) -> list[dict]:
         cnt = f'{ch["count"]}x ' if ch['count_read'] and ch['count'] > 1 else ''
         guess = bool(ch.get('fuzzy')) and ch['fuzzy'] < FUZZY_SURE
         tags.append({'box': (l, t, r, b), 'en': ch['en'], 'count': ch['count'], 'count_read': ch['count_read'],
-                     'total': total, 'guess': guess, 'score': ch.get('fuzzy', 1.0),
+                     'shown': ch['shown'], 'total': total, 'guess': guess, 'score': ch.get('fuzzy', 1.0),
                      'label': ('추정 ' if guess else '') + f'{cnt}{short_name(ch["shown"])}',
                      'price': prices.say_short(total, unit, rates) if total is not None else '시세 없음'})
     mark_best(tags)

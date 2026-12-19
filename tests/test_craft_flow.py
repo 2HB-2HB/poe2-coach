@@ -119,7 +119,7 @@ class Forgemark(unittest.TestCase):
         plan = coach.plan(st)
         fm = [o for o in plan.options if o.key.startswith('forgemark_')]
         self.assertTrue(fm)
-        self.assertTrue(all('주홍빛 골드' not in o.title for o in fm))   # basic marks only up to ilvl 64
+        self.assertTrue(any('주홍빛 골드' in o.title for o in fm))       # basic marks: no ilvl cap (poe2db Forgemarks)
         self.assertTrue(any('금빛 골드' in o.title for o in fm))
 
 
