@@ -493,16 +493,49 @@ def parse_ocr_boxes(out: str, box, zoom=1):
     return '\n'.join(r[4] for r in rows), rows
 
 
+OCR_MAX = 2600          # Windows.Media.Ocr refuses pictures bigger than this on either side (4K screens)
+
+
+def ocr_tiles(box, limit=OCR_MAX, overlap=120):
+    """Split a box into pieces no bigger than `limit` px a side (with some overlap so no line is cut away)."""
+    l, t, r, b = box
+
+    def cuts(a, z):
+        if z - a <= limit:
+            return [(a, z)]
+        n = -(-(z - a - overlap) // (limit - overlap))
+        step = (z - a - overlap) / n
+        return [(int(a + i * step), min(z, int(a + i * step + step + overlap))) for i in range(n)]
+    return [(x0, y0, x1, y1) for y0, y1 in cuts(t, b) for x0, x1 in cuts(l, r)]
+
+
 def ocr_shot(shot, ctx, language='ko-KR', whole=False, boxes=False):
     """Text from an already taken screenshot (Windows OCR on a temp picture; the screen is not read again).
-    boxes=True: (text, [(left, top, right, bottom, line text)]) with screen positions of each line."""
+    boxes=True: (text, [(left, top, right, bottom, line text)]) with screen positions of each line.
+    A whole window bigger than Windows OCR allows (4K) is read in pieces of the SAME picture."""
+    box = ocr_box(ctx, whole, shot)
+    if whole and (box[2] - box[0] > OCR_MAX or box[3] - box[1] > OCR_MAX):
+        rows, seen = [], set()
+        for piece in ocr_tiles(box):
+            _t, part = _ocr_box(shot, piece, language, 1, True)
+            for row in part:
+                key = (row[4], round(row[0] / 40), round(row[1] / 20))
+                if key not in seen:                # a line read twice in the overlap counts once
+                    seen.add(key)
+                    rows.append(row)
+        rows.sort(key=lambda r: (r[1], r[0]))
+        text = '\n'.join(r[4] for r in rows)
+        return (text, rows) if boxes else text
+    return _ocr_box(shot, box, language, 1 if whole else 2, boxes)
+
+
+def _ocr_box(shot, box, language, zoom, boxes):
     import tempfile
     import os
-    box = ocr_box(ctx, whole, shot)
     fd, path = tempfile.mkstemp(prefix='poe2-shot-', suffix='.bmp')
     try:
         with os.fdopen(fd, 'wb') as f:
-            f.write(bmp_bytes(shot, box, zoom=1 if whole else 2))
+            f.write(bmp_bytes(shot, box, zoom=zoom))
         script = Path(__file__).with_name('ocr.ps1')
         cmd = ['powershell.exe', '-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-File', str(script),
                '-X', '0', '-Y', '0', '-W', '1', '-H', '1', '-Language', language, '-ImagePath', path]
@@ -520,7 +553,7 @@ def ocr_shot(shot, ctx, language='ko-KR', whole=False, boxes=False):
                            '설치돼 있는지 확인하세요.\n' + res.stderr.decode('utf-8', 'replace')[:200])
     out = res.stdout.decode('utf-8-sig', 'replace').strip()
     if boxes:
-        return parse_ocr_boxes(out, box, 1 if whole else 2)
+        return parse_ocr_boxes(out, box, zoom)
     return out
 
 

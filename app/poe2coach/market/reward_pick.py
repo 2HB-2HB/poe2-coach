@@ -75,8 +75,74 @@ def _count(before: str, after: str) -> int | None:
     return None
 
 
+# ---------------------------------------------------------------- fuzzy names (OCR misreads one or two letters)
+FUZZY_OK, FUZZY_SURE = 0.84, 0.92          # research 2026-12-19 (screen-reading survey of open POE tools)
+_HANGUL = re.compile('[가-힣]')
+
+
+def jamo(s: str) -> str:
+    """Hangul syllables split into letters (한 -> ㅎㅏㄴ), so one misread stroke costs one letter, not a syllable."""
+    out = []
+    for ch in s:
+        c = ord(ch) - 0xAC00
+        if 0 <= c < 11172:
+            out.append(chr(0x1100 + c // 588))
+            out.append(chr(0x1161 + (c % 588) // 28))
+            if c % 28:
+                out.append(chr(0x11A7 + c % 28))
+        else:
+            out.append(ch)
+    return ''.join(out)
+
+
+def _lev(a: str, b: str, cap: int) -> int:
+    if abs(len(a) - len(b)) > cap:
+        return cap + 1
+    prev = list(range(len(b) + 1))
+    for i, ca in enumerate(a, 1):
+        cur = [i] + [0] * len(b)
+        best = i
+        for j, cb in enumerate(b, 1):
+            cur[j] = min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (ca != cb))
+            best = min(best, cur[j])
+        if best > cap:
+            return cap + 1
+        prev = cur
+    return prev[-1]
+
+
+def similarity(a: str, b: str) -> float:
+    ja, jb = jamo(a), jamo(b)
+    n = max(len(ja), len(jb), 1)
+    cap = int(n * (1 - FUZZY_OK)) + 1
+    return 1 - _lev(ja, jb, cap) / n
+
+
+_DIGITS = re.compile(r'[0-9x×X*개]+')
+
+
+def fuzzy_name(flat: str, forms):
+    """(score, en, shown) of the closest Korean name to a line with no exact hit, or None. Gem names with a level are
+    never guessed (a wrong level is a wrong price). Lines of 4+ letters, names within 3 syllables of the length."""
+    core = _DIGITS.sub('', flat)
+    if len(core) < 4 or not _HANGUL.search(core) or '레벨' in core:
+        return None
+    best = None
+    chars = set(core)
+    for n, en, shown in forms:
+        if abs(len(n) - len(core)) > 3 or not _HANGUL.search(n) or '레벨' in n:
+            continue
+        if len(chars & set(n)) < 0.5 * len(set(n)):
+            continue
+        sc = similarity(core, n)
+        if sc >= FUZZY_OK and (best is None or sc > best[0]):
+            best = (sc, en, shown)
+    return best
+
+
 def find_choices(text: str, forms) -> list[dict]:
-    """Every known name in the text, one entry per line it appears on: {'en', 'shown', 'count', 'count_read'}."""
+    """Every known name in the text, one entry per line it appears on: {'en', 'shown', 'count', 'count_read'}.
+    A line with no exact name may match one fuzzily ('fuzzy': score); below FUZZY_SURE it is shown as a guess."""
     found = []
     for line in (text or '').splitlines():
         flat = _norm(line)
@@ -97,6 +163,12 @@ def find_choices(text: str, forms) -> list[dict]:
             before, after = flat[:start], flat[start + len(n):]
             c = _count(before, after)
             found.append({'en': en, 'shown': shown, 'count': c or 1, 'count_read': c is not None})
+        if not hits:
+            fz = fuzzy_name(flat, forms)
+            if fz:
+                c = _count(flat, '')
+                found.append({'en': fz[1], 'shown': fz[2], 'count': c or 1, 'count_read': c is not None,
+                              'fuzzy': round(fz[0], 2)})
     return found
 
 
@@ -149,9 +221,10 @@ def row_tags(rows, forms, table, meta, unpriced=True) -> list[dict]:
         each = table.get(ch['en'], (None, None))[0]
         total = each * ch['count'] if each is not None else None
         cnt = f'{ch["count"]}x ' if ch['count_read'] and ch['count'] > 1 else ''
+        guess = bool(ch.get('fuzzy')) and ch['fuzzy'] < FUZZY_SURE
         tags.append({'box': (l, t, r, b), 'en': ch['en'], 'count': ch['count'], 'count_read': ch['count_read'],
-                     'total': total,
-                     'label': f'{cnt}{short_name(ch["shown"])}',
+                     'total': total, 'guess': guess,
+                     'label': ('추정 ' if guess else '') + f'{cnt}{short_name(ch["shown"])}',
                      'price': prices.say_short(total, unit, rates) if total is not None else '시세 없음'})
     mark_best(tags)
     return tags
@@ -161,9 +234,12 @@ def mark_best(tags):
     """Gold mark on the single highest total, only among rows whose count was read, and only with 2+ rows."""
     for g in tags:
         g.pop('best', None)
-    sure = [g for g in tags if g['total'] is not None and g['count_read']]
+    sure = [g for g in tags if g['total'] is not None and g['count_read'] and not g.get('guess')]
     if len(tags) >= 2 and sure:
-        max(sure, key=lambda g: g['total'])['best'] = True
+        best = max(sure, key=lambda g: g['total'])
+        # a guessed name priced higher than the best sure one: nobody gets the mark (could be the real best)
+        if not any(g.get('guess') and g['total'] is not None and g['total'] > best['total'] for g in tags):
+            best['best'] = True
     return tags
 
 
@@ -250,12 +326,16 @@ def card_rows(ranked, meta, limit=8, settings_league=None, near=None, unsure=Fal
         rows.append(('보상 목록 범위를 확실히 못 찾아서 추천 표시 없이 읽은 이름만 보여줘요.', 'warn'))
     sure = [r for r in ranked if r['total'] is not None and r['count_read']]
     single = [r for r in ranked if r['total'] is not None and not r['count_read']]
+    for r in ranked:
+        if r.get('fuzzy') and r['fuzzy'] < FUZZY_SURE and '(추정' not in r['shown']:
+            r['shown'] = f'{r["shown"]} (추정 {r["fuzzy"] * 100:.0f}%)'
     n = 0
     for r in sure[:limit]:
         n += 1
         cnt = f' ×{r["count"]}' if r['count'] > 1 else ''
         price = prices.say_price(r['total'], unit, rates)
-        if n == 1 and not other and not unsure and near and r['en'] in near:
+        guess = r.get('fuzzy') and r['fuzzy'] < FUZZY_SURE
+        if n == 1 and not other and not unsure and near and r['en'] in near and not guess:
             rows.append((f'★ 개수까지 읽은 것 중 제일 비쌈: {r["shown"]}{cnt} = {price}{tier_note(r["en"])}', 'good'))
         else:
             away = '' if (near is None or r['en'] in near) else ' (마우스 근처 아님)'

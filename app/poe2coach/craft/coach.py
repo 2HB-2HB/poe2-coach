@@ -59,7 +59,14 @@ class Slot:
     unrevealed: bool = False
 
 
-UNREVEALED = ('unrevealed', '공개되지', '드러나지', '미공개')
+# research 2026-12-19 (Exiled-Exchange-2 ko client strings): an unrevealed desecrated mod copies as
+# '훼손된 접두어' / '훼손된 접미어' (the whole line), English 'Unrevealed Desecrated Prefix/Suffix'
+UNREVEALED = ('unrevealed', '공개되지', '드러나지', '미공개', '훼손된 접두어', '훼손된 접미어')
+
+
+def _hidden_side(text):
+    low = (text or '').casefold()
+    return 'prefix' if ('접두' in low or 'prefix' in low) else ('suffix' if ('접미' in low or 'suffix' in low) else None)
 
 
 @dataclass
@@ -241,12 +248,12 @@ def analyze(item: Item, targets: list, owned=None) -> State:
             hidden = any(k in m.text.casefold() for k in UNREVEALED)
             if hidden:
                 mdef = None
-            side = m.affix or (mdef.side if mdef else None)
+            side = m.affix or (mdef.side if mdef else None) or (_hidden_side(m.text) if hidden else None)
             if side is None and not hidden:
                 problems.append(f'옵션의 접두/접미를 알 수 없어요: {m.text}')
             slots.append(Slot(side, mdef, m.text, m.kind == 'fractured', m.kind == 'desecrated' or hidden, hidden))
     for ln in hidden_lines:
-        slots.append(Slot(None, None, ln, False, True, True))
+        slots.append(Slot(_hidden_side(ln), None, ln, False, True, True))
     state = State(item, b, item.rarity, item.item_level or 0, slots, list(targets), inferred, problems,
                   frozenset(owned) if owned is not None else None)
     if b and item.rarity in ('Magic', 'Rare'):
