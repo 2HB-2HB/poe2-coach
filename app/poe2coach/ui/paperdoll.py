@@ -134,8 +134,11 @@ class ItemTip:
 
 
 class Paperdoll(tk.Canvas):
-    def __init__(self, parent, on_pick=None, on_remove=None, **kw):
+    def __init__(self, parent, on_pick=None, on_remove=None, remove_text='{slot} 빼고 다시 계산', hover_tip=True,
+                 **kw):
+        """remove_text = right-click label; hover_tip=False when the page shows the item itself on click."""
         super().__init__(parent, bg=COLORS['bg'], highlightthickness=0, **kw)
+        self.remove_text, self.hover_tip = remove_text, hover_tip
         self.on_pick = on_pick
         self.on_remove = on_remove          # right-click "빼고 계산": on_remove(slot); on_remove(None) = put back
         self.removed = set()
@@ -174,7 +177,7 @@ class Paperdoll(tk.Canvas):
         slot = self._slot_at(e)
         self._set_hover(slot)
         it = self.items.get(slot) if slot else None
-        if it is None:
+        if it is None or not self.hover_tip:
             self.tip.hide()
         else:
             self.tip.show(slot, it, e.x_root, e.y_root)
@@ -188,7 +191,7 @@ class Paperdoll(tk.Canvas):
         if slot and self.items.get(slot) is not None:
             self.sel = slot
             self.draw()
-            m.add_command(label=f'{SHORT.get(slot, slot)} 빼고 다시 계산', command=lambda: self.on_remove(slot))
+            m.add_command(label=self.remove_text.format(slot=SHORT.get(slot, slot)), command=lambda: self.on_remove(slot))
         if self.removed:
             m.add_command(label='뺀 장비 모두 되돌리기', command=lambda: self.on_remove(None))
         if not m.index('end') is None:

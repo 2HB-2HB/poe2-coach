@@ -9,8 +9,48 @@ from .. import evaluate, gear_store
 from ..build import pob_code
 from .common import COLORS, TextBox, button, run_bg, fmt, signed_pct, FlowFrame
 from .game_icons import Icons
-from .inventory_grid import InventoryGrid
+from .paperdoll import Paperdoll
 from .item_view import ItemView
+
+
+_DOLL_SLOTS = {'Weapon 1', 'Weapon 2', 'Helmet', 'Amulet', 'Ring 1', 'Ring 2', 'Body Armour', 'Gloves', 'Belt',
+               'Boots', 'Flask 1', 'Flask 2', 'Charm 1', 'Charm 2', 'Charm 3'}
+
+
+def _window_file():
+    from .. import paths
+    return paths.user_dir() / 'item_window.json'
+
+
+def _load_window() -> dict:
+    import json
+    try:
+        d = json.loads(_window_file().read_text(encoding='utf-8'))
+        return {k: v for k, v in d.items() if k in _DOLL_SLOTS and isinstance(v, str) and v}
+    except (OSError, ValueError, AttributeError):
+        return {}
+
+
+def _save_window(d):
+    import json
+    try:
+        f = _window_file()
+        f.parent.mkdir(parents=True, exist_ok=True)
+        f.write_text(json.dumps(d, ensure_ascii=False), encoding='utf-8')
+    except OSError:
+        pass
+
+
+class _DollItem:
+    """What the equipment picture needs: PoB-like text (English base, so the art is found for Korean copies)."""
+
+    def __init__(self, item):
+        rarity = (item.rarity or 'Normal').upper()
+        head = [f'Rarity: {rarity}']
+        if item.name and item.name != item.base:
+            head.append(item.name)
+        head.append(item.base or '?')
+        self.text = '\n'.join(head + [m.text for m in item.mods])
 
 
 class ItemPage(ttk.Frame):
@@ -21,28 +61,32 @@ class ItemPage(ttk.Frame):
         super().__init__(parent, padding=10)
         self.state = state
         self.ev = None
-        # layout (user ask 2026-12-19): a game-like inventory on the left that fills up with every item read
-        # (F7) or pasted (one paste button = read the clipboard at once), the picked item drawn like the game
-        # on the right, results below
+        # layout (user ask 2026-12-19): "내 아이템 창" = the game's equipment window on the left; every item read
+        # (F7) or pasted (one paste button = read the clipboard at once) goes into its slot, the picked slot is
+        # drawn like the game's tooltip on the right, evaluation / comparison below
         top = FlowFrame(self)
         top.pack(fill='x')
         button(top, '📋 붙여넣기 (복사한 아이템 바로 넣기)', self.paste).pack(side='left')
         ttk.Label(top, text='게임에서는 아이템에 마우스를 올리고 F7', foreground=COLORS['dim']).pack(side='left', padx=8)
         self.gear_btn = button(top, '내 장비 등록 ▸', self.toggle_gear)
         self.gear_btn.pack(side='left', padx=(12, 0))
-        button(top, '인벤토리 비우기', self.clear_inventory).pack(side='left', padx=4)
+        button(top, '아이템 창 비우기', self.clear_window).pack(side='left', padx=4)
         self.inp = TextBox(self, height=4, readonly=False)      # not shown: holds the text being looked at
         self.icons = Icons(self)
         mid = ttk.Frame(self)
         mid.pack(fill='x', pady=(6, 0))
         left = ttk.Frame(mid)
         left.pack(side='left', anchor='n')
-        ttk.Label(left, text='인벤토리 · 누르면 보기, 오른쪽 클릭 = 빼기', foreground=COLORS['dim']).pack(anchor='w')
-        self.grid_inv = InventoryGrid(left, self.icons, self._picked)
-        self.grid_inv.pack(anchor='w', pady=(2, 0))
+        ttk.Label(left, text='내 아이템 창 · 칸을 누르면 보기, 오른쪽 클릭 = 칸 비우기', foreground=COLORS['dim']).pack(anchor='w')
+        self.doll = Paperdoll(left, on_pick=self._picked, on_remove=self._emptied, remove_text='{slot} 칸 비우기',
+                              hover_tip=False, width=380, height=380)
+        self.doll.pack(anchor='w', pady=(2, 0))
+        self.window = _load_window()                            # slot -> copied text
+        self._from_window = None
+        self._fill_doll()
         self.iview = ItemView(mid, self.icons)
         self.iview.pack(side='left', anchor='n', padx=(14, 0), fill='x', expand=True)
-        self.iview.set(None, note='인벤토리에서 아이템을 누르면 게임처럼 여기 보여요.')
+        self.iview.set(None, note='게임에서 아이템에 마우스를 올리고 F7,\n또는 복사한 뒤 "붙여넣기". 읽은 아이템은 왼쪽 부위 칸에 들어가요.')
         # what to do with the item: shown once an item has been read (UI review: result first, input tools later)
         row2 = FlowFrame(self)
         self.after_row = row2
@@ -97,20 +141,51 @@ class ItemPage(ttk.Frame):
         self.inp.set(clip)
         self.run()
 
-    def _picked(self, it):
-        """An item clicked in the inventory: show and evaluate it again (not added twice)."""
-        self.inp.set(it['text'])
-        self.run()
+    def _fill_doll(self):
+        items = {}
+        for slot, text in self.window.items():
+            try:
+                it = evaluate.read(text).item
+            except Exception:                               # noqa: BLE001 (a bad saved copy just stays empty)
+                continue
+            items[slot] = _DollItem(it)
+        self.doll.set(items)
 
-    def clear_inventory(self):
-        if self.grid_inv.items and messagebox.askyesno('인벤토리', '인벤토리의 아이템을 모두 뺄까요?', parent=self):
-            self.grid_inv.clear()
-
-    def receive(self, text):
+    def _picked(self, slot):
+        """A slot clicked in the item window: show and evaluate what is in it (not stored again)."""
+        text = self.window.get(slot)
+        if not text:
+            return
+        self._from_window = slot
         self.inp.set(text)
         self.run()
-        if self.registering.get() and self.ev and self.ev.slots:
-            self.register(text)
+
+    def _emptied(self, slot):
+        if slot and slot in self.window:
+            del self.window[slot]
+            _save_window(self.window)
+            self._fill_doll()
+
+    def clear_window(self):
+        if self.window and messagebox.askyesno('내 아이템 창', '아이템 창의 아이템을 모두 뺄까요?', parent=self):
+            self.window = {}
+            _save_window(self.window)
+            self._fill_doll()
+
+    def _store(self, text, ev):
+        """Put a read item into its slot (rings / flasks / charms fill the next free one). Returns the slot."""
+        slots = [s for s in ev.slots if s in _DOLL_SLOTS]
+        if not slots:
+            return None
+        for s in slots:
+            if self.window.get(s) == text:
+                return s
+        free = [s for s in slots if s not in self.window]
+        slot = free[0] if free else slots[0]
+        self.window[slot] = text
+        _save_window(self.window)
+        self._fill_doll()
+        return slot
 
     # ------------------------------------------------------------ my equipped gear
     def _reg_toggled(self):
@@ -194,7 +269,11 @@ class ItemPage(ttk.Frame):
             messagebox.showwarning('아이템', f'아이템을 읽지 못했어요: {exc}', parent=self)
             return
         ev = self.ev
-        placed = self.grid_inv.add(text, ev.item)
+        slot_in = self._from_window or self._store(text, ev)
+        self._from_window = None
+        if slot_in:
+            self.doll.sel = slot_in
+            self.doll.draw()
         try:
             from ..craft import moddb
             b = moddb.base(ev.item.base) if ev.item.base else None
@@ -206,7 +285,7 @@ class ItemPage(ttk.Frame):
         slots = ev.slots
         self.slot_box['values'] = [f'{pob_code.SLOT_KO.get(s, s)} [{s}]' for s in slots]
         if slots:
-            self.slot_box.current(0)
+            self.slot_box.current(slots.index(slot_in) if slot_in in slots else 0)
         else:
             self.slot.set('')
         o = self.out
@@ -215,8 +294,8 @@ class ItemPage(ttk.Frame):
         rar = {'Normal': '일반', 'Magic': '마법', 'Rare': '희귀', 'Unique': '고유'}.get(it.rarity, it.rarity or '?')
         o.line(f'[{rar}] {it.name or ""} {evaluate.datastore.ko_name(it.base) if it.base else ""}', 'big', 'gold')
         o.line(ev.base_note, 'dim')
-        if placed is None:
-            o.line('인벤토리가 꽉 차서 넣지 못했어요 (오른쪽 클릭으로 빼거나 "인벤토리 비우기").', 'warn')
+        if not slot_in:
+            o.line('장비 칸에 끼는 아이템이 아니라서 아이템 창에는 안 들어가요 (평가만 해요).', 'dim')
         if it.flags:
             o.line('상태: ' + ', '.join(sorted(it.flags)), 'warn')
         # the mods themselves are in the game-like window above (no second list here)

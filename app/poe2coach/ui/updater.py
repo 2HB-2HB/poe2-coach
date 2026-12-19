@@ -67,7 +67,7 @@ def show_button(app, offer):
     btn = getattr(app, 'update_btn', None)
     if btn is None:
         return
-    btn.configure(text=f'⬆ 새 버전 {offer.version} ▸ 업데이트')
+    btn.configure(text=f'새 버전 {offer.version} · 업데이트 ▸')
     if not btn.winfo_ismapped():
         btn.pack(side='right', padx=(8, 0), before=app.hk_label)
 
@@ -151,35 +151,48 @@ def ask(app, offer, auto=False):
     else:
         win.pack(side='bottom', fill='x')
 
+    badge = getattr(app, 'update_btn', None)
+    if badge is not None and badge.winfo_ismapped():
+        badge.pack_forget()                         # the panel says it already (was shown twice)
+
     def closed(_e=None):
         app._asking = False
+        if getattr(app, 'pending_update', None) is not None:
+            try:
+                show_button(app, app.pending_update)
+            except tk.TclError:
+                pass
     win.bind('<Destroy>', lambda e: closed() if e.widget is win else None)
     frm = win
-    # compact (review 1c5af3c): one line "새 버전 · 크기 · 재시작" with the buttons, changes folded below
+    # ONE row (user 2026-12-19): title · 바뀐 점 ▸ · state + small progress bar · buttons. Plain tk labels with
+    # the panel colour (a ttk label showed a yellow block on Windows), no emoji (Windows fonts drew a box)
     size = offer.download_size(base) / 1_048_576
-    row = ttk.Frame(frm)
+    bg = COLORS['bg']
+    row = tk.Frame(frm, bg=bg)
     row.pack(fill='x')
-    what = f'⬆ 새 버전 {offer.version} (지금 {VERSION})'
+    what = f'새 버전 {offer.version} (지금 {VERSION})'
     if here and method:
-        what += f' · 약 {size:.0f}MB · 받은 뒤 자동으로 다시 켜져요 (설정·저장한 것 그대로)'
-    ttk.Label(row, text=what, font=FONT_B, foreground=COLORS['gold']).pack(side='left')
+        what += f' · 약 {size:.0f}MB · 받은 뒤 자동 재시작'
+    tk.Label(row, text=what, bg=bg, fg=COLORS['gold'], font=FONT_B).pack(side='left')
     notes = TextBox(frm, height=7)
     notes.line(offer.notes_since().strip() or '(변경 내용 없음)')
-    fold = tk.StringVar(value='바뀐 점 보기 ▸')
+    fold = tk.StringVar(value='바뀐 점 ▸')
 
     def toggle_notes():
         if notes.winfo_ismapped():
             notes.pack_forget()
-            fold.set('바뀐 점 보기 ▸')
+            fold.set('바뀐 점 ▸')
         else:
-            notes.pack(fill='x', pady=(6, 0), before=bar if bar.winfo_ismapped() else None)
-            fold.set('바뀐 점 접기 ▾')
-    fl = ttk.Label(frm, textvariable=fold, foreground=COLORS['blue'], cursor='hand2')
-    fl.pack(anchor='w', pady=(2, 0))
+            notes.pack(fill='x', pady=(6, 0))
+            fold.set('바뀐 점 ▾')
+    fl = tk.Label(row, textvariable=fold, bg=bg, fg=COLORS['blue'], cursor='hand2')
+    fl.pack(side='left', padx=(12, 0))
     fl.bind('<Button-1>', lambda _e: toggle_notes())
-    bar = ttk.Progressbar(frm, mode='determinate', maximum=100)
     msg = tk.StringVar(value='')
-    state_lab = ttk.Label(frm, textvariable=msg, foreground=COLORS['dim'])
+    state_lab = tk.Label(row, textvariable=msg, bg=bg, fg=COLORS['dim'])
+    bar = ttk.Progressbar(row, mode='determinate', maximum=100, length=200)
+    buttons = tk.Frame(row, bg=bg)
+    buttons.pack(side='right')
 
     def later():
         win.destroy()                     # stays pending: the status-bar button stays
@@ -194,13 +207,9 @@ def ask(app, offer, auto=False):
         win.destroy()
 
     def go():
-        for w in row.winfo_children():
-            try:
-                w.configure(state='disabled')
-            except tk.TclError:
-                pass
-        msg.set('확인 중 · 최신 버전인지 한 번 더 보는 중...')
-        state_lab.pack(anchor='w', pady=(4, 0))
+        buttons.pack_forget()                       # nothing to press while it downloads
+        msg.set('확인 중...')
+        state_lab.pack(side='left', padx=(16, 6))
         res = {}
 
         def recheck():
@@ -224,23 +233,23 @@ def ask(app, offer, auto=False):
                 win.destroy()
                 ask(app, newest)
                 return
-            bar.pack(fill='x', pady=(8, 0))
+            bar.pack(side='left', padx=(0, 6))
             start(app, offer, method, here, bar, msg, win, state_lab)
         root.after(150, after_check)
 
     if not here or not method:
-        ttk.Label(frm, text='설치된 앱이 아니라서(소스 실행) 자동 업데이트는 못 해요. 페이지를 열어 받아 주세요.',
-                  foreground=COLORS['warn'], wraplength=480).pack(anchor='w', pady=4)
+        tk.Label(frm, text='설치된 앱이 아니라서(소스 실행) 자동 업데이트는 못 해요. 페이지를 열어 받아 주세요.',
+                 bg=bg, fg=COLORS['warn'], wraplength=480).pack(anchor='w', pady=4)
         import webbrowser
-        button(row, '이 버전 건너뛰기', skip).pack(side='right', padx=(4, 0))
-        button(row, '나중에', later).pack(side='right', padx=4)
-        button(row, '릴리스 페이지 열기', lambda: webbrowser.open(offer.page)).pack(side='right')
+        button(buttons, '릴리스 페이지 열기', lambda: webbrowser.open(offer.page)).pack(side='left')
+        button(buttons, '나중에', later).pack(side='left', padx=4)
+        button(buttons, '이 버전 건너뛰기', skip).pack(side='left')
+    elif auto:
+        win.after(300, go)                # install-without-asking setting: no buttons at all, it just goes
     else:
-        button(row, '이 버전 건너뛰기', skip).pack(side='right', padx=(4, 0))
-        button(row, '나중에', later).pack(side='right', padx=4)
-        button(row, '지금 업데이트', go).pack(side='right')
-    if auto and here and method:
-        win.after(800, go)                # silent-install setting: no click needed (the game is not in front)
+        button(buttons, '지금 업데이트', go).pack(side='left')
+        button(buttons, '나중에', later).pack(side='left', padx=4)
+        button(buttons, '이 버전 건너뛰기', skip).pack(side='left')
 
 
 def start(app, offer, method, here, bar, msg, win, state_lab=None):
