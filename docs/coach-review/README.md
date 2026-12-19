@@ -716,3 +716,26 @@ v1.1.7과 검토 시점 기본 브랜치의 관련 소스 3개가 동일합니�
 [절사의 징조](https://poe2db.tw/kr/Omen_of_Whittling) · [완벽한 카오스 오브](https://poe2db.tw/kr/Perfect_Chaos_Orb) · [활 속성 레벨 표](https://poe2db.tw/us/Bows)
 
 **제작 코치에 필요한 표시:** 클릭 전 `보호할 줄 / 사라지는 후보와 각 속성 레벨 / 생기는 줄의 조건 / 분열되어 다시 못 바꾸는지`를 같이 보여줍니다. 회귀 예: ① 기존 분열 줄이 있는 아이템에 새 징표 추천 금지 ② 2개를 먼저 찍고 재련하면 2개의 새 분열 줄로 취급 ③ 군왕철의 50 하한을 T1로 번역 금지 ④ 절사 전 최저 레벨 동률에 보호 줄이 있으면 보류 ⑤ 첫 절사 후 새 줄이 레벨 65가 되어 기존 레벨 54 보호 줄이 최저가 되는 fixture에서 두 번째 절사 추천 취소 ⑥ 코마키는 접두가 아니라 접미만 선택 ⑦ 정확히 일치하지 않은 옵션 레벨이나 알려지지 않은 가중치로 확률을 단정하지 않음. 구현이나 실게임 제작을 검증한 건 아닙니다.
+
+## 2026-12-19 · F6/F7 안정화: 보상 OCR, 노드 정합, 한국어 아이템과 시세 공개 코드
+
+사용자가 문제로 꼽은 것은 오버레이 외형이 아니라 반복 사용 시 패시브 노드 인식, 아이템 읽기, 시세 도출이 실패하는 것. 탐험 룬 보상은 실제 인게임에서 **패널 인식 → 행별 이름·수량 → 동일 리그 시세 → 모든 행 가격 + 값이 가장 높은 행 강조**까지 끊기지 않아야 한다.
+
+### P0 · 탐험 룬 보상: F6 한 번, 패널 먼저, 행별 가격
+
+- [ePOE 룬 스카우트 공개 설명](https://epoe.io/ko/guides/rune-scout): 패널을 찾고 각 보상 행을 확대해 별도 인식, 수량을 반영한 합계를 행마다 렌더링하고 최고가를 강조한다. 구체적 아이템이 아닌 랜덤 보상, 레벨 불명 미가공 젬, Runeshaping 효과는 가격 미표시. ePOE 내부 코드는 조사하지 않았다.
+- [RuneHelper PanelPreparation.cpp](https://github.com/Denzeriko/RuneHelper/blob/bcf86c062c1e053ea7c62c36d022be797d118c9a/RuneHelper/ocr/PanelPreparation.cpp), [OCR.cpp](https://github.com/Denzeriko/RuneHelper/blob/bcf86c062c1e053ea7c62c36d022be797d118c9a/RuneHelper/ocr/OCR.cpp), [ocr_golden.cpp](https://github.com/Denzeriko/RuneHelper/blob/bcf86c062c1e053ea7c62c36d022be797d118c9a/tests/ocr/ocr_golden.cpp): MIT 공개 코드. 패널 전처리, OCR 구성, 고정 이미지 테스트 참고. 모델·이미지·데이터는 개별 라이선스 확인. 지속 스캔·클립보드 감시 구현은 이식하지 않는다.
+- [현재 Coach 소스](https://github.com/2HB-2HB/poe2-coach/blob/0759a35df570e1b358462ae9d2230c0608a3ac31/app/poe2coach/ui/app.py#L919-L995)는 마우스 근처 OCR이 보상처럼 읽혀야 전체 화면 후보를 찾는다. 따라서 패널이 화면에 있어도 근처 OCR 실패만으로 보상 경로를 건너뛸 수 있다(소스 확인, 실게임 재현 아님). 기존 목록 경계 검증 및 다른 리그 추천 금지는 유지하되, 탐험 스캔에서는 사용자가 누른 한 프레임으로 패널 위치를 먼저 찾고, 그 안의 행만 확대해 읽는다. 자동 탐지가 어려우면 사용자가 범위를 지정할 수 있게 한다.
+- 한 화면에서 같은 리그 가격 스냅샷을 공유한다. 각 선택지에 `수량 × 단가 = 합계` 또는 `이름 불확실 / 가격 없음 / 시세 지연` 표시. 동률을 구분하고, 일부 행이 미확인이면 추천을 보류하거나 명확히 ‘확인된 것 중 최고가’로 한정한다. 인벤토리나 Runeshaping이 섞여도 추천 금지. 키보드·패드 레이아웃은 따로 검증. 루프·자동 선택 없이 [GGG 단축키 1회당 화면/클립보드 읽기 제한](https://www.pathofexile.com/developer/docs#policy)을 지킨다.
+
+### P0 · F7 아이템과 시세: 복사·파싱·가격 실패를 분리
+
+- [Exiled Exchange 2 Parser.ts](https://github.com/Kvan7/Exiled-Exchange-2/blob/a025aebee21c7cda8076186806df482bba791204/renderer/src/parser/Parser.ts)와 [고급 옵션 테스트](https://github.com/Kvan7/Exiled-Exchange-2/blob/a025aebee21c7cda8076186806df482bba791204/renderer/specs/Parser/advanced-mod-desc.test.ts), [HostClipboard.ts](https://github.com/Kvan7/Exiled-Exchange-2/blob/a025aebee21c7cda8076186806df482bba791204/main/src/shortcuts/HostClipboard.ts): MIT, 섹션 분리 및 옵션 범주 파싱을 참고. 클립보드 원문 반복 읽기/저장·복구 구현은 복사하지 말고, 현재 Coach의 변경 번호 확인과 한 번 읽기를 유지.
+- [poe2tradesearch Methods.cs](https://github.com/cheonmux/poe2tradesearch/blob/c0f80825548cfc7bf14e29bfebf1a2c120f437cd/Methods.cs#L240-L366): GPL-3.0. 한국어 접두·접미/등급, 여러 줄 옵션, 로컬·글로벌 구분의 비교 사례. [Functions.cs](https://github.com/cheonmux/poe2tradesearch/blob/c0f80825548cfc7bf14e29bfebf1a2c120f437cd/Functions.cs#L688-L713)와 [EE2 RateLimiter.ts](https://github.com/Kvan7/Exiled-Exchange-2/blob/a025aebee21c7cda8076186806df482bba791204/renderer/src/web/price-check/trade/RateLimiter.ts)는 서버 제한에 맞춘 상태 구분 참고. GPL 코드는 그대로 이식하지 않고 동작·테스트 항목만 참고.
+- 진단에서 복사 실패 / 파싱 실패 / 필수 옵션을 거래소 조건으로 못 변환 / 매물 0 / 가격 표본 부족 / 요청 제한·접근 오류를 각각 표시. 기존 같은 화폐 표본 보류 및 호가 표시 유지. 리그·베이스·핵심 옵션과 바뀐 검색 조건을 보여주고, 매물은 체결가로 표시하지 않는다. 문서화된 접근·한도를 준수하고 제한 오류에서 우회하지 않으며, 지원이 불확실하면 브라우저 거래소로 연결.
+
+### P1 · 패시브는 OCR 글자보다 화면 좌표 정합
+
+- [GGG 공식 노드 데이터](https://github.com/grindinggear/poe2-skilltree-export), [PoB2 공식 데이터 변환기](https://github.com/PathOfBuildingCommunity/PathOfBuilding-PoE2/blob/dev/src/Export/Scripts/passivetree_ggg.lua), [OpenCV 특징점 매칭 예제](https://github.com/opencv/opencv/blob/4.x/samples/python/find_obj.py). 노드 위치/연결 구조의 기준과 두 이미지의 좌표 맞추기 참고. 플레이어 할당 노드를 라이브 화면에서 안정적으로 추적하는 완제품은 이번에 확인하지 못했다.
+- 현재 F6 3점 정합을 비교 기준으로 삼는다. 같은 한 프레임에서 특징이 뚜렷한 아이콘과 연결 구조로 이동·배율 추정(반복 원형 아이콘은 단독 기준 금지), OCR은 툴팁 이름 확인 보조. 위치 정합과 활성 노드 판정을 따로 검증. 애매하면 좌표·할당 저장을 보류하고 수동 기준점으로 복귀.
+- Windows 실기 합격 기준: 100/125/150% DPI, 창 이동·줌·다른 모니터, 한국어 클라이언트, 탐험 보상 옆 인벤토리, 거래소 표본 부족, 키를 다시 누르지 않은 상태에서 추가 캡처 0회. 앱 코드나 실게임 동작은 이 검토에서 변경·검증하지 않음.
