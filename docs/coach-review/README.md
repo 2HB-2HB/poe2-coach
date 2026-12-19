@@ -807,3 +807,9 @@ v1.1.7과 검토 시점 기본 브랜치의 관련 소스 3개가 동일합니�
 ### 후속 확인: b606e9a 소스 수정, v1.2.8 배포에는 없음
 
 [기본 브랜치 후속 커밋](https://github.com/2HB-2HB/poe2-coach/commit/b606e9a7b13352acb67cfdd2bcc3e046646a37af)은 뼈 단계에서 목록이 있고 선택 사항이 아니면 허용된 징조 하나를 요구한다. 빈 징조, 명시적 선택/없음, 올바른 징조, 미지정 징조를 구분하는 테스트가 추가됐다. [Issue #1 답변](https://github.com/2HB-2HB/poe2-coach/issues/1#issuecomment-7861611507)은 미보유 시 차단/별도 경로 표시는 남았다고 명시했다. 허용 대안이 실제 빈 접두·접미와 맞는지도 루트별로 검증. 공개 설치 태그 v1.2.8에는 이 후속 커밋이 없고 실게임 미검증.
+
+## 2026-12-19 · F6 다중 모니터 캡처 및 창 모드 패시브 보존
+
+- **F6 입력:** [v1.2.8 캡처와 OCR 자르기](https://github.com/2HB-2HB/poe2-coach/blob/v1.2.8/app/poe2coach/win/winapi.py#L428-L457)는 주 모니터 크기([Windows 문서](https://learn.microsoft.com/en-us/windows/win32/gdi/positioning-objects-on-multiple-display-monitors))만 캡처하면서 게임의 데스크톱 좌표로 자른다. 게임이 보조 화면에만 있으면 OCR 전에 잘린 영역의 폭이 0이 되고, 화면 경계를 걸치면 일부만 읽힌다. 이때 진단 이미지에 게임 대신 주 화면이 들어갈 수 있으므로 외부 공유 없이 크기와 좌표만 확인한다. F7/F10 클립보드와는 별개다.
+- **패시브 보존:** [오버레이 재정렬](https://github.com/2HB-2HB/poe2-coach/blob/v1.2.8/app/poe2coach/win/overlay.py#L557-L567)과 [트리 직접 읽기](https://github.com/2HB-2HB/poe2-coach/blob/v1.2.8/app/poe2coach/ui/page_passive.py#L612-L633)는 게임 트리 영역이 아니라 전체 캡처 크기로 [보이는 노드](https://github.com/2HB-2HB/poe2-coach/blob/v1.2.8/app/poe2coach/passive/snap.py#L258-L276)를 정한다. 일부 노드를 정상 인식해 저장하면, 게임 창 밖인데도 보인다고 분류된 기존 노드를 [병합](https://github.com/2HB-2HB/poe2-coach/blob/v1.2.8/app/poe2coach/my_tree_store.py#L57-L63)에서 잃을 수 있다. 빈 읽기로는 덮어쓰지 않는다.
+- **합성 회귀 테스트:** 주 화면 2560×1440, 게임 전체가 오른쪽 `(2560,0,4480,1080)` 또는 왼쪽 `(-1920,0,0,1080)`에 있을 때 현재 자르기 결과는 폭 0이다. 보조 화면·경계 걸침·혼합 DPI에서 전면 게임 클라이언트만 키 한 번에 한 번 캡처하고, 해당 좌표 원점으로 OCR·오버레이를 변환한다. 유휴 캡처는 0회. 창 `(100,100,1600,1100)` 안의 노드 101/102만 다시 인식하면, 창 밖 `(1850,450)`에 투영된 기존 노드 201은 유지돼야 한다. 실제 확인 시 주 화면에서 먼저 한 번 읽고 진단의 영역·크기를 비교하며, 테스트 결과를 개인 빌드에 적용하지 않는다. 공개 소스와 합성 좌표 확인이며 Windows나 게임에서는 미검증.
