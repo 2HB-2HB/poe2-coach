@@ -155,11 +155,8 @@ class GuidePage(ttk.Frame):
                              '', (), text))
         if d['points']:
             cards.append(Tip(1, 100, '패시브', f'참고 빌드 패시브 {d["points"]:+d}점 차이 (패시브 트리 탭에서 길 확인)'))
-        bname = ''
-        if self.state.build is not None:
-            bname = datastore.ko_name(self.state.build.main_skill) if self.state.build.main_skill else ''
-        who = f'지금 불러온 빌드{f"({bname})" if bname else ""}'
-        return f'{who} 단계 차이: {a} → {b} (빌드 파일끼리 비교, 이 가이드 내용 아님 · 실제 장착·남은 포인트 아님)', cards
+        # short header, folded by default (review 1c5af3c); the count is added by the card list
+        return f'빌드 단계 {a} → {b} 바뀌는 것 · 빌드 파일 비교, 내 장착 아님', cards
 
     def show(self, keep_scroll=False):
         g = self.guide()
@@ -194,7 +191,7 @@ class GuidePage(ttk.Frame):
         sections = []
         from_build = any(g is x for x in self.state.extra_guides)    # this guide came with the loaded build
         if dcards and from_build:
-            sections.append((dtitle, COLORS['gold'], dcards, False))
+            sections.append((dtitle, COLORS['gold'], dcards, True))
         sections.append(((f'지금 할 것 (레벨 {lv})' if real == lv else f'레벨 {lv}에서 할 것 (미리보기)'),
                          COLORS['gold'], todo, False))
         if not todo:
@@ -203,8 +200,9 @@ class GuidePage(ttk.Frame):
         if dcards and not from_build:                    # another guide: the build's own changes, folded and named
             sections.append((dtitle, COLORS['dim'], dcards, True))
         sections.append(('한 것', COLORS['good'], done, True))
-        sections.append(('', COLORS['dim'], '카드를 누르면 ✔ 한 것으로 표시돼요 (다시 누르면 취소). '
-                                            '내 캐릭터에 했는지는 코치가 몰라서 직접 체크해요.', False))
+        if not self.done:                                 # say it once, until the first ✔
+            sections.append(('', COLORS['dim'], '카드를 누르면 ✔ 한 것으로 표시돼요 (다시 누르면 취소). '
+                                                '내 캐릭터에 했는지는 코치가 몰라서 직접 체크해요.', False))
         y = self.cards.c.yview()[0]
         self.cards.set(sections, self.done)
         if keep_scroll:

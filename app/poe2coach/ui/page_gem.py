@@ -118,9 +118,10 @@ class GemPage(ttk.Frame):
         self.out = TextBox(right, height=10)
         self.out.pack(fill='both', expand=True, pady=(4, 0))
         self.out.line('보조 젬 칸을 누르고, 후보를 두 번 클릭하면 끼워져요.', 'gold')
-        self.out.line('★ 사용률 = poe.ninja(지금 리그, 85레벨 이상)에서 이 스킬을 쓰는 캐릭터 중 그 보조 젬을 같이 낀 비율이에요. '
-                      '많이 쓰는 순으로 먼저 보여요 (20% 넘으면 금색). DPS가 얼마나 오르는지는 "후보 DPS 계산"으로 확인하세요.', 'dim')
-        self.out.line('회색 줄 = 이 스킬에 이미 있거나, 같은 종류가 이미 있거나, 붙는지 확인 못 한 젬이에요 (줄 끝에 이유).', 'dim')
+        self.out.line('★ 인기 % = poe.ninja(지금 리그, 85레벨 이상)에서 이 스킬과 같이 낀 비율이에요. 인기 순서는 '
+                      'DPS가 오른다는 뜻이 아니에요. DPS 변화는 "후보 DPS 계산"을 누르면 "(PoB2 계산)"으로 따로 나와요.', 'dim')
+        self.out.line('회색 줄(맨 아래) = 이 스킬에 이미 있거나, 같은 종류가 있거나, 붙는지 확인 못 한 젬이에요 (줄 끝에 이유).',
+                      'dim')
         state.on_build(self.refresh)
         self.refresh()
 
@@ -252,19 +253,20 @@ class GemPage(ttk.Frame):
             rows.append((k, x, note))
         gains = self.gain if self.gain_key == self._gain_key() else {}
         usage = support_usage(act.name) if act is not None else {}
+        # rows that can't go in as they are (already there, same kind, fit unknown) go to the bottom (review 12/19)
         if gains:                                            # calculated: best DPS first, then the rest by name
-            rows.sort(key=lambda r: (-gains[r[1]['name']] if r[1]['name'] in gains else 1e9, r[0]))
+            rows.sort(key=lambda r: (bool(r[2]), -gains[r[1]['name']] if r[1]['name'] in gains else 1e9, r[0]))
         else:                                                # most-used with this skill first (poe.ninja), then by name
-            rows.sort(key=lambda r: (-usage.get(_bare(r[1]['name']), -1), r[0]))
+            rows.sort(key=lambda r: (bool(r[2]), -usage.get(_bare(r[1]['name']), -1), r[0]))
         for k, x, note in rows:
             d = gains.get(x['name'])
             if d is not None:
                 note = ('   · 변화 없음' if abs(d) < 0.05 else
-                        f'   {"▲" if d > 0 else "▼"} DPS {signed_pct(d)}') + note
+                        f'   {"▲" if d > 0 else "▼"} DPS {signed_pct(d)} (PoB2 계산)') + note
             warn = bool(note) and d is None                  # a caution note (clash, unverified fit): grey
             u = usage.get(_bare(x['name']))
             if u is not None and u >= 5:
-                note = f'   ★ 사용률 {u:.0f}%' + note
+                note = f'   ★ 인기 {u:.0f}%' + note
             self.cands.append(x)
             pic = self.icons.gem(x['name'], 26, round_=True) or self.blank
             unsure = '확인 못함' in note                    # numbers alone must not read as "fits for sure"

@@ -344,6 +344,31 @@ class TextBox(ttk.Frame):
         self.write(s)
 
 
+def fit_scroll(cv):
+    """Scroll region for a canvas holding a frame: never shorter than the canvas itself. Tk lets a region that
+    is shorter than the window be dragged down (big empty gap on top, user report 2026-12-19), so a short
+    page is pinned to the top and can't move."""
+    try:
+        bb = cv.bbox('all') or (0, 0, 1, 1)
+        h = max(bb[3], cv.winfo_height())
+        cv.configure(scrollregion=(0, 0, max(bb[2], cv.winfo_width()), h))
+        if bb[3] <= cv.winfo_height():
+            cv.yview_moveto(0)
+    except tk.TclError:
+        pass
+
+
+def scroll_wheel(cv, e):
+    """Mouse wheel on a fit_scroll canvas: nothing when everything already fits."""
+    try:
+        bb = cv.bbox('all')
+        if not bb or bb[3] <= cv.winfo_height():
+            return
+    except tk.TclError:
+        return
+    cv.yview_scroll(-1 if (getattr(e, 'delta', 0) > 0 or getattr(e, 'num', 0) == 4) else 1, 'units')
+
+
 def side_panel(parent, width=320, title=''):
     """A right-hand panel that scrolls when the window is short and folds away (▶) to give the room back.
     Returns (outer, inner): pack `outer`, put widgets in `inner`."""
@@ -355,15 +380,15 @@ def side_panel(parent, width=320, title=''):
     cv.configure(yscrollcommand=sb.set)
     inner = ttk.Frame(cv, padding=(8, 4, 4, 8))
     wid = cv.create_window(0, 0, window=inner, anchor='nw')
-    inner.bind('<Configure>', lambda _e: cv.configure(scrollregion=cv.bbox('all')))
-    cv.bind('<Configure>', lambda e: cv.itemconfigure(wid, width=e.width))
+    inner.bind('<Configure>', lambda _e: fit_scroll(cv))
+    cv.bind('<Configure>', lambda e: (cv.itemconfigure(wid, width=e.width), fit_scroll(cv)))
     sb.pack(side='right', fill='y')
     cv.pack(side='left', fill='both', expand=True)
     state = {'open': True}
 
     def wheel(e):
         if state.get('over'):
-            cv.yview_scroll(-1 if (getattr(e, 'delta', 0) > 0 or getattr(e, 'num', 0) == 4) else 1, 'units')
+            scroll_wheel(cv, e)
     outer.bind('<Enter>', lambda _e: state.update(over=True))
     outer.bind('<Leave>', lambda _e: state.update(over=False))
     outer.bind_all('<MouseWheel>', wheel, add='+')

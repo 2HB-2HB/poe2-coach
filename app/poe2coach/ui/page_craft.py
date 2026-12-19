@@ -155,9 +155,14 @@ class CraftPage(ttk.Frame):
                              padx=10, pady=8)
         self.card.pack(fill='x', pady=4)
         self.c_now = tk.Label(self.card, bg=COLORS['panel'], fg=COLORS['gold'], font=FONT_BIG, anchor='w',
-                              justify='left', text='먼저 만들 아이템을 읽어요: 게임에서 아이템에 마우스를 올리고 F10,\n'
-                                   '또는 Ctrl+Alt+C로 복사한 뒤 위의 "아이템 읽기". 그다음 왼쪽에서 원하는 옵션을 골라요.')
+                              justify='left', text='먼저 만들 아이템을 가져와요')
         self.c_now.pack(fill='x')
+        # empty state (review 1c5af3c): one clear way in before anything else
+        self.c_get = tk.Frame(self.card, bg=COLORS['panel'])
+        button(self.c_get, '📋 복사한 아이템 가져오기', self.grab_clip).pack(side='left')
+        tk.Label(self.c_get, bg=COLORS['panel'], fg=COLORS['dim'], font=FONT,
+                 text='  게임 안에서는 아이템에 마우스를 올리고 F10 한 번이면 돼요').pack(side='left')
+        self.c_get.pack(fill='x', pady=(6, 0))
         self.c_lines = []
         for col in (COLORS['fg'], COLORS['blue'], COLORS['good'], COLORS['bad']):
             lb = tk.Label(self.card, bg=COLORS['panel'], fg=col, font=FONT, anchor='w', justify='left')
@@ -173,6 +178,29 @@ class CraftPage(ttk.Frame):
         self.open_secs = {'아이템 상태'}
         self.out = TextBox(right, height=18)
         self.out.pack(fill='both', expand=True)
+        self._empty_help()
+        self.fill_targets()
+
+    def _empty_help(self):
+        o = self.out
+        o.clear()
+        o.line('시작하는 순서', 'bold', 'gold')
+        o.line('1. 아이템 가져오기: 게임에서 마우스 올리고 F10 (또는 Ctrl+Alt+C 복사 → 위 버튼)')
+        o.line('2. 왼쪽 목록에서 원하는 옵션을 두 번 클릭해 고르기')
+        o.line('3. 위 카드의 "지금 할 것"대로 재료를 쓰고, 결과를 다시 가져오기')
+        o.line('아이템 없이 연습하려면 왼쪽 위 "🧪 시뮬레이션" 탭을 눌러요.', 'dim')
+
+    def grab_clip(self):
+        try:
+            clip = self.clipboard_get()
+        except tk.TclError:
+            clip = ''
+        if not any(k in clip for k in ('Item Class', '아이템 종류', 'Rarity', '아이템 희귀도')):
+            self.c_now.configure(text='클립보드에 아이템이 없어요. 게임에서 아이템에 마우스를 올리고 Ctrl+Alt+C로 '
+                                      '복사한 뒤 다시 눌러요 (게임 안에서는 F10).', fg=COLORS['warn'])
+            return
+        self.inp.set(clip)
+        self.read_item(auto_advise=True)
 
     # ------------------------------------------------------------ input
     def paste(self):
@@ -202,6 +230,16 @@ class CraftPage(ttk.Frame):
 
     def _new_input(self):
         self.item = None
+        self.rows = []
+        self.fill_targets()
+        for lb in self.c_lines:
+            lb.pack_forget()
+        self.c_cb.pack_forget()
+        self.c_now.configure(text='다른 아이템을 가져와요: 게임에서 마우스 올리고 F10, 또는 복사한 뒤 아래 버튼.',
+                             fg=COLORS['gold'])
+        self.card.configure(highlightbackground=COLORS['gold'])
+        self.c_get.pack(fill='x', pady=(6, 0))
+        self._empty_help()
         self.iview.set(None)
         self.inp.set('')
         self.inp.pack(fill='x', pady=3, before=self.top_row)
@@ -472,10 +510,12 @@ class CraftPage(ttk.Frame):
             tags = ('on',) if on else (('have',) if key in have else ())
             self.tv.insert('', 'end', iid=f'{r["group"]}|{r["side"]}',
                            values=('✔' if on else ('있음' if key in have else ''), side, r['text'], tier), tags=tags)
+        if not self.rows:
+            self.tv.insert('', 'end', iid='__empty__', values=('', '', '아이템을 가져오면 여기에 붙을 수 있는 옵션이 나와요', ''))
 
     def toggle(self, _e=None):
         sel = self.tv.focus()
-        if not sel:
+        if not sel or '|' not in sel:
             return
         g, s = sel.split('|')
         if (g, s) in self.chosen:
@@ -667,6 +707,7 @@ class CraftPage(ttk.Frame):
         self.chips._reflow(force=True)
 
     def _fill_card(self, plan, a):
+        self.c_get.pack_forget()
         for lb in self.c_lines:
             lb.pack_forget()
         self.c_cb.pack_forget()

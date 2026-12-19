@@ -155,19 +155,31 @@ def ask(app, offer, auto=False):
         app._asking = False
     win.bind('<Destroy>', lambda e: closed() if e.widget is win else None)
     frm = win
-    ttk.Label(frm, text=f'새 버전 {offer.version} (지금 {VERSION})', font=FONT_B,
-              foreground=COLORS['gold']).pack(anchor='w')
+    # compact (review 1c5af3c): one line "새 버전 · 크기 · 재시작" with the buttons, changes folded below
     size = offer.download_size(base) / 1_048_576
-    how = '앱 파일만 받아요' if method == 'app' else '설치 파일 전체를 받아요'
-    ttk.Label(frm, text=f'{how} (약 {size:.0f}MB). 끝나면 자동으로 다시 켜져요. 설정·가이드·저장한 목표는 그대로 남아요.',
-              foreground=COLORS['dim']).pack(anchor='w', pady=(2, 6))
+    row = ttk.Frame(frm)
+    row.pack(fill='x')
+    what = f'⬆ 새 버전 {offer.version} (지금 {VERSION})'
+    if here and method:
+        what += f' · 약 {size:.0f}MB · 받은 뒤 자동으로 다시 켜져요 (설정·저장한 것 그대로)'
+    ttk.Label(row, text=what, font=FONT_B, foreground=COLORS['gold']).pack(side='left')
     notes = TextBox(frm, height=7)
-    notes.pack(fill='x')
     notes.line(offer.notes_since().strip() or '(변경 내용 없음)')
+    fold = tk.StringVar(value='바뀐 점 보기 ▸')
+
+    def toggle_notes():
+        if notes.winfo_ismapped():
+            notes.pack_forget()
+            fold.set('바뀐 점 보기 ▸')
+        else:
+            notes.pack(fill='x', pady=(6, 0), before=bar if bar.winfo_ismapped() else None)
+            fold.set('바뀐 점 접기 ▾')
+    fl = ttk.Label(frm, textvariable=fold, foreground=COLORS['blue'], cursor='hand2')
+    fl.pack(anchor='w', pady=(2, 0))
+    fl.bind('<Button-1>', lambda _e: toggle_notes())
     bar = ttk.Progressbar(frm, mode='determinate', maximum=100)
     msg = tk.StringVar(value='')
-    row = ttk.Frame(frm, padding=(0, 8, 0, 0))
-    row.pack(fill='x')
+    state_lab = ttk.Label(frm, textvariable=msg, foreground=COLORS['dim'])
 
     def later():
         win.destroy()                     # stays pending: the status-bar button stays
@@ -183,9 +195,12 @@ def ask(app, offer, auto=False):
 
     def go():
         for w in row.winfo_children():
-            w.configure(state='disabled')
-        msg.set('최신 버전인지 한 번 더 확인하는 중...')
-        ttk.Label(frm, textvariable=msg, foreground=COLORS['dim']).pack(anchor='w')
+            try:
+                w.configure(state='disabled')
+            except tk.TclError:
+                pass
+        msg.set('확인 중 · 최신 버전인지 한 번 더 보는 중...')
+        state_lab.pack(anchor='w', pady=(4, 0))
         res = {}
 
         def recheck():
@@ -210,23 +225,25 @@ def ask(app, offer, auto=False):
                 ask(app, newest)
                 return
             bar.pack(fill='x', pady=(8, 0))
-            start(app, offer, method, here, bar, msg, win)
+            start(app, offer, method, here, bar, msg, win, state_lab)
         root.after(150, after_check)
 
     if not here or not method:
-        ttk.Label(frm, text='설치된 앱이 아니라서(소스 실행) 자동 업데이트는 못 해요. 아래 버튼으로 페이지를 열어 받아 주세요.',
+        ttk.Label(frm, text='설치된 앱이 아니라서(소스 실행) 자동 업데이트는 못 해요. 페이지를 열어 받아 주세요.',
                   foreground=COLORS['warn'], wraplength=480).pack(anchor='w', pady=4)
         import webbrowser
+        button(row, '이 버전 건너뛰기', skip).pack(side='right', padx=(4, 0))
+        button(row, '나중에', later).pack(side='right', padx=4)
         button(row, '릴리스 페이지 열기', lambda: webbrowser.open(offer.page)).pack(side='right')
     else:
+        button(row, '이 버전 건너뛰기', skip).pack(side='right', padx=(4, 0))
+        button(row, '나중에', later).pack(side='right', padx=4)
         button(row, '지금 업데이트', go).pack(side='right')
-    button(row, '닫기', later).pack(side='right', padx=4)
-    button(row, '이 버전 건너뛰기', skip).pack(side='left')
     if auto and here and method:
         win.after(800, go)                # silent-install setting: no click needed (the game is not in front)
 
 
-def start(app, offer, method, here, bar, msg, win):
+def start(app, offer, method, here, bar, msg, win, state_lab=None):
     root = app.root
     state = {'done': 0, 'total': 1, 'error': None, 'ok': False}
     asset = offer.app_zip if method == 'app' else offer.installer
@@ -254,15 +271,19 @@ def start(app, offer, method, here, bar, msg, win):
 
     def tick():
         bar['value'] = 100 * state['done'] / max(1, state['total'])
-        msg.set(f"받는 중... {state['done'] / 1_048_576:.1f} / {state['total'] / 1_048_576:.1f} MB")
+        msg.set(f"받는 중 · {state['done'] / 1_048_576:.1f} / {state['total'] / 1_048_576:.1f} MB")
         if t.is_alive():
             root.after(150, tick)
             return
         if state['error']:
-            msg.set('업데이트 실패: ' + state['error'] + ' · 지금 버전은 그대로 쓸 수 있어요.')
+            msg.set('실패 · ' + state['error'] + ' · 지금 버전은 그대로 쓸 수 있어요.')
+            if state_lab is not None:
+                state_lab.configure(foreground=COLORS['bad'])
             win.after(8000, win.destroy)
             return
-        msg.set('다시 켜는 중...')
+        msg.set('받기 완료 · 다시 켜는 중...')
+        if state_lab is not None:
+            state_lab.configure(foreground=COLORS['good'])
         root.after(300, app.quit)
 
     root.after(150, tick)

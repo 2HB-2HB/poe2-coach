@@ -165,8 +165,12 @@ class PanelNeverSwapsSilently(unittest.TestCase):
                     mock.patch.object(U, 'start', lambda *x: started.append(x)), \
                     mock.patch.object(U, 'ask', lambda ap, o, auto=False: (shown.append(o.version), real_ask(ap, o, auto))):
                 U.ask(app, a)
-                btn = [w for w in root.winfo_children()[0].winfo_children()[-1].winfo_children()
-                       if str(w.cget('text')) == '지금 업데이트'][0]
+                def walk(w):
+                    yield w
+                    for c in w.winfo_children():
+                        yield from walk(c)
+                btn = [w for w in walk(root.winfo_children()[0])
+                       if 'text' in w.keys() and str(w.cget('text')) == '지금 업데이트'][0]
                 btn.invoke()
                 for _ in range(40):
                     root.update()

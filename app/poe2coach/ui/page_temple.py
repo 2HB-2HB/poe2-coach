@@ -9,7 +9,7 @@ from tkinter import messagebox, ttk
 
 from .. import temple as T
 from ..paths import DATA
-from .common import COLORS, FONT, FONT_B, FlowFrame, button, side_panel
+from .common import COLORS, FONT, FONT_B, FlowFrame, button, side_panel, fit_scroll
 
 H = 26                    # half diagonal of one diamond cell (px) before the window is measured
 ERASE = '__erase__'
@@ -80,7 +80,8 @@ class TemplePage(ttk.Frame):
         pcv.pack(side='left', fill='both', expand=True)
         inner = tk.Frame(pcv, bg=COLORS['panel'])
         pcv.create_window(0, 0, window=inner, anchor='nw')
-        inner.bind('<Configure>', lambda _e: pcv.configure(scrollregion=pcv.bbox('all')))
+        inner.bind('<Configure>', lambda _e: fit_scroll(pcv))
+        pcv.bind('<Configure>', lambda _e: fit_scroll(pcv))
         self.pal_rows = {}
         kinds = [('room', '방'), ('special', '특수'), ('restricted', '제한된 방 (건축가 처치 후)')]
         self._pal_row(inner, ERASE, '지우개 (칸 비우기)', None)
@@ -167,12 +168,13 @@ class TemplePage(ttk.Frame):
         """One room as an icon tile (3 per row), short name under it; hover = room card."""
         img = self.room_icon(t, 1)
         name = T.kr(t).replace('테라포밍 연구: ', '테라포밍 ')
-        lab = tk.Label(grid, text=name if len(name) <= 7 else name[:6] + '…', image=img or '', compound='top',
-                       width=64 if img else 8, height=82 if img else 4, bg=COLORS['panel'], fg=COLORS['fg'],
+        # two per row with the whole name (three cut long names short)
+        lab = tk.Label(grid, text=name, image=img or '', compound='top', wraplength=96,
+                       width=98 if img else 12, height=96 if img else 4, bg=COLORS['panel'], fg=COLORS['fg'],
                        font=(FONT[0], 8), cursor='hand2', bd=1, relief='flat', highlightthickness=2,
                        highlightbackground=COLORS['panel'])
         lab.image = img
-        lab.grid(row=i // 3, column=i % 3, padx=2, pady=2, sticky='n')
+        lab.grid(row=i // 2, column=i % 2, padx=2, pady=2, sticky='n')
         lab.bind('<Button-1>', lambda _e: self.set_pick(t))
         lab.bind('<Enter>', lambda _e: self.card_tip.show(t, lab))
         lab.bind('<Leave>', lambda _e: self.card_tip.hide())
@@ -326,16 +328,24 @@ class TemplePage(ttk.Frame):
         m = tk.Menu(self, tearoff=0, bg=COLORS['panel'], fg=COLORS['fg'], activebackground=COLORS['button_hi'])
         if cell in g.cells:
             m.add_command(label='지우기', command=lambda: self._do(lambda: g.remove(cell)))
-            m.add_command(label='등급 자동 (이웃으로 계산)', command=lambda: self._set_tier(cell, None))
+            sub = tk.Menu(m, tearoff=0, bg=COLORS['panel'], fg=COLORS['fg'], activebackground=COLORS['button_hi'])
+            sub.add_command(label='자동 (이웃으로 계산)', command=lambda: self._set_tier(cell, None))
             for k in range(1, 5):
-                m.add_command(label=f'{k}등급으로 정하기', command=lambda k=k: self._set_tier(cell, k))
-            m.add_separator()
+                sub.add_command(label=f'{ROMAN[k]} ({k}등급)', command=lambda k=k: self._set_tier(cell, k))
+            m.add_cascade(label='등급 ▸', menu=sub)
+        # board editing (where the entrance / Atziri are) kept apart from the room actions
+        edit = []
         if cell == g.atziri and g.atziri != T.DEFAULT_ATZIRI:
-            m.add_command(label='앗지리 석실을 기본 자리(판 위쪽 바깥)로',
-                          command=lambda: self._do(lambda: setattr(g, 'atziri', T.DEFAULT_ATZIRI)))
+            edit.append(('앗지리 석실을 기본 자리(판 위쪽 바깥)로',
+                         lambda: self._do(lambda: setattr(g, 'atziri', T.DEFAULT_ATZIRI))))
         if cell not in (g.entrance, g.atziri) and 0 <= cell[0] < T.N and 0 <= cell[1] < T.N:
-            m.add_command(label='현관을 여기로', command=lambda: self._do(lambda: g.move_fixed('entrance', cell)))
-            m.add_command(label='앗지리 석실을 여기로', command=lambda: self._do(lambda: g.move_fixed('atziri', cell)))
+            edit.append(('보드 편집: 현관을 여기로', lambda: self._do(lambda: g.move_fixed('entrance', cell))))
+            edit.append(('보드 편집: 앗지리 석실을 여기로', lambda: self._do(lambda: g.move_fixed('atziri', cell))))
+        if edit:
+            if cell in g.cells:
+                m.add_separator()
+            for label, fn in edit:
+                m.add_command(label=label, command=fn)
         rec = next((r for r in self.recs if r['cell'] == cell), None)
         if rec:
             m.add_separator()

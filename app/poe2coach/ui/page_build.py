@@ -22,7 +22,7 @@ SHEET = [
     ('방어', [('Armour', '방어도'), ('Evasion', '회피'), ('EnergyShield', '에너지 보호막'), ('ChaosResist', '카오스 저항')]),
     ('자원', [('Mana', '마나'), ('Spirit', '정신력 (남음/전체)'), ('LifeRegenRecovery', '초당 생명력 회복'),
             ('MovementSpeed', '이동 속도')]),
-    ('능력치', [('Str', '힘 (필요)'), ('Dex', '민첩 (필요)'), ('Int', '지능 (필요)'), ('BlockChance', '막기 확률')]),
+    ('능력치', [('Str', '힘'), ('Dex', '민첩'), ('Int', '지능'), ('BlockChance', '막기 확률')]),
 ]
 PCT = {'CritChance', 'HitChance', 'ChaosResist', 'BlockChance'}
 SHOW_STATS = [('CombinedDPS', '주력 스킬 DPS'), ('TotalEHP', '실질 생존력(EHP)'), ('Life', '생명력'),
@@ -149,7 +149,10 @@ class BuildPage(ttk.Frame):
             self.tiles[key] = v
         self.sheet_btn = tk.Label(grid, text='', bg=COLORS['bg'], fg=COLORS['dim'], font=FONT, cursor='hand2',
                                   anchor='w')
-        self.sheet_btn.grid(row=1, column=0, columnspan=4, sticky='w', pady=(4, 0))
+        self.sheet_btn.grid(row=1, column=0, columnspan=2, sticky='w', pady=(4, 0))
+        # reference vs real (review 12/19): say what these numbers are, right next to them
+        self.kind_lab = tk.Label(grid, text='', bg=COLORS['bg'], fg=COLORS['warn'], font=FONT, anchor='e')
+        self.kind_lab.grid(row=1, column=2, columnspan=2, sticky='e', pady=(4, 0))
         self.sheet_btn.bind('<Button-1>', lambda _e: self.toggle_sheet())
         # fixed character-sheet table (user: the stat list never changes, so no scrolling text)
         self.sheet = {}
@@ -563,32 +566,46 @@ class BuildPage(ttk.Frame):
                     col = COLORS['bad']
             elif key in ('Str', 'Dex', 'Int'):
                 req = stats.get('Req' + key)
-                txt = (f'{v:.0f}' + (f' ({req:.0f})' if req else '')) if v is not None else '-'
+                txt = (f'{v:.0f}' + (f' / 필요 {req:.0f}' if req else '')) if v is not None else '-'
                 if v is not None and req and v < req:
-                    col = COLORS['bad']
+                    col = COLORS['warn'] if self._reference() else COLORS['bad']
             elif key in PCT:
                 txt = f'{v:.0f}%' if v is not None else '-'
                 if key == 'ChaosResist' and v is not None and v < 0:
-                    col = COLORS['bad']
+                    col = COLORS['warn'] if self._reference() else COLORS['bad']
             elif key == 'Speed':
                 txt = f'{v:.2f}' if v is not None else '-'
             else:
                 txt = fmt(v) if v is not None else '-'
             lab.configure(text=txt, fg=col if v is not None or key == 'MovementSpeed' and txt != '-' else COLORS['dim'])
 
+    def _reference(self) -> str:
+        """'' = my character with my gear; otherwise a short note on why these are reference numbers."""
+        if self.game_builds:
+            return '참고값 · 장비 옵션 미포함 (게임 빌드 파일)'
+        if not self.mine.get():
+            return '참고 빌드 계산값 · 내 캐릭터 아님'
+        return ''
+
     def _fill_tiles(self, stats):
+        ref = self._reference()
+        self.kind_lab.configure(text=(ref if stats else '') or ('내 캐릭터 기준' if stats else ''),
+                                fg=COLORS['warn'] if ref else COLORS['good'])
+        none_txt = '미계산' if not stats else '-'
         for key, lab in self.tiles.items():
             if key == 'Res':
                 rs = [stats.get(k) for k in ('FireResist', 'ColdResist', 'LightningResist')]
                 if all(r is not None for r in rs):
                     low = min(rs)
-                    lab.configure(text=' / '.join(f'{r:.0f}' for r in rs),
-                                  fg=COLORS['good'] if low >= 75 else COLORS['bad'])
+                    # a reference build without gear mods is not "my resists are low": no alarm red there
+                    lab.configure(text=' / '.join(f'{r:.0f}' for r in rs) + (' (참고)' if ref else ''),
+                                  fg=COLORS['good'] if low >= 75 else (COLORS['warn'] if ref else COLORS['bad']))
                 else:
-                    lab.configure(text='-', fg=COLORS['dim'])
+                    lab.configure(text=none_txt, fg=COLORS['dim'])
                 continue
             v = stats.get(key)
-            lab.configure(text=fmt(v) if v is not None else '-', fg=COLORS['gold'] if v is not None else COLORS['dim'])
+            lab.configure(text=fmt(v) if v is not None else none_txt,
+                          fg=COLORS['gold'] if v is not None else COLORS['dim'])
 
     # ------------------------------------------------------------ game-like panels
     def _skill_clicked(self, gi, si):

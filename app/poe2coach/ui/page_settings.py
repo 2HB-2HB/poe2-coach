@@ -8,7 +8,7 @@ import sys
 
 from .. import VERSION, paths
 from ..win import winapi
-from .common import TextBox, button, DEFAULT_HOTKEYS, FONT, FONT_B, COLORS
+from .common import TextBox, button, DEFAULT_HOTKEYS, FONT, FONT_B, COLORS, fit_scroll, scroll_wheel
 
 HOTKEY_KO = {'smart': '★ 화면 읽기 (노드·다시 맞추기·레벨)', 'item': '★ 아이템 시세·평가',
              'craft': '★ 아이템 제작 코치', 'toggle': '★ 닫기 / 화살표 다시 보기',
@@ -158,12 +158,13 @@ class SettingsPage(ttk.Frame):
         cv.pack(side='left', fill='both', expand=True)
         body = ttk.Frame(cv, padding=10)
         win_id = cv.create_window(0, 0, window=body, anchor='nw')
-        body.bind('<Configure>', lambda _e: cv.configure(scrollregion=cv.bbox('all')))
-        cv.bind('<Configure>', lambda e: cv.itemconfigure(win_id, width=e.width))
+        body.bind('<Configure>', lambda _e: fit_scroll(cv))
+        cv.bind('<Configure>', lambda e: (cv.itemconfigure(win_id, width=e.width), fit_scroll(cv)))
+        self._cv = cv
 
         def wheel(e):
             if str(e.widget).startswith(str(self)) and not isinstance(e.widget, tk.Text):
-                cv.yview_scroll(-1 if (getattr(e, 'delta', 0) > 0 or getattr(e, 'num', 0) == 4) else 1, 'units')
+                scroll_wheel(cv, e)
         self.bind_all('<MouseWheel>', wheel, add='+')
         self.bind_all('<Button-4>', wheel, add='+')
         self.bind_all('<Button-5>', wheel, add='+')
@@ -182,6 +183,7 @@ class SettingsPage(ttk.Frame):
         button(self.dirty_bar, '💾 저장', self.save).pack(side='left', padx=2)
         self.tabs = ttk.Notebook(body, style='Sub.TNotebook')
         self.tabs.pack(fill='both', expand=True)
+        self.tabs.bind('<<NotebookTabChanged>>', lambda _e: (cv.yview_moveto(0), self.after_idle(lambda: fit_scroll(cv))))
         tab_keys, tab_over, tab_gen, tab_info = (ttk.Frame(self.tabs, padding=8) for _ in range(4))
         self.tabs.add(tab_keys, text='단축키')
         self.tabs.add(tab_over, text='게임 위 표시')

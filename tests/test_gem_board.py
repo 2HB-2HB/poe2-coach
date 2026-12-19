@@ -219,7 +219,7 @@ class LateResults(unittest.TestCase):
         gi = self.state.build.main_group
         p._pick(gi, 1)
         here = {x.name for x in p._group(gi).gems}
-        free = [str(i) for i, c in enumerate(p.cands) if c['name'] not in here][-2:]   # not already on the skill
+        free = [str(i) for i, c in enumerate(p.cands) if c['name'] not in here][:2]   # not already on the skill (unusable rows sort last)
         p.lb.selection_set(free)
         p.rank()
         rank_done, rank_fail = self.calls[-1]
@@ -244,7 +244,7 @@ class LateResults(unittest.TestCase):
         gi = self.state.build.main_group
         p._pick(gi, 1)
         here = {x.name for x in p._group(gi).gems}
-        free = [i for i, c in enumerate(p.cands) if c['name'] not in here][-2:]
+        free = [i for i, c in enumerate(p.cands) if c['name'] not in here][:2]
         names = [p.cands[i]['name'] for i in free]
         p.lb.selection_set([str(i) for i in free])
         p.level.set(1)
