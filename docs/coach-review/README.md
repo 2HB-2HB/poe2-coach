@@ -836,3 +836,7 @@ v1.1.7과 검토 시점 기본 브랜치의 관련 소스 3개가 동일합니�
 
 - **앱 버튼 경로:** [패시브 페이지 버튼](https://github.com/2HB-2HB/poe2-coach/blob/da8a2d7428116a3ed25bcd5e35c997ee6abd9a71/app/poe2coach/ui/page_passive.py#L561-L585)에서 처음 맞춤을 열면 전면 창은 코치일 수 있다. [`desk_span`과 `game_rect`](https://github.com/2HB-2HB/poe2-coach/blob/da8a2d7428116a3ed25bcd5e35c997ee6abd9a71/app/poe2coach/win/winapi.py#L443-L454)는 좌표를 따로 받지 않으면 전면 게임만 검사하고 주 화면으로 대체한다. 게임 전면 단축키와 코치 전면 버튼을 각각 검증한다. 좌표가 없으면 주 화면에 조용히 맞추기보다 게임을 전면으로 가져오도록 안내하거나, 검증한 위치를 같은 세션에서 넘기는 방식이 맞다. 새 화면 캡처는 불필요.
 - **자동 맞춤 마지막 보정:** 후보 검색은 창 안으로 제한되지만 [`auto_fit`의 최종 `PathMask`](https://github.com/2HB-2HB/poe2-coach/blob/da8a2d7428116a3ed25bcd5e35c997ee6abd9a71/app/poe2coach/passive/snap.py#L439-L450)는 여전히 전체 프레임 높이의 4–88%를 사용한다. 프레임 높이 2520이면 앞서 포함된 게임 안 `y=2305`가 보정 단계에서 다시 잘린다. 아래 화면의 트리 선을 이용해 후보 표본뿐 아니라 최종 맞춤까지 검증한다. Windows 실기 미검증.
+
+### 후속 확인: f12a7c2에서 맞춤 버튼·최종 보정 보완 (미배포)
+
+[기본 브랜치 수정](https://github.com/2HB-2HB/poe2-coach/commit/f12a7c2951f2bd0bdb64b8f7a878fcbea4f67fea)에서 코치 창이 전면일 때도 게임 창의 클래스와 위치를 조회하고, 자동 맞춤 마지막 `PathMask`를 게임 기준 4–88%로 제한한다. 추적 보정 마스크도 게임 경계 안으로 자른다. 새 조회는 창 좌표만 사용하며 캡처를 추가하지 않는다. `y=2305`를 포함하는 새 테스트는 구간을 검증하지만 Windows에서 버튼을 누른 뒤 배지가 정렬되는 전체 흐름을 재현하지는 않는다. [Issue #1](https://github.com/2HB-2HB/poe2-coach/issues/1#issuecomment-7867948175)의 314개 통과는 작성자 보고다. 공개 v1.2.9에는 미포함. 실기는 코치가 앞에 있는 버튼 경로와 게임 전면 단축키를 따로 확인하고, 게임 창이 최소화되었거나 위치가 달라진 경우도 별도로 본다.
