@@ -5,7 +5,7 @@
 from __future__ import annotations
 
 import tkinter as tk
-from tkinter import ttk
+from tkinter import messagebox, ttk
 
 from .. import temple as T
 from ..paths import DATA
@@ -13,7 +13,6 @@ from .common import COLORS, FONT, FONT_B, FlowFrame, button, side_panel
 
 H = 26                    # half diagonal of one diamond cell (px) before the window is measured
 ERASE = '__erase__'
-NONE = '(없음)'
 ROMAN = {1: 'I', 2: 'II', 3: 'III', 4: 'IV'}
 TIER_COL = {1: '#9aa3b2', 2: '#7fb8ff', 3: '#e8b64c', 4: '#ff8a5c'}
 PATH_FILL, ROOM_FILL, EMPTY_FILL = '#5a4a30', '#25324a', '#171d28'
@@ -55,9 +54,13 @@ class TemplePage(ttk.Frame):
         button(top, '되돌리기', self.undo).pack(side='left', padx=(16, 4))
         button(top, '전부 지우기', self.clear).pack(side='left')
         self.rules = tk.BooleanVar(value=True)
-        ttk.Checkbutton(top, text='놓을 때 규칙 검사', variable=self.rules).pack(side='left', padx=12)
+        ttk.Checkbutton(top, text='놓을 때 규칙 검사', variable=self.rules, command=self._rules_note
+                        ).pack(side='left', padx=12)
+        self.rules_off = ttk.Label(self, text='규칙 검사 꺼짐: 게임 모습을 그대로 옮겨 적는 중. 규칙에 안 맞는 칸도 놓여요 '
+                                              '(추천은 계속 규칙대로 계산해요).', foreground=COLORS['bad'])
         self.idea = tk.StringVar()
-        ttk.Label(self, textvariable=self.idea, foreground=COLORS['gold']).pack(anchor='w')
+        self.idea_lab = ttk.Label(self, textvariable=self.idea, foreground=COLORS['gold'])
+        self.idea_lab.pack(anchor='w')
 
         body = ttk.Frame(self)
         body.pack(fill='both', expand=True)
@@ -109,17 +112,19 @@ class TemplePage(ttk.Frame):
                   foreground=COLORS['dim'], wraplength=600).pack(anchor='w')
         ttk.Label(mid, text='게임 화면에서 읽기: 사원 콘솔 스크린샷을 받으면 붙일 예정 (지금은 직접 찍어 넣기)',
                   foreground=COLORS['dim']).pack(anchor='w', pady=(4, 0))
-        self.card_vars = []
-        names = [NONE] + [T.kr(t) for t in T.card_types()]
-        for i, c in enumerate(saved['cards']):
-            v = tk.StringVar(value=T.kr(c) if c else NONE)
-            row = ttk.Frame(side)
-            row.pack(fill='x', pady=1)
-            ttk.Label(row, text=f'카드 {i + 1}', width=6).pack(side='left')
-            box = ttk.Combobox(row, textvariable=v, values=names, width=22, state='readonly')
-            box.pack(side='left')
-            box.bind('<<ComboboxSelected>>', lambda _e: self.changed())
-            self.card_vars.append(v)
+        # the hand: the cards really got (icon + name + ✕), and one picker to add the next one (max 6)
+        self.hand = [c for c in saved['cards'] if c][:6]
+        self.hand_box = ttk.Frame(side)
+        self.hand_box.pack(fill='x')
+        self.add_var = tk.StringVar(value='')
+        self.add_names = {T.kr(t): t for t in T.card_types()}
+        add = ttk.Frame(side)
+        add.pack(fill='x', pady=(4, 0))
+        ttk.Label(add, text='받은 카드 추가').pack(side='left')
+        self.add_cb = ttk.Combobox(add, textvariable=self.add_var, values=list(self.add_names), width=20,
+                                   state='readonly')
+        self.add_cb.pack(side='left', padx=4)
+        self.add_cb.bind('<<ComboboxSelected>>', lambda _e: self.add_card())
         button(side, '카드 비우기', self.clear_cards).pack(anchor='w', pady=4)
         ttk.Label(side, text='추천 (위가 좋아요, 추정)', font=FONT_B).pack(anchor='w', pady=(8, 2))
         self.rec_box = ttk.Frame(side)
@@ -265,11 +270,23 @@ class TemplePage(ttk.Frame):
             ok, why = T.can_place(g0, cell, self.pick)
             if not ok:
                 self.msg.set(f'여기는 안 돼: {why} (게임 그대로 옮겨 적는 중이면 "놓을 때 규칙 검사"를 꺼 줘)')
+                self._say_at(cell, why)
                 return
         self._remember()
         g.place(cell, self.pick)
         self.msg.set('')
         self.changed()
+
+    def _say_at(self, cell, text):
+        """Short reason right beside the clicked cell (gone after a few seconds or the next redraw)."""
+        cv = self.cv
+        cv.delete('why')
+        x, y = self.centre(cell)
+        t = cv.create_text(x, y - self.h - 8, text=text, fill='#ffffff', font=FONT, tags=('why',))
+        l, tp, r, b = cv.bbox(t)
+        cv.create_rectangle(l - 6, tp - 3, r + 6, b + 3, fill='#5a2a2a', outline=COLORS['bad'], tags=('why',))
+        cv.tag_raise(t)
+        cv.after(3500, lambda: cv.delete('why'))
 
     def menu(self, e):
         cell = self.cell_at(e.x, e.y)
@@ -313,11 +330,50 @@ class TemplePage(ttk.Frame):
             self.changed()
 
     def clear(self):
+        if self.grid_.cells and not messagebox.askyesno('바알 사원', '배치한 방을 전부 지울까요? (되돌리기로 살릴 수 있어요)',
+                                                        parent=self):
+            return
         self._do(lambda: self.grid_.cells.clear())
 
+    def _rules_note(self):
+        if self.rules.get():
+            self.rules_off.pack_forget()
+        else:
+            self.rules_off.pack(anchor='w', before=self.idea_lab)
+
+    def add_card(self, name=None):
+        t = self.add_names.get(name or self.add_var.get())
+        self.add_var.set('')
+        if t and len(self.hand) < 6:
+            self.hand.append(t)
+            self.changed()
+
+    def drop_card(self, i):
+        if 0 <= i < len(self.hand):
+            del self.hand[i]
+            self.changed()
+
+    def _fill_hand(self):
+        for w in self.hand_box.winfo_children():
+            w.destroy()
+        if not self.hand:
+            ttk.Label(self.hand_box, text='아직 받은 카드가 없어. 아래에서 추가해 줘 (최대 6장).',
+                      foreground=COLORS['dim']).pack(anchor='w')
+        for i, t in enumerate(self.hand):
+            row = tk.Frame(self.hand_box, bg=COLORS['panel'])
+            row.pack(fill='x', pady=1)
+            img = self.room_icon(t, 2)
+            lab = tk.Label(row, text=f' {i + 1}. {T.kr(t)}', image=img or '', compound='left', anchor='w',
+                           bg=COLORS['panel'], fg=COLORS['fg'], font=FONT)
+            lab.image = img
+            lab.pack(side='left', fill='x', expand=True)
+            x = tk.Label(row, text='✕', bg=COLORS['panel'], fg=COLORS['dim'], font=FONT_B, cursor='hand2', padx=6)
+            x.pack(side='right')
+            x.bind('<Button-1>', lambda _e, k=i: self.drop_card(k))
+        self.add_cb.configure(state='disabled' if len(self.hand) >= 6 else 'readonly')
+
     def clear_cards(self):
-        for v in self.card_vars:
-            v.set(NONE)
+        self.hand = []
         self.changed()
 
     def place_rec(self, rec):
@@ -326,15 +382,13 @@ class TemplePage(ttk.Frame):
         self._remember()
         self.grid_.place(rec['cell'], rec['card'])
         # the card is used: take it out of the hand
-        for v in self.card_vars:
-            if T.find_type(v.get()) == rec['card']:
-                v.set(NONE)
-                break
+        if rec['card'] in self.hand:
+            self.hand.remove(rec['card'])
         self.changed()
 
     # ------------------------------------------------------------------ refresh
     def cards(self):
-        return [T.find_type(v.get()) or '' for v in self.card_vars]
+        return list(self.hand) + [''] * (6 - len(self.hand))
 
     def goal_key(self):
         return self.goal_names.get(self.goal.get(), 'atziri')
@@ -344,6 +398,7 @@ class TemplePage(ttk.Frame):
         self.idea.set('목표 요령: ' + T.GOALS[goal][1])
         self.recs = T.recommend(self.grid_, self.cards(), goal)
         self.focus_rec = None
+        self._fill_hand()
         self._fill_recs()
         self.draw()
         try:

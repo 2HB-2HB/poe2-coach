@@ -23,6 +23,18 @@ class Tags(unittest.TestCase):
         return [(380, 60 + 51 * i, 780, 90 + 51 * i, f'1x 마석학 유동체 ({lv}레벨)') for i, lv in enumerate(names)] + \
             [(380, 400, 760, 430, '2x 마석학 유동체 (17레벨)')]
 
+    def test_inventory_beside_the_list_is_left_out(self):
+        forms = reward_pick.name_forms(TABLE)
+        rows = [(380, 60, 780, 90, '1x 마석학 유동체 (18레벨)'), (380, 111, 780, 141, '1x 마석학 유동체 (17레벨)'),
+                (1500, 300, 1800, 330, '1x 마석학 유동체 (9레벨)')]           # inventory far right, priciest
+        tags = reward_pick.row_tags(rows, forms, TABLE, META)
+        self.assertEqual(len(tags), 3)
+        keep, sure = reward_pick.one_list(tags, (500, 100))
+        self.assertTrue(sure)
+        self.assertEqual([t['label'] for t in keep], ['마석학 유동체 (18Lv)', '마석학 유동체 (17Lv)'])
+        self.assertEqual([t['label'] for t in keep if t.get('best')], ['마석학 유동체 (17Lv)'])
+        self.assertEqual(reward_pick.one_list(tags, (1000, 900)), ([], False))      # mouse on nothing: no tags
+
     def test_each_row_priced_best_marked(self):
         forms = reward_pick.name_forms(TABLE)
         tags = reward_pick.row_tags(self.rows(), forms, TABLE, META)

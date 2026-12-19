@@ -212,13 +212,12 @@ class Page(unittest.TestCase):
             p.click(type('E', (), {'x': x, 'y': y})())
             self.assertIsNone(p.grid_.type_at(far))              # not next to the path: refused
             self.assertIn('안 돼', p.msg.get())
-            p.card_vars[0].set('대장간')
-            p.changed()
+            p.add_card('대장간')
             self.assertTrue(p.recs)
             rec = p.recs[0]
             p.place_rec(rec)
             self.assertEqual(p.grid_.type_at(rec['cell']), 'Smithy')
-            self.assertEqual(p.card_vars[0].get(), '(없음)')          # the card was used
+            self.assertEqual(p.hand, [])                                # the card was used
             p.undo()
             p.undo()
             self.assertIsNone(p.grid_.type_at(cell))

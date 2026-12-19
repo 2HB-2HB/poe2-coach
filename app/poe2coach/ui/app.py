@@ -871,6 +871,11 @@ class App:
                 return reward_pick.tier_rows(omens, '시세가 잡힌 이름이 2개 미만이라 범용 순서로 보여줘요.',
                                              near=near_names) if len(omens) >= 2 else None
             tags = reward_pick.row_tags(self._whole_rows(shot), forms, table, meta)
+            # only the list under the mouse (an open inventory beside it must not get tags or the gold mark)
+            tags, sure = reward_pick.one_list(tags, (ctx[0], ctx[1]))
+            if sure and len(tags) >= 2:
+                listed = {g['en'] for g in tags}
+                choices = [c for c in choices if c['en'] in listed] or choices
             if not reward_pick.same_league(settings.league, meta.get('league')):
                 for g in tags:
                     g.pop('best', None)                # other league's prices: no "pick this" mark

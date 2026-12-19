@@ -153,10 +153,48 @@ def row_tags(rows, forms, table, meta, unpriced=True) -> list[dict]:
                      'total': total,
                      'label': f'{cnt}{short_name(ch["shown"])}',
                      'price': prices.say_short(total, unit, rates) if total is not None else '시세 없음'})
+    mark_best(tags)
+    return tags
+
+
+def mark_best(tags):
+    """Gold mark on the single highest total, only among rows whose count was read, and only with 2+ rows."""
+    for g in tags:
+        g.pop('best', None)
     sure = [g for g in tags if g['total'] is not None and g['count_read']]
     if len(tags) >= 2 and sure:
         max(sure, key=lambda g: g['total'])['best'] = True
     return tags
+
+
+def one_list(tags, mouse, gap=2.5, reach=300):
+    """Keep only the rows of the list under the mouse: same column as the row nearest the mouse and stacked
+    without a big gap. An open inventory or stash beside the reward list then gets no tag and no gold mark.
+    Returns (tags, sure); sure=False (and no tags) when no row is near the mouse."""
+    if not tags or not mouse:
+        return [], False
+    mx, my = mouse
+
+    def dist(g):
+        l, t, r, b = g['box']
+        return max(l - mx, 0, mx - r) + max(t - my, 0, my - b)
+    a = min(tags, key=dist)
+    if dist(a) > reach:
+        return [], False
+    al, at, ar, ab = a['box']
+
+    def same_col(g):
+        l, _t, r, _b = g['box']
+        return min(r, ar) - max(l, al) >= 0.5 * max(1, min(r - l, ar - al))
+    col = sorted((g for g in tags if same_col(g)), key=lambda g: g['box'][1])
+    h = max(8, ab - at)
+    i = col.index(a)
+    lo = hi = i
+    while lo > 0 and col[lo]['box'][1] - col[lo - 1]['box'][3] <= gap * h:
+        lo -= 1
+    while hi < len(col) - 1 and col[hi + 1]['box'][1] - col[hi]['box'][3] <= gap * h:
+        hi += 1
+    return mark_best(col[lo:hi + 1]), True
 
 
 _offline = None
