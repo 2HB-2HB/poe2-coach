@@ -16,6 +16,7 @@ HOTKEY_KO = {'smart': '★ 화면 읽기 (노드·다시 맞추기·레벨)', 'i
              'overlay': '화살표 다시 보이기만', 'realign': '노드 표시·다시 맞추기만',
              'card_close': '카드·화살표 닫기만', 'level': '캐릭터 레벨 읽기만',
              'tree_read': '내 패시브 트리 읽기(화면)', 'map_toggle': '맵 기록: 맵 시작/끝'}
+MAIN_KEYS = ('smart', 'item', 'craft', 'toggle')
 EXTRA_NOTE = '아래는 따로 쓰고 싶을 때만 키를 넣으세요 (비워 두면 안 씀). 위 4개로 다 돼요.'
 
 HELP = f"""POE2 코치 {VERSION} 사용법
@@ -116,43 +117,64 @@ class SettingsPage(ttk.Frame):
         self.bind_all('<Button-5>', wheel, add='+')
         self.body = body
         s = state.settings
+        # top: version, and the save bar that only shows while something is changed and not saved
         top = ttk.Frame(body)
         top.pack(fill='x', pady=(0, 6))
         ttk.Label(top, text=f'POE2 코치 {VERSION}', font=FONT_B).pack(side='left')
-        button(top, '🔄 업데이트 확인', self.check_update).pack(side='left', padx=10)
-        button(top, '💾 설정 저장', self.save).pack(side='left', padx=4)
-        button(top, '🩺 게임 연결 진단', self.open_diag).pack(side='left', padx=4)
-        if winapi.IS_WIN and not winapi.is_elevated():
-            button(top, '🛡 관리자 권한으로 다시 켜기', self.relaunch_admin).pack(side='left', padx=10)
-        self.admin_always = tk.BooleanVar(value=winapi.runas_admin_flag())
-        ttk.Checkbutton(top, text='코치를 항상 관리자 권한으로 켜기 (게임이 관리자 권한일 때 필요)',
-                        variable=self.admin_always, command=self.toggle_admin_flag).pack(side='left', padx=6)
-        f = ttk.LabelFrame(body, text='PoB2 계산 엔진', padding=6)
-        f.pack(fill='x')
-        self.pob = tk.StringVar(value=s.pob_dir)
-        ttk.Label(f, text='PoB2 폴더 (비워 두면 같이 들어 있는 공식 v0.26.0 사용):').pack(anchor='w')
-        r = ttk.Frame(f)
-        r.pack(fill='x')
-        ttk.Entry(r, textvariable=self.pob, width=70).pack(side='left')
-        button(r, '찾아보기', self.pick_pob).pack(side='left', padx=4)
-        h = ttk.LabelFrame(body, text='단축키 (저장하면 바로 적용돼요)', padding=6)
-        h.pack(fill='x', pady=6)
-        ttk.Label(h, text='"키 누르기"를 누르고 원하는 키를 누르거나 칸에 직접 적으세요. F1~F12는 혼자 써도 되고, '
-                          '글자·숫자는 Ctrl/Alt/Shift와 같이 (예: Ctrl+Alt+K). 칸을 비우면 그 기능은 키 없이 써요.',
-                  foreground='#9a978f').pack(anchor='w')
+        button(top, '사용법 보기', self.show_help).pack(side='left', padx=10)
+        self.dirty_bar = ttk.Frame(top)
+        ttk.Label(self.dirty_bar, text='저장 안 한 변경이 있어요', foreground=COLORS['warn']).pack(side='left', padx=6)
+        button(self.dirty_bar, '되돌리기', self.revert).pack(side='left', padx=2)
+        button(self.dirty_bar, '💾 저장', self.save).pack(side='left', padx=2)
+        self.tabs = ttk.Notebook(body, style='Sub.TNotebook')
+        self.tabs.pack(fill='both', expand=True)
+        tab_keys, tab_over, tab_gen, tab_info = (ttk.Frame(self.tabs, padding=8) for _ in range(4))
+        self.tabs.add(tab_keys, text='단축키')
+        self.tabs.add(tab_over, text='게임 위 표시')
+        self.tabs.add(tab_gen, text='일반')
+        self.tabs.add(tab_info, text='정보·진단')
+
+        # ---------------------------------------------------------------- 단축키
+        ttk.Label(tab_keys, text='키 칸을 누르고 원하는 키를 누르면 바뀌어요 (Esc: 취소). F1~F12는 혼자, 글자·숫자는 '
+                                 'Ctrl/Alt/Shift와 같이 (예: Ctrl+Alt+K). 저장하면 바로 적용돼요.',
+                  foreground='#9a978f', wraplength=900).pack(anchor='w')
         self.hk = {}
+        main = ttk.Frame(tab_keys)
+        main.pack(fill='x', pady=(6, 0))
+        adv = ttk.Frame(tab_keys)
         for k in DEFAULT_HOTKEYS:
-            if k == 'copied':
-                ttk.Label(h, text=EXTRA_NOTE, foreground='#9a978f').pack(anchor='w', pady=(6, 0))
-            row = ttk.Frame(h)
-            row.pack(fill='x', pady=1)
-            ttk.Label(row, text=HOTKEY_KO[k], width=28).pack(side='left')
             v = tk.StringVar(value=s.hotkeys.get(k, DEFAULT_HOTKEYS[k]))
-            ttk.Entry(row, textvariable=v, width=16).pack(side='left')
-            button(row, '키 누르기', lambda v=v: self.capture(v)).pack(side='left', padx=4)
             self.hk[k] = v
-        button(h, '단축키 기본값으로', self.reset_hotkeys).pack(anchor='w', pady=(4, 0))
-        o = ttk.LabelFrame(body, text='게임 위 표시', padding=6)
+            row = ttk.Frame(main if k in MAIN_KEYS else adv)
+            row.pack(fill='x', pady=2)
+            ttk.Label(row, text=HOTKEY_KO[k], width=34, font=FONT_B if k in MAIN_KEYS else None).pack(side='left')
+            kb = tk.Label(row, textvariable=v, width=14, bg=COLORS['input'], fg=COLORS['gold'], font=FONT_B,
+                          relief='flat', cursor='hand2', takefocus=1, highlightthickness=1,
+                          highlightbackground=COLORS['line'], highlightcolor=COLORS['gold'])
+            kb.pack(side='left')
+            for ev in ('<Button-1>', '<Return>', '<space>'):
+                kb.bind(ev, lambda _e, v=v, k=k: self.capture(v, k))
+            ttk.Label(row, text=' ← 눌러서 바꾸기', foreground='#9a978f').pack(side='left')
+            x = ttk.Button(row, text='비우기', command=lambda v=v: v.set(''))
+            if k not in MAIN_KEYS:
+                x.pack(side='left', padx=6)
+            self.hk_status = getattr(self, 'hk_status', {})
+            st = ttk.Label(row, text='', foreground=COLORS['warn'])
+            st.pack(side='left', padx=6)
+            self.hk_status[k] = st
+        self.adv_shown = tk.BooleanVar(value=any(s.hotkeys.get(k) for k in DEFAULT_HOTKEYS if k not in MAIN_KEYS))
+        ttk.Checkbutton(tab_keys, text='고급 단축키 보기 (따로 쓰고 싶을 때만, 비워 두면 안 씀)',
+                        variable=self.adv_shown, command=lambda: self._show_adv(adv)).pack(anchor='w', pady=(10, 0))
+        self._show_adv(adv)
+        button(tab_keys, '단축키 기본값으로', self.reset_hotkeys).pack(side='bottom', anchor='w', pady=(8, 0))
+        fk = ttk.Frame(tab_keys)
+        fk.pack(side='bottom', fill='x', pady=(8, 0))
+        self.fkeys_always = tk.BooleanVar(value=s.fkeys_always)
+        ttk.Checkbutton(fk, text='F키를 항상 잡아 두기 (게임 창을 못 찾아서 F키가 안 될 때만. 켜면 다른 프로그램에서도 '
+                                 '그 F키가 코치로 가요)', variable=self.fkeys_always).pack(side='left')
+
+        # ---------------------------------------------------------------- 게임 위 표시
+        o = ttk.Frame(tab_over)
         o.pack(fill='x')
         ttk.Label(o, text='화살표가 보이는 시간(초):').pack(side='left')
         self.secs = tk.IntVar(value=s.overlay_seconds)
@@ -161,61 +183,128 @@ class SettingsPage(ttk.Frame):
         self.steps = tk.IntVar(value=s.overlay_steps or 3)
         ttk.Spinbox(o, from_=1, to=8, width=4, textvariable=self.steps).pack(side='left', padx=4)
         self.diff = tk.BooleanVar(value=s.show_guide_diff)
-        ttk.Checkbutton(o, text='가이드와 다른 노드를 회색 X로', variable=self.diff).pack(side='left', padx=8)
         self.card = tk.BooleanVar(value=s.advice_card)
-        ttk.Checkbutton(o, text='단축키로 읽은 결과를 마우스 옆 작은 카드로도 보여주기', variable=self.card).pack(side='left',
-                                                                                              padx=12)
-        rt = ttk.Frame(body)
-        rt.pack(fill='x', pady=(4, 0))
         self.reward_tags = tk.BooleanVar(value=s.reward_tags)
-        ttk.Checkbutton(rt, text='보상 목록에서 F6: 줄마다 옆에 시세 띄우기 (제일 비싼 줄은 금색 테두리)',
-                        variable=self.reward_tags).pack(side='left')
-        cp = ttk.Frame(body)
-        cp.pack(fill='x', pady=(4, 0))
         self.send_copy = tk.BooleanVar(value=s.send_copy)
-        ttk.Checkbutton(cp, text='F7(시세)은 Ctrl+C, F10(제작)은 Ctrl+Alt+C를 한 번 보내서 복사 (끄면 직접 복사 후 키)',
-                        variable=self.send_copy).pack(side='left')
         self.restore_clip = tk.BooleanVar(value=s.restore_clipboard)
-        ttk.Checkbutton(cp, text='복사 전 내 클립보드를 기억했다가 돌려놓기 (클립보드를 한 번 더 읽어서 기본은 꺼짐)',
-                        variable=self.restore_clip).pack(side='left', padx=12)
-        tl = ttk.Frame(body)
-        tl.pack(fill='x', pady=(2, 0))
         self.trade_lookup = tk.BooleanVar(value=s.trade_lookup)
-        ttk.Checkbutton(tl, text='F7 희귀·마법 아이템: 거래소에서 비슷한 매물 가격을 한 번 찾아 카드에 보여주기 '
-                                 '(누를 때 검색 1번, 5초에 한 번까지)', variable=self.trade_lookup).pack(side='left')
-        tr = ttk.LabelFrame(body, text='트레이 (작업 표시줄 오른쪽 아래 아이콘)', padding=6)
-        tr.pack(fill='x', pady=(6, 0))
+        for var, text in ((self.diff, '가이드와 다른 노드를 회색 X로'),
+                          (self.card, '단축키로 읽은 결과를 마우스 옆 작은 카드로 보여주기'),
+                          (self.reward_tags, '보상 목록에서 F6: 줄마다 옆에 시세 띄우기 (제일 비싼 줄은 금색 테두리)'),
+                          (self.send_copy, 'F7(시세)은 Ctrl+C, F10(제작)은 Ctrl+Alt+C를 한 번 보내서 복사 '
+                                           '(끄면 직접 복사한 뒤 키)'),
+                          (self.restore_clip, '복사 전 내 클립보드를 기억했다가 돌려놓기 (클립보드를 한 번 더 읽어서 '
+                                              '기본은 꺼짐)'),
+                          (self.trade_lookup, 'F7 희귀·마법 아이템: 거래소에서 비슷한 매물 가격을 한 번 찾기 '
+                                              '(누를 때 검색 1번, 5초에 한 번까지)')):
+            ttk.Checkbutton(tab_over, text=text, variable=var).pack(anchor='w', pady=2)
+
+        # ---------------------------------------------------------------- 일반
+        tr = ttk.LabelFrame(tab_gen, text='시작·트레이 (작업 표시줄 오른쪽 아래 아이콘)', padding=6)
+        tr.pack(fill='x')
         self.close_tray = tk.BooleanVar(value=s.close_to_tray)
-        ttk.Checkbutton(tr, text='창 X를 누르면 끄지 않고 트레이로 (끄려면 트레이 아이콘 오른쪽 클릭 → 종료)',
-                        variable=self.close_tray).pack(side='left')
         self.min_tray = tk.BooleanVar(value=s.minimize_to_tray)
-        ttk.Checkbutton(tr, text='최소화하면 트레이로', variable=self.min_tray).pack(side='left', padx=12)
-        fk = ttk.Frame(body)
-        fk.pack(fill='x', pady=(4, 0))
-        self.fkeys_always = tk.BooleanVar(value=s.fkeys_always)
-        ttk.Checkbutton(fk, text='F키를 항상 잡아 두기 (게임 창을 못 찾아서 F키가 안 될 때만 켜세요. 켜면 다른 프로그램에서도 그 F키가 코치로 가요)',
-                        variable=self.fkeys_always).pack(side='left')
         self.start_tray = tk.BooleanVar(value=s.start_in_tray)
-        ttk.Checkbutton(tr, text='켤 때 트레이에 숨긴 채로 시작', variable=self.start_tray).pack(side='left', padx=12)
-        mo = ttk.LabelFrame(body, text='왼쪽 메뉴 순서', padding=6)
-        mo.pack(fill='x', pady=(6, 0))
-        ttk.Label(mo, text='메뉴 이름을 마우스로 끌어서 위아래로 옮기거나, 오른쪽 클릭 → 위로/아래로. 바꾼 순서는 바로 저장돼요.'
-                  ).pack(side='left')
+        for var, text in ((self.close_tray, '창 X를 누르면 끄지 않고 트레이로 (끄려면 트레이 아이콘 오른쪽 클릭 → 종료)'),
+                          (self.min_tray, '최소화하면 트레이로'),
+                          (self.start_tray, '켤 때 트레이에 숨긴 채로 시작')):
+            ttk.Checkbutton(tr, text=text, variable=var).pack(anchor='w', pady=1)
+        mo = ttk.LabelFrame(tab_gen, text='왼쪽 메뉴 순서 (바로 적용, 저장 필요 없음)', padding=6)
+        mo.pack(fill='x', pady=(8, 0))
+        ttk.Label(mo, text='메뉴 이름을 마우스로 끌어서 옮기거나, 오른쪽 클릭 → 위로/아래로.').pack(side='left')
         ttk.Button(mo, text='기본 순서로', command=lambda: state.app and state.app.nav.reset_order()).pack(side='right')
-        u = ttk.LabelFrame(body, text=f'업데이트 (지금 {VERSION})', padding=6)
-        u.pack(fill='x', pady=(6, 0))
+
+        # ---------------------------------------------------------------- 정보·진단
+        u = ttk.LabelFrame(tab_info, text=f'업데이트 (지금 {VERSION})', padding=6)
+        u.pack(fill='x')
         self.auto_update = tk.BooleanVar(value=s.auto_update)
-        ttk.Checkbutton(u, text='새 버전 확인하기 (켤 때 + 켜져 있는 동안 15분마다)',
-                        variable=self.auto_update).pack(side='left')
         self.update_silently = tk.BooleanVar(value=s.update_silently)
+        ttk.Checkbutton(u, text='새 버전 확인하기 (켤 때 + 켜져 있는 동안 15분마다)',
+                        variable=self.auto_update).pack(anchor='w')
         ttk.Checkbutton(u, text='새 버전은 묻지 않고 알아서 설치 (게임이 앞에 없을 때만)',
-                        variable=self.update_silently).pack(side='left', padx=12)
-        button(u, '🔄 업데이트 확인', self.check_update).pack(side='left', padx=12)
-        button(body, '저장', self.save).pack(anchor='w', pady=6)
-        ttk.Label(body, text=f'설정·기록 폴더: {paths.user_dir()}', foreground='#9a978f').pack(anchor='w')
-        ttk.Label(body, text='도움말', font=FONT_B).pack(anchor='w', pady=(8, 0))
-        t = TextBox(body, height=18)
-        t.pack(fill='both', expand=True)
+                        variable=self.update_silently).pack(anchor='w')
+        button(u, '🔄 지금 업데이트 확인', self.check_update).pack(anchor='w', pady=(4, 0))
+        ad = ttk.LabelFrame(tab_info, text='권한·게임 연결', padding=6)
+        ad.pack(fill='x', pady=(8, 0))
+        r = ttk.Frame(ad)
+        r.pack(fill='x')
+        button(r, '🩺 게임 연결 진단', self.open_diag).pack(side='left')
+        if winapi.IS_WIN and not winapi.is_elevated():
+            button(r, '🛡 관리자 권한으로 다시 켜기', self.relaunch_admin).pack(side='left', padx=8)
+        self.admin_always = tk.BooleanVar(value=winapi.runas_admin_flag())
+        ttk.Checkbutton(ad, text='코치를 항상 관리자 권한으로 켜기 (게임이 관리자 권한일 때 필요, 바로 적용)',
+                        variable=self.admin_always, command=self.toggle_admin_flag).pack(anchor='w', pady=(4, 0))
+        f = ttk.LabelFrame(tab_info, text='PoB2 계산 엔진', padding=6)
+        f.pack(fill='x', pady=(8, 0))
+        self.pob = tk.StringVar(value=s.pob_dir)
+        self.pob_note = tk.StringVar()
+        r = ttk.Frame(f)
+        r.pack(fill='x')
+        ttk.Label(r, textvariable=self.pob_note).pack(side='left')
+        button(r, '변경', self.pick_pob).pack(side='left', padx=8)
+        button(r, '내장 엔진으로', lambda: self.pob.set('')).pack(side='left')
+        self.pob.trace_add('write', lambda *_a: self._pob_text())
+        self._pob_text()
+        ttk.Label(tab_info, text=f'설정·기록 폴더: {paths.user_dir()}', foreground='#9a978f').pack(anchor='w', pady=(8, 0))
+
+        # unsaved-changes tracking (menu order and the admin box apply at once and are not counted)
+        self._tracked = [self.pob, self.secs, self.steps, self.diff, self.card, self.reward_tags, self.send_copy,
+                         self.restore_clip, self.trade_lookup, self.fkeys_always, self.close_tray, self.min_tray,
+                         self.start_tray, self.auto_update, self.update_silently] + list(self.hk.values())
+        self._saved_values = self._values()
+        for v in self._tracked:
+            v.trace_add('write', lambda *_a: self._check_dirty())
+
+    # ------------------------------------------------------------------ helpers (1.0.93 layout)
+    def _values(self):
+        out = []
+        for v in self._tracked:
+            try:
+                out.append(v.get())
+            except (tk.TclError, ValueError):
+                out.append(None)
+        return out
+
+    def _check_dirty(self):
+        dirty = self._values() != self._saved_values
+        if dirty and not self.dirty_bar.winfo_ismapped():
+            self.dirty_bar.pack(side='right')
+        elif not dirty:
+            self.dirty_bar.pack_forget()
+        self._mark_dupes()
+
+    def _mark_dupes(self):
+        seen = {}
+        for k, v in self.hk.items():
+            c = normalize_combo(v.get()) if v.get().strip() else ''
+            self.hk_status[k].configure(text='')
+            if c and c in seen:
+                self.hk_status[k].configure(text=f'⚠ {HOTKEY_KO[seen[c]].lstrip("★ ")}와 겹쳐요')
+            elif c:
+                seen[c] = k
+
+    def revert(self):
+        for v, val in zip(self._tracked, self._saved_values):
+            if val is not None:
+                v.set(val)
+        self._check_dirty()
+
+    def _show_adv(self, adv):
+        if self.adv_shown.get():
+            adv.pack(fill='x', pady=(4, 0))
+        else:
+            adv.pack_forget()
+
+    def _pob_text(self):
+        d = self.pob.get().strip()
+        self.pob_note.set(f'사용자 PoB2 폴더: {d}' if d else '내장 엔진 사용 중 (공식 PoB2 v0.26.0)')
+
+    def show_help(self):
+        win = tk.Toplevel(self)
+        win.title('POE2 코치 사용법')
+        win.geometry('900x640')
+        t = TextBox(win, height=30)
+        t.pack(fill='both', expand=True, padx=8, pady=8)
         t.set(HELP)
 
     def open_diag(self):
@@ -246,8 +335,10 @@ class SettingsPage(ttk.Frame):
         if d:
             self.pob.set(d)
 
-    def capture(self, var):
+    def capture(self, var, key=None):
         """Small window that records the next key combination pressed in it (only inside this app)."""
+        if key in getattr(self, 'hk_status', {}):
+            self.hk_status[key].configure(text='키를 누르는 중… (Esc: 취소)')
         win = tk.Toplevel(self)
         win.title('단축키 입력')
         win.transient(self.winfo_toplevel())
@@ -258,6 +349,7 @@ class SettingsPage(ttk.Frame):
         def on_key(e):
             if e.keysym == 'Escape':
                 win.destroy()
+                self._check_dirty() if hasattr(self, '_tracked') else None
                 return
             combo = combo_from_event(e)
             if combo:
@@ -312,6 +404,8 @@ class SettingsPage(ttk.Frame):
         if s.auto_update:
             s.skip_version = ''
         s.save()
+        self._saved_values = self._values()
+        self._check_dirty()
         failed = self.state.app.apply_hotkeys() if self.state.app else []
         if failed:
             messagebox.showwarning('설정', '저장했지만 이 단축키는 다른 프로그램이 쓰고 있어서 등록이 안 됐어요: '
