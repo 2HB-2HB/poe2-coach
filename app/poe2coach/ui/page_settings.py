@@ -91,9 +91,21 @@ def combo_from_event(e):
     return normalize_combo('+'.join(parts + [key])) or None
 
 
+def no_tab_stops(w):
+    """Settings: Tab never walks through the switches and buttons, and a click leaves no dotted focus ring
+    (user ask 2026-12-19). ttk widgets take focus on click only when takefocus allows it."""
+    try:
+        if not isinstance(w, (tk.Text, ttk.Entry, tk.Entry, ttk.Combobox)):
+            w.configure(takefocus=0)
+    except tk.TclError:
+        pass
+    for c in w.winfo_children():
+        no_tab_stops(c)
+
+
 class Toggle(tk.Frame):
     """One on/off setting: short name (+ grey note) on the left, a round switch and 켬/끔 on the right.
-    Mouse click or Tab + Space/Enter flips it; focus shows as a gold outline."""
+    Mouse click flips it (no Tab stop or focus outline: user ask 2026-12-19)."""
     TW, TH = 40, 20
 
     def __init__(self, parent, var, text, note='', command=None):
@@ -108,8 +120,7 @@ class Toggle(tk.Frame):
                      justify='left', wraplength=640).pack(fill='x')
         self.state_lab = tk.Label(self, text='', width=3, bg=COLORS['bg'], fg=COLORS['dim'], font=FONT)
         self.state_lab.pack(side='right')
-        self.sw = tk.Canvas(self, width=self.TW + 4, height=self.TH + 4, bg=COLORS['bg'], highlightthickness=2,
-                            highlightbackground=COLORS['bg'], highlightcolor=COLORS['gold'], takefocus=1,
+        self.sw = tk.Canvas(self, width=self.TW + 4, height=self.TH + 4, bg=COLORS['bg'], highlightthickness=0, takefocus=0,
                             cursor='hand2')
         self.sw.pack(side='right', padx=6)
         for w in (self.sw,):
@@ -205,8 +216,8 @@ class SettingsPage(ttk.Frame):
             row.pack(fill='x', pady=2)
             ttk.Label(row, text=HOTKEY_KO[k], width=34, font=FONT_B if k in MAIN_KEYS else None).pack(side='left')
             kb = tk.Label(row, textvariable=v, width=14, bg=COLORS['input'], fg=COLORS['gold'], font=FONT_B,
-                          relief='flat', cursor='hand2', takefocus=1, highlightthickness=1,
-                          highlightbackground=COLORS['line'], highlightcolor=COLORS['gold'])
+                          relief='flat', cursor='hand2', takefocus=0, highlightthickness=1,
+                          highlightbackground=COLORS['line'], highlightcolor=COLORS['line'])
             kb.pack(side='left')
             for ev in ('<Button-1>', '<Return>', '<space>'):
                 kb.bind(ev, lambda _e, v=v, k=k: self.capture(v, k))
@@ -220,8 +231,7 @@ class SettingsPage(ttk.Frame):
             self.hk_status[k] = st
         self.adv_shown = tk.BooleanVar(value=any(s.hotkeys.get(k) for k in DEFAULT_HOTKEYS if k not in MAIN_KEYS))
         self.adv_head = tk.Label(tab_keys, text='', bg=COLORS['bg'], fg=COLORS['fg'], font=FONT_B, cursor='hand2',
-                                 takefocus=1, highlightthickness=1, highlightbackground=COLORS['bg'],
-                                 highlightcolor=COLORS['gold'], anchor='w')
+                                 takefocus=0, highlightthickness=0, anchor='w')
         self.adv_head.pack(anchor='w', pady=(10, 0))
         for ev in ('<Button-1>', '<space>', '<Return>'):
             self.adv_head.bind(ev, lambda _e: (self.adv_shown.set(not self.adv_shown.get()), self._show_adv(adv)))
@@ -316,6 +326,7 @@ class SettingsPage(ttk.Frame):
                          self.restore_clip, self.trade_lookup, self.fkeys_always, self.close_tray, self.min_tray,
                          self.start_tray, self.auto_update, self.update_silently] + list(self.hk.values())
         self._saved_values = self._values()
+        no_tab_stops(self)
         for v in self._tracked:
             v.trace_add('write', lambda *_a: self._check_dirty())
 

@@ -105,6 +105,9 @@ class Settings:
     char_level: int = 0                 # character level read from the game (0 = not known)
     use_my_gear: bool = False           # put my registered gear into every build/stage automatically
     nav_order: list | None = None       # left menu page order (user drags / right-click); None = default
+    nav_groups: list | None = None      # left menu group order (names); None = default
+    nav_closed: list = field(default_factory=list)   # folded groups, kept after a restart
+    nav_folded: bool = False            # whole menu folded to icons, kept after a restart
     pob_latest: str = ''                # newest official PoB2 tag seen on GitHub (checked at most once a day)
     pob_latest_day: str = ''
     build_sheet_open: bool = True       # build tab: the detailed stat table (공격·방어·자원·능력치) unfolded

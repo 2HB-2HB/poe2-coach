@@ -211,7 +211,10 @@ class App:
         self.nav = Nav(body, [(name, [(cls.title, getattr(cls, 'tab', cls.title), cls.icon) for cls in classes])
                               for name, _icon, classes in GROUPS],
                        self.show, icon=self._icon, hint=self.state.status, order=self.state.settings.nav_order,
-                       on_order=self._save_nav_order)
+                       on_order=self._save_nav_order, group_order=self.state.settings.nav_groups,
+                       closed=self.state.settings.nav_closed, on_view=self._save_nav_view)
+        if self.state.settings.nav_folded:
+            self.nav.fold(True, save=False)
         self.nav.pack(side='left', fill='y')
         self.content = ttk.Frame(body)
         self.content.pack(side='left', fill='both', expand=True)
@@ -387,6 +390,11 @@ class App:
         except tk.TclError:
             pass
         return None
+
+    def _save_nav_view(self, view):
+        st = self.state.settings
+        st.nav_groups, st.nav_closed, st.nav_folded = view['groups'], view['closed'], view['folded']
+        st.save()
 
     def _save_nav_order(self, order):
         self.state.settings.nav_order = order

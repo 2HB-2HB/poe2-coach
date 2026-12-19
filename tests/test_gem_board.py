@@ -451,6 +451,36 @@ class NavOrder(unittest.TestCase):
         finally:
             root.destroy()
 
+    def test_groups_move_fold_and_come_back(self):
+        """User ask 2026-12-19: groups can be reordered too, and folds stay after a restart."""
+        import tkinter as tk
+        from poe2coach.ui.nav import Nav
+        try:
+            root = tk.Tk()
+        except tk.TclError:
+            self.skipTest('no display')
+        try:
+            views = []
+            groups = [('A', [('a1', 'a1', '')]), ('B', [('b1', 'b1', '')]), ('C', [('c1', 'c1', '')])]
+            n = Nav(root, groups, lambda t: None, group_order=['C', 'A', 'B'], closed=['A', 'gone'],
+                    on_view=views.append)
+            self.assertEqual(n.order(), ['c1', 'a1', 'b1'])
+            self.assertEqual(n.view()['closed'], ['A'])
+            n.move_group('B', -2)
+            self.assertEqual(views[-1]['groups'], ['B', 'C', 'A'])
+            n._gpress('B', type('E', (), {'y_root': 10})())
+            n._grelease('B', None)                                           # click on a group name folds it
+            self.assertEqual(views[-1]['closed'], ['A', 'B'])
+            n.fold(True)
+            self.assertTrue(views[-1]['folded'])
+            m = Nav(root, groups, lambda t: None, group_order=views[-1]['groups'], closed=views[-1]['closed'])
+            self.assertEqual(m.order(), ['b1', 'c1', 'a1'])
+            self.assertEqual(m.view()['closed'], ['A', 'B'])
+            n.reset_order()
+            self.assertEqual(n.order(), ['a1', 'b1', 'c1'])
+        finally:
+            root.destroy()
+
 
 class EquipmentRightClick(unittest.TestCase):
     """Equipment panel: hover = game-like item card, right-click = calculate without that slot, then put back."""
