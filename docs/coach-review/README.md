@@ -823,3 +823,9 @@ v1.1.7과 검토 시점 기본 브랜치의 관련 소스 3개가 동일합니�
 ### v1.2.9 배포 확인: 징조·보조 화면·게임 창 밖 패시브 픽셀
 
 [공개 v1.2.9 설치 파일/ZIP](https://github.com/2HB-2HB/poe2-coach/releases/tag/v1.2.9) 및 [태그 커밋](https://github.com/2HB-2HB/poe2-coach/commit/9226f0724535002d660a0440715462aff60f4e3e) 확인. v1.2.8 이후 세 커밋으로 필수 징조 검사, 오른쪽·아래 보조 화면 F6, 창 밖 기존 노드 보존이 배포됐다. 추가로 `read_allocated`에 넘기는 픽셀 판독에서 창 밖을 검정으로 처리하고 최종 보정용 `PathMask`도 창 경계로 자른다([Issue #1](https://github.com/2HB-2HB/poe2-coach/issues/1#issuecomment-7864701460)). 왼쪽·위(음수 좌표)는 여전히 캡처하지 않으며, 오른쪽·아래도 게임 전용 프레임은 아니다. Windows 실기에서는 우선 주 화면에서 F6 기준값을 잡고 오른쪽·아래, 혼합 DPI, 창 경계를 별도로 확인한다. 테스트 저장 결과를 실제 개인 트리에 적용하지 않는다.
+
+### v1.2.9 추가 검토: 보조 화면 패시브 맞춤은 OCR과 별도
+
+- **처음 맞춤:** [게임 트리 읽기 시작](https://github.com/2HB-2HB/poe2-coach/blob/v1.2.9/app/poe2coach/ui/page_passive.py#L561-L585)의 [수동 맞춤 창](https://github.com/2HB-2HB/poe2-coach/blob/v1.2.9/app/poe2coach/win/overlay.py#L85-L118)은 Tk 화면 크기를 사용해 `+0+0`에 열리고 [캔버스 내부 클릭 좌표](https://github.com/2HB-2HB/poe2-coach/blob/v1.2.9/app/poe2coach/win/overlay.py#L243-L255)로 맞춘다. 게임 창을 기준으로 위치를 지정하거나 캔버스 원점을 보정하지 않는다. 게임이 오른쪽 화면에만 있는 상태에서 두 기준점을 찍을 수 있는지, 맞춤 이후 배지 표시와 분리해 검사한다. 툴팁 기준점 방식 전체가 실패한다는 뜻은 아니다.
+- **자동 재정렬:** 창 밖 노드 판정은 제한됐지만 [금색](https://github.com/2HB-2HB/poe2-coach/blob/v1.2.9/app/poe2coach/passive/snap.py#L348-L370)·[크림색](https://github.com/2HB-2HB/poe2-coach/blob/v1.2.9/app/poe2coach/passive/snap.py#L445-L467) 맞춤 후보는 여전히 확장된 데스크톱에서 찾는다. 합성 예: 주 화면 2560×1440, 게임 `(0,1440,1920,2520)`, 프레임 2560×2520이면 두 탐색 모두 게임 밖 `y=604`를 표본으로 삼지만, 게임 안 `y=2305`(창 기준 `y=865`)는 제외한다. 게임 밖만 다른 두 프레임은 맞춤 결과가 같아야 한다. 창 내부 기준으로 탐색 구간을 계산하고, 잘라서 읽을 경우 결과 좌표를 데스크톱 좌표로 돌린다.
+- **실기 순서:** 주 화면 기준 → 오른쪽/아래 화면에서 같은 트리로 ① F6 캡처 ② 처음 기준점 맞춤 ③ 화면 이동 후 배지 위치를 따로 확인한다. 키 한 번당 캡처 한 번, 진단은 영역/크기만 확인하고 개인 트리에는 적용하지 않는다. 공개 소스와 합성 좌표 확인이며 Windows 재현은 아님.
