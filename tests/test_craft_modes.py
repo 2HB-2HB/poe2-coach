@@ -160,6 +160,17 @@ class WeaponDps(unittest.TestCase):
         self.assertAlmostEqual(d.aps, 1.23)
         self.assertAlmostEqual(d.phys, (27 + 56) / 2 * 1.23, places=2)     # base 15-31, x1.8
 
+    def test_quality_multiplies_separately_like_pob2(self):
+        # PoB2 Item.lua: round(base * (1 + inc/100) * (1 + quality/100)) per end
+        from poe2coach.items import reader
+        from poe2coach.craft import weapon_dps as W
+        it = reader.read('Item Class: Bows\nRarity: Magic\nWarmonger Bow\n--------\nQuality: +20%\n--------\n'
+                         'Item Level: 82\n--------\n100% increased Physical Damage\n')
+        d = W.weapon_dps(it)
+        self.assertFalse(d.from_game)
+        self.assertEqual(d.hits[0][1:], (134, 202))
+        self.assertAlmostEqual(d.phys, 201.6, places=2)
+
     def test_copy_uses_game_numbers(self):
         from poe2coach.items import reader
         from poe2coach.craft import weapon_dps as W

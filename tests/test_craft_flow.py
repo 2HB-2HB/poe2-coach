@@ -153,7 +153,8 @@ class Recipes(unittest.TestCase):
                 for s in t['steps']:
                     for u in s.get('use', []) + s.get('omen', []):
                         self.assertNotEqual(R.name_of(u), u, f'{r["id"]}: {u}')
-        self.assertEqual(R.for_base('Bow')[0]['id'], 'bow_cold_noncrit')
+        self.assertEqual(R.for_base('Bow')[0]['id'], 'real_bow_phys')       # real routes first (2026-12-19)
+        self.assertIn('bow_cold_noncrit', [r['id'] for r in R.for_base('Bow')])
         self.assertTrue(R.for_base('Quiver'))
         self.assertTrue(R.for_base('Wand'))
         self.assertTrue(R.for_base('Staff', 'Warstaff'))
@@ -161,7 +162,7 @@ class Recipes(unittest.TestCase):
 
     def test_step_guess_follows_rarity(self):
         from poe2coach.craft import recipes as R
-        r = R.for_base('Bow')[0]
+        r = next(x for x in R.for_base('Bow') if x['id'] == 'bow_cold_noncrit')
         st = coach.analyze(ring([LIFE], rarity='Magic'), [])
         view = R.steps_view(r, 'cheap', st)
         self.assertTrue(view[1].now)                  # magic: the essence step
@@ -172,7 +173,8 @@ class Recipes(unittest.TestCase):
     def test_generic_recipes_and_slot_bone(self):
         from poe2coach.craft import recipes as R
         ids = [r['id'] for r in R.for_base('Ring')]
-        self.assertTrue(ids[0].startswith('ring'), ids)          # own slot first
+        self.assertEqual(ids[0], 'real_ring', ids)               # real route first
+        self.assertTrue(ids[1].startswith('ring'), ids)          # then the own slot ones
         self.assertIn('beginner_simple_4mod', ids)               # generic recipes after
         r = next(x for x in R.all_recipes() if x['id'] == 'beginner_simple_4mod')
         bone = lambda base: next(v.uses for v in R.steps_view(r, 'budget', None, base) if any('뼈' in u for u in v.uses))

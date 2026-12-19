@@ -11,14 +11,34 @@ from functools import lru_cache
 
 from .. import datastore
 
-TIER_KO = {'budget': '간단', 'cheap': '저예산', 'mid': '중간', 'high': '고급'}
+TIER_KO = {'budget': '간단', 'cheap': '저예산', 'mid': '중간', 'high': '고급',
+           # real_* routes (research 2026-12-19: the ways people actually craft)
+           'endgame_perfect': '완벽 재화', 'abyssal': '훼손', 'conqueror_reforge': '정복자 재련',
+           'fracture_chaos': '분열 + 카오스'}
 MARTIAL = {'Two Hand Mace', 'One Hand Mace', 'Spear', 'Crossbow', 'Flail', 'Two Hand Sword', 'One Hand Sword',
            'Two Hand Axe', 'One Hand Axe', 'Dagger', 'Claw', 'Talisman'}
 
 
 @lru_cache(maxsize=1)
 def data():
-    return datastore.load('recipes.json')
+    d = datastore.load('recipes.json')
+    for r in d['recipes']:
+        _normalize(r)
+    return d
+
+
+def _normalize(r: dict):
+    """real_* recipes keep their routes in 'routes'; give them the same 'tiers' shape the rest of the app reads."""
+    if 'routes' in r and 'tiers' not in r:
+        r['tiers'] = [{'tier': rt['route'], 'name': rt.get('name_kr', ''), 'est_cost': rt.get('est_cost', ''),
+                       'steps': rt.get('steps', [])} for rt in r['routes']]
+        r['real'] = True
+        r.setdefault('archetype', '실제 제작 루트')
+
+
+def is_real(recipe) -> bool:
+    """Routes people actually use (check -> continue or reset, stop points), recommended before the older ones."""
+    return bool(recipe and recipe.get('real'))
 
 
 def _slot_matches(slot: str, base_type: str, sub_type: str | None) -> bool:
@@ -39,6 +59,7 @@ def for_base(base_type: str, sub_type: str | None = None) -> list:
     """Recipes for this base: slot-specific ones first, then the generic 'Any' ones."""
     rs = data()['recipes']
     own = [r for r in rs if not is_generic(r) and _slot_matches(r['slot'], base_type, sub_type)]
+    own.sort(key=lambda r: not is_real(r))                 # real routes first, order kept otherwise
     return own + [r for r in rs if is_generic(r)]
 
 
@@ -99,6 +120,11 @@ class StepView:
     on_fail: str
     source: str
     now: bool = False
+    on_success: str = ''
+    stop_or_buy: str = ''
+    losses: str = ''
+    warn: str = ''
+    check: bool = False
 
 
 ADD_FIRST = ('transmute', 'augment')
@@ -116,6 +142,44 @@ def _kinds(step):
                                      'fracture', 'bloodstone', 'copper', 'silver', 'leather', 'bloodvial')),
         'add': 'exalt' in s,
     }
+
+
+def is_check(step: dict) -> bool:
+    """A '체크:' step: nothing to use, only continue (on_success) or reset (on_fail)."""
+    return not step.get('use') and not step.get('omen') and bool(step.get('on_fail'))
+
+
+def check_need(step: dict) -> int:
+    """How many wanted mods the check asks for ('2개 이상' -> 2, else 1)."""
+    import re
+    m = re.search(r'(\d)\s*개\s*이상', step.get('do', ''))
+    return int(m.group(1)) if m else 1
+
+
+def roll_runes() -> set:
+    """Socket-bound runes that let a mod family roll ('옵션 굴림'): only useful while a slot is still empty."""
+    g = data()['glossary']
+    return {k for k, v in g.items() if '소켓 고정 룬' in (v.get('note') or '') and '옵션' in (v.get('note') or '')
+            and '없애고' not in (v.get('note') or '')}
+
+
+IRREVERSIBLE = ('vaal',)
+
+
+def step_warn(step: dict, free_slots=None) -> str:
+    """Fixed warnings for a step: Vaal is never undone; a roll rune with no empty slot does nothing."""
+    use = set(step.get('use', []))
+    out = []
+    if use & set(IRREVERSIBLE):
+        out.append('되돌릴 수 없음: 바알 타락 결과는 랜덤이고, 그 뒤엔 일반 재화를 못 써요')
+    rr = use & roll_runes()
+    if rr:
+        names = ', '.join(name_of(x) for x in sorted(rr))
+        if free_slots == 0:
+            out.append(f'빈칸이 없어요: {names}은(는) 지금 박아도 효과가 없으니 박지 마세요')
+        else:
+            out.append(f'{names}: 빈칸이 있을 때 박고, 그 다음에 엑잘로 채워야 의미가 있어요 (확률은 비공개)')
+    return ' / '.join(out)
 
 
 def guess_step(steps: list, rarity: str, free_slots: int, has_desecrated: bool) -> int:
@@ -136,7 +200,52 @@ def guess_step(steps: list, rarity: str, free_slots: int, has_desecrated: bool) 
     return next((i for i, k in enumerate(kinds) if i > after and (k['add'] or k['bone'] or k['fix'])), len(steps) - 1)
 
 
-def steps_view(recipe: dict, tier: str, state=None, base_type: str = '') -> list:
+def route_now(steps: list, rarity: str, n_mods: int, free: int, met: int, wanted: int):
+    """Where a real route stands for this item: (0-based step, check) where check is None (no check right before),
+    True (the check before this step passed), False (the check failed: that check step is 'now', reset) or
+    'stop' (a full rare that is not done: the last filling step's stop point, use it or start over).
+    -1 = the route has no step for this state."""
+    kinds = [_kinds(s) for s in steps]
+    checks = [is_check(s) for s in steps]
+    # '(선택) …' / '(고위험, 선택) …' side steps are never where the item 'is'
+    optional = [s.get('do', '').lstrip().startswith('(') and '선택' in s.get('do', '')[:12] for s in steps]
+
+    def first(pred, start=0):
+        return next((i for i in range(start, len(steps)) if not checks[i] and not optional[i] and pred(i)), None)
+    uses = [' '.join(s.get('use', [])) for s in steps]
+    if rarity == 'Normal':
+        now = first(lambda i: kinds[i]['start'])
+        now = 0 if now is None else now
+    elif rarity == 'Magic':
+        aug = first(lambda i: 'augment' in uses[i])
+        rare = first(lambda i: kinds[i]['to_rare'])
+        if n_mods < 2 and aug is not None and (rare is None or aug < rare):
+            now = aug
+        else:
+            now = rare if rare is not None else first(lambda i: kinds[i]['add'])
+    else:
+        after = first(lambda i: kinds[i]['to_rare'])
+        after = -1 if after is None else after
+        if free > 0:
+            now = first(lambda i: kinds[i]['add'] or kinds[i]['bone'], after + 1)
+        elif wanted and met >= wanted:
+            # done with the mods: the first finishing step (quality, sockets, runes ...)
+            now = first(lambda i: not any(kinds[i][k] for k in ('start', 'to_rare', 'add', 'bone')), after + 1)
+        else:
+            # full and not done: real routes stop here (use it, or a fresh base), no annul/exalt loop
+            fills = [i for i in range(after + 1, len(steps))
+                     if not checks[i] and not optional[i] and (kinds[i]['add'] or kinds[i]['bone'])]
+            return (fills[-1], 'stop') if fills else (-1, None)
+    if now is None:
+        return -1, None
+    if now > 0 and checks[now - 1]:
+        if met < check_need(steps[now - 1]):
+            return now - 1, False
+        return now, True
+    return now, None
+
+
+def steps_view(recipe: dict, tier: str, state=None, base_type: str = '', free_slots=None) -> list:
     t = next((x for x in recipe['tiers'] if x['tier'] == tier), None)
     if not t:
         return []
@@ -145,14 +254,25 @@ def steps_view(recipe: dict, tier: str, state=None, base_type: str = '') -> list
     if state is not None and state.rarity in ('Normal', 'Magic', 'Rare'):
         free = state.free('prefix') + state.free('suffix') if state.rarity != 'Normal' else 6
         now = guess_step(steps, state.rarity, free, bool(state.desecrated))
+        if free_slots is None:
+            free_slots = free
     from .stages import slot_kind
     kind = slot_kind(base_type) if base_type else ''
     out = []
     for i, s in enumerate(steps):
+        src = s.get('source', '')
+        if isinstance(src, list):
+            src = ' / '.join(src)
         out.append(StepView(i + 1, s['do'], [name_of(u) for u in s.get('use', []) if _bone_fits(u, kind)],
                             [name_of(o) for o in s.get('omen', [])], s.get('if', ''), s.get('on_fail', ''),
-                            s.get('source', ''), i == now))
+                            src, i == now, s.get('on_success', ''), s.get('stop_or_buy', ''),
+                            s.get('possible_losses', ''), step_warn(s, free_slots), is_check(s)))
     return out
+
+
+def tier_label(recipe: dict, tier: str) -> str:
+    t = next((x for x in (recipe or {}).get('tiers', []) if x['tier'] == tier), None)
+    return (t or {}).get('name') or TIER_KO.get(tier, tier)
 
 
 def tier_cost(recipe: dict, tier: str) -> str:
@@ -181,6 +301,10 @@ def best_for_targets(recipes: list, labels: list):
                     score += wt
         if is_generic(r):
             score -= 0.5
+        if is_real(r):
+            # the ways people actually craft come first (user 2026-12-19: '이런건 제작법이 아니잖아');
+            # a real route fits its slot even when the words of the wanted mods differ
+            score = max(score, 0) + 1.5
         if score > best_score:
             best, best_score = r, score
     return best

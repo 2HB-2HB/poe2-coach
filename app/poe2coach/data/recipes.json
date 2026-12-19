@@ -1,5 +1,5 @@
 {
- "version": "crafting-recipes 1.0 (2026-12-16, 진홍 + 엔드게임 고가 제작 + 확률표)",
+ "version": "crafting-recipes 1.0 (2026-12-19, 실제 커뮤니티 제작 루트 real_* + 소켓/룬 마무리)",
  "game_patch": "POE2 1.0.0 (RePoE 1.0.0.4 data)",
  "legend": {
   "🟢": "여러 출처 일치",
@@ -418,6 +418,146 @@
    "kr": "상위 확장의 오브",
    "en": "Greater Orb of Augmentation",
    "price_chaos": null
+  },
+  "thruds_might": {
+   "kr": "스루드의 완력",
+   "en": "Thrud's Might",
+   "note": "무기 소켓 고정 룬: 파괴(Destruction) 옵션이 굴러갈 수 있게 됨. 결속: 모든 원소 저항 +5%. 빼거나 교체 불가.",
+   "price_div_est": 0.45,
+   "price_src": "poe2db US 경제 24h (2026-12-18~19, 1 div 기준 환산) — 실제 시세는 poe.ninja로 다시 확인"
+  },
+  "kolrs_hunt": {
+   "kr": "콜르의 사냥",
+   "en": "Kolr's Hunt",
+   "note": "장갑 소켓 고정 룬: 명사수(Marksman) 옵션 — 투사체 스킬 레벨 +1~2, 투사체 피해, 치명타 확률 등.",
+   "price_div_est": 0.43,
+   "price_src": "poe2db US 경제 24h (2026-12-18~19, 1 div 기준 환산) — 실제 시세는 poe.ninja로 다시 확인"
+  },
+  "katlas_gloom": {
+   "kr": "카틀라의 순흑",
+   "en": "Katla's Gloom",
+   "note": "장갑 소켓 고정 룬: 부패(Decay) 옵션 — 상태이상 크기, 저주, 노출.",
+   "price_div_est": 0.51,
+   "price_src": "poe2db US 경제 24h (2026-12-18~19, 1 div 기준 환산) — 실제 시세는 poe.ninja로 다시 확인"
+  },
+  "uhtreds_sidereus": {
+   "kr": "우트레드의 성좌",
+   "en": "Uhtred's Sidereus",
+   "note": "장화 소켓 고정 룬: 시간술(Chronomancy) 옵션 — 이동속도 최대 32% + 감속 감소, 재사용 대기시간.",
+   "price_div_est": 0.64,
+   "price_src": "poe2db US 경제 24h (2026-12-18~19, 1 div 기준 환산) — 실제 시세는 poe.ninja로 다시 확인"
+  },
+  "voranas_carnage": {
+   "kr": "보라나의 학살",
+   "en": "Vorana's Carnage",
+   "note": "투구 소켓 고정 룬: 광전사(Berserking) 옵션 — 분노·함성·방어구 파괴.",
+   "price_div_est": 0.5,
+   "price_src": "poe2db US 경제 24h (2026-12-18~19, 1 div 기준 환산) — 실제 시세는 poe.ninja로 다시 확인"
+  },
+  "medveds_tending": {
+   "kr": "메드베드의 보살핌",
+   "en": "Medved's Tending",
+   "note": "갑옷 소켓 고정 룬: 영혼(Soul) 옵션 — 최대 생명력/마나/정신력 %, 이중 저항.",
+   "price_div_est": 0.47,
+   "price_src": "poe2db US 경제 24h (2026-12-18~19, 1 div 기준 환산) — 실제 시세는 poe.ninja로 다시 확인"
+  },
+  "serles_triumph": {
+   "kr": "세를의 승리",
+   "en": "Serle's Triumph",
+   "note": "모든 장비 소켓 고정 룬: 접미 +1칸 허용(접미 4개).",
+   "price_div_est": 0.64,
+   "price_src": "poe2db US 경제 24h (2026-12-18~19, 1 div 기준 환산) — 실제 시세는 poe.ninja로 다시 확인"
+  },
+  "astrids_creativity": {
+   "kr": "아스트리드의 창의성",
+   "en": "Astrid's Creativity",
+   "note": "모든 장비 소켓 고정 룬: 제작(crafted) 옵션 1개 추가 허용.",
+   "price_div_est": 2.0,
+   "price_src": "poe2db US 경제 24h (2026-12-18~19, 1 div 기준 환산) — 실제 시세는 poe.ninja로 다시 확인"
+  },
+  "cadigans_epiphany": {
+   "kr": "캐디건의 통찰",
+   "en": "Cadigan's Epiphany",
+   "note": "장갑 소켓 고정 룬: 장갑의 보강 소켓을 모두 없애고 주얼 소켓 생성.",
+   "price_div_est": 0.35,
+   "price_src": "poe2db US 경제 24h (2026-12-18~19, 1 div 기준 환산) — 실제 시세는 poe.ninja로 다시 확인"
+  },
+  "seske_archery": {
+   "kr": "세스케 백작 부인의 궁술의 룬",
+   "en": "Countess Seske's Rune of Archery",
+   "note": "활 전용(1개 제한): 화살 1개 추가 발사. 결속: 투사체 속도 20%.",
+   "price_div_est": 0.32,
+   "price_src": "poe2db US 경제 24h (2026-12-18~19, 1 div 기준 환산) — 실제 시세는 poe.ninja로 다시 확인"
+  },
+  "splinters_rune": {
+   "kr": "파편의 고대 룬",
+   "en": "Ancient Rune of Splinters",
+   "note": "활 전용(1개 제한): 추가 투사체 초과 확률 +50%. 결속: 투사체 속도 30%.",
+   "price_div_est": 0.25,
+   "price_src": "poe2db US 경제 24h (2026-12-18~19, 1 div 기준 환산) — 실제 시세는 poe.ninja로 다시 확인"
+  },
+  "quipolatl_core": {
+   "kr": "퀴폴라틀의 영혼 핵",
+   "en": "Soul Core of Quipolatl",
+   "note": "무기(1개 제한): 공격 속도 5% / 장화: 감속 효과 15% 감소.",
+   "price_div_est": 0.61,
+   "price_src": "poe2db US 경제 24h (2026-12-18~19, 1 div 기준 환산) — 실제 시세는 poe.ninja로 다시 확인"
+  },
+  "cholotl_war_core": {
+   "kr": "촐로틀의 전쟁의 영혼 핵",
+   "en": "Cholotl's Soul Core of War",
+   "note": "활 전용(1개 제한): 투사체가 지형에서 20% 확률로 추가 연쇄.",
+   "price_div_est": 0.1,
+   "price_src": "poe2db US 경제 24h (2026-12-18~19, 1 div 기준 환산) — 실제 시세는 poe.ninja로 다시 확인"
+  },
+  "ticaba_core": {
+   "kr": "티카바의 영혼 핵",
+   "en": "Soul Core of Ticaba",
+   "note": "무기(1개 제한): 치명타 피해 보너스 +5% / 갑옷·방패: 받는 치명타 피해 50% 감소.",
+   "price_div_est": 0.2,
+   "price_src": "poe2db US 경제 24h (2026-12-18~19, 1 div 기준 환산) — 실제 시세는 poe.ninja로 다시 확인"
+  },
+  "perfect_iron_rune": {
+   "kr": "완벽한 철 룬",
+   "en": "Perfect Iron Rune",
+   "note": "무기: 물리 피해 20% 증가 / 방어구: 방어·회피·에쉴 20% 증가. 개수 제한 없음.",
+   "price_div_est": 1.08,
+   "price_src": "poe2db US 경제 24h (2026-12-18~19, 1 div 기준 환산) — 실제 시세는 poe.ninja로 다시 확인"
+  },
+  "farrul_hunt_rune": {
+   "kr": "페룰의 사냥의 룬",
+   "en": "Farrul's Rune of the Hunt",
+   "note": "무기(1개 제한): 희귀·고유 적 상대로 공격 피해 50% 증가. 결속: 모든 공격 스킬 레벨 +1.",
+   "price_div_est": 0.24,
+   "price_src": "poe2db US 경제 24h (2026-12-18~19, 1 div 기준 환산) — 실제 시세는 poe.ninja로 다시 확인"
+  },
+  "liberation_rune": {
+   "kr": "해방의 룬",
+   "en": "Rune of the Liberation",
+   "note": "무기(1개 제한): 부적 칸 +1 / 장화: 구르기 거리 +0.3m.",
+   "price_div_est": 0.18,
+   "price_src": "poe2db US 경제 24h (2026-12-18~19, 1 div 기준 환산) — 실제 시세는 poe.ninja로 다시 확인"
+  },
+  "glassblower": {
+   "kr": "유리직공의 방울",
+   "en": "Glassblower's Bauble",
+   "note": "플라스크 품질 (최대 20%).",
+   "price_div_est": 0.013,
+   "price_src": "poe2db US 경제 24h (2026-12-18~19, 1 div 기준 환산) — 실제 시세는 poe.ninja로 다시 확인"
+  },
+  "refined_catalyst": {
+   "kr": "정제된 촉매제",
+   "en": "Refined Catalyst",
+   "note": "주얼 품질: 해당 종류 옵션 수치 증가 (균열에서 획득).",
+   "price_div_est": null,
+   "price_src": "poe2db US 경제 24h (2026-12-18~19, 1 div 기준 환산) — 실제 시세는 poe.ninja로 다시 확인"
+  },
+  "catalyst": {
+   "kr": "촉매제",
+   "en": "Catalyst",
+   "note": "반지·목걸이 품질: 해당 종류 옵션 수치 증가 (균열에서 획득). 다른 종류를 쓰면 기존 품질이 바뀜.",
+   "price_div_est": null,
+   "price_src": "poe2db US 경제 24h (2026-12-18~19, 1 div 기준 환산) — 실제 시세는 poe.ninja로 다시 확인"
   }
  },
  "essences": {
@@ -3239,6 +3379,3008 @@
    "finish": [],
    "buy_instead_if": "교체 줄 수 × 2.6 div > 완제품 차액",
    "confidence": "🟢 규칙(poe2db) / 결과 품질은 운"
+  },
+  {
+   "id": "real_bow_phys",
+   "slot": "Bow",
+   "slot_kr": "활 (물리: 물리%·추가 물리·투사체 레벨·공속·치명)",
+   "builds": [
+    "물리/냉기 활 디드아이 (아이스샷 등)",
+    "번개 화살 계열은 추가 원소로 대체"
+   ],
+   "base": {
+    "examples": [
+     "Warmonger Bow (ilvl 82)",
+     "물리% 이미 붙은 마법/희귀 활"
+    ],
+    "ilvl_min": 75,
+    "ilvl_ideal": 82,
+    "why": "고티어 물리%·추가 물리는 높은 아이템 레벨 필요. 공속 최대 티어는 옵션 레벨 37이라 상위/완벽 엑잘로는 공속이 안 붙음"
+   },
+   "targets": {
+    "must": [
+     "물리 피해 % 증가",
+     "물리 피해 추가"
+    ],
+    "nice": [
+     "+투사체 스킬 레벨",
+     "공격 속도",
+     "치명타 확률",
+     "치명타 피해"
+    ]
+   },
+   "routes": [
+    {
+     "route": "budget",
+     "name_kr": "① 저예산 (수십 엑잘)",
+     "est_cost": "~10-30 ex",
+     "steps": [
+      {
+       "do": "아이템 레벨 확인 → 진화(전이) 오브",
+       "use": [
+        "transmute"
+       ],
+       "status": "confirmed_if",
+       "if": "ilvl 75+",
+       "source": "rankedboost 1.0 제작 가이드 (12/13 시세, 예시 결과는 운 좋은 1회) 🟡"
+      },
+      {
+       "do": "확장 오브로 2번째 옵션",
+       "use": [
+        "augment"
+       ],
+       "status": "confirmed_if",
+       "source": "rankedboost 1.0 제작 가이드 (12/13 시세, 예시 결과는 운 좋은 1회) 🟡"
+      },
+      {
+       "do": "체크: 물리% 또는 추가 물리 중 하나라도 있나?",
+       "use": [],
+       "status": "confirmed_if",
+       "on_success": "다음 단계로",
+       "on_fail": "베이스 새로 (저렴한 베이스라 리셋이 더 쌈)",
+       "source": "rankedboost 1.0 제작 가이드 (12/13 시세, 예시 결과는 운 좋은 1회) 🟡"
+      },
+      {
+       "do": "물리 옵션이 접두면 → 상위 마모의 에센스(추가 물리 확정)로 희귀 만들기. 공속이 필요하면 상위 서두름의 에센스",
+       "use": [
+        "ess:g_abrasion"
+       ],
+       "status": "confirmed",
+       "if": "마법 아이템 + 빈 접두",
+       "source": [
+        "rankedboost 1.0 제작 가이드 (12/13 시세, 예시 결과는 운 좋은 1회) 🟡",
+        "conquestcapped 1.0 crafting guide 🟢"
+       ]
+      },
+      {
+       "do": "엑잘 2번으로 빈칸 채우기",
+       "use": [
+        "exalt"
+       ],
+       "status": "luck",
+       "stop_or_buy": "물리% + 추가 물리 + 쓸만한 접미 1개면 멈추고 사용",
+       "source": "rankedboost 1.0 제작 가이드 (12/13 시세, 예시 결과는 운 좋은 1회) 🟡"
+      },
+      {
+       "do": "마무리",
+       "use": [],
+       "status": "confirmed_if",
+       "source": "공통 방식 + 1.0 데이터로 직접 도출 🔧"
+      },
+      {
+       "do": "품질 20%: 대장장이 숫돌",
+       "use": [
+        "whetstone"
+       ],
+       "status": "confirmed_if",
+       "source": "conquestcapped 1.0 crafting guide 🟢"
+      },
+      {
+       "do": "(선택) 스루드의 완력 루트를 탈 거면: 접미/접두 빈칸이 남아있을 때 아티피서 1개 → 스루드의 완력 박기 → 남은 빈칸을 엑잘(또는 완벽한 엑잘)로 채우며 '파괴' 옵션을 노림",
+       "use": [
+        "artificer",
+        "thruds_might",
+        "exalt"
+       ],
+       "status": "luck",
+       "if": "아이템 레벨 65 이상 (파괴 옵션 레벨 65) + 빈칸 1개 이상",
+       "on_success": "'of Destruction: 명시적 물리 옵션 수치 10~15% 증가'(접미) 또는 'Thrud's: 속도/치명 옵션 수치 증가'(접두)가 붙으면 물리%·추가 물리·공속 줄이 그만큼 커짐",
+       "on_fail": "일반 옵션이 붙으면 그냥 일반 엑잘 결과로 받아들이고 넘어감 (스루드는 이미 영구 고정)",
+       "stop_or_buy": "빈칸이 없으면 스루드는 효과가 없음 → 이 경우 박지 말고 다른 룬 사용",
+       "possible_losses": "소켓 1칸 영구 점유",
+       "source": [
+        "poe2db 1.0 (아이템 원문) ✅",
+        "fextralife: 0.5.4부터 소켓 고정 룬은 타락·축성 아이템에 못 박음 🟡"
+       ]
+      },
+      {
+       "do": "소켓 2개까지: 아티피서 오브 (활은 2손 무기라 최대 2개)",
+       "use": [
+        "artificer"
+       ],
+       "status": "confirmed_if",
+       "source": [
+        "conquestcapped 1.0 crafting guide 🟢",
+        "maxroll 룬/영혼석 (소켓 수·타락 추가 소켓) 🟢"
+       ]
+      },
+      {
+       "do": "룬/영혼핵 박기: 1칸 세스케 백작 부인의 궁술의 룬(화살 +1), 2칸 완벽한 철 룬 또는 퀴폴라틀 핵 (스루드를 박았다면 남은 1칸에 세스케)",
+       "use": [
+        "seske_archery",
+        "perfect_iron_rune",
+        "quipolatl_core"
+       ],
+       "status": "confirmed_if",
+       "source": "poe2db 1.0 (아이템 원문) ✅"
+      },
+      {
+       "do": "(고위험, 선택) 3번째 소켓: 바알 오브로 타락 — 결과 중 '소켓 +1'이 나오면 3소켓 활",
+       "use": [
+        "vaal"
+       ],
+       "status": "luck",
+       "on_success": "3번째 칸에 남은 룬(철 룬/퀴폴라틀/페룰) 박기 — 타락 후 일반 룬 박기 가능 여부는 집에서 확인",
+       "on_fail": "다른 타락 결과(옵션 변화·무변화 등)는 되돌릴 수 없음",
+       "stop_or_buy": "이미 장착 중인 메인 활이면 같은 활을 하나 더 만들거나 3소켓 완성품 구매가 안전",
+       "possible_losses": "타락 결과 랜덤, 이후 일반 재화 사용 불가. 스루드 같은 소켓 고정 룬은 반드시 타락 전에",
+       "source": [
+        "maxroll 룬/영혼석 (소켓 수·타락 추가 소켓) 🟢",
+        "fextralife: 0.5.4부터 소켓 고정 룬은 타락·축성 아이템에 못 박음 🟡"
+       ]
+      }
+     ]
+    },
+    {
+     "route": "endgame_perfect",
+     "name_kr": "② 엔드게임 완벽 재화 (≈1.4 div, 12/13 시세)",
+     "est_cost": "~1-2 div",
+     "steps": [
+      {
+       "do": "Warmonger 등 ilvl 82 흰 활 → 완벽한 진화 오브",
+       "use": [
+        "perfect_transmute"
+       ],
+       "status": "confirmed_if",
+       "if": "ilvl 82",
+       "source": "rankedboost 1.0 제작 가이드 (12/13 시세, 예시 결과는 운 좋은 1회) 🟡"
+      },
+      {
+       "do": "완벽한 확장 오브",
+       "use": [
+        "perfect_augment"
+       ],
+       "status": "confirmed_if",
+       "source": "rankedboost 1.0 제작 가이드 (12/13 시세, 예시 결과는 운 좋은 1회) 🟡"
+      },
+      {
+       "do": "체크: 물리%·추가 물리·투사체 레벨 중 2개 이상?",
+       "use": [],
+       "status": "confirmed_if",
+       "on_success": "계속",
+       "on_fail": "베이스 리셋 (완벽 재화 2개만 잃음)",
+       "source": "rankedboost 1.0 제작 가이드 (12/13 시세, 예시 결과는 운 좋은 1회) 🟡"
+      },
+      {
+       "do": "완벽한 리갈",
+       "use": [
+        "perfect_regal"
+       ],
+       "status": "luck",
+       "source": "rankedboost 1.0 제작 가이드 (12/13 시세, 예시 결과는 운 좋은 1회) 🟡"
+      },
+      {
+       "do": "완벽한 엑잘 + 상위 엑잘의 징조(2줄 동시)",
+       "use": [
+        "perfect_exalt"
+       ],
+       "status": "luck",
+       "omen": [
+        "omen_greater_exalt"
+       ],
+       "odds_ref": "bow_p_phys75",
+       "source": "rankedboost 1.0 제작 가이드 (12/13 시세, 예시 결과는 운 좋은 1회) 🟡"
+      },
+      {
+       "do": "나쁜 줄 1개만 있으면: 완벽한 카오스 + 해당 쪽 소거의 징조(좌=접두, 우=접미)로 그 쪽만 다시",
+       "use": [
+        "perfect_chaos"
+       ],
+       "status": "luck",
+       "omen": [
+        "omen_sinistral_erasure",
+        "omen_dextral_erasure"
+       ],
+       "stop_or_buy": "좋은 줄이 같은 쪽에 2개 이상이면 하지 말고 그대로 쓰거나 구매",
+       "possible_losses": "같은 쪽의 좋은 줄이 지워질 수 있음 (그 쪽에서 랜덤 1개)",
+       "source": "rankedboost 1.0 제작 가이드 (12/13 시세, 예시 결과는 운 좋은 1회) 🟡"
+      },
+      {
+       "do": "신성 오브로 수치 굴리기 (좋은 줄이 다 붙은 뒤에만)",
+       "use": [
+        "divine"
+       ],
+       "status": "confirmed_if",
+       "source": "rankedboost 1.0 제작 가이드 (12/13 시세, 예시 결과는 운 좋은 1회) 🟡"
+      },
+      {
+       "do": "마무리",
+       "use": [],
+       "status": "confirmed_if",
+       "source": "공통 방식 + 1.0 데이터로 직접 도출 🔧"
+      },
+      {
+       "do": "품질 20%: 대장장이 숫돌",
+       "use": [
+        "whetstone"
+       ],
+       "status": "confirmed_if",
+       "source": "conquestcapped 1.0 crafting guide 🟢"
+      },
+      {
+       "do": "(선택) 스루드의 완력 루트를 탈 거면: 접미/접두 빈칸이 남아있을 때 아티피서 1개 → 스루드의 완력 박기 → 남은 빈칸을 엑잘(또는 완벽한 엑잘)로 채우며 '파괴' 옵션을 노림",
+       "use": [
+        "artificer",
+        "thruds_might",
+        "exalt"
+       ],
+       "status": "luck",
+       "if": "아이템 레벨 65 이상 (파괴 옵션 레벨 65) + 빈칸 1개 이상",
+       "on_success": "'of Destruction: 명시적 물리 옵션 수치 10~15% 증가'(접미) 또는 'Thrud's: 속도/치명 옵션 수치 증가'(접두)가 붙으면 물리%·추가 물리·공속 줄이 그만큼 커짐",
+       "on_fail": "일반 옵션이 붙으면 그냥 일반 엑잘 결과로 받아들이고 넘어감 (스루드는 이미 영구 고정)",
+       "stop_or_buy": "빈칸이 없으면 스루드는 효과가 없음 → 이 경우 박지 말고 다른 룬 사용",
+       "possible_losses": "소켓 1칸 영구 점유",
+       "source": [
+        "poe2db 1.0 (아이템 원문) ✅",
+        "fextralife: 0.5.4부터 소켓 고정 룬은 타락·축성 아이템에 못 박음 🟡"
+       ]
+      },
+      {
+       "do": "소켓 2개까지: 아티피서 오브 (활은 2손 무기라 최대 2개)",
+       "use": [
+        "artificer"
+       ],
+       "status": "confirmed_if",
+       "source": [
+        "conquestcapped 1.0 crafting guide 🟢",
+        "maxroll 룬/영혼석 (소켓 수·타락 추가 소켓) 🟢"
+       ]
+      },
+      {
+       "do": "룬/영혼핵 박기: 1칸 세스케 백작 부인의 궁술의 룬(화살 +1), 2칸 완벽한 철 룬 또는 퀴폴라틀 핵 (스루드를 박았다면 남은 1칸에 세스케)",
+       "use": [
+        "seske_archery",
+        "perfect_iron_rune",
+        "quipolatl_core"
+       ],
+       "status": "confirmed_if",
+       "source": "poe2db 1.0 (아이템 원문) ✅"
+      },
+      {
+       "do": "(고위험, 선택) 3번째 소켓: 바알 오브로 타락 — 결과 중 '소켓 +1'이 나오면 3소켓 활",
+       "use": [
+        "vaal"
+       ],
+       "status": "luck",
+       "on_success": "3번째 칸에 남은 룬(철 룬/퀴폴라틀/페룰) 박기 — 타락 후 일반 룬 박기 가능 여부는 집에서 확인",
+       "on_fail": "다른 타락 결과(옵션 변화·무변화 등)는 되돌릴 수 없음",
+       "stop_or_buy": "이미 장착 중인 메인 활이면 같은 활을 하나 더 만들거나 3소켓 완성품 구매가 안전",
+       "possible_losses": "타락 결과 랜덤, 이후 일반 재화 사용 불가. 스루드 같은 소켓 고정 룬은 반드시 타락 전에",
+       "source": [
+        "maxroll 룬/영혼석 (소켓 수·타락 추가 소켓) 🟢",
+        "fextralife: 0.5.4부터 소켓 고정 룬은 타락·축성 아이템에 못 박음 🟡"
+       ]
+      }
+     ]
+    },
+    {
+     "route": "abyssal",
+     "name_kr": "③ 훼손 (심연) 루트",
+     "est_cost": "~0.5-1 div",
+     "steps": [
+      {
+       "do": "진화 → 확장 → 리갈",
+       "use": [
+        "transmute",
+        "augment",
+        "regal"
+       ],
+       "status": "luck",
+       "source": "rankedboost 1.0 제작 가이드 (12/13 시세, 예시 결과는 운 좋은 1회) 🟡"
+      },
+      {
+       "do": "체크: 접두에 물리% 또는 추가 물리가 있고, 빈칸이 하나 이상 남았나?",
+       "use": [],
+       "status": "confirmed_if",
+       "on_success": "계속",
+       "on_fail": "리셋 또는 엑잘로 먼저 채워봄",
+       "source": "rankedboost 1.0 제작 가이드 (12/13 시세, 예시 결과는 운 좋은 1회) 🟡"
+      },
+      {
+       "do": "보존된 턱뼈 + (접미 원하면) 우측 강령술의 징조 또는 리에주의 징조(아마나무: 공속 등) → 훼손 옵션 추가",
+       "use": [
+        "preserved_jawbone"
+       ],
+       "status": "confirmed_if",
+       "omen": [
+        "omen_dextral_necro",
+        "omen_liege"
+       ],
+       "if": "빈칸 1개 이상 (꽉 차 있으면 기존 줄 하나가 사라짐)",
+       "source": "rankedboost 1.0 제작 가이드 (12/13 시세, 예시 결과는 운 좋은 1회) 🟡"
+      },
+      {
+       "do": "영혼의 우물에서 3개 중 선택. 셋 다 별로면 심연의 메아리 징조로 한 번 다시",
+       "use": [],
+       "status": "luck",
+       "omen": [
+        "omen_echoes"
+       ],
+       "on_fail": "마음에 안 드는 훼손 줄은 빛의 징조 + 무효화로 그 줄만 제거 후 재시도",
+       "source": [
+        "rankedboost 1.0 제작 가이드 (12/13 시세, 예시 결과는 운 좋은 1회) 🟡",
+        "conquestcapped 1.0 crafting guide 🟢"
+       ]
+      },
+      {
+       "do": "남은 빈칸 엑잘 → 멈춤",
+       "use": [
+        "exalt"
+       ],
+       "status": "luck",
+       "stop_or_buy": "물리 2줄 + 공속 또는 레벨이면 끝",
+       "source": "rankedboost 1.0 제작 가이드 (12/13 시세, 예시 결과는 운 좋은 1회) 🟡"
+      },
+      {
+       "do": "마무리",
+       "use": [],
+       "status": "confirmed_if",
+       "source": "공통 방식 + 1.0 데이터로 직접 도출 🔧"
+      },
+      {
+       "do": "품질 20%: 대장장이 숫돌",
+       "use": [
+        "whetstone"
+       ],
+       "status": "confirmed_if",
+       "source": "conquestcapped 1.0 crafting guide 🟢"
+      },
+      {
+       "do": "(선택) 스루드의 완력 루트를 탈 거면: 접미/접두 빈칸이 남아있을 때 아티피서 1개 → 스루드의 완력 박기 → 남은 빈칸을 엑잘(또는 완벽한 엑잘)로 채우며 '파괴' 옵션을 노림",
+       "use": [
+        "artificer",
+        "thruds_might",
+        "exalt"
+       ],
+       "status": "luck",
+       "if": "아이템 레벨 65 이상 (파괴 옵션 레벨 65) + 빈칸 1개 이상",
+       "on_success": "'of Destruction: 명시적 물리 옵션 수치 10~15% 증가'(접미) 또는 'Thrud's: 속도/치명 옵션 수치 증가'(접두)가 붙으면 물리%·추가 물리·공속 줄이 그만큼 커짐",
+       "on_fail": "일반 옵션이 붙으면 그냥 일반 엑잘 결과로 받아들이고 넘어감 (스루드는 이미 영구 고정)",
+       "stop_or_buy": "빈칸이 없으면 스루드는 효과가 없음 → 이 경우 박지 말고 다른 룬 사용",
+       "possible_losses": "소켓 1칸 영구 점유",
+       "source": [
+        "poe2db 1.0 (아이템 원문) ✅",
+        "fextralife: 0.5.4부터 소켓 고정 룬은 타락·축성 아이템에 못 박음 🟡"
+       ]
+      },
+      {
+       "do": "소켓 2개까지: 아티피서 오브 (활은 2손 무기라 최대 2개)",
+       "use": [
+        "artificer"
+       ],
+       "status": "confirmed_if",
+       "source": [
+        "conquestcapped 1.0 crafting guide 🟢",
+        "maxroll 룬/영혼석 (소켓 수·타락 추가 소켓) 🟢"
+       ]
+      },
+      {
+       "do": "룬/영혼핵 박기: 1칸 세스케 백작 부인의 궁술의 룬(화살 +1), 2칸 완벽한 철 룬 또는 퀴폴라틀 핵 (스루드를 박았다면 남은 1칸에 세스케)",
+       "use": [
+        "seske_archery",
+        "perfect_iron_rune",
+        "quipolatl_core"
+       ],
+       "status": "confirmed_if",
+       "source": "poe2db 1.0 (아이템 원문) ✅"
+      },
+      {
+       "do": "(고위험, 선택) 3번째 소켓: 바알 오브로 타락 — 결과 중 '소켓 +1'이 나오면 3소켓 활",
+       "use": [
+        "vaal"
+       ],
+       "status": "luck",
+       "on_success": "3번째 칸에 남은 룬(철 룬/퀴폴라틀/페룰) 박기 — 타락 후 일반 룬 박기 가능 여부는 집에서 확인",
+       "on_fail": "다른 타락 결과(옵션 변화·무변화 등)는 되돌릴 수 없음",
+       "stop_or_buy": "이미 장착 중인 메인 활이면 같은 활을 하나 더 만들거나 3소켓 완성품 구매가 안전",
+       "possible_losses": "타락 결과 랜덤, 이후 일반 재화 사용 불가. 스루드 같은 소켓 고정 룬은 반드시 타락 전에",
+       "source": [
+        "maxroll 룬/영혼석 (소켓 수·타락 추가 소켓) 🟢",
+        "fextralife: 0.5.4부터 소켓 고정 룬은 타락·축성 아이템에 못 박음 🟡"
+       ]
+      }
+     ]
+    },
+    {
+     "route": "conqueror_reforge",
+     "name_kr": "④ 정복자 재련 (제련의 징표, ≈6.5 div 예시)",
+     "est_cost": "~3-7 div",
+     "steps": [
+      {
+       "do": "진화 → 확장 → 리갈 → 체크 → 엑잘로 6줄 채우기",
+       "use": [
+        "transmute",
+        "augment",
+        "regal",
+        "exalt"
+       ],
+       "status": "luck",
+       "source": "rankedboost 1.0 제작 가이드 (12/13 시세, 예시 결과는 운 좋은 1회) 🟡"
+      },
+      {
+       "do": "살릴 줄(물리%·추가 물리)은 건드리지 않고, 쓰레기 줄에 완벽 징표(Sovereign Iron) 표시, 접미 쓰레기 1줄엔 코마키의 피약병",
+       "use": [
+        "sovereign_iron",
+        "bloodvial_komaki"
+       ],
+       "status": "confirmed_if",
+       "if": "아직 균열(fractured) 옵션이 없는 희귀",
+       "possible_losses": "표시한 줄은 무조건 사라짐 (랜덤 균열 옵션으로 바뀜)",
+       "source": "rankedboost 1.0 제작 가이드 (12/13 시세, 예시 결과는 운 좋은 1회) 🟡"
+      },
+      {
+       "do": "바리크/바릭 재련대에서 재련 1회 → 표시한 줄들이 옵션 레벨 50+ 균열 옵션으로",
+       "use": [],
+       "status": "luck",
+       "source": [
+        "rankedboost 1.0 제작 가이드 (12/13 시세, 예시 결과는 운 좋은 1회) 🟡",
+        "conquestcapped 1.0 crafting guide 🟢"
+       ]
+      },
+      {
+       "do": "남은 빈칸 엑잘",
+       "use": [
+        "exalt"
+       ],
+       "status": "luck",
+       "source": "rankedboost 1.0 제작 가이드 (12/13 시세, 예시 결과는 운 좋은 1회) 🟡"
+      },
+      {
+       "do": "마무리",
+       "use": [],
+       "status": "confirmed_if",
+       "source": "공통 방식 + 1.0 데이터로 직접 도출 🔧"
+      },
+      {
+       "do": "품질 20%: 대장장이 숫돌",
+       "use": [
+        "whetstone"
+       ],
+       "status": "confirmed_if",
+       "source": "conquestcapped 1.0 crafting guide 🟢"
+      },
+      {
+       "do": "(선택) 스루드의 완력 루트를 탈 거면: 접미/접두 빈칸이 남아있을 때 아티피서 1개 → 스루드의 완력 박기 → 남은 빈칸을 엑잘(또는 완벽한 엑잘)로 채우며 '파괴' 옵션을 노림",
+       "use": [
+        "artificer",
+        "thruds_might",
+        "exalt"
+       ],
+       "status": "luck",
+       "if": "아이템 레벨 65 이상 (파괴 옵션 레벨 65) + 빈칸 1개 이상",
+       "on_success": "'of Destruction: 명시적 물리 옵션 수치 10~15% 증가'(접미) 또는 'Thrud's: 속도/치명 옵션 수치 증가'(접두)가 붙으면 물리%·추가 물리·공속 줄이 그만큼 커짐",
+       "on_fail": "일반 옵션이 붙으면 그냥 일반 엑잘 결과로 받아들이고 넘어감 (스루드는 이미 영구 고정)",
+       "stop_or_buy": "빈칸이 없으면 스루드는 효과가 없음 → 이 경우 박지 말고 다른 룬 사용",
+       "possible_losses": "소켓 1칸 영구 점유",
+       "source": [
+        "poe2db 1.0 (아이템 원문) ✅",
+        "fextralife: 0.5.4부터 소켓 고정 룬은 타락·축성 아이템에 못 박음 🟡"
+       ]
+      },
+      {
+       "do": "소켓 2개까지: 아티피서 오브 (활은 2손 무기라 최대 2개)",
+       "use": [
+        "artificer"
+       ],
+       "status": "confirmed_if",
+       "source": [
+        "conquestcapped 1.0 crafting guide 🟢",
+        "maxroll 룬/영혼석 (소켓 수·타락 추가 소켓) 🟢"
+       ]
+      },
+      {
+       "do": "룬/영혼핵 박기: 1칸 세스케 백작 부인의 궁술의 룬(화살 +1), 2칸 완벽한 철 룬 또는 퀴폴라틀 핵 (스루드를 박았다면 남은 1칸에 세스케)",
+       "use": [
+        "seske_archery",
+        "perfect_iron_rune",
+        "quipolatl_core"
+       ],
+       "status": "confirmed_if",
+       "source": "poe2db 1.0 (아이템 원문) ✅"
+      },
+      {
+       "do": "(고위험, 선택) 3번째 소켓: 바알 오브로 타락 — 결과 중 '소켓 +1'이 나오면 3소켓 활",
+       "use": [
+        "vaal"
+       ],
+       "status": "luck",
+       "on_success": "3번째 칸에 남은 룬(철 룬/퀴폴라틀/페룰) 박기 — 타락 후 일반 룬 박기 가능 여부는 집에서 확인",
+       "on_fail": "다른 타락 결과(옵션 변화·무변화 등)는 되돌릴 수 없음",
+       "stop_or_buy": "이미 장착 중인 메인 활이면 같은 활을 하나 더 만들거나 3소켓 완성품 구매가 안전",
+       "possible_losses": "타락 결과 랜덤, 이후 일반 재화 사용 불가. 스루드 같은 소켓 고정 룬은 반드시 타락 전에",
+       "source": [
+        "maxroll 룬/영혼석 (소켓 수·타락 추가 소켓) 🟢",
+        "fextralife: 0.5.4부터 소켓 고정 룬은 타락·축성 아이템에 못 박음 🟡"
+       ]
+      }
+     ]
+    }
+   ],
+   "buy_instead_if": "같은 옵션 완성품 시세 < 예상 비용 × 1.5 이면 구매",
+   "confidence": "🟡 rankedboost 1곳 + conquestcapped 공통 규칙. 예시 결과는 운 좋은 1회라 '몇 번 중 몇 번'으로 확률 만들지 않음"
+  },
+  {
+   "id": "real_quiver_bow",
+   "slot": "Quiver",
+   "slot_kr": "화살통 (활 공격)",
+   "builds": [
+    "활 빌드 전부"
+   ],
+   "base": {
+    "ilvl_ideal": 82,
+    "why": "+투사체 레벨·추가 물리/냉기 고티어"
+   },
+   "targets": {
+    "must": [
+     "+투사체 스킬 레벨",
+     "공격 속도 또는 추가 피해"
+    ],
+    "nice": [
+     "치명타 확률/피해",
+     "생명력"
+    ]
+   },
+   "routes": [
+    {
+     "route": "budget",
+     "name_kr": "① 저예산",
+     "steps": [
+      {
+       "do": "진화 → 확장 → 체크(레벨 또는 추가 피해)",
+       "use": [
+        "transmute",
+        "augment"
+       ],
+       "status": "confirmed_if",
+       "on_fail": "리셋",
+       "source": "공통 방식 + 1.0 데이터로 직접 도출 🔧"
+      },
+      {
+       "do": "상위 추적자(Seeking)의 에센스로 희귀(치명 확정) 또는 상위 마모의 에센스(추가 물리)",
+       "use": [
+        "ess:g_seeking",
+        "ess:g_abrasion"
+       ],
+       "status": "confirmed",
+       "source": [
+        "conquestcapped 1.0 crafting guide 🟢",
+        "공통 방식 + 1.0 데이터로 직접 도출 🔧"
+       ]
+      },
+      {
+       "do": "엑잘 1~2번, 핵심 3줄이면 멈춤",
+       "use": [
+        "exalt"
+       ],
+       "status": "luck",
+       "stop_or_buy": "꽉 찬 화살통엔 엑잘 금지 (줄이 안 붙음)",
+       "source": "공통 방식 + 1.0 데이터로 직접 도출 🔧"
+      },
+      {
+       "do": "화살통은 아티피서 소켓 불가 → 품질/바알만",
+       "use": [],
+       "status": "confirmed_if",
+       "source": "conquestcapped 1.0 crafting guide 🟢"
+      }
+     ]
+    },
+    {
+     "route": "endgame_perfect",
+     "name_kr": "② 엔드게임 완벽 재화",
+     "steps": [
+      {
+       "do": "완벽한 진화 → 완벽한 확장 → 체크 → 완벽한 리갈 → 완벽한 엑잘(+상위 엑잘의 징조)",
+       "use": [
+        "perfect_transmute",
+        "perfect_augment",
+        "perfect_regal",
+        "perfect_exalt"
+       ],
+       "status": "luck",
+       "omen": [
+        "omen_greater_exalt"
+       ],
+       "odds_ref": "quiver_p_bowdmg",
+       "source": "공통 방식 + 1.0 데이터로 직접 도출 🔧"
+      },
+      {
+       "do": "화살통은 아티피서 소켓 불가 → 품질/바알만",
+       "use": [],
+       "status": "confirmed_if",
+       "source": "conquestcapped 1.0 crafting guide 🟢"
+      }
+     ]
+    },
+    {
+     "route": "abyssal",
+     "name_kr": "③ 훼손 루트",
+     "steps": [
+      {
+       "do": "진화 → 확장 → 리갈 → 체크",
+       "use": [
+        "transmute",
+        "augment",
+        "regal"
+       ],
+       "status": "luck",
+       "on_fail": "핵심 줄 0개면 리셋",
+       "source": "rankedboost 1.0 제작 가이드 (12/13 시세, 예시 결과는 운 좋은 1회) 🟡"
+      },
+      {
+       "do": "보존된 턱뼈 + 쪽 지정 징조(좌=접두/우=접미) 또는 군주 징조 → 영혼의 우물에서 3중 1",
+       "use": [
+        "preserved_jawbone"
+       ],
+       "status": "luck",
+       "omen": [
+        "omen_sinistral_necro",
+        "omen_dextral_necro",
+        "omen_liege",
+        "omen_sovereign",
+        "omen_blackblooded"
+       ],
+       "source": [
+        "rankedboost 1.0 제작 가이드 (12/13 시세, 예시 결과는 운 좋은 1회) 🟡",
+        "conquestcapped 1.0 crafting guide 🟢"
+       ]
+      },
+      {
+       "do": "별로면 심연의 메아리로 1회 재굴림, 그래도 별로면 빛의 징조 + 무효화로 훼손 줄만 제거",
+       "use": [],
+       "status": "luck",
+       "omen": [
+        "omen_echoes",
+        "omen_light"
+       ],
+       "source": "conquestcapped 1.0 crafting guide 🟢"
+      },
+      {
+       "do": "남은 빈칸 엑잘 → 멈춤",
+       "use": [
+        "exalt"
+       ],
+       "status": "luck",
+       "source": "rankedboost 1.0 제작 가이드 (12/13 시세, 예시 결과는 운 좋은 1회) 🟡"
+      },
+      {
+       "do": "화살통은 아티피서 소켓 불가 → 품질/바알만",
+       "use": [],
+       "status": "confirmed_if",
+       "source": "conquestcapped 1.0 crafting guide 🟢"
+      }
+     ]
+    },
+    {
+     "route": "conqueror_reforge",
+     "name_kr": "④ 정복자 재련",
+     "steps": [
+      {
+       "do": "6줄 채운 희귀 (진화→확장→리갈→엑잘)",
+       "use": [
+        "transmute",
+        "augment",
+        "regal",
+        "exalt"
+       ],
+       "status": "luck",
+       "source": "rankedboost 1.0 제작 가이드 (12/13 시세, 예시 결과는 운 좋은 1회) 🟡"
+      },
+      {
+       "do": "쓰레기 줄에 완벽 징표 표시",
+       "use": [
+        "sovereign_iron"
+       ],
+       "status": "confirmed_if",
+       "if": "균열 옵션 없음",
+       "possible_losses": "표시한 줄은 사라짐",
+       "source": "rankedboost 1.0 제작 가이드 (12/13 시세, 예시 결과는 운 좋은 1회) 🟡"
+      },
+      {
+       "do": "재련 1회 → 남은 칸 엑잘",
+       "use": [
+        "exalt"
+       ],
+       "status": "luck",
+       "source": "rankedboost 1.0 제작 가이드 (12/13 시세, 예시 결과는 운 좋은 1회) 🟡"
+      },
+      {
+       "do": "화살통은 아티피서 소켓 불가 → 품질/바알만",
+       "use": [],
+       "status": "confirmed_if",
+       "source": "conquestcapped 1.0 crafting guide 🟢"
+      }
+     ]
+    }
+   ],
+   "buy_instead_if": "완성품 시세가 예상 비용보다 싸면 구매",
+   "confidence": "🔧 rankedboost에 화살통 루트 없음 → 같은 4단 틀로 도출"
+  },
+  {
+   "id": "real_gloves_attack",
+   "slot": "Gloves",
+   "slot_kr": "장갑 (공격)",
+   "builds": [
+    "공격 빌드 전부",
+    "투사체 디드아이"
+   ],
+   "base": {
+    "ilvl_ideal": 82
+   },
+   "targets": {
+    "must": [
+     "생명력",
+     "공격 속도 또는 추가 피해"
+    ],
+    "nice": [
+     "저항",
+     "명중",
+     "치명"
+    ]
+   },
+   "routes": [
+    {
+     "route": "budget",
+     "name_kr": "① 저예산",
+     "steps": [
+      {
+       "do": "진화 → 확장 → 체크 (생명력 또는 공속)",
+       "use": [
+        "transmute",
+        "augment"
+       ],
+       "status": "confirmed_if",
+       "on_fail": "리셋",
+       "source": "rankedboost 1.0 제작 가이드 (12/13 시세, 예시 결과는 운 좋은 1회) 🟡"
+      },
+      {
+       "do": "생명력이 없으면 상위 육체의 에센스(생명력 확정), 이미 있으면 건너뛰고 리갈",
+       "use": [
+        "ess:g_body",
+        "regal"
+       ],
+       "status": "confirmed",
+       "source": "rankedboost 1.0 제작 가이드 (12/13 시세, 예시 결과는 운 좋은 1회) 🟡"
+      },
+      {
+       "do": "엑잘 2번 → 멈춤",
+       "use": [
+        "exalt"
+       ],
+       "status": "luck",
+       "source": "rankedboost 1.0 제작 가이드 (12/13 시세, 예시 결과는 운 좋은 1회) 🟡"
+      },
+      {
+       "do": "소켓 1개: 아티피서 → 투사체 빌드는 콜르의 사냥(명사수 옵션: 투사체 스킬 레벨 +1~2, 투사체 피해·치명) — 반드시 빈칸이 남아있을 때 박고 그 다음 엑잘",
+       "use": [
+        "artificer",
+        "kolrs_hunt",
+        "exalt"
+       ],
+       "status": "luck",
+       "if": "ilvl 65+ (+2 레벨은 옵션 레벨 65)",
+       "on_success": "'of the Hunt: +1/+2 투사체 스킬 레벨' 접미가 붙으면 대박",
+       "on_fail": "일반 옵션이 붙어도 장갑은 그대로 사용",
+       "possible_losses": "소켓 영구 점유",
+       "source": [
+        "poe2db 1.0 (아이템 원문) ✅",
+        "fextralife: 0.5.4부터 소켓 고정 룬은 타락·축성 아이템에 못 박음 🟡"
+       ]
+      },
+      {
+       "do": "상태이상 빌드는 카틀라의 순흑, 장갑에 주얼 소켓 원하면 캐디건의 통찰 (보강 소켓을 모두 없앰)",
+       "use": [
+        "katlas_gloom",
+        "cadigans_epiphany"
+       ],
+       "status": "confirmed",
+       "source": "poe2db 1.0 (아이템 원문) ✅"
+      }
+     ]
+    },
+    {
+     "route": "endgame_perfect",
+     "name_kr": "② 엔드게임 완벽 재화",
+     "steps": [
+      {
+       "do": "완벽한 진화/확장 → 체크 → 완벽한 리갈 → 완벽한 엑잘 + 상위 엑잘의 징조",
+       "use": [
+        "perfect_transmute",
+        "perfect_augment",
+        "perfect_regal",
+        "perfect_exalt"
+       ],
+       "status": "luck",
+       "omen": [
+        "omen_greater_exalt"
+       ],
+       "source": "rankedboost 1.0 제작 가이드 (12/13 시세, 예시 결과는 운 좋은 1회) 🟡"
+      },
+      {
+       "do": "나쁜 줄은 완벽한 카오스 + 해당 쪽 소거 징조",
+       "use": [
+        "perfect_chaos"
+       ],
+       "status": "luck",
+       "omen": [
+        "omen_sinistral_erasure",
+        "omen_dextral_erasure"
+       ],
+       "possible_losses": "같은 쪽 좋은 줄",
+       "source": "rankedboost 1.0 제작 가이드 (12/13 시세, 예시 결과는 운 좋은 1회) 🟡"
+      },
+      {
+       "do": "소켓 1개: 아티피서 → 투사체 빌드는 콜르의 사냥(명사수 옵션: 투사체 스킬 레벨 +1~2, 투사체 피해·치명) — 반드시 빈칸이 남아있을 때 박고 그 다음 엑잘",
+       "use": [
+        "artificer",
+        "kolrs_hunt",
+        "exalt"
+       ],
+       "status": "luck",
+       "if": "ilvl 65+ (+2 레벨은 옵션 레벨 65)",
+       "on_success": "'of the Hunt: +1/+2 투사체 스킬 레벨' 접미가 붙으면 대박",
+       "on_fail": "일반 옵션이 붙어도 장갑은 그대로 사용",
+       "possible_losses": "소켓 영구 점유",
+       "source": [
+        "poe2db 1.0 (아이템 원문) ✅",
+        "fextralife: 0.5.4부터 소켓 고정 룬은 타락·축성 아이템에 못 박음 🟡"
+       ]
+      },
+      {
+       "do": "상태이상 빌드는 카틀라의 순흑, 장갑에 주얼 소켓 원하면 캐디건의 통찰 (보강 소켓을 모두 없앰)",
+       "use": [
+        "katlas_gloom",
+        "cadigans_epiphany"
+       ],
+       "status": "confirmed",
+       "source": "poe2db 1.0 (아이템 원문) ✅"
+      }
+     ]
+    },
+    {
+     "route": "abyssal",
+     "name_kr": "③ 훼손 루트",
+     "steps": [
+      {
+       "do": "진화 → 확장 → 리갈 → 체크",
+       "use": [
+        "transmute",
+        "augment",
+        "regal"
+       ],
+       "status": "luck",
+       "on_fail": "핵심 줄 0개면 리셋",
+       "source": "rankedboost 1.0 제작 가이드 (12/13 시세, 예시 결과는 운 좋은 1회) 🟡"
+      },
+      {
+       "do": "보존된 갈비뼈 + 쪽 지정 징조(좌=접두/우=접미) 또는 군주 징조 → 영혼의 우물에서 3중 1",
+       "use": [
+        "preserved_rib"
+       ],
+       "status": "luck",
+       "omen": [
+        "omen_sinistral_necro",
+        "omen_dextral_necro",
+        "omen_liege",
+        "omen_sovereign",
+        "omen_blackblooded"
+       ],
+       "source": [
+        "rankedboost 1.0 제작 가이드 (12/13 시세, 예시 결과는 운 좋은 1회) 🟡",
+        "conquestcapped 1.0 crafting guide 🟢"
+       ]
+      },
+      {
+       "do": "별로면 심연의 메아리로 1회 재굴림, 그래도 별로면 빛의 징조 + 무효화로 훼손 줄만 제거",
+       "use": [],
+       "status": "luck",
+       "omen": [
+        "omen_echoes",
+        "omen_light"
+       ],
+       "source": "conquestcapped 1.0 crafting guide 🟢"
+      },
+      {
+       "do": "남은 빈칸 엑잘 → 멈춤",
+       "use": [
+        "exalt"
+       ],
+       "status": "luck",
+       "source": "rankedboost 1.0 제작 가이드 (12/13 시세, 예시 결과는 운 좋은 1회) 🟡"
+      },
+      {
+       "do": "소켓 1개: 아티피서 → 투사체 빌드는 콜르의 사냥(명사수 옵션: 투사체 스킬 레벨 +1~2, 투사체 피해·치명) — 반드시 빈칸이 남아있을 때 박고 그 다음 엑잘",
+       "use": [
+        "artificer",
+        "kolrs_hunt",
+        "exalt"
+       ],
+       "status": "luck",
+       "if": "ilvl 65+ (+2 레벨은 옵션 레벨 65)",
+       "on_success": "'of the Hunt: +1/+2 투사체 스킬 레벨' 접미가 붙으면 대박",
+       "on_fail": "일반 옵션이 붙어도 장갑은 그대로 사용",
+       "possible_losses": "소켓 영구 점유",
+       "source": [
+        "poe2db 1.0 (아이템 원문) ✅",
+        "fextralife: 0.5.4부터 소켓 고정 룬은 타락·축성 아이템에 못 박음 🟡"
+       ]
+      },
+      {
+       "do": "상태이상 빌드는 카틀라의 순흑, 장갑에 주얼 소켓 원하면 캐디건의 통찰 (보강 소켓을 모두 없앰)",
+       "use": [
+        "katlas_gloom",
+        "cadigans_epiphany"
+       ],
+       "status": "confirmed",
+       "source": "poe2db 1.0 (아이템 원문) ✅"
+      }
+     ]
+    },
+    {
+     "route": "conqueror_reforge",
+     "name_kr": "④ 정복자 재련",
+     "steps": [
+      {
+       "do": "6줄 채운 희귀 (진화→확장→리갈→엑잘)",
+       "use": [
+        "transmute",
+        "augment",
+        "regal",
+        "exalt"
+       ],
+       "status": "luck",
+       "source": "rankedboost 1.0 제작 가이드 (12/13 시세, 예시 결과는 운 좋은 1회) 🟡"
+      },
+      {
+       "do": "쓰레기 줄에 완벽 징표 표시",
+       "use": [
+        "undying_hide"
+       ],
+       "status": "confirmed_if",
+       "if": "균열 옵션 없음",
+       "possible_losses": "표시한 줄은 사라짐",
+       "source": "rankedboost 1.0 제작 가이드 (12/13 시세, 예시 결과는 운 좋은 1회) 🟡"
+      },
+      {
+       "do": "재련 1회 → 남은 칸 엑잘",
+       "use": [
+        "exalt"
+       ],
+       "status": "luck",
+       "source": "rankedboost 1.0 제작 가이드 (12/13 시세, 예시 결과는 운 좋은 1회) 🟡"
+      },
+      {
+       "do": "소켓 1개: 아티피서 → 투사체 빌드는 콜르의 사냥(명사수 옵션: 투사체 스킬 레벨 +1~2, 투사체 피해·치명) — 반드시 빈칸이 남아있을 때 박고 그 다음 엑잘",
+       "use": [
+        "artificer",
+        "kolrs_hunt",
+        "exalt"
+       ],
+       "status": "luck",
+       "if": "ilvl 65+ (+2 레벨은 옵션 레벨 65)",
+       "on_success": "'of the Hunt: +1/+2 투사체 스킬 레벨' 접미가 붙으면 대박",
+       "on_fail": "일반 옵션이 붙어도 장갑은 그대로 사용",
+       "possible_losses": "소켓 영구 점유",
+       "source": [
+        "poe2db 1.0 (아이템 원문) ✅",
+        "fextralife: 0.5.4부터 소켓 고정 룬은 타락·축성 아이템에 못 박음 🟡"
+       ]
+      },
+      {
+       "do": "상태이상 빌드는 카틀라의 순흑, 장갑에 주얼 소켓 원하면 캐디건의 통찰 (보강 소켓을 모두 없앰)",
+       "use": [
+        "katlas_gloom",
+        "cadigans_epiphany"
+       ],
+       "status": "confirmed",
+       "source": "poe2db 1.0 (아이템 원문) ✅"
+      }
+     ]
+    }
+   ],
+   "buy_instead_if": "완성품 시세가 예상 비용보다 싸면 구매",
+   "confidence": "🟡 rankedboost + 콜르의 사냥은 poe2db 원문"
+  },
+  {
+   "id": "real_boots_ms",
+   "slot": "Boots",
+   "slot_kr": "장화 (이속)",
+   "builds": [
+    "모든 빌드"
+   ],
+   "base": {
+    "ilvl_ideal": 82
+   },
+   "targets": {
+    "must": [
+     "이동 속도 30%+",
+     "생명력"
+    ],
+    "nice": [
+     "저항 2개"
+    ]
+   },
+   "routes": [
+    {
+     "route": "budget",
+     "name_kr": "① 저예산",
+     "steps": [
+      {
+       "do": "진화 → 확장 → 체크 (이속 있나?)",
+       "use": [
+        "transmute",
+        "augment"
+       ],
+       "status": "confirmed_if",
+       "on_fail": "이속 없으면 리셋 (이속이 핵심)",
+       "source": "rankedboost 1.0 제작 가이드 (12/13 시세, 예시 결과는 운 좋은 1회) 🟡"
+      },
+      {
+       "do": "생명력 없으면 상위 육체의 에센스, 있으면 리갈",
+       "use": [
+        "ess:g_body",
+        "regal"
+       ],
+       "status": "confirmed",
+       "source": "rankedboost 1.0 제작 가이드 (12/13 시세, 예시 결과는 운 좋은 1회) 🟡"
+      },
+      {
+       "do": "엑잘 2번 → 저항 2개면 멈춤",
+       "use": [
+        "exalt"
+       ],
+       "status": "luck",
+       "source": "rankedboost 1.0 제작 가이드 (12/13 시세, 예시 결과는 운 좋은 1회) 🟡"
+      },
+      {
+       "do": "이속 35%를 노리면: 빈 접두가 있을 때 아티피서 → 우트레드의 성좌 → 엑잘 (Uhtred's: 이속 24~32% + 감속 감소, 옵션 레벨 65~78)",
+       "use": [
+        "artificer",
+        "uhtreds_sidereus",
+        "exalt"
+       ],
+       "status": "luck",
+       "if": "빈 접두 + ilvl 65+",
+       "on_fail": "일반 옵션이면 그냥 사용",
+       "possible_losses": "소켓 영구 점유 (퀴폴라틀 핵 못 씀)",
+       "source": [
+        "poe2db 1.0 (아이템 원문) ✅",
+        "fextralife: 0.5.4부터 소켓 고정 룬은 타락·축성 아이템에 못 박음 🟡"
+       ]
+      },
+      {
+       "do": "우트레드 안 쓰면 소켓에 퀴폴라틀 핵(감속 15% 감소) 또는 해방의 룬(구르기 거리)",
+       "use": [
+        "artificer",
+        "quipolatl_core",
+        "liberation_rune"
+       ],
+       "status": "confirmed",
+       "source": "poe2db 1.0 (아이템 원문) ✅"
+      }
+     ]
+    },
+    {
+     "route": "endgame_perfect",
+     "name_kr": "② 엔드게임 완벽 재화",
+     "steps": [
+      {
+       "do": "완벽한 진화/확장 → 이속 체크 → 완벽한 리갈 → 완벽한 엑잘(+상위 징조)",
+       "use": [
+        "perfect_transmute",
+        "perfect_augment",
+        "perfect_regal",
+        "perfect_exalt"
+       ],
+       "status": "luck",
+       "omen": [
+        "omen_greater_exalt"
+       ],
+       "source": "rankedboost 1.0 제작 가이드 (12/13 시세, 예시 결과는 운 좋은 1회) 🟡"
+      },
+      {
+       "do": "이속 35%를 노리면: 빈 접두가 있을 때 아티피서 → 우트레드의 성좌 → 엑잘 (Uhtred's: 이속 24~32% + 감속 감소, 옵션 레벨 65~78)",
+       "use": [
+        "artificer",
+        "uhtreds_sidereus",
+        "exalt"
+       ],
+       "status": "luck",
+       "if": "빈 접두 + ilvl 65+",
+       "on_fail": "일반 옵션이면 그냥 사용",
+       "possible_losses": "소켓 영구 점유 (퀴폴라틀 핵 못 씀)",
+       "source": [
+        "poe2db 1.0 (아이템 원문) ✅",
+        "fextralife: 0.5.4부터 소켓 고정 룬은 타락·축성 아이템에 못 박음 🟡"
+       ]
+      },
+      {
+       "do": "우트레드 안 쓰면 소켓에 퀴폴라틀 핵(감속 15% 감소) 또는 해방의 룬(구르기 거리)",
+       "use": [
+        "artificer",
+        "quipolatl_core",
+        "liberation_rune"
+       ],
+       "status": "confirmed",
+       "source": "poe2db 1.0 (아이템 원문) ✅"
+      }
+     ]
+    },
+    {
+     "route": "abyssal",
+     "name_kr": "③ 훼손 루트",
+     "steps": [
+      {
+       "do": "진화 → 확장 → 리갈 → 체크",
+       "use": [
+        "transmute",
+        "augment",
+        "regal"
+       ],
+       "status": "luck",
+       "on_fail": "핵심 줄 0개면 리셋",
+       "source": "rankedboost 1.0 제작 가이드 (12/13 시세, 예시 결과는 운 좋은 1회) 🟡"
+      },
+      {
+       "do": "보존된 갈비뼈 + 쪽 지정 징조(좌=접두/우=접미) 또는 군주 징조 → 영혼의 우물에서 3중 1",
+       "use": [
+        "preserved_rib"
+       ],
+       "status": "luck",
+       "omen": [
+        "omen_sinistral_necro",
+        "omen_dextral_necro",
+        "omen_liege",
+        "omen_sovereign",
+        "omen_blackblooded"
+       ],
+       "source": [
+        "rankedboost 1.0 제작 가이드 (12/13 시세, 예시 결과는 운 좋은 1회) 🟡",
+        "conquestcapped 1.0 crafting guide 🟢"
+       ]
+      },
+      {
+       "do": "별로면 심연의 메아리로 1회 재굴림, 그래도 별로면 빛의 징조 + 무효화로 훼손 줄만 제거",
+       "use": [],
+       "status": "luck",
+       "omen": [
+        "omen_echoes",
+        "omen_light"
+       ],
+       "source": "conquestcapped 1.0 crafting guide 🟢"
+      },
+      {
+       "do": "남은 빈칸 엑잘 → 멈춤",
+       "use": [
+        "exalt"
+       ],
+       "status": "luck",
+       "source": "rankedboost 1.0 제작 가이드 (12/13 시세, 예시 결과는 운 좋은 1회) 🟡"
+      },
+      {
+       "do": "이속 35%를 노리면: 빈 접두가 있을 때 아티피서 → 우트레드의 성좌 → 엑잘 (Uhtred's: 이속 24~32% + 감속 감소, 옵션 레벨 65~78)",
+       "use": [
+        "artificer",
+        "uhtreds_sidereus",
+        "exalt"
+       ],
+       "status": "luck",
+       "if": "빈 접두 + ilvl 65+",
+       "on_fail": "일반 옵션이면 그냥 사용",
+       "possible_losses": "소켓 영구 점유 (퀴폴라틀 핵 못 씀)",
+       "source": [
+        "poe2db 1.0 (아이템 원문) ✅",
+        "fextralife: 0.5.4부터 소켓 고정 룬은 타락·축성 아이템에 못 박음 🟡"
+       ]
+      },
+      {
+       "do": "우트레드 안 쓰면 소켓에 퀴폴라틀 핵(감속 15% 감소) 또는 해방의 룬(구르기 거리)",
+       "use": [
+        "artificer",
+        "quipolatl_core",
+        "liberation_rune"
+       ],
+       "status": "confirmed",
+       "source": "poe2db 1.0 (아이템 원문) ✅"
+      }
+     ]
+    },
+    {
+     "route": "conqueror_reforge",
+     "name_kr": "④ 정복자 재련",
+     "steps": [
+      {
+       "do": "6줄 채운 희귀 (진화→확장→리갈→엑잘)",
+       "use": [
+        "transmute",
+        "augment",
+        "regal",
+        "exalt"
+       ],
+       "status": "luck",
+       "source": "rankedboost 1.0 제작 가이드 (12/13 시세, 예시 결과는 운 좋은 1회) 🟡"
+      },
+      {
+       "do": "쓰레기 줄에 완벽 징표 표시",
+       "use": [
+        "undying_hide"
+       ],
+       "status": "confirmed_if",
+       "if": "균열 옵션 없음",
+       "possible_losses": "표시한 줄은 사라짐",
+       "source": "rankedboost 1.0 제작 가이드 (12/13 시세, 예시 결과는 운 좋은 1회) 🟡"
+      },
+      {
+       "do": "재련 1회 → 남은 칸 엑잘",
+       "use": [
+        "exalt"
+       ],
+       "status": "luck",
+       "source": "rankedboost 1.0 제작 가이드 (12/13 시세, 예시 결과는 운 좋은 1회) 🟡"
+      },
+      {
+       "do": "이속 35%를 노리면: 빈 접두가 있을 때 아티피서 → 우트레드의 성좌 → 엑잘 (Uhtred's: 이속 24~32% + 감속 감소, 옵션 레벨 65~78)",
+       "use": [
+        "artificer",
+        "uhtreds_sidereus",
+        "exalt"
+       ],
+       "status": "luck",
+       "if": "빈 접두 + ilvl 65+",
+       "on_fail": "일반 옵션이면 그냥 사용",
+       "possible_losses": "소켓 영구 점유 (퀴폴라틀 핵 못 씀)",
+       "source": [
+        "poe2db 1.0 (아이템 원문) ✅",
+        "fextralife: 0.5.4부터 소켓 고정 룬은 타락·축성 아이템에 못 박음 🟡"
+       ]
+      },
+      {
+       "do": "우트레드 안 쓰면 소켓에 퀴폴라틀 핵(감속 15% 감소) 또는 해방의 룬(구르기 거리)",
+       "use": [
+        "artificer",
+        "quipolatl_core",
+        "liberation_rune"
+       ],
+       "status": "confirmed",
+       "source": "poe2db 1.0 (아이템 원문) ✅"
+      }
+     ]
+    }
+   ],
+   "buy_instead_if": "완성품 시세가 예상 비용보다 싸면 구매",
+   "confidence": "🟡 rankedboost (정복자 예시의 '회피의 %를 원소 피해 감소' 피약병은 갑옷 전용이라 의심)"
+  },
+  {
+   "id": "real_helmet",
+   "slot": "Helmet",
+   "slot_kr": "투구",
+   "builds": [
+    "모든 빌드"
+   ],
+   "base": {
+    "ilvl_ideal": 82
+   },
+   "targets": {
+    "must": [
+     "생명력 또는 에쉴",
+     "저항"
+    ],
+    "nice": [
+     "정신력",
+     "명중/치명"
+    ]
+   },
+   "routes": [
+    {
+     "route": "budget",
+     "name_kr": "① 저예산",
+     "steps": [
+      {
+       "do": "진화 → 확장 → 체크 → 상위 육체(생명) 또는 상위 정신(마나/에쉴)의 에센스",
+       "use": [
+        "transmute",
+        "augment",
+        "ess:g_body",
+        "ess:g_mind"
+       ],
+       "status": "confirmed",
+       "source": "rankedboost 1.0 제작 가이드 (12/13 시세, 예시 결과는 운 좋은 1회) 🟡"
+      },
+      {
+       "do": "엑잘 2번 → 멈춤",
+       "use": [
+        "exalt"
+       ],
+       "status": "luck",
+       "source": "rankedboost 1.0 제작 가이드 (12/13 시세, 예시 결과는 운 좋은 1회) 🟡"
+      },
+      {
+       "do": "소켓 1개: 근접 분노 빌드는 빈칸 있을 때 보라나의 학살 → 엑잘, 그 외엔 방어 룬",
+       "use": [
+        "artificer",
+        "voranas_carnage"
+       ],
+       "status": "luck",
+       "source": "poe2db 1.0 (아이템 원문) ✅"
+      }
+     ]
+    },
+    {
+     "route": "endgame_perfect",
+     "name_kr": "② 엔드게임 완벽 재화",
+     "steps": [
+      {
+       "do": "완벽한 진화/확장 → 체크 → 완벽한 리갈 → 완벽한 엑잘(+상위 징조) → 나쁜 줄 소거",
+       "use": [
+        "perfect_transmute",
+        "perfect_augment",
+        "perfect_regal",
+        "perfect_exalt",
+        "perfect_chaos"
+       ],
+       "status": "luck",
+       "omen": [
+        "omen_greater_exalt",
+        "omen_sinistral_erasure",
+        "omen_dextral_erasure"
+       ],
+       "source": "rankedboost 1.0 제작 가이드 (12/13 시세, 예시 결과는 운 좋은 1회) 🟡"
+      },
+      {
+       "do": "소켓 1개: 근접 분노 빌드는 빈칸 있을 때 보라나의 학살 → 엑잘, 그 외엔 방어 룬",
+       "use": [
+        "artificer",
+        "voranas_carnage"
+       ],
+       "status": "luck",
+       "source": "poe2db 1.0 (아이템 원문) ✅"
+      }
+     ]
+    },
+    {
+     "route": "abyssal",
+     "name_kr": "③ 훼손 루트",
+     "steps": [
+      {
+       "do": "진화 → 확장 → 리갈 → 체크",
+       "use": [
+        "transmute",
+        "augment",
+        "regal"
+       ],
+       "status": "luck",
+       "on_fail": "핵심 줄 0개면 리셋",
+       "source": "rankedboost 1.0 제작 가이드 (12/13 시세, 예시 결과는 운 좋은 1회) 🟡"
+      },
+      {
+       "do": "보존된 갈비뼈 + 쪽 지정 징조(좌=접두/우=접미) 또는 군주 징조 → 영혼의 우물에서 3중 1",
+       "use": [
+        "preserved_rib"
+       ],
+       "status": "luck",
+       "omen": [
+        "omen_sinistral_necro",
+        "omen_dextral_necro",
+        "omen_liege",
+        "omen_sovereign",
+        "omen_blackblooded"
+       ],
+       "source": [
+        "rankedboost 1.0 제작 가이드 (12/13 시세, 예시 결과는 운 좋은 1회) 🟡",
+        "conquestcapped 1.0 crafting guide 🟢"
+       ]
+      },
+      {
+       "do": "별로면 심연의 메아리로 1회 재굴림, 그래도 별로면 빛의 징조 + 무효화로 훼손 줄만 제거",
+       "use": [],
+       "status": "luck",
+       "omen": [
+        "omen_echoes",
+        "omen_light"
+       ],
+       "source": "conquestcapped 1.0 crafting guide 🟢"
+      },
+      {
+       "do": "남은 빈칸 엑잘 → 멈춤",
+       "use": [
+        "exalt"
+       ],
+       "status": "luck",
+       "source": "rankedboost 1.0 제작 가이드 (12/13 시세, 예시 결과는 운 좋은 1회) 🟡"
+      },
+      {
+       "do": "소켓 1개: 근접 분노 빌드는 빈칸 있을 때 보라나의 학살 → 엑잘, 그 외엔 방어 룬",
+       "use": [
+        "artificer",
+        "voranas_carnage"
+       ],
+       "status": "luck",
+       "source": "poe2db 1.0 (아이템 원문) ✅"
+      }
+     ]
+    },
+    {
+     "route": "conqueror_reforge",
+     "name_kr": "④ 정복자 재련",
+     "steps": [
+      {
+       "do": "6줄 채운 희귀 (진화→확장→리갈→엑잘)",
+       "use": [
+        "transmute",
+        "augment",
+        "regal",
+        "exalt"
+       ],
+       "status": "luck",
+       "source": "rankedboost 1.0 제작 가이드 (12/13 시세, 예시 결과는 운 좋은 1회) 🟡"
+      },
+      {
+       "do": "쓰레기 줄에 완벽 징표 표시",
+       "use": [
+        "undying_hide"
+       ],
+       "status": "confirmed_if",
+       "if": "균열 옵션 없음",
+       "possible_losses": "표시한 줄은 사라짐",
+       "source": "rankedboost 1.0 제작 가이드 (12/13 시세, 예시 결과는 운 좋은 1회) 🟡"
+      },
+      {
+       "do": "재련 1회 → 남은 칸 엑잘",
+       "use": [
+        "exalt"
+       ],
+       "status": "luck",
+       "source": "rankedboost 1.0 제작 가이드 (12/13 시세, 예시 결과는 운 좋은 1회) 🟡"
+      },
+      {
+       "do": "소켓 1개: 근접 분노 빌드는 빈칸 있을 때 보라나의 학살 → 엑잘, 그 외엔 방어 룬",
+       "use": [
+        "artificer",
+        "voranas_carnage"
+       ],
+       "status": "luck",
+       "source": "poe2db 1.0 (아이템 원문) ✅"
+      }
+     ]
+    }
+   ],
+   "buy_instead_if": "완성품 시세가 예상 비용보다 싸면 구매",
+   "confidence": "🟡 rankedboost"
+  },
+  {
+   "id": "real_body",
+   "slot": "Body Armour",
+   "slot_kr": "갑옷 (생명력/회피 또는 에쉴)",
+   "builds": [
+    "모든 빌드"
+   ],
+   "base": {
+    "ilvl_ideal": 82
+   },
+   "targets": {
+    "must": [
+     "최대 생명력",
+     "방어 % 하이브리드"
+    ],
+    "nice": [
+     "저항",
+     "정신력"
+    ]
+   },
+   "routes": [
+    {
+     "route": "budget",
+     "name_kr": "① 저예산",
+     "steps": [
+      {
+       "do": "진화 → 확장 → 체크 → 상위 육체의 에센스",
+       "use": [
+        "transmute",
+        "augment",
+        "ess:g_body"
+       ],
+       "status": "confirmed",
+       "source": "rankedboost 1.0 제작 가이드 (12/13 시세, 예시 결과는 운 좋은 1회) 🟡"
+      },
+      {
+       "do": "엑잘 2번 → 멈춤",
+       "use": [
+        "exalt"
+       ],
+       "status": "luck",
+       "source": "rankedboost 1.0 제작 가이드 (12/13 시세, 예시 결과는 운 좋은 1회) 🟡"
+      },
+      {
+       "do": "소켓 2개: 아티피서 2 → 빈칸 있을 때 메드베드의 보살핌(최대 생명/마나/정신 % 접두, 이중 저항 접미) → 엑잘",
+       "use": [
+        "artificer",
+        "medveds_tending",
+        "exalt"
+       ],
+       "status": "luck",
+       "source": [
+        "poe2db 1.0 (아이템 원문) ✅",
+        "fextralife: 0.5.4부터 소켓 고정 룬은 타락·축성 아이템에 못 박음 🟡"
+       ]
+      },
+      {
+       "do": "나머지 칸: 완벽한 철 룬(방어 20%) / 부적 빌드는 막사리우스의 우상(부적 +1)",
+       "use": [
+        "perfect_iron_rune"
+       ],
+       "status": "confirmed",
+       "source": "poe2db 1.0 (아이템 원문) ✅"
+      }
+     ]
+    },
+    {
+     "route": "endgame_perfect",
+     "name_kr": "② 엔드게임 완벽 재화",
+     "steps": [
+      {
+       "do": "완벽한 진화/확장 → 체크 → 완벽한 리갈 → 완벽한 엑잘(+상위 징조)",
+       "use": [
+        "perfect_transmute",
+        "perfect_augment",
+        "perfect_regal",
+        "perfect_exalt"
+       ],
+       "status": "luck",
+       "omen": [
+        "omen_greater_exalt"
+       ],
+       "source": "rankedboost 1.0 제작 가이드 (12/13 시세, 예시 결과는 운 좋은 1회) 🟡"
+      },
+      {
+       "do": "완벽한 육체의 에센스(희귀에서 랜덤 1줄 → 생명력)로 마지막 생명 줄",
+       "use": [
+        "ess:p_body"
+       ],
+       "status": "confirmed_if",
+       "possible_losses": "랜덤 1줄 사라짐",
+       "source": [
+        "conquestcapped 1.0 crafting guide 🟢",
+        "공통 방식 + 1.0 데이터로 직접 도출 🔧"
+       ]
+      },
+      {
+       "do": "소켓 2개: 아티피서 2 → 빈칸 있을 때 메드베드의 보살핌(최대 생명/마나/정신 % 접두, 이중 저항 접미) → 엑잘",
+       "use": [
+        "artificer",
+        "medveds_tending",
+        "exalt"
+       ],
+       "status": "luck",
+       "source": [
+        "poe2db 1.0 (아이템 원문) ✅",
+        "fextralife: 0.5.4부터 소켓 고정 룬은 타락·축성 아이템에 못 박음 🟡"
+       ]
+      },
+      {
+       "do": "나머지 칸: 완벽한 철 룬(방어 20%) / 부적 빌드는 막사리우스의 우상(부적 +1)",
+       "use": [
+        "perfect_iron_rune"
+       ],
+       "status": "confirmed",
+       "source": "poe2db 1.0 (아이템 원문) ✅"
+      }
+     ]
+    },
+    {
+     "route": "abyssal",
+     "name_kr": "③ 훼손 루트",
+     "steps": [
+      {
+       "do": "진화 → 확장 → 리갈 → 체크",
+       "use": [
+        "transmute",
+        "augment",
+        "regal"
+       ],
+       "status": "luck",
+       "on_fail": "핵심 줄 0개면 리셋",
+       "source": "rankedboost 1.0 제작 가이드 (12/13 시세, 예시 결과는 운 좋은 1회) 🟡"
+      },
+      {
+       "do": "보존된 갈비뼈 + 쪽 지정 징조(좌=접두/우=접미) 또는 군주 징조 → 영혼의 우물에서 3중 1",
+       "use": [
+        "preserved_rib"
+       ],
+       "status": "luck",
+       "omen": [
+        "omen_sinistral_necro",
+        "omen_dextral_necro",
+        "omen_liege",
+        "omen_sovereign",
+        "omen_blackblooded"
+       ],
+       "source": [
+        "rankedboost 1.0 제작 가이드 (12/13 시세, 예시 결과는 운 좋은 1회) 🟡",
+        "conquestcapped 1.0 crafting guide 🟢"
+       ]
+      },
+      {
+       "do": "별로면 심연의 메아리로 1회 재굴림, 그래도 별로면 빛의 징조 + 무효화로 훼손 줄만 제거",
+       "use": [],
+       "status": "luck",
+       "omen": [
+        "omen_echoes",
+        "omen_light"
+       ],
+       "source": "conquestcapped 1.0 crafting guide 🟢"
+      },
+      {
+       "do": "남은 빈칸 엑잘 → 멈춤",
+       "use": [
+        "exalt"
+       ],
+       "status": "luck",
+       "source": "rankedboost 1.0 제작 가이드 (12/13 시세, 예시 결과는 운 좋은 1회) 🟡"
+      },
+      {
+       "do": "소켓 2개: 아티피서 2 → 빈칸 있을 때 메드베드의 보살핌(최대 생명/마나/정신 % 접두, 이중 저항 접미) → 엑잘",
+       "use": [
+        "artificer",
+        "medveds_tending",
+        "exalt"
+       ],
+       "status": "luck",
+       "source": [
+        "poe2db 1.0 (아이템 원문) ✅",
+        "fextralife: 0.5.4부터 소켓 고정 룬은 타락·축성 아이템에 못 박음 🟡"
+       ]
+      },
+      {
+       "do": "나머지 칸: 완벽한 철 룬(방어 20%) / 부적 빌드는 막사리우스의 우상(부적 +1)",
+       "use": [
+        "perfect_iron_rune"
+       ],
+       "status": "confirmed",
+       "source": "poe2db 1.0 (아이템 원문) ✅"
+      }
+     ]
+    },
+    {
+     "route": "conqueror_reforge",
+     "name_kr": "④ 정복자 재련",
+     "steps": [
+      {
+       "do": "6줄 채운 희귀 (진화→확장→리갈→엑잘)",
+       "use": [
+        "transmute",
+        "augment",
+        "regal",
+        "exalt"
+       ],
+       "status": "luck",
+       "source": "rankedboost 1.0 제작 가이드 (12/13 시세, 예시 결과는 운 좋은 1회) 🟡"
+      },
+      {
+       "do": "쓰레기 줄에 완벽 징표 표시 + 접미 1줄 피약병",
+       "use": [
+        "undying_hide",
+        "bloodvial_komaki"
+       ],
+       "status": "confirmed_if",
+       "if": "균열 옵션 없음",
+       "possible_losses": "표시한 줄은 사라짐",
+       "source": "rankedboost 1.0 제작 가이드 (12/13 시세, 예시 결과는 운 좋은 1회) 🟡"
+      },
+      {
+       "do": "재련 1회 → 남은 칸 엑잘",
+       "use": [
+        "exalt"
+       ],
+       "status": "luck",
+       "source": "rankedboost 1.0 제작 가이드 (12/13 시세, 예시 결과는 운 좋은 1회) 🟡"
+      },
+      {
+       "do": "소켓 2개: 아티피서 2 → 빈칸 있을 때 메드베드의 보살핌(최대 생명/마나/정신 % 접두, 이중 저항 접미) → 엑잘",
+       "use": [
+        "artificer",
+        "medveds_tending",
+        "exalt"
+       ],
+       "status": "luck",
+       "source": [
+        "poe2db 1.0 (아이템 원문) ✅",
+        "fextralife: 0.5.4부터 소켓 고정 룬은 타락·축성 아이템에 못 박음 🟡"
+       ]
+      },
+      {
+       "do": "나머지 칸: 완벽한 철 룬(방어 20%) / 부적 빌드는 막사리우스의 우상(부적 +1)",
+       "use": [
+        "perfect_iron_rune"
+       ],
+       "status": "confirmed",
+       "source": "poe2db 1.0 (아이템 원문) ✅"
+      }
+     ]
+    }
+   ],
+   "buy_instead_if": "완성품 시세가 예상 비용보다 싸면 구매",
+   "confidence": "🟡 rankedboost"
+  },
+  {
+   "id": "real_amulet",
+   "slot": "Amulet",
+   "slot_kr": "목걸이",
+   "builds": [
+    "모든 빌드"
+   ],
+   "base": {
+    "ilvl_ideal": 82
+   },
+   "targets": {
+    "must": [
+     "+스킬 레벨 (투사체/주문/근접)",
+     "생명력"
+    ],
+    "nice": [
+     "정신력",
+     "저항",
+     "치명"
+    ]
+   },
+   "routes": [
+    {
+     "route": "budget",
+     "name_kr": "① 저예산",
+     "steps": [
+      {
+       "do": "진화 → 확장 → 체크 (레벨 줄?)",
+       "use": [
+        "transmute",
+        "augment"
+       ],
+       "status": "confirmed_if",
+       "on_fail": "리셋",
+       "source": "rankedboost 1.0 제작 가이드 (12/13 시세, 예시 결과는 운 좋은 1회) 🟡"
+      },
+      {
+       "do": "리갈 → 엑잘 2번 → 멈춤",
+       "use": [
+        "regal",
+        "exalt"
+       ],
+       "status": "luck",
+       "source": "rankedboost 1.0 제작 가이드 (12/13 시세, 예시 결과는 운 좋은 1회) 🟡"
+      },
+      {
+       "do": "목걸이는 소켓 없음 → 촉매 품질 + (선택) 바알",
+       "use": [
+        "catalyst"
+       ],
+       "status": "confirmed_if",
+       "source": "conquestcapped 1.0 crafting guide 🟢"
+      }
+     ]
+    },
+    {
+     "route": "endgame_perfect",
+     "name_kr": "② 엔드게임 완벽 재화",
+     "steps": [
+      {
+       "do": "완벽한 진화/확장 → 체크 → 완벽한 리갈 → 완벽한 엑잘(+상위 징조)",
+       "use": [
+        "perfect_transmute",
+        "perfect_augment",
+        "perfect_regal",
+        "perfect_exalt"
+       ],
+       "status": "luck",
+       "omen": [
+        "omen_greater_exalt"
+       ],
+       "odds_ref": "amulet_s_proj3",
+       "source": "rankedboost 1.0 제작 가이드 (12/13 시세, 예시 결과는 운 좋은 1회) 🟡"
+      },
+      {
+       "do": "촉매제로 품질 (원하는 종류: 생명/속성 등), 촉매 엑잘의 징조로 그 종류 쪽 엑잘",
+       "use": [
+        "catalyst",
+        "exalt"
+       ],
+       "status": "luck",
+       "omen": [
+        "omen_catalysing_exalt"
+       ],
+       "source": "conquestcapped 1.0 crafting guide 🟢"
+      },
+      {
+       "do": "목걸이는 소켓 없음 → 촉매 품질 + (선택) 바알",
+       "use": [
+        "catalyst"
+       ],
+       "status": "confirmed_if",
+       "source": "conquestcapped 1.0 crafting guide 🟢"
+      }
+     ]
+    },
+    {
+     "route": "abyssal",
+     "name_kr": "③ 훼손 루트",
+     "steps": [
+      {
+       "do": "진화 → 확장 → 리갈 → 체크",
+       "use": [
+        "transmute",
+        "augment",
+        "regal"
+       ],
+       "status": "luck",
+       "on_fail": "핵심 줄 0개면 리셋",
+       "source": "rankedboost 1.0 제작 가이드 (12/13 시세, 예시 결과는 운 좋은 1회) 🟡"
+      },
+      {
+       "do": "보존된 빗장뼈 + 쪽 지정 징조(좌=접두/우=접미) 또는 군주 징조 → 영혼의 우물에서 3중 1",
+       "use": [
+        "preserved_collarbone"
+       ],
+       "status": "luck",
+       "omen": [
+        "omen_sinistral_necro",
+        "omen_dextral_necro",
+        "omen_liege",
+        "omen_sovereign",
+        "omen_blackblooded"
+       ],
+       "source": [
+        "rankedboost 1.0 제작 가이드 (12/13 시세, 예시 결과는 운 좋은 1회) 🟡",
+        "conquestcapped 1.0 crafting guide 🟢"
+       ]
+      },
+      {
+       "do": "별로면 심연의 메아리로 1회 재굴림, 그래도 별로면 빛의 징조 + 무효화로 훼손 줄만 제거",
+       "use": [],
+       "status": "luck",
+       "omen": [
+        "omen_echoes",
+        "omen_light"
+       ],
+       "source": "conquestcapped 1.0 crafting guide 🟢"
+      },
+      {
+       "do": "남은 빈칸 엑잘 → 멈춤",
+       "use": [
+        "exalt"
+       ],
+       "status": "luck",
+       "source": "rankedboost 1.0 제작 가이드 (12/13 시세, 예시 결과는 운 좋은 1회) 🟡"
+      },
+      {
+       "do": "목걸이는 소켓 없음 → 촉매 품질 + (선택) 바알",
+       "use": [
+        "catalyst"
+       ],
+       "status": "confirmed_if",
+       "source": "conquestcapped 1.0 crafting guide 🟢"
+      }
+     ]
+    },
+    {
+     "route": "conqueror_reforge",
+     "name_kr": "④ 정복자 재련",
+     "steps": [
+      {
+       "do": "6줄 채운 희귀 (진화→확장→리갈→엑잘)",
+       "use": [
+        "transmute",
+        "augment",
+        "regal",
+        "exalt"
+       ],
+       "status": "luck",
+       "source": "rankedboost 1.0 제작 가이드 (12/13 시세, 예시 결과는 운 좋은 1회) 🟡"
+      },
+      {
+       "do": "쓰레기 줄에 완벽 징표 표시",
+       "use": [
+        "eternal_gold"
+       ],
+       "status": "confirmed_if",
+       "if": "균열 옵션 없음",
+       "possible_losses": "표시한 줄은 사라짐",
+       "source": "rankedboost 1.0 제작 가이드 (12/13 시세, 예시 결과는 운 좋은 1회) 🟡"
+      },
+      {
+       "do": "재련 1회 → 남은 칸 엑잘",
+       "use": [
+        "exalt"
+       ],
+       "status": "luck",
+       "source": "rankedboost 1.0 제작 가이드 (12/13 시세, 예시 결과는 운 좋은 1회) 🟡"
+      },
+      {
+       "do": "목걸이는 소켓 없음 → 촉매 품질 + (선택) 바알",
+       "use": [
+        "catalyst"
+       ],
+       "status": "confirmed_if",
+       "source": "conquestcapped 1.0 crafting guide 🟢"
+      }
+     ]
+    }
+   ],
+   "buy_instead_if": "완성품 시세가 예상 비용보다 싸면 구매",
+   "confidence": "🟡 rankedboost + perra(균열 1줄 → 카오스 → 징조로 쪽 고정 → 훼손 마무리)"
+  },
+  {
+   "id": "real_ring",
+   "slot": "Ring",
+   "slot_kr": "반지",
+   "builds": [
+    "공격/주문"
+   ],
+   "base": {
+    "ilvl_ideal": 82
+   },
+   "targets": {
+    "must": [
+     "생명력",
+     "저항"
+    ],
+    "nice": [
+     "추가 피해",
+     "공속/시전 속도",
+     "명중"
+    ]
+   },
+   "routes": [
+    {
+     "route": "budget",
+     "name_kr": "① 저예산",
+     "steps": [
+      {
+       "do": "진화 → 확장 → 체크 → 리갈 → 엑잘 2번",
+       "use": [
+        "transmute",
+        "augment",
+        "regal",
+        "exalt"
+       ],
+       "status": "luck",
+       "source": "rankedboost 1.0 제작 가이드 (12/13 시세, 예시 결과는 운 좋은 1회) 🟡"
+      },
+      {
+       "do": "촉매제로 품질 마무리",
+       "use": [
+        "catalyst"
+       ],
+       "status": "confirmed_if",
+       "source": "conquestcapped 1.0 crafting guide 🟢"
+      }
+     ]
+    },
+    {
+     "route": "endgame_perfect",
+     "name_kr": "② 엔드게임 완벽 재화",
+     "steps": [
+      {
+       "do": "완벽한 진화/확장 → 체크 → 완벽한 리갈 → 완벽한 엑잘(+상위 징조)",
+       "use": [
+        "perfect_transmute",
+        "perfect_augment",
+        "perfect_regal",
+        "perfect_exalt"
+       ],
+       "status": "luck",
+       "omen": [
+        "omen_greater_exalt"
+       ],
+       "source": "rankedboost 1.0 제작 가이드 (12/13 시세, 예시 결과는 운 좋은 1회) 🟡"
+      },
+      {
+       "do": "촉매제로 품질 마무리",
+       "use": [
+        "catalyst"
+       ],
+       "status": "confirmed_if",
+       "source": "conquestcapped 1.0 crafting guide 🟢"
+      }
+     ]
+    },
+    {
+     "route": "abyssal",
+     "name_kr": "③ 훼손 루트",
+     "steps": [
+      {
+       "do": "진화 → 확장 → 리갈 → 체크",
+       "use": [
+        "transmute",
+        "augment",
+        "regal"
+       ],
+       "status": "luck",
+       "on_fail": "핵심 줄 0개면 리셋",
+       "source": "rankedboost 1.0 제작 가이드 (12/13 시세, 예시 결과는 운 좋은 1회) 🟡"
+      },
+      {
+       "do": "보존된 빗장뼈 + 쪽 지정 징조(좌=접두/우=접미) 또는 군주 징조 → 영혼의 우물에서 3중 1",
+       "use": [
+        "preserved_collarbone"
+       ],
+       "status": "luck",
+       "omen": [
+        "omen_sinistral_necro",
+        "omen_dextral_necro",
+        "omen_liege",
+        "omen_sovereign",
+        "omen_blackblooded"
+       ],
+       "source": [
+        "rankedboost 1.0 제작 가이드 (12/13 시세, 예시 결과는 운 좋은 1회) 🟡",
+        "conquestcapped 1.0 crafting guide 🟢"
+       ]
+      },
+      {
+       "do": "별로면 심연의 메아리로 1회 재굴림, 그래도 별로면 빛의 징조 + 무효화로 훼손 줄만 제거",
+       "use": [],
+       "status": "luck",
+       "omen": [
+        "omen_echoes",
+        "omen_light"
+       ],
+       "source": "conquestcapped 1.0 crafting guide 🟢"
+      },
+      {
+       "do": "남은 빈칸 엑잘 → 멈춤",
+       "use": [
+        "exalt"
+       ],
+       "status": "luck",
+       "source": "rankedboost 1.0 제작 가이드 (12/13 시세, 예시 결과는 운 좋은 1회) 🟡"
+      },
+      {
+       "do": "촉매제로 품질 마무리",
+       "use": [
+        "catalyst"
+       ],
+       "status": "confirmed_if",
+       "source": "conquestcapped 1.0 crafting guide 🟢"
+      }
+     ]
+    },
+    {
+     "route": "conqueror_reforge",
+     "name_kr": "④ 정복자 재련",
+     "steps": [
+      {
+       "do": "6줄 채운 희귀 (진화→확장→리갈→엑잘)",
+       "use": [
+        "transmute",
+        "augment",
+        "regal",
+        "exalt"
+       ],
+       "status": "luck",
+       "source": "rankedboost 1.0 제작 가이드 (12/13 시세, 예시 결과는 운 좋은 1회) 🟡"
+      },
+      {
+       "do": "쓰레기 줄에 완벽 징표 표시",
+       "use": [
+        "eternal_gold"
+       ],
+       "status": "confirmed_if",
+       "if": "균열 옵션 없음",
+       "possible_losses": "표시한 줄은 사라짐",
+       "source": "rankedboost 1.0 제작 가이드 (12/13 시세, 예시 결과는 운 좋은 1회) 🟡"
+      },
+      {
+       "do": "재련 1회 → 남은 칸 엑잘",
+       "use": [
+        "exalt"
+       ],
+       "status": "luck",
+       "source": "rankedboost 1.0 제작 가이드 (12/13 시세, 예시 결과는 운 좋은 1회) 🟡"
+      },
+      {
+       "do": "촉매제로 품질 마무리",
+       "use": [
+        "catalyst"
+       ],
+       "status": "confirmed_if",
+       "source": "conquestcapped 1.0 crafting guide 🟢"
+      }
+     ]
+    }
+   ],
+   "buy_instead_if": "완성품 시세가 예상 비용보다 싸면 구매",
+   "confidence": "🟡 rankedboost"
+  },
+  {
+   "id": "real_belt",
+   "slot": "Belt",
+   "slot_kr": "허리띠",
+   "builds": [
+    "모든 빌드"
+   ],
+   "base": {
+    "examples": [
+     "Stalking Belt (부적 칸 최다)"
+    ],
+    "ilvl_ideal": 82
+   },
+   "targets": {
+    "must": [
+     "생명력",
+     "저항"
+    ],
+    "nice": [
+     "플라스크 충전/회복",
+     "부적 칸 (정복자 접미)"
+    ]
+   },
+   "routes": [
+    {
+     "route": "budget",
+     "name_kr": "① 저예산",
+     "steps": [
+      {
+       "do": "진화 → 확장 → 체크 → 리갈 → 엑잘 2번",
+       "use": [
+        "transmute",
+        "augment",
+        "regal",
+        "exalt"
+       ],
+       "status": "luck",
+       "source": "공통 방식 + 1.0 데이터로 직접 도출 🔧"
+      },
+      {
+       "do": "완벽한 절연(Insulation)의 에센스: 화염 피해의 26~30%를 생명으로 회수",
+       "use": [
+        "ess:g_insulation"
+       ],
+       "status": "confirmed_if",
+       "source": "rankedboost 1.0 제작 가이드 (12/13 시세, 예시 결과는 운 좋은 1회) 🟡"
+      }
+     ]
+    },
+    {
+     "route": "endgame_perfect",
+     "name_kr": "② 엔드게임 완벽 재화",
+     "steps": [
+      {
+       "do": "완벽 재화 루트 (다른 부위와 동일)",
+       "use": [
+        "perfect_transmute",
+        "perfect_augment",
+        "perfect_regal",
+        "perfect_exalt"
+       ],
+       "status": "luck",
+       "omen": [
+        "omen_greater_exalt"
+       ],
+       "source": "공통 방식 + 1.0 데이터로 직접 도출 🔧"
+      }
+     ]
+    },
+    {
+     "route": "abyssal",
+     "name_kr": "③ 훼손 루트",
+     "steps": [
+      {
+       "do": "진화 → 확장 → 리갈 → 체크",
+       "use": [
+        "transmute",
+        "augment",
+        "regal"
+       ],
+       "status": "luck",
+       "on_fail": "핵심 줄 0개면 리셋",
+       "source": "rankedboost 1.0 제작 가이드 (12/13 시세, 예시 결과는 운 좋은 1회) 🟡"
+      },
+      {
+       "do": "보존된 빗장뼈 + 쪽 지정 징조(좌=접두/우=접미) 또는 군주 징조 → 영혼의 우물에서 3중 1",
+       "use": [
+        "preserved_collarbone"
+       ],
+       "status": "luck",
+       "omen": [
+        "omen_sinistral_necro",
+        "omen_dextral_necro",
+        "omen_liege",
+        "omen_sovereign",
+        "omen_blackblooded"
+       ],
+       "source": [
+        "rankedboost 1.0 제작 가이드 (12/13 시세, 예시 결과는 운 좋은 1회) 🟡",
+        "conquestcapped 1.0 crafting guide 🟢"
+       ]
+      },
+      {
+       "do": "별로면 심연의 메아리로 1회 재굴림, 그래도 별로면 빛의 징조 + 무효화로 훼손 줄만 제거",
+       "use": [],
+       "status": "luck",
+       "omen": [
+        "omen_echoes",
+        "omen_light"
+       ],
+       "source": "conquestcapped 1.0 crafting guide 🟢"
+      },
+      {
+       "do": "남은 빈칸 엑잘 → 멈춤",
+       "use": [
+        "exalt"
+       ],
+       "status": "luck",
+       "source": "rankedboost 1.0 제작 가이드 (12/13 시세, 예시 결과는 운 좋은 1회) 🟡"
+      }
+     ]
+    },
+    {
+     "route": "conqueror_reforge",
+     "name_kr": "④ 정복자 재련",
+     "steps": [
+      {
+       "do": "6줄 채운 희귀 (진화→확장→리갈→엑잘)",
+       "use": [
+        "transmute",
+        "augment",
+        "regal",
+        "exalt"
+       ],
+       "status": "luck",
+       "source": "rankedboost 1.0 제작 가이드 (12/13 시세, 예시 결과는 운 좋은 1회) 🟡"
+      },
+      {
+       "do": "쓰레기 줄에 완벽 징표 표시",
+       "use": [
+        "undying_hide"
+       ],
+       "status": "confirmed_if",
+       "if": "균열 옵션 없음",
+       "possible_losses": "표시한 줄은 사라짐",
+       "source": "rankedboost 1.0 제작 가이드 (12/13 시세, 예시 결과는 운 좋은 1회) 🟡"
+      },
+      {
+       "do": "재련 1회 → 남은 칸 엑잘",
+       "use": [
+        "exalt"
+       ],
+       "status": "luck",
+       "source": "rankedboost 1.0 제작 가이드 (12/13 시세, 예시 결과는 운 좋은 1회) 🟡"
+      }
+     ]
+    }
+   ],
+   "buy_instead_if": "완성품 시세가 예상 비용보다 싸면 구매",
+   "confidence": "🔧 rankedboost 허리띠 페이지엔 루트 없음 (데이터만)"
+  },
+  {
+   "id": "real_martial_weapon",
+   "slot": "Martial Weapon",
+   "slot_kr": "근접 무기 (2손 검·도끼·창, 단검 등 물리)",
+   "builds": [
+    "물리 근접"
+   ],
+   "base": {
+    "ilvl_ideal": 82
+   },
+   "targets": {
+    "must": [
+     "물리%",
+     "추가 물리"
+    ],
+    "nice": [
+     "공속",
+     "+근접 스킬 레벨",
+     "치명"
+    ]
+   },
+   "routes": [
+    {
+     "route": "budget",
+     "name_kr": "① 저예산",
+     "steps": [
+      {
+       "do": "진화 → 확장 → 체크 → 상위 마모의 에센스(추가 물리) → 엑잘 2번",
+       "use": [
+        "transmute",
+        "augment",
+        "ess:g_abrasion",
+        "exalt"
+       ],
+       "status": "luck",
+       "source": [
+        "rankedboost 1.0 제작 가이드 (12/13 시세, 예시 결과는 운 좋은 1회) 🟡",
+        "conquestcapped 1.0 crafting guide 🟢"
+       ]
+      },
+      {
+       "do": "빈칸 있으면 아티피서 → 스루드의 완력 → 엑잘로 파괴 옵션 노림 (활과 동일)",
+       "use": [
+        "artificer",
+        "thruds_might",
+        "exalt"
+       ],
+       "status": "luck",
+       "source": [
+        "poe2db 1.0 (아이템 원문) ✅",
+        "fextralife: 0.5.4부터 소켓 고정 룬은 타락·축성 아이템에 못 박음 🟡"
+       ]
+      },
+      {
+       "do": "소켓: 2손 2개/1손 1개 → 완벽한 철 룬, 퀴폴라틀, 티카바(치명) / 3번째는 바알 도박",
+       "use": [
+        "artificer",
+        "perfect_iron_rune",
+        "quipolatl_core",
+        "ticaba_core",
+        "vaal"
+       ],
+       "status": "confirmed_if",
+       "source": [
+        "maxroll 룬/영혼석 (소켓 수·타락 추가 소켓) 🟢",
+        "poe2db 1.0 (아이템 원문) ✅"
+       ]
+      }
+     ]
+    },
+    {
+     "route": "endgame_perfect",
+     "name_kr": "② 엔드게임 완벽 재화",
+     "steps": [
+      {
+       "do": "완벽한 진화/확장 → 체크 → 완벽한 리갈 → 완벽한 엑잘(+상위 징조) → 나쁜 줄 소거 → 신성",
+       "use": [
+        "perfect_transmute",
+        "perfect_augment",
+        "perfect_regal",
+        "perfect_exalt",
+        "perfect_chaos",
+        "divine"
+       ],
+       "status": "luck",
+       "omen": [
+        "omen_greater_exalt"
+       ],
+       "source": "rankedboost 1.0 제작 가이드 (12/13 시세, 예시 결과는 운 좋은 1회) 🟡"
+      },
+      {
+       "do": "빈칸 있으면 아티피서 → 스루드의 완력 → 엑잘로 파괴 옵션 노림 (활과 동일)",
+       "use": [
+        "artificer",
+        "thruds_might",
+        "exalt"
+       ],
+       "status": "luck",
+       "source": [
+        "poe2db 1.0 (아이템 원문) ✅",
+        "fextralife: 0.5.4부터 소켓 고정 룬은 타락·축성 아이템에 못 박음 🟡"
+       ]
+      },
+      {
+       "do": "소켓: 2손 2개/1손 1개 → 완벽한 철 룬, 퀴폴라틀, 티카바(치명) / 3번째는 바알 도박",
+       "use": [
+        "artificer",
+        "perfect_iron_rune",
+        "quipolatl_core",
+        "ticaba_core",
+        "vaal"
+       ],
+       "status": "confirmed_if",
+       "source": [
+        "maxroll 룬/영혼석 (소켓 수·타락 추가 소켓) 🟢",
+        "poe2db 1.0 (아이템 원문) ✅"
+       ]
+      }
+     ]
+    },
+    {
+     "route": "abyssal",
+     "name_kr": "③ 훼손 루트",
+     "steps": [
+      {
+       "do": "진화 → 확장 → 리갈 → 체크",
+       "use": [
+        "transmute",
+        "augment",
+        "regal"
+       ],
+       "status": "luck",
+       "on_fail": "핵심 줄 0개면 리셋",
+       "source": "rankedboost 1.0 제작 가이드 (12/13 시세, 예시 결과는 운 좋은 1회) 🟡"
+      },
+      {
+       "do": "보존된 턱뼈 + 쪽 지정 징조(좌=접두/우=접미) 또는 군주 징조 → 영혼의 우물에서 3중 1",
+       "use": [
+        "preserved_jawbone"
+       ],
+       "status": "luck",
+       "omen": [
+        "omen_sinistral_necro",
+        "omen_dextral_necro",
+        "omen_liege",
+        "omen_sovereign",
+        "omen_blackblooded"
+       ],
+       "source": [
+        "rankedboost 1.0 제작 가이드 (12/13 시세, 예시 결과는 운 좋은 1회) 🟡",
+        "conquestcapped 1.0 crafting guide 🟢"
+       ]
+      },
+      {
+       "do": "별로면 심연의 메아리로 1회 재굴림, 그래도 별로면 빛의 징조 + 무효화로 훼손 줄만 제거",
+       "use": [],
+       "status": "luck",
+       "omen": [
+        "omen_echoes",
+        "omen_light"
+       ],
+       "source": "conquestcapped 1.0 crafting guide 🟢"
+      },
+      {
+       "do": "남은 빈칸 엑잘 → 멈춤",
+       "use": [
+        "exalt"
+       ],
+       "status": "luck",
+       "source": "rankedboost 1.0 제작 가이드 (12/13 시세, 예시 결과는 운 좋은 1회) 🟡"
+      },
+      {
+       "do": "빈칸 있으면 아티피서 → 스루드의 완력 → 엑잘로 파괴 옵션 노림 (활과 동일)",
+       "use": [
+        "artificer",
+        "thruds_might",
+        "exalt"
+       ],
+       "status": "luck",
+       "source": [
+        "poe2db 1.0 (아이템 원문) ✅",
+        "fextralife: 0.5.4부터 소켓 고정 룬은 타락·축성 아이템에 못 박음 🟡"
+       ]
+      },
+      {
+       "do": "소켓: 2손 2개/1손 1개 → 완벽한 철 룬, 퀴폴라틀, 티카바(치명) / 3번째는 바알 도박",
+       "use": [
+        "artificer",
+        "perfect_iron_rune",
+        "quipolatl_core",
+        "ticaba_core",
+        "vaal"
+       ],
+       "status": "confirmed_if",
+       "source": [
+        "maxroll 룬/영혼석 (소켓 수·타락 추가 소켓) 🟢",
+        "poe2db 1.0 (아이템 원문) ✅"
+       ]
+      }
+     ]
+    },
+    {
+     "route": "conqueror_reforge",
+     "name_kr": "④ 정복자 재련",
+     "steps": [
+      {
+       "do": "6줄 채운 희귀 (진화→확장→리갈→엑잘)",
+       "use": [
+        "transmute",
+        "augment",
+        "regal",
+        "exalt"
+       ],
+       "status": "luck",
+       "source": "rankedboost 1.0 제작 가이드 (12/13 시세, 예시 결과는 운 좋은 1회) 🟡"
+      },
+      {
+       "do": "쓰레기 줄에 완벽 징표 표시 + 접미 1줄 피약병",
+       "use": [
+        "sovereign_iron",
+        "bloodvial_komaki"
+       ],
+       "status": "confirmed_if",
+       "if": "균열 옵션 없음",
+       "possible_losses": "표시한 줄은 사라짐",
+       "source": "rankedboost 1.0 제작 가이드 (12/13 시세, 예시 결과는 운 좋은 1회) 🟡"
+      },
+      {
+       "do": "재련 1회 → 남은 칸 엑잘",
+       "use": [
+        "exalt"
+       ],
+       "status": "luck",
+       "source": "rankedboost 1.0 제작 가이드 (12/13 시세, 예시 결과는 운 좋은 1회) 🟡"
+      },
+      {
+       "do": "빈칸 있으면 아티피서 → 스루드의 완력 → 엑잘로 파괴 옵션 노림 (활과 동일)",
+       "use": [
+        "artificer",
+        "thruds_might",
+        "exalt"
+       ],
+       "status": "luck",
+       "source": [
+        "poe2db 1.0 (아이템 원문) ✅",
+        "fextralife: 0.5.4부터 소켓 고정 룬은 타락·축성 아이템에 못 박음 🟡"
+       ]
+      },
+      {
+       "do": "소켓: 2손 2개/1손 1개 → 완벽한 철 룬, 퀴폴라틀, 티카바(치명) / 3번째는 바알 도박",
+       "use": [
+        "artificer",
+        "perfect_iron_rune",
+        "quipolatl_core",
+        "ticaba_core",
+        "vaal"
+       ],
+       "status": "confirmed_if",
+       "source": [
+        "maxroll 룬/영혼석 (소켓 수·타락 추가 소켓) 🟢",
+        "poe2db 1.0 (아이템 원문) ✅"
+       ]
+      }
+     ]
+    }
+   ],
+   "buy_instead_if": "완성품 시세가 예상 비용보다 싸면 구매",
+   "confidence": "🟡 rankedboost(2손 검·단검) + perra(균열→카오스→제작→훼손)"
+  },
+  {
+   "id": "real_caster_weapon",
+   "slot": "Wand/Staff",
+   "slot_kr": "완드·지팡이 (주문)",
+   "builds": [
+    "주문 빌드"
+   ],
+   "base": {
+    "ilvl_ideal": 82
+   },
+   "targets": {
+    "must": [
+     "+주문 스킬 레벨",
+     "주문 피해%"
+    ],
+    "nice": [
+     "시전 속도",
+     "주문 치명",
+     "추가 원소 이득"
+    ]
+   },
+   "routes": [
+    {
+     "route": "budget",
+     "name_kr": "① 저예산",
+     "steps": [
+      {
+       "do": "진화 → 확장 → 체크 → 상위 마법(Sorcery)의 에센스 → 엑잘 2번",
+       "use": [
+        "transmute",
+        "augment",
+        "ess:g_sorcery",
+        "exalt"
+       ],
+       "status": "luck",
+       "source": "rankedboost 1.0 제작 가이드 (12/13 시세, 예시 결과는 운 좋은 1회) 🟡"
+      },
+      {
+       "do": "소켓: 완드/지팡이도 아티피서 가능 → 완벽한 철 룬(주문 피해 60%) 등. 품질은 비전술사의 식각제",
+       "use": [
+        "artificer",
+        "perfect_iron_rune",
+        "etcher"
+       ],
+       "status": "confirmed",
+       "source": [
+        "poe2db 1.0 (아이템 원문) ✅",
+        "conquestcapped 1.0 crafting guide 🟢"
+       ]
+      }
+     ]
+    },
+    {
+     "route": "endgame_perfect",
+     "name_kr": "② 엔드게임 완벽 재화",
+     "steps": [
+      {
+       "do": "완벽 재화 루트 → 완벽한 마법의 에센스로 마지막 줄 (랜덤 1줄 교체)",
+       "use": [
+        "perfect_transmute",
+        "perfect_augment",
+        "perfect_regal",
+        "perfect_exalt",
+        "ess:p_sorcery"
+       ],
+       "status": "luck",
+       "omen": [
+        "omen_greater_exalt"
+       ],
+       "possible_losses": "랜덤 1줄",
+       "source": "rankedboost 1.0 제작 가이드 (12/13 시세, 예시 결과는 운 좋은 1회) 🟡"
+      },
+      {
+       "do": "소켓: 완드/지팡이도 아티피서 가능 → 완벽한 철 룬(주문 피해 60%) 등. 품질은 비전술사의 식각제",
+       "use": [
+        "artificer",
+        "perfect_iron_rune",
+        "etcher"
+       ],
+       "status": "confirmed",
+       "source": [
+        "poe2db 1.0 (아이템 원문) ✅",
+        "conquestcapped 1.0 crafting guide 🟢"
+       ]
+      }
+     ]
+    },
+    {
+     "route": "abyssal",
+     "name_kr": "③ 훼손 루트",
+     "steps": [
+      {
+       "do": "진화 → 확장 → 리갈 → 체크",
+       "use": [
+        "transmute",
+        "augment",
+        "regal"
+       ],
+       "status": "luck",
+       "on_fail": "핵심 줄 0개면 리셋",
+       "source": "rankedboost 1.0 제작 가이드 (12/13 시세, 예시 결과는 운 좋은 1회) 🟡"
+      },
+      {
+       "do": "보존된 턱뼈 + 쪽 지정 징조(좌=접두/우=접미) 또는 군주 징조 → 영혼의 우물에서 3중 1",
+       "use": [
+        "preserved_jawbone"
+       ],
+       "status": "luck",
+       "omen": [
+        "omen_sinistral_necro",
+        "omen_dextral_necro",
+        "omen_liege",
+        "omen_sovereign",
+        "omen_blackblooded"
+       ],
+       "source": [
+        "rankedboost 1.0 제작 가이드 (12/13 시세, 예시 결과는 운 좋은 1회) 🟡",
+        "conquestcapped 1.0 crafting guide 🟢"
+       ]
+      },
+      {
+       "do": "별로면 심연의 메아리로 1회 재굴림, 그래도 별로면 빛의 징조 + 무효화로 훼손 줄만 제거",
+       "use": [],
+       "status": "luck",
+       "omen": [
+        "omen_echoes",
+        "omen_light"
+       ],
+       "source": "conquestcapped 1.0 crafting guide 🟢"
+      },
+      {
+       "do": "남은 빈칸 엑잘 → 멈춤",
+       "use": [
+        "exalt"
+       ],
+       "status": "luck",
+       "source": "rankedboost 1.0 제작 가이드 (12/13 시세, 예시 결과는 운 좋은 1회) 🟡"
+      },
+      {
+       "do": "소켓: 완드/지팡이도 아티피서 가능 → 완벽한 철 룬(주문 피해 60%) 등. 품질은 비전술사의 식각제",
+       "use": [
+        "artificer",
+        "perfect_iron_rune",
+        "etcher"
+       ],
+       "status": "confirmed",
+       "source": [
+        "poe2db 1.0 (아이템 원문) ✅",
+        "conquestcapped 1.0 crafting guide 🟢"
+       ]
+      }
+     ]
+    },
+    {
+     "route": "conqueror_reforge",
+     "name_kr": "④ 정복자 재련",
+     "steps": [
+      {
+       "do": "6줄 채운 희귀 (진화→확장→리갈→엑잘)",
+       "use": [
+        "transmute",
+        "augment",
+        "regal",
+        "exalt"
+       ],
+       "status": "luck",
+       "source": "rankedboost 1.0 제작 가이드 (12/13 시세, 예시 결과는 운 좋은 1회) 🟡"
+      },
+      {
+       "do": "쓰레기 줄에 완벽 징표 표시",
+       "use": [
+        "sovereign_iron"
+       ],
+       "status": "confirmed_if",
+       "if": "균열 옵션 없음",
+       "possible_losses": "표시한 줄은 사라짐",
+       "source": "rankedboost 1.0 제작 가이드 (12/13 시세, 예시 결과는 운 좋은 1회) 🟡"
+      },
+      {
+       "do": "재련 1회 → 남은 칸 엑잘",
+       "use": [
+        "exalt"
+       ],
+       "status": "luck",
+       "source": "rankedboost 1.0 제작 가이드 (12/13 시세, 예시 결과는 운 좋은 1회) 🟡"
+      },
+      {
+       "do": "소켓: 완드/지팡이도 아티피서 가능 → 완벽한 철 룬(주문 피해 60%) 등. 품질은 비전술사의 식각제",
+       "use": [
+        "artificer",
+        "perfect_iron_rune",
+        "etcher"
+       ],
+       "status": "confirmed",
+       "source": [
+        "poe2db 1.0 (아이템 원문) ✅",
+        "conquestcapped 1.0 crafting guide 🟢"
+       ]
+      }
+     ]
+    }
+   ],
+   "buy_instead_if": "완성품 시세가 예상 비용보다 싸면 구매",
+   "confidence": "🟡 rankedboost(완드)"
+  },
+  {
+   "id": "real_jewel",
+   "slot": "Jewel",
+   "slot_kr": "주얼 (접두 2 + 접미 2)",
+   "builds": [
+    "모든 빌드"
+   ],
+   "targets": {
+    "must": [
+     "빌드 핵심 % 2줄"
+    ],
+    "nice": [
+     "3~4줄 모두 유효"
+    ]
+   },
+   "routes": [
+    {
+     "route": "budget",
+     "name_kr": "① 저예산",
+     "steps": [
+      {
+       "do": "진화 → 확장 → 체크 (핵심 1줄 이상)",
+       "use": [
+        "transmute",
+        "augment"
+       ],
+       "status": "confirmed_if",
+       "on_fail": "리셋 (주얼은 싸서 리셋이 이득)",
+       "source": [
+        "conquestcapped 1.0 crafting guide 🟢",
+        "공통 방식 + 1.0 데이터로 직접 도출 🔧"
+       ]
+      },
+      {
+       "do": "리갈 → 엑잘 1번 → 멈춤",
+       "use": [
+        "regal",
+        "exalt"
+       ],
+       "status": "luck",
+       "source": "공통 방식 + 1.0 데이터로 직접 도출 🔧"
+      }
+     ]
+    },
+    {
+     "route": "fracture_chaos",
+     "name_kr": "② 균열 + 카오스 (perra)",
+     "steps": [
+      {
+       "do": "핵심 줄 1개를 균열 오브로 고정 (4줄 이상 희귀, 원하는 줄이 걸릴 확률 대략 1/줄 수)",
+       "use": [
+        "fracture"
+       ],
+       "status": "luck",
+       "source": [
+        "mobalytics perra 제작 가이드 (2026-06, 1.0 이전) 🟡",
+        "conquestcapped 1.0 crafting guide 🟢"
+       ]
+      },
+      {
+       "do": "카오스로 두 번째 핵심 줄 굴리기 (균열 줄은 안 지워짐)",
+       "use": [
+        "chaos"
+       ],
+       "status": "luck",
+       "source": "mobalytics perra 제작 가이드 (2026-06, 1.0 이전) 🟡"
+      },
+      {
+       "do": "남은 접미는 보존된 두개골 + 우측 강령술로 훼손, 접두는 엑잘",
+       "use": [
+        "preserved_cranium",
+        "exalt"
+       ],
+       "status": "luck",
+       "omen": [
+        "omen_dextral_necro"
+       ],
+       "source": [
+        "mobalytics perra 제작 가이드 (2026-06, 1.0 이전) 🟡",
+        "conquestcapped 1.0 crafting guide 🟢"
+       ]
+      }
+     ]
+    },
+    {
+     "route": "conqueror_reforge",
+     "name_kr": "③ 정복자 재련",
+     "steps": [
+      {
+       "do": "쓰레기 줄에 생 혈석(Raw Bloodstone) 표시 → 재련 (주얼은 상위/완벽 징표 없음)",
+       "use": [
+        "raw_bloodstone"
+       ],
+       "status": "luck",
+       "source": "conquestcapped 1.0 crafting guide 🟢"
+      }
+     ]
+    }
+   ],
+   "finish": [
+    {
+     "do": "정제된 촉매제로 품질 (해당 종류 옵션 수치 증가)",
+     "use": [
+      "refined_catalyst"
+     ],
+     "status": "confirmed",
+     "source": [
+      "allthings.how 1.0 crafting guide 🟡",
+      "conquestcapped 1.0 crafting guide 🟢"
+     ]
+    }
+   ],
+   "confidence": "🟡 perra(1.0 이전) + conquestcapped 1.0 규칙"
+  },
+  {
+   "id": "real_flask",
+   "slot": "Flask",
+   "slot_kr": "생명력/마나 플라스크",
+   "builds": [
+    "모든 빌드"
+   ],
+   "base": {
+    "examples": [
+     "Ultimate Life Flask"
+    ],
+    "ilvl_min": 81,
+    "ilvl_ideal": 83
+   },
+   "targets": {
+    "must": [
+     "회복 속도 66~70% (Catalysed) 또는 회복량 76~80% (Saturated)",
+     "초당 충전 0.25 또는 사용 충전 32% 감소"
+    ],
+    "avoid": [
+     "즉시(Seething) — 총 회복량 절반"
+    ]
+   },
+   "routes": [
+    {
+     "route": "budget",
+     "name_kr": "① 마법 플라스크 2줄",
+     "steps": [
+      {
+       "do": "흰 최상급 플라스크 (ilvl 81~83) → 유리직공의 방울로 품질 20%",
+       "use": [
+        "glassblower"
+       ],
+       "status": "confirmed",
+       "source": "dving.net 1.0 플라스크·부적 가이드 (12/16) 🟡"
+      },
+      {
+       "do": "진화(접두) → 확장(접미). 상위(옵션 레벨 44+)·완벽(70+) 진화/확장이면 낮은 티어 건너뜀",
+       "use": [
+        "perfect_transmute",
+        "perfect_augment",
+        "transmute",
+        "augment"
+       ],
+       "status": "luck",
+       "source": "dving.net 1.0 플라스크·부적 가이드 (12/16) 🟡"
+      },
+      {
+       "do": "체크: 한 줄만 좋으면 무효화로 나쁜 줄 제거 후 다시 확장, 둘 다 나쁘면 새 베이스",
+       "use": [
+        "annul",
+        "augment"
+       ],
+       "status": "luck",
+       "source": "dving.net 1.0 플라스크·부적 가이드 (12/16) 🟡"
+      },
+      {
+       "do": "두 줄 다 최고 티어면 멈춤",
+       "use": [],
+       "status": "confirmed_if",
+       "stop_or_buy": "플라스크는 마법(2줄)이 끝 — 리갈 X",
+       "source": "dving.net 1.0 플라스크·부적 가이드 (12/16) 🟡"
+      }
+     ]
+    }
+   ],
+   "finish": [],
+   "confidence": "🟡 dving.net 1.0 (12/16)"
+  },
+  {
+   "id": "real_charm",
+   "slot": "Charm",
+   "slot_kr": "부적",
+   "builds": [
+    "모든 빌드"
+   ],
+   "base": {
+    "why": "충전 30~40 짜리 베이스 + 사용 충전 감소"
+   },
+   "targets": {
+    "must": [
+     "Evergreen/Raindancer's/Sunburst/Experimenter's 계열 접두",
+     "사용 충전 감소 접미"
+    ]
+   },
+   "routes": [
+    {
+     "route": "budget",
+     "name_kr": "① 마법 부적 2줄",
+     "steps": [
+      {
+       "do": "흰 부적 → (품질 = 지속시간 1%/점) → 진화 → 확장",
+       "use": [
+        "transmute",
+        "augment"
+       ],
+       "status": "luck",
+       "source": [
+        "dving.net 1.0 플라스크·부적 가이드 (12/16) 🟡",
+        "allthings.how 1.0 crafting guide 🟡"
+       ]
+      },
+      {
+       "do": "한 줄만 좋으면 무효화 → 확장, 둘 다 나쁘면 새 베이스",
+       "use": [
+        "annul",
+        "augment"
+       ],
+       "status": "luck",
+       "source": "dving.net 1.0 플라스크·부적 가이드 (12/16) 🟡"
+      }
+     ]
+    }
+   ],
+   "finish": [
+    {
+     "do": "부적 칸 늘리기: 허리띠 기본 1~2, 2막 유물 제단 +1, 사냥꾼의 부적 +1, 무기 해방의 룬 +1, 갑옷 막사리우스의 우상 +1, 정복자 허리띠 접미 +1 (최대 6)",
+     "use": [
+      "liberation_rune"
+     ],
+     "status": "confirmed",
+     "source": "dving.net 1.0 플라스크·부적 가이드 (12/16) 🟡"
+    }
+   ],
+   "confidence": "🟡 dving.net 1.0"
   }
  ],
  "forgemark_rules": {
@@ -3983,5 +7125,92 @@
    "반지: 생명력 + 저항, 카오스 저항 20+ 넣으면 가격↑"
   ],
   "loot_filter": "NeverSink 1단계부터, 진행하며 상향"
- }
+ },
+ "socket_rules_1_0": {
+  "artificer_limit": {
+   "two_handed_weapon_incl_bow": 2,
+   "body_armour": 2,
+   "one_handed_weapon_shield_focus": 1,
+   "helmet_gloves_boots": 1,
+   "quiver_jewellery_belt": 0,
+   "source": [
+    "conquestcapped 1.0 crafting guide 🟢",
+    "maxroll 룬/영혼석 (소켓 수·타락 추가 소켓) 🟢"
+   ]
+  },
+  "extra_socket": "바알 오브 타락 결과 중 하나가 '소켓 +1' (한도 무시). 그래서 3소켓 활 = 아티피서 2개 + 바알 타락 성공. 바알은 결과가 랜덤이고 타락 후엔 바알 재화 말고는 수정 불가.",
+  "socket_bound": "이름에 '소켓 고정(Socket-bound)'이 붙은 룬(스루드의 완력 등)은 한 번 박으면 빼거나 교체 불가. 0.5.4부터 타락·축성된 아이템엔 박을 수 없음 → 반드시 바알 전에 박기.",
+  "can_roll_X": "'X 옵션을 굴릴 수 있음' 룬은 박은 뒤부터 엑잘·카오스·에센스 등으로 그 계열 옵션이 후보에 들어옴. 이미 붙은 옵션을 바꾸진 않음 → 아직 빈칸이 있을 때 박아야 의미 있음. 가중치는 비공개라 확률 표시 안 함.",
+  "bonded": "결속(Bonded) 효과는 샤먼 전직 노드 '마지의 지혜(Wisdom of the Maji)'를 찍어야 켜짐 (allthings.how 1.0, 출처 1곳 🟡).",
+  "normal_rune_into_corrupted": "일반 룬을 타락 후 생긴 3번째 소켓에 박을 수 있는지: 집에서 확인 필요 (unverified).",
+  "status": "confirmed_if"
+ },
+ "socketables_1_0": [
+  {
+   "slot": "활",
+   "pick": [
+    "seske_archery",
+    "splinters_rune",
+    "quipolatl_core",
+    "perfect_iron_rune",
+    "farrul_hunt_rune",
+    "cholotl_war_core",
+    "ticaba_core"
+   ],
+   "advice": "화살 추가(세스케)가 1순위 (1개 제한). 그다음 물리 활은 완벽한 철 룬(물리 20%) 또는 퀴폴라틀(공속 5%), 보스용은 페룰. 스루드의 완력을 쓰면 소켓 하나가 영구히 그걸로 고정."
+  },
+  {
+   "slot": "2손/1손 근접 무기",
+   "pick": [
+    "perfect_iron_rune",
+    "quipolatl_core",
+    "ticaba_core",
+    "farrul_hunt_rune",
+    "thruds_might"
+   ],
+   "advice": "물리 무기는 완벽한 철 룬, 치명 빌드는 티카바."
+  },
+  {
+   "slot": "장갑",
+   "pick": [
+    "kolrs_hunt",
+    "katlas_gloom",
+    "cadigans_epiphany"
+   ],
+   "advice": "투사체 빌드(아이스샷 등)는 콜르의 사냥 → 투사체 스킬 레벨 +1~2 노림. 상태이상 빌드는 카틀라."
+  },
+  {
+   "slot": "장화",
+   "pick": [
+    "uhtreds_sidereus",
+    "quipolatl_core",
+    "liberation_rune"
+   ],
+   "advice": "이속 35% 노리면 우트레드(이속 최대 32% + 감속 감소 프리픽스)."
+  },
+  {
+   "slot": "투구",
+   "pick": [
+    "voranas_carnage"
+   ],
+   "advice": "분노/함성 근접 빌드만."
+  },
+  {
+   "slot": "갑옷",
+   "pick": [
+    "medveds_tending",
+    "perfect_iron_rune"
+   ],
+   "advice": "메드베드: 최대 생명력/마나/정신력 % 프리픽스. 2소켓이라 나머지 1칸은 철 룬 등."
+  },
+  {
+   "slot": "모든 장비",
+   "pick": [
+    "serles_triumph",
+    "astrids_creativity"
+   ],
+   "advice": "세를: 접미 4개 가능 (고가 마무리). 아스트리드: 제작 옵션 2개."
+  }
+ ],
+ "real_recipes_note": "real_* 레시피는 실제 사람들이 쓰는 4가지 틀(저예산 / 완벽 재화 / 훼손 / 정복자 재련)을 슬롯별 routes로 담음. 각 단계: do, use, omen, if(조건), on_success, on_fail, stop_or_buy, possible_losses, status, source. '무효화 반복' 같은 방식 대신 '체크 → 계속 또는 리셋' 분기. 예시 결과 개수로 확률을 만들지 말 것."
 }

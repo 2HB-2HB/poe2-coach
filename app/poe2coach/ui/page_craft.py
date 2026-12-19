@@ -156,7 +156,7 @@ class CraftPage(ttk.Frame):
         self.recipe_pick.bind('<<ComboboxSelected>>', lambda _e: (setattr(self, '_recipe_user', True),
                                                                    self._recipe_changed()))
         ttk.Label(rr, text='예산:').pack(side='left', padx=(6, 2))
-        self.recipe_tier = ttk.Combobox(rr, width=7, state='readonly')
+        self.recipe_tier = ttk.Combobox(rr, width=24, state='readonly')
         self.recipe_tier.pack(side='left')
         self.recipe_tier.bind('<<ComboboxSelected>>', lambda _e: self.item and self.advise())
         self.recipe_list = []
@@ -507,7 +507,7 @@ class CraftPage(ttk.Frame):
     def _recipe_changed(self, run=True):
         r = self._recipe()
         tiers = [t['tier'] for t in r['tiers']] if r else []
-        self.recipe_tier['values'] = [R.TIER_KO.get(t, t) for t in tiers]
+        self.recipe_tier['values'] = [R.tier_label(r, t) for t in tiers]
         if tiers:
             self.recipe_tier.current(tiers.index('mid') if 'mid' in tiers else 0)
         else:
@@ -522,7 +522,7 @@ class CraftPage(ttk.Frame):
         tier = self._tier()
         o = self.out
         o.line(f'📖 제작법: {r["slot_kr"]} · {r["archetype"]}', 'bold', 'gold')
-        o.line(f'예산 {R.TIER_KO.get(tier, tier)} ({R.tier_cost(r, tier)}, 12/15 시세 기준) · 신뢰도 {r.get("confidence", "")}', 'dim')
+        o.line(f'예산 {R.tier_label(r, tier)} ({R.tier_cost(r, tier)}, 12/15 시세 기준) · 신뢰도 {r.get("confidence", "")}', 'dim')
         b = r.get('base', {})
         if b:
             o.line(f'베이스: {", ".join(b.get("examples", []))} · 아이템 레벨 최소 {b.get("ilvl_min")} / 이상 {b.get("ilvl_ideal")}')
@@ -551,8 +551,16 @@ class CraftPage(ttk.Frame):
                 extra.append('조건: ' + sv.cond)
             if extra:
                 o.line('      ' + ' · '.join(extra), 'blue')
+            if sv.on_success:
+                o.line('      되면: ' + sv.on_success, 'good')
             if sv.on_fail:
                 o.line('      실패하면: ' + sv.on_fail, 'bad')
+            if sv.stop_or_buy:
+                o.line('      멈춤/구매: ' + sv.stop_or_buy, 'warn')
+            if sv.losses:
+                o.line('      잃을 수 있는 것: ' + sv.losses, 'dim')
+            if sv.warn:
+                o.line('      ⚠ ' + sv.warn, 'warn')
             if sv.source:
                 o.line('      출처: ' + sv.source, 'dim')
         if r.get('finish'):
@@ -857,6 +865,7 @@ class CraftPage(ttk.Frame):
         self.recipe_now = coach.follow_recipe(plan, r, tier)        # one answer for the card and the recipe
         self.last_plan = plan
         self.last_short = a = coach.short(plan)
+        self._route_card(plan, a, r)
         self.last_kind = self.item_kind
         # same advice again and again on the practice item (e.g. 소멸 loop) -> say a fresh base may be cheaper
         key = (self.item_kind, a.get('now'))
@@ -878,12 +887,49 @@ class CraftPage(ttk.Frame):
         if sim_win is not None and sim_win.win.winfo_exists():
             sim_win.show()
 
+    @staticmethod
+    def _route_card(plan, a, r):
+        """Real routes drive the card: a failed '체크' says reset (no loose currency spam), a matched step shows
+        its number, its stop point and its fixed warnings (Vaal, roll runes)."""
+        rt = plan.recipe_route
+        if not R.is_real(r) or not rt or rt.get('now', -1) < 0 or a.get('done'):
+            return
+        step, n = rt['step'], rt['now'] + 1
+        if rt.get('check') is False:
+            a.update(now='체크 실패: 새 베이스로 다시 시작',
+                     why=f'제작법 {n}단계 "{step["do"]}" → 아니에요 (내가 고른 옵션 기준, 추정).',
+                     uses=[], odds='', ok='', fail=step.get('on_fail', ''), rare='', reset=True)
+            return
+        if rt.get('check') == 'stop':
+            stop = step.get('stop_or_buy') or '쓸 만하면 여기서 멈추고 사용하세요.'
+            a.update(now='여기서 멈춤: 쓰거나, 새 베이스로 다시 시작',
+                     why=f'칸이 다 찼어요. 이 제작법은 소멸로 지우고 다시 굴리지 않아요. {stop}',
+                     uses=[], odds='', ok='', fail=step.get('on_fail') or '원하는 옵션이 부족하면 새 베이스가 더 싸요.',
+                     rare='', reset=True)
+            return
+        if not rt.get('matched'):
+            return
+        head = f'제작법 {n}단계: {step["do"]}'
+        if rt.get('check'):
+            head = f'체크 통과 → {head}'
+        warn = R.step_warn(step, rt.get('free'))
+        a['why'] = head + ('\n⚠ ' + warn if warn else '') + ('\n' + a['why'] if a.get('why') else '')
+        extra = [x for x in (step.get('on_success'), ('멈춤: ' + step['stop_or_buy']) if step.get('stop_or_buy')
+                             else '') if x]
+        if extra:
+            a['ok'] = ' / '.join(extra + ([a['ok']] if a.get('ok') else []))
+        if step.get('on_fail'):
+            a['fail'] = step['on_fail']
+        if step.get('possible_losses'):
+            a['fail'] = (a['fail'] + ' / ' if a.get('fail') else '') + '잃을 수 있는 것: ' + step['possible_losses']
+
     def _tier(self):
         r = self._recipe()
         if not r:
             return ''
         tier_ko = self.recipe_tier.get()
-        return next((k for k, v in R.TIER_KO.items() if v == tier_ko), None) or (r['tiers'][0]['tier'] if r['tiers'] else '')
+        return next((t['tier'] for t in r['tiers'] if R.tier_label(r, t['tier']) == tier_ko), None) \
+            or (r['tiers'][0]['tier'] if r['tiers'] else '')
 
     # ---- top: stage bar, wanted-mod chips, the one "do this now" card
     def _stage_of(self, plan):
@@ -1014,7 +1060,8 @@ class CraftPage(ttk.Frame):
             if stuck:
                 if not self.c_restart.winfo_manager():
                     self.c_restart.pack(side='top', anchor='w', pady=(4, 0), before=self.c_hint)
-                hint = '이 아이템은 일반 재화로는 여기까지예요. 새 베이스로 다시 시작하는 게 정석이에요.'
+                hint = (a['fail'] if a.get('reset') and a.get('fail') else
+                        '이 아이템은 일반 재화로는 여기까지예요. 새 베이스로 다시 시작하는 게 정석이에요.')
             elif self._sim_failed() or rep >= 3:
                 if not self.c_restart.winfo_manager():
                     self.c_restart.pack(side='top', anchor='w', pady=(4, 0), before=self.c_hint)
@@ -1056,15 +1103,29 @@ class CraftPage(ttk.Frame):
         a = getattr(page, 'last_short', None) or {}
         if r:
             tier = page._tier()
-            o.line(f'단계별 계획 · 제작법: {r["slot_kr"]} {r["archetype"]} ({R.TIER_KO.get(tier, tier)}, '
+            o.line(f'단계별 계획 · 제작법: {r["slot_kr"]} {r["archetype"]} ({R.tier_label(r, tier)}, '
                    f'{R.tier_cost(r, tier)})', 'bold', 'gold')
             now = getattr(page, 'recipe_now', -1)
-            for sv in R.steps_view(r, tier, None, getattr(page, '_recipe_base', '')):
+            rt = plan.recipe_route if plan is not None else {}
+            failed = rt.get('check') is False
+            for sv in R.steps_view(r, tier, None, getattr(page, '_recipe_base', ''), rt.get('free')):
                 i = sv.index - 1
                 mark, tag = ('✔', 'dim') if 0 <= now and i < now else (('▶', 'gold') if i == now else ('○', ''))
+                if i == now and failed:
+                    mark, tag = '✖', 'bad'
                 o.line(f'{mark} {sv.index}. {sv.text}' + ('   ← 지금' if i == now else ''), tag)
-                if i == now and sv.on_fail:
-                    o.line(f'     안 되면: {sv.on_fail}', 'dim')
+                if i != now:
+                    continue
+                if sv.on_success and not failed:
+                    o.line(f'     되면: {sv.on_success}', 'good')
+                if sv.on_fail:
+                    o.line(f'     안 되면: {sv.on_fail}', 'bad' if failed else 'dim')
+                if sv.stop_or_buy:
+                    o.line(f'     멈춤/구매: {sv.stop_or_buy}', 'warn')
+                if sv.losses:
+                    o.line(f'     잃을 수 있는 것: {sv.losses}', 'dim')
+                if sv.warn:
+                    o.line(f'     ⚠ {sv.warn}', 'warn')
             if now < 0 and a.get('now'):
                 o.line(f'▶ 지금 (코치): {a["now"]}', 'gold')
         else:
@@ -1151,7 +1212,7 @@ class CraftPage(ttk.Frame):
         o = self.out
         if r:
             o.line(f'📖 {r["slot_kr"]} · {r["archetype"]}', 'bold', 'gold')
-            o.line(f'예산 {R.TIER_KO.get(tier, tier)} ({R.tier_cost(r, tier)}) · 신뢰도 {r.get("confidence", "")}', 'dim')
+            o.line(f'예산 {R.tier_label(r, tier)} ({R.tier_cost(r, tier)}) · 신뢰도 {r.get("confidence", "")}', 'dim')
             now = getattr(self, 'recipe_now', -1)
             for sv in R.steps_view(r, tier, None, getattr(self, '_recipe_base', '')):
                 i = sv.index - 1

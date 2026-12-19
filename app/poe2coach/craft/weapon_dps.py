@@ -5,6 +5,7 @@ as they are. A practice item has none, so the numbers are worked out from the Po
 (data/weapon_bases.json, tools/weapon_bases.py) plus the weapon's own local mods (flat added damage, increased
 physical damage, quality, increased attack speed). Those are marked as calculated.
 """
+import math
 import re
 from dataclasses import dataclass
 
@@ -73,7 +74,8 @@ def calculate(item):
     pmin, pmax, crit0, aps0 = base
     add = {'Physical': [0.0, 0.0], 'Fire': [0.0, 0.0], 'Cold': [0.0, 0.0], 'Lightning': [0.0, 0.0],
            'Chaos': [0.0, 0.0]}
-    inc_phys = float(item.quality or 0)                 # weapon quality = increased physical damage
+    quality = float(item.quality or 0)                  # weapon quality: its own multiplier (PoB2 Item.lua)
+    inc_phys = 0.0
     inc_speed = 0.0
     add_crit = 0.0
     for m in item.mods:
@@ -97,8 +99,9 @@ def calculate(item):
             a = ADD_CRIT.match(line)
             if a:
                 add_crit += float(a.group(1))
-    mult = 1 + inc_phys / 100
-    lo, hi = round((pmin + add['Physical'][0]) * mult), round((pmax + add['Physical'][1]) * mult)
+    # PoB2: round(base_plus_flat * (1 + inc/100) * (1 + quality/100)), each end, Lua-style rounding
+    mult = (1 + inc_phys / 100) * (1 + quality / 100)
+    lo, hi = _lua_round((pmin + add['Physical'][0]) * mult), _lua_round((pmax + add['Physical'][1]) * mult)
     aps = round(aps0 * (1 + inc_speed / 100), 2)
     ele = sum(sum(add[k]) / 2 for k in ('Fire', 'Cold', 'Lightning'))
     hits = [('물리', lo, hi)] if hi else []
@@ -107,6 +110,10 @@ def calculate(item):
             hits.append((ko, add[k][0], add[k][1]))
     return WeaponDps((lo + hi) / 2 * aps, ele * aps, sum(add['Chaos']) / 2 * aps, aps, False, tuple(hits),
                      crit0 + add_crit)
+
+
+def _lua_round(x):
+    return int(math.floor(x + 0.5))
 
 
 def weapon_dps(item):

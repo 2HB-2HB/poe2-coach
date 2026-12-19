@@ -200,6 +200,7 @@ class Plan:
     route: list = field(default_factory=list)       # [(text, 'done'|'now'|'todo')]
     finish: list = field(default_factory=list)      # finishing order, shown when complete
     recovery: list = field(default_factory=list)    # "if it went wrong" lines that fit now
+    recipe_route: dict = field(default_factory=dict)  # real route: {'now', 'check', 'step', 'matched'}
 
     @property
     def best(self):
@@ -1007,6 +1008,23 @@ def follow_recipe(plan: Plan, recipe: dict | None, tier: str) -> int:
         return -1
     st = plan.state
     free = st.free('prefix') + st.free('suffix') if st.rarity != 'Normal' else 6
+    if R.is_real(recipe):
+        # real route: follow its order, including '체크 → 계속 / 리셋' gates (research 2026-12-19)
+        n_mods = sum(1 for s in st.slots if s.side in ('prefix', 'suffix')) if st.rarity != 'Normal' else 0
+        # room that still helps: free slots on the sides of the wanted mods still missing
+        sides = {t.side for t in st.missing()} if st.rarity != 'Normal' else set()
+        room = sum(st.free(sd) for sd in sides if sd in ('prefix', 'suffix')) if sides else free
+        now, check = R.route_now(steps, st.rarity, n_mods, room, len(st.met()), len(st.targets))
+        plan.recipe_route = {'now': now, 'check': check, 'step': steps[now] if now >= 0 else None,
+                             'matched': False, 'free': free}
+        if now < 0 or check in (False, 'stop'):
+            return now
+        hit = next((o for o in plan.options if _option_matches_step(o, steps[now])), None)
+        if hit is not None:
+            plan.options.remove(hit)
+            plan.options.insert(0, hit)
+            plan.recipe_route['matched'] = True
+        return now
     now = R.guess_step(steps, st.rarity, free, bool(st.desecrated))
     if 0 <= now < len(steps):
         hit = next((o for o in plan.options if _option_matches_step(o, steps[now])), None)
