@@ -255,29 +255,38 @@ def rgb_reader(width, height, data, bgra=True):
     return pixel
 
 
-def visible_nodes(tree, fit_, width, height, margin=40):
-    """Tree-walk nodes that were well inside this screenshot (their taken / not-taken answer from it counts)."""
+def visible_nodes(tree, fit_, width, height, margin=40, box=None):
+    """Tree-walk nodes that were well inside the GAME WINDOW in this screenshot (their taken / not-taken answer
+    from it counts). box = the game window (l, t, r, b) in the picture; None = the whole picture. A node outside
+    the game window (other monitor, desktop beside a windowed game) is not 'seen' (review 2026-12-19)."""
+    l, t, r, b = box if box else (0, 0, width, height)
+    l, t, r, b = max(0, l), max(0, t), min(width, r), min(height, b)
+    gh = b - t
     out = set()
     for k in tree.normal:
         n = tree.nodes.get(k)
         if n is None:
             continue
         x, y = fit_.to_screen((n.x, n.y))
-        if margin <= x < width - margin and height * 0.06 + margin <= y < height * 0.86 - margin:
+        if l + margin <= x < r - margin and t + gh * 0.06 + margin <= y < t + gh * 0.86 - margin:
             out.add(k)
     return out
 
 
-def _agree(tree, fit_, keep, known, w, h):
+def game_box(shot):
+    return getattr(shot, 'game', None)
+
+
+def _agree(tree, fit_, keep, known, w, h, box=None):
     """Share of the already known nodes on this screen that this read also found (None when too few to say)."""
-    exp = {str(k) for k in known} & visible_nodes(tree, fit_, w, h)
+    exp = {str(k) for k in known} & visible_nodes(tree, fit_, w, h, box=box)
     if len(exp) < 8:
         return -1.0
     return len(exp & set(keep)) / len(exp)
 
 
-def _looks_off(tree, fit_, keep, known, w, h):
-    a = _agree(tree, fit_, keep, known, w, h)
+def _looks_off(tree, fit_, keep, known, w, h, box=None):
+    a = _agree(tree, fit_, keep, known, w, h, box=box)
     return len(keep) < 12 or 0 <= a < 0.5
 
 
@@ -285,6 +294,7 @@ def read_tree(tree, class_name, fit_, shot, known=(), rounds=2, bgra=True):
     """Read the taken nodes from a screenshot (width, height, BGRA bytes), refining the alignment on the way.
     Returns (taken keys, refined Fit)."""
     w, h, data = shot
+    box = game_box(shot)
     pixel = rgb_reader(w, h, data, bgra)
     # line up on this very picture (no build needed): the all-lines vote gets close, the taken-path (cream) vote
     # makes it exact; candidates are compared by how well their read agrees with what we knew, else by size
@@ -298,7 +308,7 @@ def read_tree(tree, class_name, fit_, shot, known=(), rounds=2, bgra=True):
             cands.append(g)
         if kw and g is not None:
             k0, _s = read_allocated(tree, class_name, g, pixel, w, h, known=known)
-            if not _looks_off(tree, g, k0, known, w, h):
+            if not _looks_off(tree, g, k0, known, w, h, box=box):
                 break                      # the quick polish is fine: skip the wide search
     best = None
     for c in list(cands):
@@ -308,7 +318,7 @@ def read_tree(tree, class_name, fit_, shot, known=(), rounds=2, bgra=True):
             cf = None
         for f in ((c, cf) if cf is not None else (c,)):
             keep, _seen = read_allocated(tree, class_name, f, pixel, w, h, known=known)
-            score = (_agree(tree, f, keep, known, w, h), len(keep))
+            score = (_agree(tree, f, keep, known, w, h, box=box), len(keep))
             if best is None or score > best[0]:
                 best = (score, f, keep)
     _score, fit_, keep = best

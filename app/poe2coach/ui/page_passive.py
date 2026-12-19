@@ -616,10 +616,10 @@ class PassivePage(ttk.Frame):
         self.read_fit = better
         if self.reader:
             self.reader.fit = better
-        visible = snap.visible_nodes(t, better, shot[0], shot[1])
+        visible = snap.visible_nodes(t, better, shot[0], shot[1], box=snap.game_box(shot))
         if not self._pinned_ok():
             return
-        agree = snap._agree(t, better, found, self.read_nodes, shot[0], shot[1])
+        agree = snap._agree(t, better, found, self.read_nodes, shot[0], shot[1], box=snap.game_box(shot))
         print(f'[read] tree read: found={len(found)} agree={agree:.2f}', flush=True)
         if 0 <= agree < 0.5:            # most of what we knew on this screen is "gone": the alignment is off
             messagebox.showwarning(

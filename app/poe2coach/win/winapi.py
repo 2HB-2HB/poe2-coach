@@ -425,14 +425,38 @@ def ocr(ctx, language='ko-KR', whole=False) -> str:
     return ocr_shot(shot, ctx, language, whole)
 
 
+class Shot(tuple):
+    """(width, height, BGRA) of one screenshot, in desktop coordinates from (0, 0), plus .game = the game window
+    box in it (so 'visible' means inside the game, not anywhere on the picture)."""
+    game = None
+
+
+def grab_area(ctx, sw, sh):
+    """Area to capture: the main screen, widened right / down so a game on another monitor there is inside
+    (review 2026-12-19). A game left of / above the main screen has negative coordinates: None (not supported)."""
+    l, t, r, b = ctx[2:6]
+    if l < 0 or t < 0:
+        return None
+    return 0, 0, max(sw, r), max(sh, b)
+
+
 def grab(ctx):
-    """THE one screen read of a key press: the whole screen as (width, height, BGRA), only while POE2 is in front."""
+    """THE one screen read of a key press: (width, height, BGRA) covering the game window, only while POE2 is in front."""
     if not ctx or not IS_WIN:
         return None
     if user.GetForegroundWindow() != ctx[6]:
         return None
-    sw, sh = user.GetSystemMetrics(0), user.GetSystemMetrics(1)
-    return capture_screen(0, 0, sw, sh)
+    area = grab_area(ctx, user.GetSystemMetrics(0), user.GetSystemMetrics(1))
+    if area is None:
+        print('[read] game window is left of / above the main screen: not read (move it to the main screen '
+              'or a monitor to its right / below)', flush=True)
+        return None
+    raw = capture_screen(*area)
+    if not raw:
+        return None
+    shot = Shot(raw)
+    shot.game = tuple(ctx[2:6])
+    return shot
 
 
 def ocr_box(ctx, whole=False, shot=None):
