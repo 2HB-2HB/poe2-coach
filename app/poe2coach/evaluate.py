@@ -150,3 +150,42 @@ def _first_line(text):
         if line and not line.startswith(('Rarity', 'Item Class')):
             return datastore.ko_name(line)
     return '빈 칸'
+
+
+RES_CAP = 75
+
+
+def swap_verdict(res: dict, unread: int = 0) -> dict:
+    """One answer for "should I wear it" (item tab card and in-game card; review 2026-12-19):
+    unread lines or an uncalculated DPS / EHP -> hold; a capped elemental resistance dropping under the cap ->
+    shown first, never a green "swap"; otherwise the DPS / EHP rule. Returns {text, short, style, dps, ehp, res_drop}."""
+    rows = res.get('rows', []) or []
+    dps = next((r for r in rows if r['key'] == 'CombinedDPS'), None)
+    ehp = next((r for r in rows if r['key'] == 'TotalEHP'), None)
+    a = dps.get('pct') if dps else None
+    b = ehp.get('pct') if ehp else None
+    drop = []
+    for r in rows:
+        if r['key'] in ('FireResist', 'ColdResist', 'LightningResist'):
+            try:
+                if float(r['before']) >= RES_CAP > float(r['after']):
+                    drop.append(f'{r["name"]} {float(r["before"]):.0f}% → {float(r["after"]):.0f}%')
+            except (TypeError, ValueError):
+                pass
+    out = {'dps': a, 'ehp': b, 'res_drop': drop}
+    if unread:
+        out.update(text=f'못 읽은 줄 {unread}개가 있어서 교체 추천은 보류해요. Ctrl+Alt+C로 다시 복사해 보세요.',
+                   short=f'판단 보류: 못 읽은 줄 {unread}개', style='warn')
+    elif a is None or b is None:
+        out.update(text='DPS나 생존력을 계산하지 못해서 교체 추천은 보류해요.', short='판단 보류: 핵심 수치 미계산',
+                   style='warn')
+    elif drop:
+        out.update(text='저항이 상한 아래로 떨어져요: ' + ', '.join(drop) + '. 교체 전에 저항부터 맞추세요.',
+                   short='장착 전 저항 확인', style='warn')
+    elif a > 1 and b > -3:
+        out.update(text='교체 추천: 화력이 오르고 생존력은 거의 그대로예요.', short='교체 추천', style='good')
+    elif a < -1 and b < 1:
+        out.update(text='지금 장비가 더 좋아요.', short='지금 장비가 더 좋아요', style='bad')
+    else:
+        out.update(text='장단점이 있어요. 저항·생존력을 같이 보고 고르세요.', short='장단점 있음', style='warn')
+    return out

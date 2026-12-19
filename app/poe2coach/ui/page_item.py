@@ -362,19 +362,8 @@ class ItemPage(ttk.Frame):
     def _compared(self, res):
         o = self.out
         unread = len(self.ev.unknown) if self.ev else 0
-        dps = next((r for r in res['rows'] if r['key'] == 'CombinedDPS'), None)
-        ehp = next((r for r in res['rows'] if r['key'] == 'TotalEHP'), None)
-        verdict, style = '', 'dim'
-        if dps and ehp and unread:
-            verdict, style = '못 읽은 줄이 있어서 교체 추천은 보류해요. Ctrl+Alt+C로 다시 복사해 보세요.', 'warn'
-        elif dps and ehp:
-            a, b = dps['pct'] or 0, ehp['pct'] or 0
-            if a > 1 and b > -3:
-                verdict, style = '교체 추천: 화력이 오르고 생존력은 거의 그대로예요.', 'good'
-            elif a < -1 and b < 1:
-                verdict, style = '지금 장비가 더 좋아요.', 'bad'
-            else:
-                verdict, style = '장단점이 있어요. 저항·생존력을 같이 보고 고르세요.', 'warn'
+        v = evaluate.swap_verdict(res, unread)
+        verdict, style = v['text'], v['style']
         accent = {'good': COLORS['good'], 'bad': COLORS['bad'], 'warn': COLORS['warn']}.get(style, '#5a6478')
         c = o.card('compare', f'지금 장비와 비교 (PoB2) · {res["slot_ko"]} · 지금: {res["current_name"]}', accent)
         if verdict:

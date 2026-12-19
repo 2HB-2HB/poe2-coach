@@ -1243,34 +1243,14 @@ def item_card_rows(ev, comparing):
 
 
 def compare_rows(res, unread=0):
-    dps = next((r for r in res.get('rows', []) if r['key'] == 'CombinedDPS'), None)
-    ehp = next((r for r in res.get('rows', []) if r['key'] == 'TotalEHP'), None)
-    if not dps:
+    from .. import evaluate
+    if not any(r['key'] == 'CombinedDPS' for r in res.get('rows', [])):
         return []
-    a = dps['pct'] or 0
-    b = (ehp['pct'] or 0) if ehp else 0
-    # an elemental resistance that was capped and drops under the cap: check that before swapping (review UI/UX)
-    res_drop = []
-    for r in res.get('rows', []):
-        if r['key'] in ('FireResist', 'ColdResist', 'LightningResist'):
-            try:
-                if float(r['before']) >= 75 > float(r['after']):
-                    res_drop.append(f'{r["name"]} {float(r["after"]):.0f}%')
-            except (TypeError, ValueError):
-                pass
-    if res_drop and a > 1:
-        head, style = '장착 전 저항 확인', 'warn'
-    elif a > 1 and b > -3:
-        head, style = '교체 추천', 'good'
-    elif a < -1 and b < 1:
-        head, style = '지금 장비가 더 좋아요', 'bad'
-    else:
-        head, style = '장단점 있음', 'warn'
-    if unread:
-        return [(f'판단 보류: 못 읽은 줄 {unread}개 (참고: DPS {a:+.1f}% · 생존 {b:+.1f}%)', 'warn')]
-    out = [(f'{head}  ·  DPS {a:+.1f}%  ·  생존 {b:+.1f}%', style)]
-    if res_drop:
-        out.append(('저항 상한 아래로: ' + ', '.join(res_drop), 'warn'))
+    v = evaluate.swap_verdict(res, unread)
+    nums = ' · '.join(f'{k} {x:+.1f}%' if x is not None else f'{k} 미계산' for k, x in (('DPS', v['dps']), ('생존', v['ehp'])))
+    out = [(f'{v["short"]}  ·  {nums}', v['style'])]
+    if v['res_drop'] and not unread:
+        out.append(('저항 상한 아래로: ' + ', '.join(v['res_drop']), 'warn'))
     return out
 
 
