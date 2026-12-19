@@ -440,7 +440,8 @@ def auto_fit(tree, fit_, shot, bgra=True, zoom_range=0.16, radius=90):
         return None
     rough = best[1]
     # fine pass on the lines that are gold at the rough fit
-    mask = PathMask(w, h, data, (0, int(h * 0.04), w, int(h * 0.88)), bgra=bgra)
+    xs, (y0, y1) = _band(w, h, game_box(shot), 0.04, 0.88)     # the game window's tree area (review 8b9b88c)
+    mask = PathMask(w, h, data, (xs.start, y0, xs.stop, y1), bgra=bgra)
     hits = []
     for p in samples:
         if mask.on(*rough.to_screen(p)):
@@ -573,7 +574,11 @@ def track(fit_, samples, shot, bgra=True, radius=420, zooms=(-0.04, -0.02, 0.0, 
     rough = best[1]
     pts = [rough.to_screen(p) for p in samples]
     xs, ys = [p[0] for p in pts], [p[1] for p in pts]
-    mask = PathMask(w, h, data, (min(xs) - 30, min(ys) - 30, max(xs) + 30, max(ys) + 30), bgra=bgra)
+    area = (min(xs) - 30, min(ys) - 30, max(xs) + 30, max(ys) + 30)
+    box = game_box(shot)
+    if box:
+        area = (max(area[0], box[0]), max(area[1], box[1]), min(area[2], box[2]), min(area[3], box[3]))
+    mask = PathMask(w, h, data, area, bgra=bgra)
     fine = snap(rough, samples, mask, shift=6, zoom=0.01) or rough
     on = sum(1 for p in samples if mask.on(*fine.to_screen(p)))
     share = on / len(samples)

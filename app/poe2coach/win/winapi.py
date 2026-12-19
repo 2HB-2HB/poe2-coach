@@ -440,17 +440,36 @@ def grab_area(ctx, sw, sh):
     return 0, 0, max(sw, r), max(sh, b)
 
 
+def game_window_anywhere():
+    """The game window's place on the desktop even when the coach is in front (a button in the app): found by
+    its window class, geometry only (no screen or clipboard read). Same shape as game_window, mouse = its centre."""
+    ctx = game_window()
+    if ctx or not IS_WIN:
+        return ctx
+    try:
+        user.FindWindowW.argtypes = [w.LPCWSTR, w.LPCWSTR]
+        user.FindWindowW.restype = w.HWND
+        hwnd = user.FindWindowW(GAME_WINDOW_CLASS, None)
+        rect = w.RECT()
+        if not hwnd or not user.GetWindowRect(hwnd, ctypes.byref(rect)):
+            return None
+    except Exception:                                   # noqa: BLE001
+        return None
+    return ((rect.left + rect.right) // 2, (rect.top + rect.bottom) // 2, rect.left, rect.top, rect.right,
+            rect.bottom, hwnd)
+
+
 def desk_span(sw, sh, ctx=None):
     """Size of a full-cover window placed at +0+0 so its own coordinates stay desktop coordinates and it still
     covers a game on a monitor right of / below the main one (same area as the F6 capture)."""
-    ctx = ctx if ctx is not None else game_window()
+    ctx = ctx if ctx is not None else game_window_anywhere()
     area = grab_area(ctx, sw, sh) if ctx else None
     return (area[2], area[3]) if area else (sw, sh)
 
 
 def game_rect(sw, sh, ctx=None):
-    """The game window (l, t, r, b) on the desktop, else the main screen."""
-    ctx = ctx if ctx is not None else game_window()
+    """The game window (l, t, r, b) on the desktop (also when the coach is in front), else the main screen."""
+    ctx = ctx if ctx is not None else game_window_anywhere()
     return tuple(ctx[2:6]) if ctx else (0, 0, sw, sh)
 
 

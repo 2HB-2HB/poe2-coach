@@ -71,3 +71,12 @@ class Bands(unittest.TestCase):
         self.assertEqual(winapi.desk_span(2560, 1440, (0, 0, 2560, 0, 4480, 1080, 1)), (4480, 1440))
         self.assertEqual(winapi.desk_span(2560, 1440, (0, 0, -1920, 0, 0, 1080, 1)), (2560, 1440))
         self.assertEqual(winapi.game_rect(2560, 1440, (0, 0, 2560, 0, 4480, 1080, 1)), (2560, 0, 4480, 1080))
+
+
+class FinalMaskBand(unittest.TestCase):
+    def test_band_is_inside_the_game(self):
+        from poe2coach.passive import snap
+        xs, (y0, y1) = snap._band(2560, 2520, (0, 1440, 1920, 2520), 0.04, 0.88)
+        self.assertEqual((xs.start, xs.stop), (0, 1920))
+        self.assertTrue(y0 <= 2305 < y1)                 # the in-game line the old whole-frame band cut off
+        self.assertGreater(y0, 1440)
