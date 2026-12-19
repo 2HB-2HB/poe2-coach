@@ -223,7 +223,7 @@ def row_tags(rows, forms, table, meta, unpriced=True) -> list[dict]:
         cnt = f'{ch["count"]}x ' if ch['count_read'] and ch['count'] > 1 else ''
         guess = bool(ch.get('fuzzy')) and ch['fuzzy'] < FUZZY_SURE
         tags.append({'box': (l, t, r, b), 'en': ch['en'], 'count': ch['count'], 'count_read': ch['count_read'],
-                     'total': total, 'guess': guess,
+                     'total': total, 'guess': guess, 'score': ch.get('fuzzy', 1.0),
                      'label': ('추정 ' if guess else '') + f'{cnt}{short_name(ch["shown"])}',
                      'price': prices.say_short(total, unit, rates) if total is not None else '시세 없음'})
     mark_best(tags)

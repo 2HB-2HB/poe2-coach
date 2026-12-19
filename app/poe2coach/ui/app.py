@@ -172,7 +172,14 @@ def copy_item_once(root, ctx, restore, then, wait_ms=80, tries=14, advanced=True
     send()
 
 
-TAG_KEYS = ('en', 'label', 'box', 'count', 'count_read', 'guess', 'total', 'price', 'best')
+TAG_KEYS = ('en', 'label', 'box', 'count', 'count_read', 'guess', 'score', 'total', 'price', 'best')
+
+
+def _region(tags):
+    boxes = [g['box'] for g in tags if g.get('box')]
+    if not boxes:
+        return None
+    return [min(b[0] for b in boxes), min(b[1] for b in boxes), max(b[2] for b in boxes), max(b[3] for b in boxes)]
 
 
 def note_capture(app, **facts):
@@ -731,6 +738,22 @@ class App:
     def _got_copy(self, name, text, ctx):
         # never the text itself: the clipboard may hold something that is not an item
         print(f'[hotkey] copied text: {len(text or "")} chars, item={looks_like_item(text)}', flush=True)
+        self._item_rec = None
+        if self.state.settings.save_captures:
+            from ..win import capture_log           # the copy this press made (no picture, no new read)
+            rec = self._item_rec = capture_log.Record(None, ctx, 'item')
+            ok = bool(text.strip()) and looks_like_item(text)
+            # only an item's text is kept; anything else on the clipboard is not stored (only its length)
+            rec.add(press=name, copied_ok=ok, clipboard=text if ok else None, clipboard_chars=len(text or ''))
+            if ok:
+                try:
+                    from ..items import reader
+                    it = reader.read(text)
+                    rec.add(parsed={'name': it.name, 'base': it.base, 'rarity': it.rarity, 'ilvl': it.item_level,
+                                    'mods': [m.text for m in it.mods], 'unread': list(it.unknown_lines)})
+                except Exception as exc:
+                    rec.add(parsed={'error': type(exc).__name__})
+            rec.save()
         if not text.strip() or not looks_like_item(text):
             self.state.status('아이템을 못 읽었어요. 아이템에 마우스를 올리고 다시 눌러 주세요.')
             if ctx and self.state.settings.advice_card:
@@ -774,6 +797,9 @@ class App:
             return r
 
         def done(r):
+            rec = getattr(self, '_item_rec', None)
+            if rec is not None:
+                rec.add(price={k: r.get(k) for k in ('value', 'unit', 'source', 'league', 'note', 'line')})
             other = bool(r.get('league')) and r['league'] != league
             if log:   # the loot log keeps values of the league set in the app only (review 14:20)
                 loot_store.add_loot(name, it.rarity, None if other else r.get('value'), r.get('unit'), r.get('source'),
@@ -1100,6 +1126,7 @@ class App:
                     return reward_pick.tier_rows(omens, '보상 목록 범위를 확실히 못 찾아서 범용 순서로 보여줘요.',
                                                  near=near_names) if len(omens) >= 2 else None
             self._note_capture(reward={'near': sorted(near_names), 'on_screen': n, 'unsure': unsure,
+                                       'region': _region(tags),
                                        'tags': [{k: g.get(k) for k in TAG_KEYS
                                                  if k in g} for g in tags]})
             if not reward_pick.same_league(settings.league, meta.get('league')):
@@ -1199,6 +1226,7 @@ class App:
                 rows = res[0]
                 self._reward_tags = res[2] if len(res) > 2 else []
                 self._note_capture(reward={'away_from_mouse': True, 'one_list': len(res) > 2,
+                                           'region': _region(res[2]) if len(res) > 2 else None,
                                            'tags': [{k: g.get(k) for k in TAG_KEYS if k in g}
                                                     for g in (res[2] if len(res) > 2 else [])]})
             except Exception as exc:

@@ -16,8 +16,8 @@ class Records(unittest.TestCase):
     def _wait(self, kind, n):
         from poe2coach.win import capture_log as C
         for _ in range(100):
-            if len(list(C.folder(kind).glob('*.json'))) == n and all(
-                    C.picture_of(j) for j in C.folder(kind).glob('*.json')):
+            if len(list(C.folder(kind).glob('*.json'))) == n and (kind == 'item' or all(
+                    C.picture_of(j) for j in C.folder(kind).glob('*.json'))):
                 return
             time.sleep(0.05)
 
@@ -76,6 +76,20 @@ class Records(unittest.TestCase):
             self.assertIn('① 목록 영역: 찾음', text)
             self.assertIn('2개', text)
             self.assertIn('★ 2x 카오스 오브: 20c', text)
+            r = C.Record(None, (5, 6, 0, 0, 40, 30, 1), 'item')
+            r.add(press='item', copied_ok=True, clipboard='Item Class: Rings', clipboard_chars=17,
+                  parsed={'name': 'X', 'base': 'Ruby Ring', 'rarity': 'Rare', 'ilvl': 82, 'mods': ['a'], 'unread': []},
+                  price={'value': 3, 'unit': 'chaos', 'source': 'poe.ninja'})
+            r.stamp = '29990102-000000-000'
+            r.save()
+            self._wait('item', 1)
+            v = CaptureView(root)
+            text = v.txt.get('1.0', 'end')
+            self.assertIn('Ruby Ring', text)
+            self.assertIn('복사 성공', text)
+            f, d = C.latest('item')
+            self.assertIn('app_version', d)
+            self.assertNotIn('picture', d)
         finally:
             root.destroy()
 

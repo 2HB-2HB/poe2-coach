@@ -1,5 +1,5 @@
 """F6 records (idea from ePOE's public guide, no code): the ONE picture a key press already took is kept with what
-the coach read from it, so a wrong read can be looked at later ("마지막 F6 보기") or sent as a bug report.
+the coach read from it (F7/F10: the copied item text, no picture), so a wrong read can be looked at later ("마지막 F6 보기") or sent as a bug report.
 
 Nothing here reads the screen: it only stores the picture grab() returned for this press. Files stay on this PC in
 user_dir/captures/<kind>/ (kind = passive | reward | other), newest 20 per kind, as <stamp>.png (or .bmp when
@@ -15,7 +15,7 @@ from pathlib import Path
 from .. import paths
 
 KEEP = 20
-KINDS = ('passive', 'reward', 'other')
+KINDS = ('passive', 'reward', 'item', 'other')
 
 
 def folder(kind=None) -> Path:
@@ -55,7 +55,10 @@ class Record:
     def __init__(self, shot, ctx, kind='other'):
         self.kind = kind if kind in KINDS else 'other'
         self.stamp = time.strftime('%Y%m%d-%H%M%S') + f'-{int(time.time() * 1000) % 1000:03d}'
-        self.data = {'time': time.strftime('%Y-%m-%d %H:%M:%S'), 'kind': self.kind}
+        from .. import VERSION
+        now = time.time()
+        self.data = {'time': time.strftime('%Y-%m-%d %H:%M:%S', time.localtime(now)) + f'.{int(now * 1000) % 1000:03d}',
+                     'kind': self.kind, 'app_version': VERSION}
         if ctx:
             self.data['mouse'] = list(ctx[:2])
             self.data['window'] = list(ctx[2:6])
@@ -106,6 +109,9 @@ class Record:
                     self.data['picture'] = pic.name
                 self._write_json()
             _trim(self.kind)
+            # one line per press for side-by-side tests: time + file name only, never what was read
+            print(f'[capture] {self.data["time"][11:]} {self.kind}/{self.stamp}.json'
+                  + (f' + {pic.name}' if pic else ''), flush=True)
         threading.Thread(target=work, daemon=True).start()
 
 

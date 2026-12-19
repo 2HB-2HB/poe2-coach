@@ -10,7 +10,7 @@ import tkinter as tk
 from ..win import capture_log
 from .common import COLORS, FONT, button
 
-KIND_KO = {'passive': '패시브 트리', 'reward': '보상 목록', 'other': '기타'}
+KIND_KO = {'passive': '패시브 트리', 'reward': '보상 목록', 'item': '아이템 복사 (F7·F10)', 'other': '기타'}
 
 
 def _records():
@@ -122,6 +122,26 @@ class CaptureView:
             self.cv.create_line(x, y - 10, x, y + 10, fill='#ff4040', width=2)
         return scale
 
+    def _item(self, d):
+        self._line(f'키: {d.get("press", "")} · 복사 {"성공" if d.get("copied_ok") else "실패"} '
+                   f'({d.get("clipboard_chars", 0)}자) · 앱 {d.get("app_version", "")}', 'h')
+        p = d.get('parsed') or {}
+        if p:
+            self._line(f'읽은 아이템: {p.get("name") or ""} / {p.get("base") or ""} · {p.get("rarity") or ""} · '
+                       f'아이템 레벨 {p.get("ilvl")}')
+            for m in p.get('mods') or []:
+                self._line('  ' + str(m), 'dim')
+            if p.get('unread'):
+                self._line('못 읽은 줄: ' + ' / '.join(p['unread']), 'h')
+        pr = d.get('price')
+        if pr:
+            self._line('시세', 'h')
+            self._line(pr.get('line') or f'{pr.get("value")} {pr.get("unit") or ""} ({pr.get("source") or ""}) '
+                       f'{pr.get("note") or ""}')
+        if d.get('clipboard'):
+            self._line('복사된 원문', 'h')
+            self._line(d['clipboard'], 'dim')
+
     def _stages(self, d):
         """Step by step, for comparing with another tool on the same screen: ① list found ② names and counts per row
         ③ price per row and the pick."""
@@ -159,6 +179,9 @@ class CaptureView:
             self._line(f'노드 이름: {", ".join(m.get("node_names") or []) or "못 찾음"} ({m.get("where") or "-"})')
             self._line(f'트리 화면으로 보임: {m.get("tree_screen")} · 레벨 글자: {m.get("level_seen")} · '
                        f'누르기 전 {m.get("marks_before", 0)}/3')
+        if d.get('kind') == 'item':
+            self._item(d)
+            return
         if d.get('kind') == 'reward' or d.get('reward') or d.get('raw_tags'):
             self._stages(d)
         r = d.get('reward')
