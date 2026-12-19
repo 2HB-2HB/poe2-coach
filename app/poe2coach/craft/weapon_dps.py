@@ -14,6 +14,7 @@ PAIR = re.compile(r'(\d+(?:\.\d+)?)\s*-\s*(\d+(?:\.\d+)?)')
 ADDS = re.compile(r'^Adds (\d+(?:\.\d+)?) to (\d+(?:\.\d+)?) (Physical|Fire|Cold|Lightning|Chaos) Damage$')
 INC_PHYS = re.compile(r'^(\d+(?:\.\d+)?)% increased Physical Damage$')
 INC_SPEED = re.compile(r'^(\d+(?:\.\d+)?)% increased Attack Speed$')
+ADD_CRIT = re.compile(r'^\+(\d+(?:\.\d+)?)% to Critical Hit Chance$')
 
 
 @dataclass
@@ -23,6 +24,8 @@ class WeaponDps:
     chaos: float
     aps: float
     from_game: bool                  # True = numbers from the copied tooltip, False = worked out here
+    hits: tuple = ()                 # (Korean kind, low, high) per damage type, like the tooltip's top lines
+    crit: float | None = None        # critical hit chance %
 
     @property
     def total(self):
@@ -53,7 +56,13 @@ def from_game(item):
                                            'Lightning Damage', 'Chaos Damage')):
         return None
     ele = sum(_avg(p.get(k)) for k in ('Elemental Damage', 'Fire Damage', 'Cold Damage', 'Lightning Damage'))
-    return WeaponDps(_avg(p.get('Physical Damage')) * aps, ele * aps, _avg(p.get('Chaos Damage')) * aps, aps, True)
+    hits = []
+    for key, ko in (('Physical Damage', '물리'), ('Elemental Damage', '원소'), ('Fire Damage', '화염'),
+                    ('Cold Damage', '냉기'), ('Lightning Damage', '번개'), ('Chaos Damage', '카오스')):
+        for a, b in PAIR.findall(p.get(key) or ''):
+            hits.append((ko, float(a), float(b)))
+    return WeaponDps(_avg(p.get('Physical Damage')) * aps, ele * aps, _avg(p.get('Chaos Damage')) * aps, aps, True,
+                     tuple(hits), _num(p.get('Critical Hit Chance')))
 
 
 def calculate(item):
@@ -61,11 +70,12 @@ def calculate(item):
     base = _bases().get(item.base or '')
     if not base:
         return None
-    pmin, pmax, _crit, aps0 = base
+    pmin, pmax, crit0, aps0 = base
     add = {'Physical': [0.0, 0.0], 'Fire': [0.0, 0.0], 'Cold': [0.0, 0.0], 'Lightning': [0.0, 0.0],
            'Chaos': [0.0, 0.0]}
     inc_phys = float(item.quality or 0)                 # weapon quality = increased physical damage
     inc_speed = 0.0
+    add_crit = 0.0
     for m in item.mods:
         if m.kind == 'enchant':
             continue
@@ -83,11 +93,20 @@ def calculate(item):
             a = INC_SPEED.match(line)
             if a:
                 inc_speed += float(a.group(1))
+                continue
+            a = ADD_CRIT.match(line)
+            if a:
+                add_crit += float(a.group(1))
     mult = 1 + inc_phys / 100
     lo, hi = round((pmin + add['Physical'][0]) * mult), round((pmax + add['Physical'][1]) * mult)
     aps = round(aps0 * (1 + inc_speed / 100), 2)
     ele = sum(sum(add[k]) / 2 for k in ('Fire', 'Cold', 'Lightning'))
-    return WeaponDps((lo + hi) / 2 * aps, ele * aps, sum(add['Chaos']) / 2 * aps, aps, False)
+    hits = [('물리', lo, hi)] if hi else []
+    for k, ko in (('Fire', '화염'), ('Cold', '냉기'), ('Lightning', '번개'), ('Chaos', '카오스')):
+        if add[k][1]:
+            hits.append((ko, add[k][0], add[k][1]))
+    return WeaponDps((lo + hi) / 2 * aps, ele * aps, sum(add['Chaos']) / 2 * aps, aps, False, tuple(hits),
+                     crit0 + add_crit)
 
 
 def weapon_dps(item):

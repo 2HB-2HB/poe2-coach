@@ -122,6 +122,32 @@ class CraftModes(unittest.TestCase):
         p._sim_use_now()
         self.assertNotEqual(w.item.rarity, before)
 
+    def test_three_row_base_picker(self):
+        p = self.p
+        p.set_mode('sim')
+        w = p._sim
+        w.picker.pick_group('양손 무기')
+        w.picker.pick_kind('Bow')
+        name = w.picker.tree['양손 무기']['Bow'][0]
+        w.picker.pick_base(name)
+        self.assertEqual(w.picked_base(), name)
+        w.new_item()
+        self.assertEqual(w.item.base, name)
+        self.assertFalse(w.pick_box.winfo_manager())          # folds so the orbs are in view
+        w.picker.search('활')
+        self.assertTrue(w.picker._search('활'))
+
+
+class Card(unittest.TestCase):
+    def test_ranges_added_to_rolled_numbers(self):
+        from poe2coach.ui.item_view import with_ranges
+
+        class D:
+            lines = ('Adds (10-15) to (18-26) Physical Damage',)
+        self.assertEqual(with_ranges('물리 피해 11~23 추가', 'Adds 11 to 23 Physical Damage', D()),
+                         '물리 피해 11(10-15)~23(18-26) 추가')
+        self.assertEqual(with_ranges('엉뚱한 줄', 'Adds 11 to 23 Physical Damage', D()), '엉뚱한 줄')
+
 
 class WeaponDps(unittest.TestCase):
     def test_practice_weapon_dps_from_base_and_local_mods(self):

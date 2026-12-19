@@ -379,19 +379,21 @@ class CraftPage(ttk.Frame):
 
     def _show_item_card(self, item, b):
         """The read item in the work bench, drawn like the game's item window (big picture + tooltip)."""
-        want, sides = set(), {}
+        want, sides, defs = set(), {}, {}
         try:
             st = coach.analyze(item, self.targets())
             bad = {id(x) for x in st.unwanted()}
             for x in st.slots:
                 if x.side:
                     sides[x.text] = x.side
+                if getattr(x, 'mod', None) is not None:
+                    defs[x.text] = x.mod
                 if st.targets and id(x) not in bad:
                     want.add(x.text)
         except Exception:                                   # noqa: BLE001 (drawing must not fail on odd items)
             pass
         note = '🧪 시뮬레이션 가상 아이템 (게임 아이템 아님)' if getattr(self, '_sim_note', False) else ''
-        self.iview.set(item, b, want, note=note, sides=sides)
+        self.iview.set(item, b, want, note=note, sides=sides, defs=defs)
         self.inp.pack_forget()
 
     def _new_input(self):

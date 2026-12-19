@@ -11,7 +11,7 @@ from tkinter import ttk
 
 from .. import datastore
 from ..craft import coach, moddb, sim
-from .common import TextBox, button, FONT_B, COLORS, FlowFrame
+from .common import TextBox, button, FONT, FONT_B, COLORS, FlowFrame
 
 RARITY_KO = {'Normal': '일반', 'Magic': '마법', 'Rare': '희귀'}
 RARITY_TAG = {'Normal': 'dim', 'Magic': 'blue', 'Rare': 'gold'}
@@ -67,11 +67,37 @@ class SimWindow:
             self.embedded = False
         from .game_icons import Icons
         self.icons = Icons(win)
-        f = ttk.Frame(win, padding=4 if parent is not None else 8)
-        f.pack(fill='both', expand=True)
+        if self.embedded:
+            # the tab scrolls: the base picker + currencies are taller than a short window (user screenshot)
+            from .common import fit_scroll, scroll_wheel
+            cv = tk.Canvas(win, highlightthickness=0, bg=COLORS['bg'])
+            sb = ttk.Scrollbar(win, orient='vertical', command=cv.yview)
+            cv.configure(yscrollcommand=sb.set)
+            sb.pack(side='right', fill='y')
+            cv.pack(side='left', fill='both', expand=True)
+            f = ttk.Frame(cv, padding=4)
+            wid = cv.create_window(0, 0, window=f, anchor='nw')
+            f.bind('<Configure>', lambda _e: fit_scroll(cv))
+            cv.bind('<Configure>', lambda e: (cv.itemconfigure(wid, width=e.width), fit_scroll(cv)))
+            over = {'on': False}
+            win.bind('<Enter>', lambda _e: over.update(on=True))
+            win.bind('<Leave>', lambda _e: over.update(on=False))
+            for ev in ('<MouseWheel>', '<Button-4>', '<Button-5>'):
+                win.bind_all(ev, lambda e: over['on'] and scroll_wheel(cv, e), add='+')
+            self.scroll_cv = cv
+        else:
+            f = ttk.Frame(win, padding=8)
+            f.pack(fill='both', expand=True)
 
-        ttk.Label(f, text='① 베이스와 아이템 레벨 고르기', font=FONT_B).pack(anchor='w')
-        sr = ttk.Frame(f)
+        ph = ttk.Frame(f)
+        ph.pack(fill='x')
+        ttk.Label(ph, text='① 베이스와 아이템 레벨 고르기', font=FONT_B).pack(side='left')
+        self.pick_fold = tk.Label(ph, text='', bg=COLORS['bg'], fg=COLORS['blue'], font=FONT, cursor='hand2')
+        self.pick_fold.pack(side='left', padx=10)
+        self.pick_fold.bind('<Button-1>', lambda _e: self._fold_picker(not self.pick_box.winfo_manager()))
+        self.pick_box = pb = ttk.Frame(f)
+        pb.pack(fill='x')
+        sr = ttk.Frame(pb)
         sr.pack(fill='x', pady=2)
         ttk.Label(sr, text='검색:').pack(side='left')
         self.q = tk.StringVar()
@@ -80,17 +106,19 @@ class SimWindow:
         ttk.Label(sr, text='아이템 레벨:').pack(side='left', padx=(8, 2))
         self.ilvl = tk.IntVar(value=82)
         ttk.Spinbox(sr, from_=1, to=86, textvariable=self.ilvl, width=4).pack(side='left')
-        lb_box = ttk.Frame(f)
-        lb_box.pack(fill='x')
+        from .base_picker import BasePicker
+        self._picked = None
+        self.picker = BasePicker(pb, self.icons, self.all_bases, self._picker_pick)
+        self.picker.pack(fill='x')
+        lb_box = ttk.Frame(f)                     # old list, kept unpacked (the 3-row picker replaced it)
         self.lb = tk.Listbox(lb_box, height=6, bg=COLORS['input'], fg=COLORS['fg'], selectbackground=COLORS['button_hi'],
                              highlightthickness=0, relief='flat', activestyle='none', exportselection=False)
         sb = ttk.Scrollbar(lb_box, orient='vertical', command=self.lb.yview)
         self.lb.configure(yscrollcommand=sb.set)
         self.lb.pack(side='left', fill='x', expand=True)
-        sb.pack(side='left', fill='y')
         self.lb.bind('<Double-1>', lambda _e: self.new_item())
         self.lb.bind('<<ListboxSelect>>', lambda _e: self.preview())
-        button(f, '가상 아이템 만들기 (흰 아이템)', self.new_item).pack(fill='x', pady=4)
+        button(pb, '가상 아이템 만들기 (흰 아이템)', self.new_item).pack(fill='x', pady=4)
 
         ttk.Label(f, text='② 오브·에센스 쓰기', font=FONT_B).pack(anchor='w', pady=(6, 0))
         cr = FlowFrame(f)
@@ -145,8 +173,23 @@ class SimWindow:
         self.show()
 
     # ------------------------------------------------------------ bases
+    def _fold_picker(self, show):
+        """After a virtual item is made the picker folds so the orbs are in view; '베이스 바꾸기' opens it."""
+        if show:
+            self.pick_box.pack(fill='x', after=self.pick_fold.master)
+            self.pick_fold.configure(text='▾ 접기' if self.item is not None else '')
+        else:
+            self.pick_box.pack_forget()
+            self.pick_fold.configure(text='▸ 베이스 바꾸기')
+
+    def _picker_pick(self, name):
+        self._picked = name
+        self.preview()
+
     def fill_bases(self):
         q = self.q.get().strip().casefold()
+        if getattr(self, 'picker', None) is not None:
+            self.picker.search(self.q.get())
         names = []
         for n in self.all_bases:
             if q:
@@ -177,6 +220,8 @@ class SimWindow:
             self.page.preview_base(base, lvl)
 
     def picked_base(self):
+        if self._picked:
+            return self._picked
         sel = self.lb.curselection()
         if sel:
             return self.shown_bases[sel[0]]
@@ -195,6 +240,10 @@ class SimWindow:
             lvl = 82
         self.item = sim.SimItem(base, lvl)
         self.undo = []
+        self._picked = base
+        if self.picker.base != base:
+            self.picker.select(base)
+        self._fold_picker(False)
         b = moddb.base(base)
         self.essences = sorted(moddb.essences_for(b), key=lambda em: (em[0].get('level') or 0)) if b else []
         self.ess['values'] = [f'{sim.essence_ko(e)} → {moddb.ko_mod_text(m)}' for e, m in self.essences]

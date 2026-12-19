@@ -26,6 +26,59 @@ DIM = '#7d8594'
 HANGUL = re.compile('[가-힣]')
 
 
+
+TAG_KO = {'attack': '공격', 'physical': '물리', 'damage': '피해', 'elemental': '원소', 'fire': '화염', 'cold': '냉기',
+          'lightning': '번개', 'chaos': '카오스', 'speed': '속도', 'critical': '치명타', 'life': '생명력', 'mana': '마나',
+          'defences': '방어', 'armour': '방어도', 'evasion': '회피', 'energy_shield': '에너지 보호막',
+          'resistance': '저항', 'caster': '주문', 'minion': '소환수', 'attribute': '능력치', 'gem': '젬',
+          'ailment': '상태 이상', 'curse': '저주', 'aura': '오라'}
+
+
+def tags_ko(tags) -> str:
+    """'피해, 물리, 공격' from a mod's tags (only the plain ones; compound tags like physical_damage are skipped)."""
+    out = []
+    for t in tags or ():
+        ko = TAG_KO.get(t)
+        if ko and ko not in out:
+            out.append(ko)
+    return ', '.join(out)
+
+
+NUM = re.compile(r'-?\d+(?:\.\d+)?')
+RANGE = re.compile(r'\((-?[\d.]+)-(-?[\d.]+)\)')
+
+
+def with_ranges(ko_text, en_rolled, d, idx=0) -> str:
+    """'물리 피해 174% 증가' -> '물리 피해 174(170-179)% 증가': each rolled number gets its range from the mod
+    definition (game-copy style). Anything that does not line up is left as it was."""
+    lines = getattr(d, 'lines', None) or ()
+    tmpl = lines[idx] if idx < len(lines) else ''
+    if not tmpl or '(' not in tmpl:
+        return ko_text
+    parts = []
+    for m in re.finditer(r'\((-?[\d.]+)-(-?[\d.]+)\)|-?\d+(?:\.\d+)?', tmpl):
+        parts.append((m.group(1), m.group(2)) if m.group(1) is not None else None)
+    nums = NUM.findall(en_rolled)
+    if len(nums) != len(parts):
+        return ko_text
+    out, start = ko_text, 0
+    for val, rng in zip(nums, parts):
+        if rng is None:
+            continue
+        lo, hi = rng
+        if lo == hi:
+            continue
+        j = out.find(val, start)
+        while j >= 0 and ((j > 0 and (out[j - 1].isdigit() or out[j - 1] == '.')) or
+                          (j + len(val) < len(out) and (out[j + len(val)].isdigit() or out[j + len(val)] == '.'))):
+            j = out.find(val, j + 1)
+        if j < 0:
+            return ko_text
+        ins = f'({lo}-{hi})'
+        out = out[:j + len(val)] + ins + out[j + len(val):]
+        start = j + len(val) + len(ins)
+    return out
+
 class ItemView(tk.Frame):
     PIC_W, PIC_H = 150, 220
 
@@ -49,17 +102,33 @@ class ItemView(tk.Frame):
         tk.Label(parent, text=text, bg=BG, fg=fg, font=font or (FONT[0], 10), justify='center',
                  wraplength=420).pack(fill='x', pady=pady)
 
-    def _dps_line(self, body, item):
-        """Weapons: DPS like the game tooltip, plus the change since the last item of the same base was shown
-        (so each orb in practice shows what it did). Copies use the game's own numbers."""
+    def _weapon_top(self, body, item):
+        """Weapons: damage per hit, crit chance and attacks per second at the top, like the game tooltip."""
         from ..craft import weapon_dps as W
         try:
             d = W.weapon_dps(item)
         except Exception:                                   # noqa: BLE001 (the card must still draw)
             d = None
         if d is None:
-            return
-        text = W.line(d)
+            return None
+        def n(x):
+            return f'{x:.0f}' if float(x).is_integer() else f'{x:.1f}'
+        for ko, lo, hi in d.hits:
+            self._line(body, f'{ko} 피해: {n(lo)}-{n(hi)}', '#d8dbe2', (FONT[0], 10))
+        if d.crit is not None:
+            self._line(body, f'치명타 확률: {d.crit:.2f}%', '#d8dbe2', (FONT[0], 10))
+        self._line(body, f'초당 공격 횟수: {d.aps:.2f}', '#d8dbe2', (FONT[0], 10))
+        return d
+
+    def _dps_line(self, body, item, d):
+        """DPS at the bottom, plus the change since the last item of the same base was shown (so each orb in
+        practice shows what it did). Copies use the game's own numbers."""
+        bits = [f'물리 DPS {d.phys:.1f}']
+        if d.ele:
+            bits.append(f'원소 DPS {d.ele:.1f}')
+        if d.chaos:
+            bits.append(f'카오스 DPS {d.chaos:.1f}')
+        text = ' · '.join(bits) + f' · 총 DPS {d.total:.1f}' + ('' if d.from_game else ' (계산값)')
         last = getattr(self, '_last_dps', None)
         if last and last[0] == item.base and abs(d.total - last[1]) >= 0.05:
             text += f'  ({d.total - last[1]:+.1f})'
@@ -69,7 +138,7 @@ class ItemView(tk.Frame):
     def _sep(self, parent, col):
         tk.Frame(parent, bg=col, height=1).pack(fill='x', padx=20, pady=5)
 
-    def set(self, item, b=None, targets=None, note='', sides=None):
+    def set(self, item, b=None, targets=None, note='', sides=None, defs=None):
         """targets: mod texts (English) that meet a wanted option, marked ✔. sides: mod text -> 'prefix'/'suffix'
         for copies without affix headers (the coach works the side out)."""
         for w in self.tip.winfo_children():
@@ -91,7 +160,8 @@ class ItemView(tk.Frame):
         head.pack(fill='x')
         ko_base = datastore.ko_name(item.base) if item.base else '?'
         if item.rarity in ('Rare', 'Unique') and item.name and item.name != item.base:
-            for t in (datastore.ko_name(item.name), ko_base):
+            first = '연습 아이템' if item.name == 'Simulated Item' else datastore.ko_name(item.name)
+            for t in (first, ko_base):
                 tk.Label(head, text=t, bg=band, fg=name_col, font=(FONT[0], 13, 'bold')).pack(fill='x')
         else:
             tk.Label(head, text=ko_base, bg=band, fg=name_col, font=(FONT[0], 13, 'bold')).pack(fill='x')
@@ -101,7 +171,7 @@ class ItemView(tk.Frame):
         sub = RARITY_KO.get(item.rarity, item.rarity or '')
         lv = f'아이템 레벨: {item.item_level}' if item.item_level else '아이템 레벨: ?'
         self._line(body, f'{sub} · {lv}', DIM, (FONT[0], 9))
-        self._dps_line(body, item)
+        dps = self._weapon_top(body, item)
         from ..craft import moddb
         imp = [m for m in item.mods if m.kind in ('implicit', 'enchant', 'rune')]
         lines = [moddb.ko_line(m.text) for m in imp]
@@ -118,23 +188,46 @@ class ItemView(tk.Frame):
 
         def side(m):
             return m.affix or sides.get(m.text)
+        # a hybrid mod's 2nd line has no side of its own: draw it under its first line (same affix name + tier)
+        cont = {}
+        for i, m in enumerate(exp):
+            if side(m) is None and m.affix_name:
+                head = next((x for x in reversed(exp[:i]) if x.affix_name == m.affix_name and x.tier == m.tier
+                             and side(x)), None)
+                if head is not None:
+                    cont.setdefault(id(head), []).append(m)
+        later = {id(m) for ms in cont.values() for m in ms}
+        exp_main = [m for m in exp if id(m) not in later]
         pre = [m for m in exp if side(m) == 'prefix']
         suf = [m for m in exp if side(m) == 'suffix']
-        other = [m for m in exp if side(m) not in ('prefix', 'suffix')]
+        other = [m for m in exp_main if side(m) not in ('prefix', 'suffix')]
         limit = {'Magic': 1, 'Rare': 3}.get(item.rarity, 0)
         for label, group in (('접두', pre), ('접미', suf), ('', other)):
             for m in group:
-                tag = []
-                if label:
-                    tag.append(f'{label} 속성')
+                d = (defs or {}).get(m.text)
+                head = f'{label}' if label else ''
+                if d is not None:                       # affix name, like the game's advanced copy
+                    head += f' "{moddb.affix_name_ko(d)}"'
+                elif m.affix_name:
+                    head += f' "{m.affix_name}"'
                 if m.tier:
-                    tag.append(f'티어 {m.tier}')
+                    head += f' (티어 {m.tier})'
                 if m.kind in ('desecrated', 'fractured', 'crafted'):
-                    tag.append(m.label() if hasattr(m, 'label') else m.kind)
-                if tag:
-                    tk.Label(body, text='{ ' + ' · '.join(tag) + ' }', bg=BG, fg=DIM, font=(FONT[0], 8)).pack(fill='x')
+                    head += ' · ' + (m.label() if callable(getattr(m, 'label', None)) else m.label)
+                tags = tags_ko(d.tags) if d is not None else ''
+                if head.strip() or tags:
+                    tk.Label(body, text=head.strip() + (f' — {tags}' if tags else ''), bg=BG, fg=DIM,
+                             font=(FONT[0], 8)).pack(fill='x', pady=(3, 0))
                 ok = m.text in want
-                self._line(body, ('✔ ' if ok else '') + moddb.ko_line(m.text), '#7fe0a0' if ok else MOD_COL)
+                text = moddb.ko_line(m.text)
+                if d is not None:
+                    text = with_ranges(text, m.text, d)
+                self._line(body, ('✔ ' if ok else '') + text, '#7fe0a0' if ok else MOD_COL)
+                for k, extra in enumerate(cont.get(id(m), []), start=1):
+                    t2 = moddb.ko_line(extra.text)
+                    if d is not None:
+                        t2 = with_ranges(t2, extra.text, d, k)
+                    self._line(body, t2, '#7fe0a0' if ok else MOD_COL)
             if label and limit and (item.advanced or sides):
                 free = limit - len(group)
                 if free > 0:
@@ -146,5 +239,8 @@ class ItemView(tk.Frame):
         if shown:
             self._sep(body, frame)
             self._line(body, ' · '.join(shown), '#e06060', (FONT[0], 10, 'bold'))
+        if dps is not None:
+            self._sep(body, frame)
+            self._dps_line(body, item, dps)
         if note:
             self._line(body, note, DIM, (FONT[0], 9), pady=(4, 0))
