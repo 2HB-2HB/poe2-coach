@@ -227,11 +227,41 @@ def network(g: Grid) -> set:
     return seen
 
 
+# which rooms may sit next to which (besides paths, which join everything). Community planner rules, 0.5 era.
+CONNECTS = {
+    'Garrison': ('Commander', 'Armoury', 'Spymaster', 'Synthflesh Lab'),
+    'Legion Barracks': ('Commander', 'Armoury', 'Spymaster'),
+    'Transcendent Barracks': ('Commander', 'Armoury', 'Synthflesh Lab'),
+    'Commander': ('Garrison', 'Transcendent Barracks'),
+    'Spymaster': ('Garrison', 'Legion Barracks'),
+    'Armoury': ('Garrison', 'Legion Barracks', 'Transcendent Barracks', 'Smithy', 'Alchemy Lab'),
+    'Smithy': ('Armoury', 'Golem Works'),
+    'Golem Works': ('Smithy',),
+    'Generator': ('Thaumaturge', 'Sacrificial Chamber'),
+    'Synthflesh Lab': ('Garrison', 'Transcendent Barracks', 'Flesh Surgeon'),
+    'Flesh Surgeon': ('Synthflesh Lab',),
+    'Alchemy Lab': ('Armoury', 'Thaumaturge'),
+    'Thaumaturge': ('Alchemy Lab', 'Sacrificial Chamber', 'Corruption Chamber', 'Generator'),
+    'Corruption Chamber': ('Thaumaturge', 'Sacrificial Chamber'),
+    'Sacrificial Chamber': ('Thaumaturge', 'Corruption Chamber', 'Generator'),
+}
+
+
 def partners(t: str) -> set:
-    """Types that upgrade t or that t upgrades (a room may sit next to these without touching a path)."""
-    out = set(UPGRADES.get(t, ()))
+    """Rooms t may sit next to without touching a path: the connect list, plus upgrade partners."""
+    out = set(CONNECTS.get(t, ()))
+    out |= set(UPGRADES.get(t, ()))
     out |= {k for k, ups in UPGRADES.items() if t in ups}
     return out
+
+
+def upgraded_by(t: str) -> list:
+    return list(UPGRADES.get(t, ()))
+
+
+def upgrades(t: str) -> list:
+    """Room types this one raises a tier."""
+    return [k for k, ups in UPGRADES.items() if t in ups]
 
 
 def can_place(g: Grid, cell, t: str):

@@ -66,13 +66,14 @@ class TemplePage(ttk.Frame):
         body = ttk.Frame(self)
         body.pack(fill='both', expand=True)
         # ---- left: room palette
-        left = ttk.Frame(body, width=190)
+        left = ttk.Frame(body, width=236)
         left.pack(side='left', fill='y')
         left.pack_propagate(False)
-        ttk.Label(left, text='놓을 방 (클릭해서 고르기)', font=FONT_B).pack(anchor='w')
+        ttk.Label(left, text='놓을 방 (클릭 = 고르기, 마우스 올리면 설명)', font=FONT_B, wraplength=230
+                  ).pack(anchor='w')
         pal = tk.Frame(left, bg=COLORS['panel'])
         pal.pack(fill='both', expand=True, pady=4)
-        pcv = tk.Canvas(pal, bg=COLORS['panel'], highlightthickness=0, width=170)
+        pcv = tk.Canvas(pal, bg=COLORS['panel'], highlightthickness=0, width=216)
         psb = ttk.Scrollbar(pal, orient='vertical', command=pcv.yview)
         pcv.configure(yscrollcommand=psb.set)
         psb.pack(side='right', fill='y')
@@ -83,12 +84,17 @@ class TemplePage(ttk.Frame):
         self.pal_rows = {}
         kinds = [('room', '방'), ('special', '특수'), ('restricted', '제한된 방 (건축가 처치 후)')]
         self._pal_row(inner, ERASE, '지우개 (칸 비우기)', None)
+        self.card_tip = RoomCard(self)
         for kind, label in kinds:
             tk.Label(inner, text=label, bg=COLORS['panel'], fg=COLORS['dim'], font=FONT, anchor='w'
-                     ).pack(fill='x', pady=(8, 0), padx=4)
+                     ).pack(fill='x', pady=(8, 2), padx=4)
+            grid = tk.Frame(inner, bg=COLORS['panel'])
+            grid.pack(fill='x', padx=2)
+            i = 0
             for t in T.card_types():
                 if T.types()[t]['kind'] == kind:
-                    self._pal_row(inner, t, T.kr(t), self.room_icon(t, 2))
+                    self._pal_tile(grid, t, i)
+                    i += 1
         # ---- right: cards + suggestions
         outer, side = side_panel(body, width=360, title='받은 방 카드')
         outer.pack(side='right', fill='y')
@@ -157,6 +163,21 @@ class TemplePage(ttk.Frame):
         lab.bind('<Button-1>', lambda _e: self.set_pick(t))
         self.pal_rows[t] = lab
 
+    def _pal_tile(self, grid, t, i):
+        """One room as an icon tile (3 per row), short name under it; hover = room card."""
+        img = self.room_icon(t, 1)
+        name = T.kr(t).replace('테라포밍 연구: ', '테라포밍 ')
+        lab = tk.Label(grid, text=name if len(name) <= 7 else name[:6] + '…', image=img or '', compound='top',
+                       width=64 if img else 8, height=82 if img else 4, bg=COLORS['panel'], fg=COLORS['fg'],
+                       font=(FONT[0], 8), cursor='hand2', bd=1, relief='flat', highlightthickness=2,
+                       highlightbackground=COLORS['panel'])
+        lab.image = img
+        lab.grid(row=i // 3, column=i % 3, padx=2, pady=2, sticky='n')
+        lab.bind('<Button-1>', lambda _e: self.set_pick(t))
+        lab.bind('<Enter>', lambda _e: self.card_tip.show(t, lab))
+        lab.bind('<Leave>', lambda _e: self.card_tip.hide())
+        self.pal_rows[t] = lab
+
     def set_pick(self, t):
         self.pick = t
         self._mark_pick()
@@ -164,7 +185,10 @@ class TemplePage(ttk.Frame):
 
     def _mark_pick(self):
         for t, lab in self.pal_rows.items():
-            lab.configure(bg=COLORS['button_hi'] if t == self.pick else COLORS['panel'])
+            on = t == self.pick
+            lab.configure(bg=COLORS['button_hi'] if on else COLORS['panel'])
+            if t != ERASE:
+                lab.configure(highlightbackground=COLORS['gold'] if on else COLORS['panel'])
 
     # ------------------------------------------------------------------ geometry
     def _resize(self, e):
@@ -462,3 +486,71 @@ class TemplePage(ttk.Frame):
         self.info.delete('1.0', 'end')
         self.info.insert('end', '\n'.join(lines))
         self.info.configure(state='disabled')
+
+
+class RoomCard(tk.Frame):
+    """Hover card for a room in the picker: name + tier, effect box, then icon rows for
+    "옆에 놓을 수 있는 방", "등급을 올려 주는 방" and "이 방이 등급을 올려 주는 방"."""
+    W = 300
+
+    def __init__(self, page):
+        super().__init__(page, bg='#1d2129', highlightthickness=1, highlightbackground='#3a4252')
+        self.page = page
+
+    def hide(self):
+        self.place_forget()
+
+    def show(self, t, anchor):
+        for w in self.winfo_children():
+            w.destroy()
+        bg = '#1d2129'
+        tiers = T.types().get(t, {}).get('tiers', {})
+        low = min(tiers, key=int) if tiers else '1'
+        head = tk.Frame(self, bg=bg)
+        head.pack(fill='x', padx=12, pady=(10, 6))
+        tk.Label(head, text=T.kr(t), bg=bg, fg='#ffffff', font=FONT_B).pack(side='left')
+        tk.Label(head, text=f'{low}등급' + (f' ~ {max(tiers, key=int)}등급' if len(tiers) > 1 else ''),
+                 bg=bg, fg=COLORS['dim'], font=FONT).pack(side='right')
+        eff = T.effects(t, int(low))
+        if eff:
+            box = tk.Frame(self, bg='#262b3a', highlightthickness=0)
+            box.pack(fill='x', padx=12)
+            tk.Frame(box, bg=COLORS['gold'], width=3).pack(side='left', fill='y')
+            tk.Label(box, text='\n'.join(eff), bg='#262b3a', fg='#b7b9ff', font=FONT, justify='left', anchor='w',
+                     wraplength=self.W - 40, padx=8, pady=6).pack(side='left', fill='x')
+        need = T.NEEDS_POWER.get(t)
+        if need:
+            tk.Label(self, text=f'⚡ 전력 필요: 발전기 {need}개 (받으면 +1등급)', bg=bg, fg=COLORS['warn'], font=FONT,
+                     anchor='w').pack(fill='x', padx=12, pady=(6, 0))
+        conn = ['Path'] + sorted(T.CONNECTS.get(t, ()), key=list(T.types()).index) if t != 'Path' else ['*']
+        self._row('옆에 놓을 수 있는 방:', conn if t != 'Path' else [], bg,
+                  note='모든 방' if t == 'Path' else None)
+        self._row('등급을 올려 주는 방:', T.upgraded_by(t), bg)
+        self._row('이 방이 등급을 올려 주는 방:', T.upgrades(t), bg)
+        self.update_idletasks()
+        # right of the hovered tile, kept inside the page
+        px = anchor.winfo_rootx() - self.page.winfo_rootx() + anchor.winfo_width() + 8
+        py = anchor.winfo_rooty() - self.page.winfo_rooty()
+        h = self.winfo_reqheight()
+        py = max(0, min(py, self.page.winfo_height() - h - 4))
+        self.place(x=px, y=py, width=self.W)
+        self.lift()
+
+    def _row(self, title, kinds, bg, note=None):
+        if not kinds and not note:
+            return
+        tk.Frame(self, bg='#3a4252', height=1).pack(fill='x', padx=12, pady=(8, 4))
+        tk.Label(self, text=title, bg=bg, fg=COLORS['dim'], font=FONT, anchor='w').pack(fill='x', padx=12)
+        row = tk.Frame(self, bg=bg)
+        row.pack(fill='x', padx=12, pady=(2, 8))
+        if note:
+            tk.Label(row, text=note, bg=bg, fg=COLORS['fg'], font=FONT).pack(side='left')
+        for k in kinds:
+            img = self.page.room_icon(k, 2)
+            lab = tk.Label(row, image=img or '', text='' if img else T.kr(k), bg='#2a303c', fg=COLORS['fg'],
+                           font=(FONT[0], 8), width=36 if img else 4, height=36 if img else 2, padx=2, pady=2)
+            lab.image = img
+            lab.pack(side='left', padx=2)
+            tip = tk.Label(row, text=T.kr(k), bg=bg, fg=COLORS['dim'], font=(FONT[0], 8))
+            if len(kinds) <= 3:
+                tip.pack(side='left', padx=(0, 6))
