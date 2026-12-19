@@ -48,6 +48,17 @@ class Parse(unittest.TestCase):
         self.assertIsNone(on('G1_3', 11, 5))
 
 
+class GameConfig(unittest.TestCase):
+    def test_read(self):
+        p = Path(tempfile.mkdtemp()) / 'poe2_production_Config.ini'
+        p.write_text('[DISPLAY]\nresolution_width=2560\nresolution_height=1440\nfullscreen=false\n'
+                     'borderless_windowed_fullscreen=true\n[LANGUAGE]\nlanguage=ko\n', encoding='utf-8')
+        gc = C.read_game_config(p)
+        self.assertEqual((gc['width'], gc['height'], gc['mode'], gc['language']), (2560, 1440, '테두리 없는 창', 'ko'))
+        self.assertEqual(C.ocr_language_for('ko'), 'ko-KR')
+        self.assertEqual(C.read_game_config(Path(tempfile.mkdtemp()) / 'none.ini'), {})
+
+
 class Tail(unittest.TestCase):
     def setUp(self):
         self.p = Path(tempfile.mkdtemp()) / 'Client.txt'

@@ -172,6 +172,16 @@ def copy_item_once(root, ctx, restore, then, wait_ms=80, tries=14, advanced=True
     send()
 
 
+def note_capture(app, **facts):
+    """Add what this press found to its F6 record (local file only, never log.txt)."""
+    rec = getattr(app, '_rec', None)
+    if rec is not None:
+        try:
+            rec.add(**facts)
+        except Exception:
+            pass
+
+
 class App:
     def __init__(self, root: tk.Tk):
         self.root = root
@@ -458,6 +468,11 @@ class App:
                     self.state.status('단축키 ' + ', '.join(self.hotkeys.failed) + ' 를 다른 프로그램이 쓰고 있어요. 설정 탭에서 바꿔 주세요.')
             except Exception as exc:
                 print('[hotkey] game check failed:', exc, flush=True)
+        if self._ticks % 3 == 0:
+            try:
+                self._follow_tick()
+            except Exception as exc:
+                print('[follow] tick failed:', type(exc).__name__, flush=True)
         if self._ticks % 19 == 0 and getattr(self, 'clog', None) is not None:   # ~1.5 s: new log lines only
             try:
                 self._client_log_tick()
@@ -487,6 +502,80 @@ class App:
             pass
         self.root.after(80, self._poll)
 
+    # ------------------------------------------------------------ arrows follow drag / wheel (off by default)
+    def _follow_overlay(self):
+        pp = self.pages.get('패시브 길')
+        ov = getattr(pp, 'overlay', None)
+        if ov is None or self.active_overlay is not ov or ov.fit is None or getattr(ov, 'mode', '') != 'shown':
+            return None
+        return ov
+
+    def _follow_tick(self):
+        """Mouse hook runs only while the setting is on and the tree arrows are in use; movements are applied only
+        while the game is in front. Nothing is read from the screen."""
+        from ..passive import overlay_math
+        from ..win import mouse_follow as mf
+        s = self.state.settings
+        ov = self._follow_overlay() if s.follow_mouse else None
+        watch = getattr(self, '_watch', None)
+        if ov is None:
+            if watch is not None and watch.running:
+                watch.stop()
+                self._follow_pending = 0.0
+            return
+        if watch is None:
+            watch = self._watch = mf.MouseWatch()
+        if not watch.running:
+            watch.start()
+            self._follow_pending = 0.0
+        front = winapi.game_in_front() if winapi.IS_WIN else True
+        moved = False
+        while True:
+            try:
+                ev = watch.events.get_nowait()
+            except Exception:
+                break
+            if not front:
+                continue
+            if ev[0] == 'drag':
+                ov.hide()                                   # while dragging: no stale arrows
+                self._follow_hidden = True
+            elif ev[0] == 'up' and abs(ev[1]) + abs(ev[2]) >= mf.DRAG_MIN:
+                ov.fit = overlay_math.nudge(ov.fit, ev[1], ev[2])
+                moved = True
+            elif ev[0] == 'wheel':
+                factor = mf.factor_of(s.wheel_samples)
+                if factor:
+                    ov.fit = overlay_math.zoom(ov.fit, factor ** ev[1], ev[2], ev[3])
+                    moved = True
+                else:
+                    self._follow_pending = getattr(self, '_follow_pending', 0.0) + ev[1]
+                    ov.hide()
+                    self._follow_hidden = False             # stays hidden until F6
+                    if not getattr(self, '_wheel_told', False):
+                        self._wheel_told = True
+                        self.state.status('화살표 따라가기: 휠 배율을 아직 몰라요. 휠 뒤에 F6을 한 번 누르면 배율을 '
+                                          '배워요 (두 번 맞으면 그 다음부터 휠도 따라가요).')
+        if moved and (getattr(self, '_follow_hidden', False) or ov.is_up()):
+            self._follow_hidden = False
+            if not getattr(self, '_follow_pending', 0.0):
+                ov.show()
+
+    def _follow_learn(self, before, after):
+        """An F6 realign after unmodelled wheel turns: learn how much one notch zooms."""
+        from ..win import mouse_follow as mf
+        n = getattr(self, '_follow_pending', 0.0)
+        self._follow_pending = 0.0
+        if not n or not before:
+            return
+        s = self.state.settings
+        had = mf.factor_of(s.wheel_samples)
+        s.wheel_samples, factor = mf.learn_wheel(s.wheel_samples, after / before, n)
+        s.save()
+        print(f'[follow] wheel estimate {len(s.wheel_samples)}: factor {"known" if factor else "not yet"}', flush=True)
+        if factor and not had:
+            self.state.status('화살표 따라가기: 휠 배율을 배웠어요. 이제 휠로 확대·축소해도 화살표가 따라가요.')
+
     # ------------------------------------------------------------ game log (Client.txt), off by default
     def start_client_log(self):
         """(Re)start or stop reading the game log as the settings say. Returns the file used or None."""
@@ -504,6 +593,15 @@ class App:
             print('[clientlog] no log file found', flush=True)
             self.state.status('게임 로그(Client.txt)를 못 찾았어요. 설정에서 파일을 직접 골라 주세요.')
             return None
+        self.game_config = client_log.read_game_config()
+        if self.game_config:
+            gc = self.game_config
+            print(f'[clientlog] game settings: language {gc.get("language", "?")}, '
+                  f'{gc.get("width", "?")}x{gc.get("height", "?")}, {gc.get("mode", "?")}', flush=True)
+            lang = client_log.ocr_language_for(gc.get('language', ''))
+            if lang and lang != s.ocr_language:
+                s.ocr_language = lang                 # read the screen in the game's own language
+                s.save()
         self.clog = client_log.LogTail(path)
         self.clog_maps = client_log.MapTracker()
         self.clog_counts = {'area': 0, 'level': 0, 'death': 0}
@@ -816,7 +914,11 @@ class App:
         res = winapi.ocr_shot(shot, ctx, lang, whole=True, boxes=True)   # line positions come with the same OCR
         whole, rows = res if isinstance(res, tuple) else (res, [])
         self._whole_memo = (shot, whole, rows)
+        self._note_capture(whole_lines=[list(r) for r in rows] if rows else (whole or '').splitlines())
         return whole
+
+    def _note_capture(self, **facts):
+        note_capture(self, **facts)
 
     def _whole_rows(self, shot):
         """Line positions of the whole-window OCR of this picture (from _whole_text; no new read)."""
@@ -835,6 +937,10 @@ class App:
             shot = winapi.grab(ctx)                # the only screen read of this key press
             if not shot:
                 return None, '', None
+            self._rec = None
+            if self.state.settings.save_captures:
+                from ..win import capture_log      # keeps THIS picture + what was read (no new read)
+                self._rec = capture_log.Record(shot, ctx, 'passive' if marking else 'other')
             whole = None
             try:
                 text = winapi.ocr_shot(shot, ctx, lang)
@@ -851,6 +957,16 @@ class App:
         def done(r):
             self._reading = False
             shot, text, whole = r if r else (None, '', None)
+            rec = getattr(self, '_rec', None)
+            if rec is not None and shot:
+                from ..market import reward_pick
+                pp = self.pages['패시브 길']
+                if pp.marking or pp.reader is not None:
+                    rec.set_kind('passive')
+                elif text and reward_pick.maybe_reward_text(text):
+                    rec.set_kind('reward')
+                rec.add(near_text=text or '', near_box=list(winapi.ocr_box(ctx, False, shot)))
+                rec.save()
             self._smart_done(ctx, tree, shot, text, whole)
 
         def fail(exc):
@@ -884,6 +1000,8 @@ class App:
             where = 'whole' if cands else ''
         tree_open = looks_like_tree_screen(whole) if whole is not None else None
         lv = builds_store.level_from_text(text, words) or (builds_store.level_from_text(whole, words) if whole else None)
+        note_capture(self, marking={'node_names': [str(getattr(c, 'name', c)) for c in cands[:8]], 'where': where,
+                                    'tree_screen': tree_open, 'level_seen': bool(lv), 'marks_before': len(pp.marks)})
         print(f'[read] F6 marking: node name {"found " + where if cands else "not found"}, tree screen {tree_open}, '
               f'level {bool(lv)}, ocr {len(text or "")}/{len(whole or "")} chars, {short_line_stats(text)}',
               flush=True)
@@ -976,6 +1094,9 @@ class App:
                     omens = reward_pick.tier_choices(whole)
                     return reward_pick.tier_rows(omens, '보상 목록 범위를 확실히 못 찾아서 범용 순서로 보여줘요.',
                                                  near=near_names) if len(omens) >= 2 else None
+            self._note_capture(reward={'near': sorted(near_names), 'on_screen': n, 'unsure': unsure,
+                                       'tags': [{k: g.get(k) for k in ('en', 'label', 'box', 'count', 'total', 'price', 'best')
+                                                 if k in g} for g in tags]})
             if not reward_pick.same_league(settings.league, meta.get('league')):
                 for g in tags:
                     g.pop('best', None)                # other league's prices: no "pick this" mark
@@ -985,6 +1106,7 @@ class App:
 
         def done(rows):
             if rows:
+                self._note_capture(card=[r[0] for r in rows])
                 self.state.status('보상 시세를 비교했어요 (게임 위 카드).')
                 tags = getattr(self, '_reward_tags', None) or []
                 self._reward_tags = []
@@ -1031,7 +1153,9 @@ class App:
             print(f'[read] F6 near mouse: {short_line_stats(text)}', flush=True)
         if aligned:
             # the tree was lined up before: the player moved/zoomed it and pressed the key once -> line up again
+            before = pp.overlay.fit.scale
             if pp.overlay.realign(shot):
+                self._follow_learn(before, pp.overlay.fit.scale)
                 if card:
                     self.card.show(ctx, [('화살표 다시 맞췄어요 ✔', 'title'),
                                          (f'트리를 또 옮기면 {hotkey_for(self.state.settings, "smart", "realign")} 한 번 더', 'dim')], 3)
@@ -1066,7 +1190,13 @@ class App:
             if getattr(self, '_rewards_done', None) is shot:
                 return None, None                  # this picture's rewards were already checked on this press
             try:                                   # a reward list away from the mouse (same picture)
-                rows, n = reward_pick.price_choices(whole, league)
+                res = reward_pick.price_choices(whole, league, self._whole_rows(shot))
+                rows = res[0]
+                self._reward_tags = res[2] if len(res) > 2 else []
+                self._note_capture(reward={'away_from_mouse': True, 'one_list': len(res) > 2,
+                                           'tags': [{k: g.get(k) for k in ('en', 'label', 'box', 'count', 'total',
+                                                                           'price', 'best') if k in g}
+                                                    for g in (res[2] if len(res) > 2 else [])]})
             except Exception as exc:
                 print(f'[read] F6 rewards (whole): no prices ({str(exc)[:80]})', flush=True)
                 rows = None
@@ -1093,6 +1223,11 @@ class App:
                 return
             if rows:
                 self.state.status('보상 시세를 비교했어요 (게임 위 카드).')
+                tags = getattr(self, '_reward_tags', None) or []
+                self._reward_tags = []
+                if tags and self.price_tags is not None and getattr(self.state.settings, 'reward_tags', True):
+                    self.price_tags.show(tags, tuple(ctx[2:6]), 25)
+                self._note_capture(card=[r[0] for r in rows])
                 self.card.show(ctx, rows, 25)
                 return
             self.state.status('읽을 걸 못 찾았어요. 노드·레벨 숫자 위에 마우스를 올리고 눌러 주세요. 아이템은 복사해서.')

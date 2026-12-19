@@ -197,6 +197,18 @@ def one_list(tags, mouse, gap=2.5, reach=300):
     return mark_best(col[lo:hi + 1]), True
 
 
+def single_list(tags):
+    """F6 away from the list: the priced rows count as the reward list only when ALL of them stack in one column
+    (nothing priced elsewhere on screen, e.g. an inventory). Returns (tags with best marked, sure)."""
+    if len(tags) < 2:
+        return [], False
+    l, t, r, b = tags[0]['box']
+    col, ok = one_list(tags, ((l + r) / 2, (t + b) / 2))
+    if ok and len(col) == len(tags):
+        return col, True
+    return [], False
+
+
 _offline = None
 
 
@@ -258,8 +270,10 @@ def card_rows(ranked, meta, limit=8, settings_league=None, near=None, unsure=Fal
     return rows
 
 
-def price_choices(text: str, league: str):
-    """Background work for the F6 key: (rows, n_priced) or (None, 0) when the text holds fewer than two choices."""
+def price_choices(text: str, league: str, rows=None):
+    """Background work for the F6 key: (rows, n_priced) or (None, 0) when the text holds fewer than two choices.
+    rows = whole-picture OCR line boxes: when every priced line stacks in ONE list, also (card rows, n, tags) with
+    per-row price tags and the ★ allowed (review a10fd94: the list can be away from the mouse)."""
     try:
         table, meta = priced_names(league)
     except prices.MarketError:
@@ -277,6 +291,13 @@ def price_choices(text: str, league: str):
             return tier_rows(omens, '시세가 잡힌 이름이 2개 미만이라 범용 순서로 보여줘요.'), len(omens)
         return None, len(choices)
     ranked = rank(choices, table)
+    if rows:
+        tags, sure = single_list(row_tags(rows, forms, table, meta))
+        if sure and same_league(league, meta.get('league')):
+            near = {g['en'] for g in tags}
+            listed = [c for c in choices if c['en'] in near]
+            if len({c['en'] for c in listed}) >= 2:
+                return card_rows(rank(listed, table), meta, settings_league=league, near=near), len(listed), tags
     return card_rows(ranked, meta, settings_league=league), len(ranked)
 
 

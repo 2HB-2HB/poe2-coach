@@ -1,0 +1,58 @@
+"""Arrow follow (wheel factor learning), whittling guard, reward list away from the mouse."""
+import sys
+import unittest
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'app'))
+
+
+class Wheel(unittest.TestCase):
+    def test_two_agreeing_estimates_set_the_factor(self):
+        from poe2coach.win import mouse_follow as mf
+        s, f = mf.learn_wheel([], 1.1 ** 3, 3)
+        self.assertEqual(f, 0.0)                         # one estimate is not enough
+        s, f = mf.learn_wheel(s, 1.1 ** -2, -2)
+        self.assertAlmostEqual(f, 1.1, places=3)
+        s, f = mf.learn_wheel(s, 1.3 ** 2, 2)            # a third that disagrees: the agreeing pair is gone
+        self.assertEqual(f, 0.0)
+        s, f = mf.learn_wheel(s, 1.0, 0)                 # no notches: nothing learned
+        self.assertEqual(len(s), 3)
+
+    def test_follow_off_by_default(self):
+        from poe2coach.ui.common import Settings
+        self.assertFalse(Settings().follow_mouse)
+        self.assertFalse(Settings().client_log)
+
+
+class Whittle(unittest.TestCase):
+    def test_not_offered_when_a_wanted_line_is_lowest(self):
+        from poe2coach.craft import coach
+        from poe2coach.items import reader
+        text = ('Item Class: Rings\nRarity: Rare\nX Y\nRuby Ring\n--------\nItem Level: 82\n--------\n'
+                '+12 to maximum Life\n+8% to Cold Resistance\n+30% to Fire Resistance\n+25 to Strength\n'
+                '+20 to Dexterity\n+120 to Accuracy Rating\n')
+        it = reader.read(text)
+        rows = coach.possible_targets(it.base, 82)
+        life = [r for r in rows if r['group'].endswith('IncreasedLife') or '최대 생명력' in r['text']][:1]
+        self.assertTrue(life)
+        st = coach.analyze(it, [coach.Target(life[0]['group'], life[0]['side'], None, life[0]['text'])])
+        keys = [o.key for o in coach.plan(st).options]
+        low = min(s.mod.level for s in st.slots if s.mod)
+        life_slot = [s for s in st.slots if s.mod and s.mod.group == life[0]['group']]
+        if life_slot and life_slot[0].mod.level == low:
+            self.assertNotIn('chaos+whittling', keys)
+
+
+class RewardAway(unittest.TestCase):
+    def test_single_list_only_when_every_row_stacks(self):
+        from poe2coach.market import reward_pick as R
+        col = [{'box': (100, 100 + 30 * i, 300, 120 + 30 * i), 'en': f'A{i}', 'total': i + 1, 'count_read': True} for i in range(3)]
+        tags, sure = R.single_list(col)
+        self.assertTrue(sure)
+        self.assertEqual(len(tags), 3)
+        inv = col + [{'box': (900, 500, 1000, 520), 'en': 'Inv', 'total': 99, 'count_read': True}]
+        self.assertEqual(R.single_list(inv), ([], False))
+
+
+if __name__ == '__main__':
+    unittest.main()

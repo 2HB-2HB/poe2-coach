@@ -238,3 +238,66 @@ class MapTracker:
             self.seed = None
             return ('end',)
         return None
+
+
+# ---------------------------------------------------------------- the game's own settings file (read only)
+def config_paths():
+    """poe2_production_Config.ini in Documents\\My Games\\Path of Exile 2 (OneDrive Documents too)."""
+    home = Path(os.path.expanduser('~'))
+    docs = [home / 'Documents', home / 'OneDrive' / 'Documents', home / 'OneDrive' / '문서', home / '문서']
+    out = []
+    for d in docs:
+        for g in ('Path of Exile 2', 'Path of Exile2'):
+            p = d / 'My Games' / g / 'poe2_production_Config.ini'
+            if p.is_file():
+                out.append(p)
+    return out
+
+
+def read_game_config(path=None) -> dict:
+    """{'language', 'width', 'height', 'mode', 'ui_scale'} from the game's settings file, keys guessed leniently
+    (only what is found). Empty when there is no file. Read only."""
+    p = Path(path) if path else next(iter(config_paths()), None)
+    if not p:
+        return {}
+    try:
+        text = p.read_text(encoding='utf-8-sig', errors='replace')
+    except OSError:
+        return {}
+    vals = {}
+    for line in text.splitlines():
+        if '=' not in line or line.lstrip().startswith((';', '#', '[')):
+            continue
+        k, v = line.split('=', 1)
+        vals[k.strip().casefold()] = v.strip()
+    out = {}
+    for k in ('language', 'game_language'):
+        if vals.get(k):
+            out['language'] = vals[k]
+            break
+    for k, name in (('resolution_width', 'width'), ('resolution_height', 'height')):
+        try:
+            out[name] = int(vals[k])
+        except (KeyError, ValueError):
+            pass
+    if vals.get('borderless_windowed_fullscreen', '').casefold() == 'true':
+        out['mode'] = '테두리 없는 창'
+    elif vals.get('fullscreen', '').casefold() == 'true':
+        out['mode'] = '전체 화면'
+    elif 'fullscreen' in vals:
+        out['mode'] = '창 모드'
+    for k in ('ui_scale', 'ui_scale_factor', 'interface_scale'):
+        if vals.get(k):
+            out['ui_scale'] = vals[k]
+            break
+    return out
+
+
+def ocr_language_for(game_language: str) -> str | None:
+    """Windows OCR language for the game's language (None = keep the setting)."""
+    g = (game_language or '').casefold()
+    if g.startswith(('ko', 'kr', 'korean')):
+        return 'ko-KR'
+    if g.startswith(('en', 'english')):
+        return 'en-US'
+    return None

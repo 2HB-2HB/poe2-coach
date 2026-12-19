@@ -667,11 +667,21 @@ def _plan(state: State) -> Plan:
                            [o['ko'], c['ko']], o['verified'], '지울 쪽만 골라 굴렸어요.', '원하는 옵션이 지워질 수 있어요.',
                            keys=('chaos', okey))
             w = _omen('whittling')
+            # only when the lowest mod level is known for every line and no wanted line shares it (review a10fd94):
+            # whittling hits the lowest level, not the lowest tier number or roll
+            pool = [s for s in state.slots if not s.fractured]
+            known = all(s.mod is not None for s in pool)
+            low = min((s.mod.level for s in pool if s.mod), default=None)
+            wanted_ids = {id(s) for s in pool if s not in unwanted}
+            safe_whittle = known and low is not None and not any(
+                id(s) in wanted_ids and s.mod.level == low for s in pool)
+        if removable and safe_whittle:
             add_option('chaos+whittling', f'{w["ko"]} 켜고 {c["ko"]} 사용',
                        '옵션 레벨이 가장 낮은 옵션(대개 제일 약한 옵션)을 지우고 새 옵션을 붙여요.',
                        lambda s, g: _remove(s, g, None, True) and _add(state, s, g, 1),
                        [w['ko'], c['ko']], w['verified'], '약한 옵션이 바뀌었어요.', '가장 낮은 레벨 옵션이 목표였다면 잃어요.',
                        keys=('chaos', 'whittling'))
+        if removable:
             if blocked:
                 a = _cur('annul')
                 add_option('annul', f'{a["ko"]} 사용', '무작위 옵션 1개를 지워 빈 칸을 만들어요.',

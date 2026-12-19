@@ -124,6 +124,9 @@ class Settings:
     start_in_tray: bool = False         # start hidden in the tray
     tray_tip_shown: bool = False        # the one-time "still running in the tray" balloon was shown
     tree_draw: str = 'picture'          # passive tree: 'picture' = one Pillow image (fast), 'canvas' = old items
+    follow_mouse: bool = False          # passive arrows follow tree drags / wheel (mouse watched only, off by default)
+    wheel_samples: list = field(default_factory=list)   # learned per-notch zoom estimates (from F6 realigns)
+    save_captures: bool = True          # keep each F6 picture + what was read (user_dir/captures, newest 20)
     client_log: bool = False            # read the game's Client.txt (read only; user's choice: off by default)
     client_log_path: str = ''           # '' = find it automatically
     client_log_maps: bool = True        # with the log on: start / end the map record by itself

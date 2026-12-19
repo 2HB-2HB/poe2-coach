@@ -288,6 +288,7 @@ class SettingsPage(ttk.Frame):
         self.send_copy = tk.BooleanVar(value=s.send_copy)
         self.restore_clip = tk.BooleanVar(value=s.restore_clipboard)
         self.trade_lookup = tk.BooleanVar(value=s.trade_lookup)
+        self.follow = tk.BooleanVar(value=s.follow_mouse)
         tk.Frame(tab_over, height=6, bg=COLORS['bg']).pack()
         for var, text, note in ((self.card, '마우스 옆에 결과 카드 표시', '단축키로 읽은 결과를 작은 카드로'),
                                 (self.diff, '가이드와 다른 노드를 회색 X로', ''),
@@ -296,7 +297,10 @@ class SettingsPage(ttk.Frame):
                                  'F7은 Ctrl+C, F10은 Ctrl+Alt+C를 한 번 보내요. 끄면 직접 복사한 뒤 키를 눌러요'),
                                 (self.restore_clip, '복사 전 내 클립보드 돌려놓기', '클립보드를 한 번 더 읽어서 기본은 끔'),
                                 (self.trade_lookup, 'F7 희귀·마법 아이템 거래소 시세 찾기',
-                                 '누를 때 검색 1번, 5초에 한 번까지')):
+                                 '누를 때 검색 1번, 5초에 한 번까지'),
+                                (self.follow, '패시브 화살표가 트리 끌기·휠을 따라가기',
+                                 '마우스 움직임만 보고(입력은 그대로 게임으로) 화살표를 옮겨요. 화면은 안 읽어요. 휠 배율은 '
+                                 '휠 뒤 F6 두 번으로 배워요')):
             toggle(tab_over, var, text, note)
 
         # ---------------------------------------------------------------- 일반
@@ -322,7 +326,7 @@ class SettingsPage(ttk.Frame):
         self.clog_name = tk.StringVar(value=s.client_log_name)
         toggle(lg, self.clog, '게임 로그 읽기',
                '켜면 게임이 남기는 Client.txt의 새 줄만 읽어요 (게임에 아무것도 안 보내요). 지역이 바뀌면 레벨 가이드 '
-               '갱신, 레벨업 자동 인식, 맵 시간·사망 기록')
+               '갱신, 레벨업 자동 인식, 맵 시간·사망 기록. 게임 설정 파일(언어·해상도·창 모드)도 읽어서 글자 인식 언어를 맞춰요')
         toggle(lg, self.clog_maps, '맵 기록 자동 시작·끝', '새 맵에 들어가면 시작, 다른 맵이나 맵 밖 지역으로 가면 끝 '
                '(은신처·마을 왕복은 같은 맵)')
         pr = ttk.Frame(lg)
@@ -356,8 +360,13 @@ class SettingsPage(ttk.Frame):
         r = ttk.Frame(ad)
         r.pack(fill='x')
         button(r, '🩺 게임 연결 진단', self.open_diag).pack(side='left')
+        button(r, '🖼 마지막 F6 보기', self.open_captures).pack(side='left', padx=(8, 0))
         if winapi.IS_WIN and not winapi.is_elevated():
             button(r, '🛡 관리자 권한으로 다시 켜기', self.relaunch_admin).pack(side='left', padx=8)
+        self.save_caps = tk.BooleanVar(value=s.save_captures)
+        toggle(ad, self.save_caps, 'F6 기록 남기기',
+               'F6 때 찍은 화면 한 장과 읽은 내용을 이 PC의 기록 폴더(captures)에 최근 20개씩 저장. 인식이 틀렸을 때 '
+               '"마지막 F6 보기"로 확인하거나 폴더를 보내 주세요')
         self.admin_always = tk.BooleanVar(value=winapi.runas_admin_flag())
         toggle(ad, self.admin_always, '코치를 항상 관리자 권한으로 켜기',
                '게임이 관리자 권한일 때 필요. 저장 없이 바로 적용, 다음에 켤 때부터 Windows가 물어봐요',
@@ -379,7 +388,7 @@ class SettingsPage(ttk.Frame):
         self._tracked = [self.pob, self.secs, self.steps, self.diff, self.card, self.reward_tags, self.send_copy,
                          self.restore_clip, self.trade_lookup, self.fkeys_always, self.close_tray, self.min_tray,
                          self.start_tray, self.auto_update, self.update_silently, self.clog, self.clog_maps,
-                         self.clog_path, self.clog_name] + list(self.hk.values())
+                         self.clog_path, self.clog_name, self.save_caps, self.follow] + list(self.hk.values())
         self._saved_values = self._values()
         no_tab_stops(self)
         for v in self._tracked:
@@ -539,6 +548,8 @@ class SettingsPage(ttk.Frame):
         if s.auto_update:
             s.skip_version = ''
         log_changed = (bool(self.clog.get()), self.clog_path.get().strip()) != (s.client_log, s.client_log_path)
+        s.save_captures = bool(self.save_caps.get())
+        s.follow_mouse = bool(self.follow.get())
         s.client_log = bool(self.clog.get())
         s.client_log_maps = bool(self.clog_maps.get())
         s.client_log_path = self.clog_path.get().strip()
@@ -546,7 +557,10 @@ class SettingsPage(ttk.Frame):
         s.save()
         if log_changed and self.state.app:
             used = self.state.app.start_client_log()
-            self.clog_note.configure(text=(f'읽는 중: {used}' if used else
+            gc = getattr(self.state.app, 'game_config', None) or {}
+            extra = (f' · 게임 설정: {gc.get("language", "?")} · {gc.get("width", "?")}x{gc.get("height", "?")} · '
+                     f'{gc.get("mode", "?")}') if (used and gc) else ''
+            self.clog_note.configure(text=(f'읽는 중: {used}{extra}' if used else
                                            ('파일을 못 찾았어요: 직접 골라 주세요' if s.client_log else '꺼짐')))
         self._saved_values = self._values()
         self._check_dirty()
@@ -559,6 +573,10 @@ class SettingsPage(ttk.Frame):
             self._note('저장 완료 · 일부 단축키 등록 실패 (⚠ 줄)', COLORS['warn'])
         else:
             self._note('저장 완료 · 단축키 적용됨' if (self.state.app and keys_changed) else '저장 완료', COLORS['good'])
+
+    def open_captures(self):
+        from .capture_view import open_view
+        open_view(self.winfo_toplevel())
 
     def find_client_log(self):
         from .. import client_log

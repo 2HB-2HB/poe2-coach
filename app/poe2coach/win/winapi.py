@@ -546,6 +546,7 @@ class AdviceCard:
                 return False
             user.SendMessageW(self.hwnd, 0x30, gdi.GetStockObject(17) or 0, 0)
             user.SetLayeredWindowAttributes(self.hwnd, 0, 240, 2)
+            exclude_from_capture(self.hwnd)
         from textwrap import wrap
         lines = [piece for line in text.splitlines() for piece in (wrap(line, 38) or [''])][:max_lines]
         height = 22 + 18 * len(lines)
@@ -700,12 +701,34 @@ def float_on_top(tk_window, x=None, y=None, width=None, height=None, alpha=None,
         flags |= 0x0001 | 0x0002                              # NOSIZE | NOMOVE
         x = y = width = height = 0
     user.SetWindowPos(hwnd, w.HWND(-1), int(x), int(y), int(width), int(height), flags)
+    exclude_from_capture(hwnd)
     r = w.RECT()
     user.GetWindowRect(hwnd, ctypes.byref(r))
     fg = user.GetForegroundWindow()
     return (f'visible={bool(user.IsWindowVisible(hwnd))} rect=({r.left},{r.top},{r.right},{r.bottom}) '
             f'owner_was={"iconic" if owner_iconic else ("yes" if owner else "none")} '
             f'front={window_class(fg) if fg else "?"}')
+
+
+_EXCLUDED = set()
+
+
+def exclude_from_capture(hwnd) -> bool:
+    """Our overlay windows stay visible on the monitor but are left out of screen captures (Windows 10 2004+:
+    SetWindowDisplayAffinity WDA_EXCLUDEFROMCAPTURE). So the next F6 picture sees the game, not our arrows or
+    price tags (idea from ePOE's public guide). Older Windows refuses: ignored, the hide-before-capture stays."""
+    if not IS_WIN or not hwnd:
+        return False
+    key = int(hwnd)
+    if key in _EXCLUDED:
+        return True
+    try:
+        ok = bool(user.SetWindowDisplayAffinity(w.HWND(key), 0x11))
+    except Exception:
+        ok = False
+    if ok:
+        _EXCLUDED.add(key)
+    return ok
 
 
 def make_click_through(tk_window, transparent=True) -> bool:
