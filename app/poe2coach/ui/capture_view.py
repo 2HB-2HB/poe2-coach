@@ -122,6 +122,34 @@ class CaptureView:
             self.cv.create_line(x, y - 10, x, y + 10, fill='#ff4040', width=2)
         return scale
 
+    def _stages(self, d):
+        """Step by step, for comparing with another tool on the same screen: ① list found ② names and counts per row
+        ③ price per row and the pick."""
+        r = d.get('reward') or {}
+        raw = d.get('raw_tags') or []
+        tags = r.get('tags') or []
+        self._line('단계별 결과 (같은 화면 비교용)', 'h')
+        if not raw and not tags:
+            self._line('① 목록: 시세가 잡힌 이름을 화면에서 못 찾았어요 → ②③ 없음')
+            return
+        if r.get('away_from_mouse'):
+            found = bool(r.get('one_list'))
+            why = '시세 잡힌 줄이 모두 한 목록에 있음' if found else '다른 곳에도 시세 잡힌 줄이 있어 목록을 확정 못 함'
+        else:
+            found = not r.get('unsure', True)
+            why = '마우스 밑 목록 찾음' if found else '마우스 근처에서 목록 경계를 못 찾음'
+        self._line(f'① 목록 영역: {"찾음" if found else "못 찾음"} ({why}) · 시세 잡힌 줄 {len(raw or tags)}개')
+        rows = tags or raw
+        self._line('② 줄별 이름·수량')
+        for g in rows:
+            cnt = f'{g.get("count")}개' if g.get('count_read') else '수량 못 읽음'
+            self._line(f'   {g.get("label") or g.get("en")} · {cnt}' + (' · 이름 추정' if g.get('guess') else ''))
+        self._line('③ 줄별 가격·추천' + (f' (리그 {d["league"]})' if d.get('league') else ''))
+        for g in rows:
+            self._line(f'   {"★ " if g.get("best") else ""}{g.get("label") or g.get("en")}: {g.get("price", "")}')
+        if found and not any(g.get('best') for g in rows):
+            self._line('   추천 없음 (수량 못 읽음 / 이름 추정 / 다른 리그 시세 중 하나)', 'dim')
+
     def _facts(self, d, scale):
         self._line('표시: 빨간 + = 마우스, 노란 점선 = 마우스 근처 읽은 범위, 파란 상자 = 읽은 줄, '
                    '초록/금색 = 시세 붙인 줄', 'dim')
@@ -131,6 +159,8 @@ class CaptureView:
             self._line(f'노드 이름: {", ".join(m.get("node_names") or []) or "못 찾음"} ({m.get("where") or "-"})')
             self._line(f'트리 화면으로 보임: {m.get("tree_screen")} · 레벨 글자: {m.get("level_seen")} · '
                        f'누르기 전 {m.get("marks_before", 0)}/3')
+        if d.get('kind') == 'reward' or d.get('reward') or d.get('raw_tags'):
+            self._stages(d)
         r = d.get('reward')
         if r:
             self._line('보상 목록', 'h')

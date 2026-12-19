@@ -172,6 +172,9 @@ def copy_item_once(root, ctx, restore, then, wait_ms=80, tries=14, advanced=True
     send()
 
 
+TAG_KEYS = ('en', 'label', 'box', 'count', 'count_read', 'guess', 'total', 'price', 'best')
+
+
 def note_capture(app, **facts):
     """Add what this press found to its F6 record (local file only, never log.txt)."""
     rec = getattr(app, '_rec', None)
@@ -1079,6 +1082,8 @@ class App:
                 return reward_pick.tier_rows(omens, '시세가 잡힌 이름이 2개 미만이라 범용 순서로 보여줘요.',
                                              near=near_names) if len(omens) >= 2 else None
             tags = reward_pick.row_tags(self._whole_rows(shot), forms, table, meta)
+            self._note_capture(raw_tags=[{k: g.get(k) for k in TAG_KEYS if k in g} for g in tags],
+                               league=meta.get('league'))
             # only the list under the mouse (an open inventory beside it must not get tags or the gold mark)
             tags, sure = reward_pick.one_list(tags, (ctx[0], ctx[1]))
             unsure = not (sure and len(tags) >= 2)
@@ -1095,7 +1100,7 @@ class App:
                     return reward_pick.tier_rows(omens, '보상 목록 범위를 확실히 못 찾아서 범용 순서로 보여줘요.',
                                                  near=near_names) if len(omens) >= 2 else None
             self._note_capture(reward={'near': sorted(near_names), 'on_screen': n, 'unsure': unsure,
-                                       'tags': [{k: g.get(k) for k in ('en', 'label', 'box', 'count', 'total', 'price', 'best')
+                                       'tags': [{k: g.get(k) for k in TAG_KEYS
                                                  if k in g} for g in tags]})
             if not reward_pick.same_league(settings.league, meta.get('league')):
                 for g in tags:
@@ -1194,8 +1199,7 @@ class App:
                 rows = res[0]
                 self._reward_tags = res[2] if len(res) > 2 else []
                 self._note_capture(reward={'away_from_mouse': True, 'one_list': len(res) > 2,
-                                           'tags': [{k: g.get(k) for k in ('en', 'label', 'box', 'count', 'total',
-                                                                           'price', 'best') if k in g}
+                                           'tags': [{k: g.get(k) for k in TAG_KEYS if k in g}
                                                     for g in (res[2] if len(res) > 2 else [])]})
             except Exception as exc:
                 print(f'[read] F6 rewards (whole): no prices ({str(exc)[:80]})', flush=True)

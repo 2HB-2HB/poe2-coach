@@ -64,6 +64,18 @@ class Records(unittest.TestCase):
             self.assertEqual(len(v.files), 1)
             root.update()
             self.assertIn('패시브', v.head.cget('text'))
+            r = C.Record((40, 30, bytes(4 * 40 * 30)), (5, 6, 0, 0, 40, 30, 1), 'reward')
+            r.add(raw_tags=[{'en': 'Chaos Orb', 'label': '2x 카오스 오브', 'count': 2, 'count_read': True,
+                             'price': '20c', 'best': True, 'box': [1, 1, 20, 8]}],
+                  reward={'unsure': False, 'tags': []}, league='Conquerors of Wraeclast')
+            r.stamp = '29990101-000000-000'
+            r.save()
+            self._wait('reward', 1)
+            v = CaptureView(root)
+            text = v.txt.get('1.0', 'end')
+            self.assertIn('① 목록 영역: 찾음', text)
+            self.assertIn('2개', text)
+            self.assertIn('★ 2x 카오스 오브: 20c', text)
         finally:
             root.destroy()
 
