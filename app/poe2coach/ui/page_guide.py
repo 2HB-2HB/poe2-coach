@@ -46,6 +46,7 @@ class GuidePage(ttk.Frame):
         self.cards = Cards(self, self._toggle_done)
         self.cards.pack(fill='both', expand=True, pady=(2, 6))
         self.done = set()
+        self.camp_keys = set()
         self.notes_lbl = button(self, '작성자 메모 (PoB 빌드 안) ▸', self.toggle_notes)
         self.notes = TextBox(self, height=9)          # folded; the button shows only when the build has notes
         state.on_build(self.on_build)
@@ -105,13 +106,73 @@ class GuidePage(ttk.Frame):
         self.show()
 
     def _toggle_done(self, tip):
+        k = tip_key(tip)
+        if k in self.camp_keys:                       # zone guide checks: kept per character, not per guide
+            done = load_done(self._camp_slot())
+            done.symmetric_difference_update({k})
+            save_done(self._camp_slot(), done)
+            self.show(keep_scroll=True)
+            return
         g = self.guide()
         if not g:
             return
-        k = tip_key(tip)
         self.done.symmetric_difference_update({k})
         save_done(self._slot(g), self.done)
         self.show(keep_scroll=True)
+
+    def _camp_slot(self):
+        from .. import builds_store
+        cur = builds_store.current()
+        return done_slot('campaign', cur['id'] if cur else '')
+
+    def _zone_sections(self):
+        """Cards for the zone the game log says I'm in: bosses, permanent rewards (꼭 챙기기), next zones, and the
+        act's rewards still not ticked. Empty when the log is off or I'm in a map / hideout."""
+        from .. import campaign
+        self.camp_keys = set()
+        aid = getattr(self.state, 'zone', '') or ''
+        z = campaign.zone(aid)
+        if not z:
+            return [], set()
+        done = load_done(self._camp_slot())
+        act = campaign.act_label(z)
+        lv = getattr(self.state, 'zone_level', 0) or z.get('level', 0)
+        title = f'지금 지역: {z["kr"]} ({act}' + (f' · 지역 레벨 {lv}' if lv else '') + ') · 게임 로그 기준'
+        here = []
+        for b in z.get('bosses_kr') or z.get('bosses_en') or []:
+            here.append(Tip(1, 100, '퀘스트', f'보스: {b}', when='이 지역'))
+        for r in campaign.key_rewards(z):
+            here.append(Tip(1, 100, '패시브', f'{z["kr"]}: {campaign.reward_line(r)}',
+                            when=f'꼭 챙기기 · {campaign.KIND_KR.get(r["kind"], "")}'))
+        picks = [r for r in z.get('rewards', []) if r.get('kind') == 'other']
+        if picks:
+            src = picks[0].get('from_kr') or picks[0].get('from_en', '')
+            here.append(Tip(1, 100, '퀘스트', f'{src}: 영구 보상 중 하나 고르기 — ' +
+                            ' / '.join(r.get('kr') or r['en'] for r in picks), when='이 지역'))
+        if z.get('town') and not here:
+            here.append(Tip(1, 100, '퀘스트', f'{z["kr"]}: 마을이에요. 상점·퀘스트 보상 확인', when='이 지역'))
+        nxt = z.get('next_kr') or []
+        sections = [(title, COLORS['gold'], here, False)] if here else \
+            [(title, COLORS['gold'], '이 지역엔 보스나 영구 보상이 없어요.', False)]
+        if nxt:
+            sections.append(('', COLORS['dim'], '연결된 곳: ' + ' · '.join(nxt), False))
+        left = []
+        for k, a, r in campaign.act_rewards(z):
+            if k == aid:
+                continue
+            left.append(Tip(1, 100, '패시브', f'{a["kr"]}: {campaign.reward_line(r)}',
+                            when=f'{act} 영구 보상 · {campaign.KIND_KR.get(r["kind"], "")}'))
+        self.camp_keys = {tip_key(t) for t in here + left}
+        rest = [t for t in left if tip_key(t) not in done]
+        if rest:
+            sections.append((f'{act}에서 아직 안 챙긴 영구 보상', COLORS['good'], rest, False))
+        qs = campaign.required_quests(z)
+        if qs:
+            sections.append(('', COLORS['dim'], f'{act} 필수 퀘스트: ' + ' → '.join(qs), False))
+        got = [t for t in here + left if tip_key(t) in done]
+        if got:
+            sections.append((f'{act} 챙긴 것', COLORS['good'], got, True))
+        return sections, done
 
     def _slot(self, g):
         from .. import builds_store
@@ -169,7 +230,8 @@ class GuidePage(ttk.Frame):
         if not g:
             self.head.configure(text='불러온 가이드가 없어요. "가이드 파일 불러오기"나 "내 가이드 만들기"로 넣을 수 있어요.')
             self.timeline.set(lv, stages, [], self._real())
-            self.cards.set([(dtitle, COLORS['gold'], dcards, False)] if dcards else [], set())
+            zsec, zdone = self._zone_sections()
+            self.cards.set(zsec + ([(dtitle, COLORS['gold'], dcards, False)] if dcards else []), zdone)
             return
         self.done = load_done(self._slot(g))
         src = ' · '.join(x for x in (g.author, f'게임 {g.game_version} 기준' if g.game_version else '') if x)
@@ -188,7 +250,7 @@ class GuidePage(ttk.Frame):
         now, soon, always = g.for_level(lv)
         todo = [t for t in now + always if tip_key(t) not in self.done]
         done = [t for t in now + always if tip_key(t) in self.done]
-        sections = []
+        sections, zdone = self._zone_sections()
         from_build = any(g is x for x in self.state.extra_guides)    # this guide came with the loaded build
         if dcards and from_build:
             sections.append((dtitle, COLORS['gold'], dcards, True))
@@ -204,7 +266,7 @@ class GuidePage(ttk.Frame):
             sections.append(('', COLORS['dim'], '카드를 누르면 ✔ 한 것으로 표시돼요 (다시 누르면 취소). '
                                                 '내 캐릭터에 했는지는 코치가 몰라서 직접 체크해요.', False))
         y = self.cards.c.yview()[0]
-        self.cards.set(sections, self.done)
+        self.cards.set(sections, self.done | zdone)
         if keep_scroll:
             self.cards.c.yview_moveto(y)
 

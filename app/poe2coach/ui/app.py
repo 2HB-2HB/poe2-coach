@@ -614,6 +614,16 @@ class App:
                 s.ocr_language = lang                 # read the screen in the game's own language
                 s.save()
         self.clog = client_log.LogTail(path)
+        from .. import campaign
+        last = campaign.last_area(path)              # where the character is now (end of the same file)
+        if last:
+            self.state.zone, self.state.zone_level = last
+            guide = self.pages.get('레벨 가이드') if hasattr(self, 'pages') else None
+            if guide is not None:
+                try:
+                    guide.show(keep_scroll=True)
+                except Exception:
+                    pass
         self.clog_maps = client_log.MapTracker()
         self.clog_counts = {'area': 0, 'level': 0, 'death': 0}
         print('[clientlog] reading new lines of', Path(path).name, flush=True)   # never the lines themselves
@@ -638,7 +648,8 @@ class App:
                 if s.client_log_maps and loot_store.add_death():
                     self.state.status('게임 로그: 사망 1회 기록')
             elif ev.kind == 'area':
-                self.state.zone = ev.area
+                self.state.zone, self.state.zone_level = ev.area, ev.area_level
+                self._zone_status(ev.area)
                 act = self.clog_maps.on_area(ev)
                 if s.client_log_maps and act:
                     if act[0] == 'start':
@@ -661,6 +672,19 @@ class App:
                         guide.show(keep_scroll=True)
                     except Exception:
                         pass
+
+    def _zone_status(self, area_id):
+        """One status line when I walk into a campaign zone that gives a permanent reward."""
+        from .. import campaign
+        z = campaign.zone(area_id)
+        if not z:
+            return
+        rs = campaign.key_rewards(z)
+        if rs:
+            self.state.status(f'{z["kr"]}: 꼭 챙기기 — ' + ', '.join(campaign.reward_line(r) for r in rs) +
+                              ' (레벨 가이드 탭)')
+        else:
+            self.state.status(f'지금 지역: {z["kr"]} ({campaign.act_label(z)})')
 
     def on_hotkey(self, name):
         if name == 'smart':

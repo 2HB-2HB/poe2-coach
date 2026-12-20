@@ -1,0 +1,3653 @@
+{
+ "meta": {
+  "source": "poe2db.tw (game data pages, EN + KR), fetched 2026-12-20",
+  "game_version": "1.0"
+ },
+ "areas": {
+  "G1_1": {
+   "en": "The Riverbank",
+   "kr": "강둑",
+   "act": 1,
+   "interlude": false,
+   "level": 1,
+   "town": false,
+   "bosses_en": [
+    "The Bloated Miller"
+   ],
+   "bosses_kr": [
+    "불어 터진 방아꾼"
+   ],
+   "next_kr": [
+    "클리어펠 야영지"
+   ],
+   "rewards": []
+  },
+  "G1_town": {
+   "en": "Clearfell Encampment",
+   "kr": "클리어펠 야영지",
+   "act": 1,
+   "interlude": false,
+   "level": 15,
+   "town": true,
+   "bosses_en": [],
+   "bosses_kr": [],
+   "next_kr": [
+    "강둑",
+    "클리어펠",
+    "바스티리 외곽"
+   ],
+   "rewards": []
+  },
+  "G1_2": {
+   "en": "Clearfell",
+   "kr": "클리어펠",
+   "act": 1,
+   "interlude": false,
+   "level": 2,
+   "town": false,
+   "bosses_en": [
+    "Beira of the Rotten Pack"
+   ],
+   "bosses_kr": [
+    "썩은 무리의 베이라"
+   ],
+   "next_kr": [
+    "클리어펠 야영지",
+    "진흙 토굴",
+    "그렐우드"
+   ],
+   "rewards": [
+    {
+     "en": "+10% to Cold Resistance",
+     "kr": "냉기 저항 +10%",
+     "kind": "res",
+     "from_en": "Beira of the Rotten Pack",
+     "from_kr": "썩은 무리의 베이라"
+    }
+   ]
+  },
+  "G1_3": {
+   "en": "Mud Burrow",
+   "kr": "진흙 토굴",
+   "act": 1,
+   "interlude": false,
+   "level": 3,
+   "town": false,
+   "bosses_en": [
+    "The Devourer"
+   ],
+   "bosses_kr": [
+    "포식자"
+   ],
+   "next_kr": [
+    "클리어펠"
+   ],
+   "rewards": []
+  },
+  "G1_4": {
+   "en": "The Grelwood",
+   "kr": "그렐우드",
+   "act": 1,
+   "interlude": false,
+   "level": 4,
+   "town": false,
+   "bosses_en": [
+    "The Brambleghast"
+   ],
+   "bosses_kr": [
+    "가시나무망령"
+   ],
+   "next_kr": [
+    "클리어펠",
+    "붉은 계곡",
+    "으스스한 덩굴",
+    "사라진 지하 묘지"
+   ],
+   "rewards": []
+  },
+  "ExpeditionSubArea_Kalguur_Act1": {
+   "en": "Lost Catacombs",
+   "kr": "사라진 지하 묘지",
+   "act": 1,
+   "interlude": false,
+   "level": 12,
+   "town": false,
+   "bosses_en": [],
+   "bosses_kr": [],
+   "next_kr": [
+    "그렐우드"
+   ],
+   "rewards": []
+  },
+  "G1_5": {
+   "en": "The Red Vale",
+   "kr": "붉은 계곡",
+   "act": 1,
+   "interlude": false,
+   "level": 5,
+   "town": false,
+   "bosses_en": [
+    "The Rust King"
+   ],
+   "bosses_kr": [
+    "녹왕"
+   ],
+   "next_kr": [
+    "그렐우드"
+   ],
+   "rewards": []
+  },
+  "G1_6": {
+   "en": "The Grim Tangle",
+   "kr": "으스스한 덩굴",
+   "act": 1,
+   "interlude": false,
+   "level": 6,
+   "town": false,
+   "bosses_en": [
+    "The Rotten Druid"
+   ],
+   "bosses_kr": [
+    "썩은 드루이드"
+   ],
+   "next_kr": [
+    "그렐우드",
+    "영원한 자의 공동묘지"
+   ],
+   "rewards": []
+  },
+  "G1_7": {
+   "en": "Cemetery of the Eternals",
+   "kr": "영원한 자의 공동묘지",
+   "act": 1,
+   "interlude": false,
+   "level": 7,
+   "town": false,
+   "bosses_en": [
+    "Lachlann of Endless Lament"
+   ],
+   "bosses_kr": [
+    "끝없는 한탄의 라클란"
+   ],
+   "next_kr": [
+    "으스스한 덩굴",
+    "집정관의 능묘",
+    "사냥터",
+    "배우자의 무덤"
+   ],
+   "rewards": []
+  },
+  "G1_8": {
+   "en": "Mausoleum of the Praetor",
+   "kr": "집정관의 능묘",
+   "act": 1,
+   "interlude": false,
+   "level": 8,
+   "town": false,
+   "bosses_en": [
+    "Draven, the Eternal Praetor"
+   ],
+   "bosses_kr": [
+    "영원의 집정관 드레이븐"
+   ],
+   "next_kr": [
+    "영원한 자의 공동묘지"
+   ],
+   "rewards": []
+  },
+  "G1_9": {
+   "en": "Tomb of the Consort",
+   "kr": "배우자의 무덤",
+   "act": 1,
+   "interlude": false,
+   "level": 8,
+   "town": false,
+   "bosses_en": [
+    "Asinia, the Praetor's Consort"
+   ],
+   "bosses_kr": [
+    "집정관의 배우자 아시니아"
+   ],
+   "next_kr": [
+    "영원한 자의 공동묘지"
+   ],
+   "rewards": []
+  },
+  "G1_10": {
+   "en": "Root Hollow",
+   "kr": "뿌리 동혈",
+   "act": 1,
+   "interlude": false,
+   "level": 15,
+   "town": false,
+   "bosses_en": [
+    "The Rotten Druid"
+   ],
+   "bosses_kr": [
+    "썩은 드루이드"
+   ],
+   "next_kr": [
+    "그렐우드"
+   ],
+   "rewards": []
+  },
+  "G1_11": {
+   "en": "Hunting Grounds",
+   "kr": "사냥터",
+   "act": 1,
+   "interlude": false,
+   "level": 10,
+   "town": false,
+   "bosses_en": [
+    "The Crowbell"
+   ],
+   "bosses_kr": [
+    "까마귀종"
+   ],
+   "next_kr": [
+    "영원한 자의 공동묘지",
+    "오검 농지",
+    "프레이쏜"
+   ],
+   "rewards": [
+    {
+     "en": "Grants Two Weapon Set Passive Skill Points",
+     "kr": "무기 세트 패시브 스킬 포인트 2포인트 부여",
+     "kind": "passive",
+     "from_en": "The Crowbell",
+     "from_kr": "까마귀종"
+    }
+   ]
+  },
+  "G1_12": {
+   "en": "Freythorn",
+   "kr": "프레이쏜",
+   "act": 1,
+   "interlude": false,
+   "level": 11,
+   "town": false,
+   "bosses_en": [],
+   "bosses_kr": [],
+   "next_kr": [
+    "사냥터"
+   ],
+   "rewards": [
+    {
+     "en": "+30 to Spirit",
+     "kr": "정신력 +30",
+     "kind": "spirit",
+     "from_en": "The King in the Mists",
+     "from_kr": "연무 속의 왕"
+    }
+   ]
+  },
+  "G1_13_1": {
+   "en": "Ogham Farmlands",
+   "kr": "오검 농지",
+   "act": 1,
+   "interlude": false,
+   "level": 12,
+   "town": false,
+   "bosses_en": [],
+   "bosses_kr": [],
+   "next_kr": [
+    "사냥터",
+    "오검 마을"
+   ],
+   "rewards": [
+    {
+     "en": "Grants Two Weapon Set Passive Skill Points",
+     "kr": "무기 세트 패시브 스킬 2포인트 부여",
+     "kind": "passive",
+     "from_en": "Una's Hut",
+     "from_kr": "우나의 오두막"
+    }
+   ]
+  },
+  "G1_13_2": {
+   "en": "Ogham Village",
+   "kr": "오검 마을",
+   "act": 1,
+   "interlude": false,
+   "level": 13,
+   "town": false,
+   "bosses_en": [
+    "The Executioner"
+   ],
+   "bosses_kr": [
+    "사형 집행자"
+   ],
+   "next_kr": [
+    "오검 농지",
+    "저택 성벽"
+   ],
+   "rewards": []
+  },
+  "G1_14": {
+   "en": "The Manor Ramparts",
+   "kr": "저택 성벽",
+   "act": 1,
+   "interlude": false,
+   "level": 14,
+   "town": false,
+   "bosses_en": [],
+   "bosses_kr": [],
+   "next_kr": [
+    "오검 마을",
+    "오검 저택"
+   ],
+   "rewards": []
+  },
+  "G1_15": {
+   "en": "Ogham Manor",
+   "kr": "오검 저택",
+   "act": 1,
+   "interlude": false,
+   "level": 15,
+   "town": false,
+   "bosses_en": [
+    "Candlemass, the Living Rite",
+    "Count Geonor"
+   ],
+   "bosses_kr": [
+    "살아있는 의례 양초덩어리",
+    "지오너 백작"
+   ],
+   "next_kr": [
+    "저택 성벽"
+   ],
+   "rewards": [
+    {
+     "en": "+20 to maximum Life",
+     "kr": "최대 생명력 +20",
+     "kind": "life",
+     "from_en": "Candlemass, the Living Rite",
+     "from_kr": "살아있는 의례 양초덩어리"
+    }
+   ]
+  },
+  "Conquerors_ForestCamp": {
+   "en": "Forest Outpost",
+   "kr": "숲 전초기지",
+   "act": 1,
+   "interlude": false,
+   "level": 5,
+   "town": false,
+   "bosses_en": [],
+   "bosses_kr": [],
+   "next_kr": [],
+   "rewards": []
+  },
+  "Conquerors_Village_Offense": {
+   "en": "Corrupted Hamlet",
+   "kr": "타락한 촌락",
+   "act": 1,
+   "interlude": false,
+   "level": 7,
+   "town": false,
+   "bosses_en": [],
+   "bosses_kr": [],
+   "next_kr": [],
+   "rewards": []
+  },
+  "Conquerors_Village_Defence": {
+   "en": "Threatened Village",
+   "kr": "위협받는 마을",
+   "act": 1,
+   "interlude": false,
+   "level": 13,
+   "town": false,
+   "bosses_en": [],
+   "bosses_kr": [],
+   "next_kr": [],
+   "rewards": []
+  },
+  "Conquerors_NobleCemetery": {
+   "en": "Crimson Cemetery",
+   "kr": "진홍색 공동묘지",
+   "act": 1,
+   "interlude": false,
+   "level": 8,
+   "town": false,
+   "bosses_en": [
+    "Stenor, the Dusk Bringer",
+    "Trivian, the Dawn Caller",
+    "Slaying Enemies close together can attract monsters from Beyond this realm",
+    "map beyond faction override [4]",
+    "map is vampire inhabited [1]",
+    "Crimson Cemetery Attr /5",
+    "Name",
+    "Show Full Descriptions",
+    "Act",
+    "1",
+    "Level",
+    "8",
+    "Boss",
+    "Stenor, the Dusk Bringer",
+    "Trivian, the Dawn Caller",
+    "Mods",
+    "Slaying Enemies close together can attract monsters from Beyond this realm",
+    "map beyond faction override [4]",
+    "map is vampire inhabited [1]",
+    "Topologies",
+    "Level",
+    "Name",
+    "Experience",
+    "Damage",
+    "Attack Time",
+    "Life",
+    "Armour",
+    "Evasion"
+   ],
+   "bosses_kr": [
+    "황혼의 인도자 스테너",
+    "여명의 소환사 트리비안",
+    "Mods",
+    "서로 가까이 있는 적을 처치하면 이계 몬스터를 불러옴",
+    "map beyond faction override [4]",
+    "map is vampire inhabited [1]"
+   ],
+   "next_kr": [],
+   "rewards": []
+  },
+  "Conquerors_Prison": {
+   "en": "Ogham Prison",
+   "kr": "오검 감옥",
+   "act": 1,
+   "interlude": false,
+   "level": 15,
+   "town": false,
+   "bosses_en": [
+    "Moricar, the Fell Warden",
+    "Ogham Prison Attr /4",
+    "Name",
+    "Show Full Descriptions",
+    "Act",
+    "1",
+    "Level",
+    "15",
+    "Boss",
+    "Moricar, the Fell Warden",
+    "Topologies",
+    "Level",
+    "Name",
+    "Experience",
+    "Damage",
+    "Attack Time",
+    "Life",
+    "Armour",
+    "Evasion",
+    "Energy Shield",
+    "15",
+    "Moricar, the Fell Warden",
+    "6,545",
+    "54",
+    "2.1315",
+    "11,192",
+    "81",
+    "30",
+    "75"
+   ],
+   "bosses_kr": [
+    "타락한 간수 모리카르"
+   ],
+   "next_kr": [],
+   "rewards": []
+  },
+  "G2_1": {
+   "en": "Vastiri Outskirts",
+   "kr": "바스티리 외곽",
+   "act": 2,
+   "interlude": false,
+   "level": 16,
+   "town": false,
+   "bosses_en": [
+    "Rathbreaker"
+   ],
+   "bosses_kr": [
+    "토성파괴자"
+   ],
+   "next_kr": [
+    "클리어펠 야영지",
+    "아르듀라 카라반"
+   ],
+   "rewards": []
+  },
+  "G2_town": {
+   "en": "The Ardura Caravan",
+   "kr": "아르듀라 카라반",
+   "act": 2,
+   "interlude": false,
+   "level": 32,
+   "town": true,
+   "bosses_en": [],
+   "bosses_kr": [],
+   "next_kr": [
+    "바스티리 외곽",
+    "배반자의 통로",
+    "케스",
+    "마스토돈 불모지",
+    "거신의 계곡",
+    "데샤르",
+    "모둔 채석장",
+    "드레드노트의 바퀴 자국",
+    "드레드노트",
+    "세케마의 시련",
+    "할라니 관문",
+    "모래에 휩쓸린 습지",
+    "거신의 두개골"
+   ],
+   "rewards": []
+  },
+  "G2_2": {
+   "en": "Traitor's Passage",
+   "kr": "배반자의 통로",
+   "act": 2,
+   "interlude": false,
+   "level": 19,
+   "town": false,
+   "bosses_en": [
+    "Balbala, the Traitor"
+   ],
+   "bosses_kr": [
+    "배반자 발바라"
+   ],
+   "next_kr": [
+    "아르듀라 카라반",
+    "할라니 관문"
+   ],
+   "rewards": []
+  },
+  "G2_3": {
+   "en": "The Halani Gates",
+   "kr": "할라니 관문",
+   "act": 2,
+   "interlude": false,
+   "level": 20,
+   "town": false,
+   "bosses_en": [
+    "Jamanra, the Risen King"
+   ],
+   "bosses_kr": [
+    "일어난 왕 자만라"
+   ],
+   "next_kr": [
+    "배반자의 통로",
+    "아르듀라 카라반"
+   ],
+   "rewards": []
+  },
+  "G2_4_1": {
+   "en": "Keth",
+   "kr": "케스",
+   "act": 2,
+   "interlude": false,
+   "level": 21,
+   "town": false,
+   "bosses_en": [
+    "Kabala, Constrictor Queen"
+   ],
+   "bosses_kr": [
+    "위압자 여왕 카발라"
+   ],
+   "next_kr": [
+    "아르듀라 카라반",
+    "잃어버린 도시"
+   ],
+   "rewards": [
+    {
+     "en": "Grants Two Weapon Set Passive Skill Points",
+     "kr": "무기 세트 패시브 스킬 포인트 2포인트 부여",
+     "kind": "passive",
+     "from_en": "Kabala, Constrictor Queen",
+     "from_kr": "위압자 여왕 카발라"
+    }
+   ]
+  },
+  "G2_4_2": {
+   "en": "The Lost City",
+   "kr": "잃어버린 도시",
+   "act": 2,
+   "interlude": false,
+   "level": 22,
+   "town": false,
+   "bosses_en": [],
+   "bosses_kr": [],
+   "next_kr": [
+    "케스",
+    "묻힌 성소"
+   ],
+   "rewards": []
+  },
+  "G2_4_3": {
+   "en": "Buried Shrines",
+   "kr": "묻힌 성소",
+   "act": 2,
+   "interlude": false,
+   "level": 23,
+   "town": false,
+   "bosses_en": [
+    "Azarian, the Forsaken Son"
+   ],
+   "bosses_kr": [
+    "버림받은 아들 아자리안"
+   ],
+   "next_kr": [
+    "잃어버린 도시"
+   ],
+   "rewards": []
+  },
+  "G2_5_1": {
+   "en": "Mastodon Badlands",
+   "kr": "마스토돈 불모지",
+   "act": 2,
+   "interlude": false,
+   "level": 21,
+   "town": false,
+   "bosses_en": [],
+   "bosses_kr": [],
+   "next_kr": [
+    "아르듀라 카라반",
+    "뼈 구덩이",
+    "무광의 통로"
+   ],
+   "rewards": []
+  },
+  "G2_5_2": {
+   "en": "The Bone Pits",
+   "kr": "뼈 구덩이",
+   "act": 2,
+   "interlude": false,
+   "level": 22,
+   "town": false,
+   "bosses_en": [
+    "Ekbab, Ancient Steed"
+   ],
+   "bosses_kr": [
+    "고대의 군상 에크밥"
+   ],
+   "next_kr": [
+    "마스토돈 불모지"
+   ],
+   "rewards": []
+  },
+  "Abyss_Intro": {
+   "en": "Lightless Passage",
+   "kr": "무광의 통로",
+   "act": 2,
+   "interlude": false,
+   "level": 22,
+   "town": false,
+   "bosses_en": [],
+   "bosses_kr": [],
+   "next_kr": [
+    "마스토돈 불모지",
+    "영혼의 우물"
+   ],
+   "rewards": []
+  },
+  "Abyss_Hub": {
+   "en": "The Well of Souls",
+   "kr": "영혼의 우물",
+   "act": 2,
+   "interlude": false,
+   "level": 22,
+   "town": false,
+   "bosses_en": [
+    "Vessel of Kulemak",
+    "Players cannot gain or lose experience",
+    "map force human players when loading in [1]",
+    "map drop no league tablets [1]",
+    "From anywhere, and everywhere, it is... down.",
+    "The Well of Souls Attr /6",
+    "Name",
+    "Show Full Descriptions",
+    "Act",
+    "10",
+    "Level",
+    "79",
+    "Boss",
+    "Vessel of Kulemak",
+    "Tags",
+    "pinnacle_boss",
+    "Mods",
+    "Players cannot gain or lose experience",
+    "map force human players when loading in [1]",
+    "map drop no league tablets [1]",
+    "Topologies",
+    "Level",
+    "Name",
+    "Experience",
+    "Damage",
+    "Attack Time",
+    "Life",
+    "Armour",
+    "Evasion"
+   ],
+   "bosses_kr": [
+    "쿨레막의 그릇"
+   ],
+   "next_kr": [
+    "무광의 통로"
+   ],
+   "rewards": []
+  },
+  "G2_6": {
+   "en": "Valley of the Titans",
+   "kr": "거신의 계곡",
+   "act": 2,
+   "interlude": false,
+   "level": 21,
+   "town": false,
+   "bosses_en": [],
+   "bosses_kr": [],
+   "next_kr": [
+    "아르듀라 카라반",
+    "거신 석굴"
+   ],
+   "rewards": []
+  },
+  "G2_7": {
+   "en": "The Titan Grotto",
+   "kr": "거신 석굴",
+   "act": 2,
+   "interlude": false,
+   "level": 22,
+   "town": false,
+   "bosses_en": [
+    "Zalmarath, the Colossus"
+   ],
+   "bosses_kr": [
+    "거상 잘마라트"
+   ],
+   "next_kr": [
+    "거신의 계곡"
+   ],
+   "rewards": []
+  },
+  "G2_8": {
+   "en": "Deshar",
+   "kr": "데샤르",
+   "act": 2,
+   "interlude": false,
+   "level": 28,
+   "town": false,
+   "bosses_en": [],
+   "bosses_kr": [],
+   "next_kr": [
+    "아르듀라 카라반",
+    "통곡의 길"
+   ],
+   "rewards": [
+    {
+     "en": "Grants Two Weapon Set Passive Skill Points",
+     "kr": "무기 세트 패시브 스킬 포인트 2포인트 부여",
+     "kind": "passive",
+     "from_en": "Final Letter",
+     "from_kr": "마지막 편지"
+    }
+   ]
+  },
+  "G2_9_1": {
+   "en": "Path of Mourning",
+   "kr": "통곡의 길",
+   "act": 2,
+   "interlude": false,
+   "level": 29,
+   "town": false,
+   "bosses_en": [],
+   "bosses_kr": [],
+   "next_kr": [
+    "데샤르",
+    "데샤르의 첨탑"
+   ],
+   "rewards": []
+  },
+  "G2_9_2": {
+   "en": "The Spires of Deshar",
+   "kr": "데샤르의 첨탑",
+   "act": 2,
+   "interlude": false,
+   "level": 30,
+   "town": false,
+   "bosses_en": [
+    "Tor Gul, the Defiler"
+   ],
+   "bosses_kr": [
+    "모독자 토르 굴"
+   ],
+   "next_kr": [
+    "통곡의 길"
+   ],
+   "rewards": [
+    {
+     "en": "+10% to Lightning Resistance",
+     "kr": "번개 저항 +10%",
+     "kind": "res",
+     "from_en": "Sisters of Garukhan",
+     "from_kr": "가루칸의 자매들"
+    }
+   ]
+  },
+  "G2_10_1": {
+   "en": "Mawdun Quarry",
+   "kr": "모둔 채석장",
+   "act": 2,
+   "interlude": false,
+   "level": 17,
+   "town": false,
+   "bosses_en": [],
+   "bosses_kr": [],
+   "next_kr": [
+    "아르듀라 카라반",
+    "모둔 광산"
+   ],
+   "rewards": []
+  },
+  "G2_10_2": {
+   "en": "Mawdun Mine",
+   "kr": "모둔 광산",
+   "act": 2,
+   "interlude": false,
+   "level": 18,
+   "town": false,
+   "bosses_en": [
+    "Rudja, the Dread Engineer"
+   ],
+   "bosses_kr": [
+    "공포의 기술자 룻자"
+   ],
+   "next_kr": [
+    "모둔 채석장"
+   ],
+   "rewards": []
+  },
+  "G2_12": {
+   "en": "Dreadnought",
+   "kr": "드레드노트",
+   "act": 2,
+   "interlude": false,
+   "level": 31,
+   "town": false,
+   "bosses_en": [
+    "Jamanra, the Abomination"
+   ],
+   "bosses_kr": [
+    "흉물 자만라"
+   ],
+   "next_kr": [
+    "아르듀라 카라반"
+   ],
+   "rewards": []
+  },
+  "G2_13": {
+   "en": "Trial of the Sekhemas",
+   "kr": "세케마의 시련",
+   "act": 2,
+   "interlude": false,
+   "level": 22,
+   "town": false,
+   "bosses_en": [
+    "Rattlecage, the Earthbreaker",
+    "Trial of the Sekhemas Attr /4",
+    "Name",
+    "Show Full Descriptions",
+    "Act",
+    "2",
+    "Level",
+    "22",
+    "Boss",
+    "Rattlecage, the Earthbreaker",
+    "Topologies",
+    "Level",
+    "Name",
+    "Experience",
+    "Damage",
+    "Attack Time",
+    "Life",
+    "Armour",
+    "Evasion",
+    "Energy Shield",
+    "22",
+    "Black Strider",
+    "13,532",
+    "53",
+    "1.47",
+    "17,690",
+    "106",
+    "-30",
+    "0"
+   ],
+   "bosses_kr": [],
+   "next_kr": [
+    "아르듀라 카라반"
+   ],
+   "rewards": []
+  },
+  "ExpeditionSubArea_Kalguur_Act2": {
+   "en": "Skull of the Titan",
+   "kr": "거신의 두개골",
+   "act": 2,
+   "interlude": false,
+   "level": 28,
+   "town": false,
+   "bosses_en": [],
+   "bosses_kr": [],
+   "next_kr": [
+    "아르듀라 카라반"
+   ],
+   "rewards": []
+  },
+  "Conquerors_Caravan": {
+   "en": "Bandit Caravan",
+   "kr": "도적 카라반",
+   "act": 2,
+   "interlude": false,
+   "level": 20,
+   "town": false,
+   "bosses_en": [],
+   "bosses_kr": [],
+   "next_kr": [],
+   "rewards": []
+  },
+  "Conquerors_WaterTemple": {
+   "en": "Sacred Temple",
+   "kr": "성스러운 사원",
+   "act": 2,
+   "interlude": false,
+   "level": 28,
+   "town": false,
+   "bosses_en": [],
+   "bosses_kr": [],
+   "next_kr": [],
+   "rewards": []
+  },
+  "Conquerors_FaridunQimah": {
+   "en": "Arid Reservoir",
+   "kr": "메마른 저수지",
+   "act": 2,
+   "interlude": false,
+   "level": 32,
+   "town": false,
+   "bosses_en": [
+    "Azmadi, the Faridun Prince",
+    "Arid Reservoir Attr /4",
+    "Name",
+    "Show Full Descriptions",
+    "Act",
+    "2",
+    "Level",
+    "32",
+    "Boss",
+    "Azmadi, the Faridun Prince",
+    "Topologies",
+    "Level",
+    "Name",
+    "Experience",
+    "Damage",
+    "Attack Time",
+    "Life",
+    "Armour",
+    "Evasion",
+    "Energy Shield",
+    "32",
+    "Faridun Impaler",
+    "45,591",
+    "72",
+    "1.47",
+    "45,556",
+    "356",
+    "0",
+    "0"
+   ],
+   "bosses_kr": [
+    "파리둔 왕자 아즈마디"
+   ],
+   "next_kr": [],
+   "rewards": []
+  },
+  "Conquerors_SerpentClan": {
+   "en": "Serpent Clan Stronghold",
+   "kr": "독사 혈족 요새",
+   "act": 2,
+   "interlude": false,
+   "level": 24,
+   "town": false,
+   "bosses_en": [
+    "Elzarah, the Cobra Lord",
+    "Serpent Clan Stronghold Attr /4",
+    "Name",
+    "Show Full Descriptions",
+    "Act",
+    "2",
+    "Level",
+    "24",
+    "Boss",
+    "Elzarah, the Cobra Lord",
+    "Topologies",
+    "Level",
+    "Name",
+    "Experience",
+    "Damage",
+    "Attack Time",
+    "Life",
+    "Armour",
+    "Evasion",
+    "Energy Shield",
+    "24",
+    "Serpent Shaman",
+    "16,456",
+    "58",
+    "0.9849",
+    "21,228",
+    "126",
+    "37",
+    "0"
+   ],
+   "bosses_kr": [
+    "코브라 군주 엘자라"
+   ],
+   "next_kr": [],
+   "rewards": []
+  },
+  "Conquerors_FaridunGates": {
+   "en": "Fortified Gate",
+   "kr": "견고한 관문",
+   "act": 2,
+   "interlude": false,
+   "level": 23,
+   "town": false,
+   "bosses_en": [
+    "Vornas, the Fell Flame",
+    "Fortified Gate Attr /4",
+    "Name",
+    "Show Full Descriptions",
+    "Act",
+    "2",
+    "Level",
+    "23",
+    "Boss",
+    "Vornas, the Fell Flame",
+    "Topologies",
+    "Level",
+    "Name",
+    "Experience",
+    "Damage",
+    "Attack Time",
+    "Life",
+    "Armour",
+    "Evasion",
+    "Energy Shield",
+    "23",
+    "Faridun Impaler",
+    "17,224",
+    "48",
+    "1.47",
+    "22,344",
+    "174",
+    "0",
+    "0"
+   ],
+   "bosses_kr": [
+    "타락한 불길 보르나스"
+   ],
+   "next_kr": [],
+   "rewards": []
+  },
+  "G3_1": {
+   "en": "Sandswept Marsh",
+   "kr": "모래에 휩쓸린 습지",
+   "act": 3,
+   "interlude": false,
+   "level": 33,
+   "town": false,
+   "bosses_en": [
+    "Rootdredge"
+   ],
+   "bosses_kr": [
+    "뿌리준설자"
+   ],
+   "next_kr": [
+    "아르듀라 카라반",
+    "지구라트 야영지"
+   ],
+   "rewards": []
+  },
+  "G3_town": {
+   "en": "Ziggurat Encampment",
+   "kr": "지구라트 야영지",
+   "act": 3,
+   "interlude": false,
+   "level": 44,
+   "town": true,
+   "bosses_en": [],
+   "bosses_kr": [],
+   "next_kr": [
+    "모래에 휩쓸린 습지",
+    "밀림 유적",
+    "코펙의 사원",
+    "웃자알",
+    "물에 잠긴 도시"
+   ],
+   "rewards": []
+  },
+  "G3_2_1": {
+   "en": "Infested Barrens",
+   "kr": "들끓는 불모지",
+   "act": 3,
+   "interlude": false,
+   "level": 35,
+   "town": false,
+   "bosses_en": [],
+   "bosses_kr": [],
+   "next_kr": [
+    "밀림 유적",
+    "키메랄 습지대",
+    "신비한 피난처"
+   ],
+   "rewards": []
+  },
+  "ExpeditionSubArea_Kalguur_Act3": {
+   "en": "Mystic Refuge",
+   "kr": "신비한 피난처",
+   "act": 3,
+   "interlude": false,
+   "level": 35,
+   "town": false,
+   "bosses_en": [],
+   "bosses_kr": [],
+   "next_kr": [
+    "들끓는 불모지"
+   ],
+   "rewards": []
+  },
+  "G3_2_2": {
+   "en": "The Matlan Waterways",
+   "kr": "마틀란 수로",
+   "act": 3,
+   "interlude": false,
+   "level": 39,
+   "town": false,
+   "bosses_en": [],
+   "bosses_kr": [],
+   "next_kr": [
+    "밀림 유적",
+    "아자크 습지대"
+   ],
+   "rewards": []
+  },
+  "G3_3": {
+   "en": "Jungle Ruins",
+   "kr": "밀림 유적",
+   "act": 3,
+   "interlude": false,
+   "level": 34,
+   "town": false,
+   "bosses_en": [
+    "Mighty Silverfist"
+   ],
+   "bosses_kr": [
+    "강력한 은빛주먹"
+   ],
+   "next_kr": [
+    "지구라트 야영지",
+    "들끓는 불모지",
+    "마틀란 수로",
+    "독액 지하실"
+   ],
+   "rewards": [
+    {
+     "en": "Grants Two Weapon Set Passive Skill Points",
+     "kr": "무기 세트 패시브 스킬 포인트 2포인트 부여",
+     "kind": "passive",
+     "from_en": "Mighty Silverfist",
+     "from_kr": "강력한 은빛주먹"
+    }
+   ]
+  },
+  "G3_4": {
+   "en": "The Venom Crypts",
+   "kr": "독액 지하실",
+   "act": 3,
+   "interlude": false,
+   "level": 35,
+   "town": false,
+   "bosses_en": [],
+   "bosses_kr": [],
+   "next_kr": [
+    "밀림 유적"
+   ],
+   "rewards": [
+    {
+     "en": "25% increased Stun Threshold",
+     "kr": "기절 한계치 25% 증가",
+     "kind": "other",
+     "from_en": "Venom Draught",
+     "from_kr": "독액 영약"
+    },
+    {
+     "en": "30% increased Elemental Ailment Threshold",
+     "kr": "원소 상태 이상 한계치 30% 증가",
+     "kind": "other",
+     "from_en": "Venom Draught",
+     "from_kr": "독액 영약"
+    },
+    {
+     "en": "25% increased Mana Regeneration Rate",
+     "kr": "마나 재생 속도 25% 증가",
+     "kind": "other",
+     "from_en": "Venom Draught",
+     "from_kr": "독액 영약"
+    }
+   ]
+  },
+  "G3_5": {
+   "en": "Chimeral Wetlands",
+   "kr": "키메랄 습지대",
+   "act": 3,
+   "interlude": false,
+   "level": 36,
+   "town": false,
+   "bosses_en": [
+    "Xyclucian, the Chimera"
+   ],
+   "bosses_kr": [
+    "키메라 자이클루시언"
+   ],
+   "next_kr": [
+    "들끓는 불모지",
+    "지콰니의 기계실",
+    "혼돈의 사원"
+   ],
+   "rewards": []
+  },
+  "G3_6_1": {
+   "en": "Jiquani's Machinarium",
+   "kr": "지콰니의 기계실",
+   "act": 3,
+   "interlude": false,
+   "level": 37,
+   "town": false,
+   "bosses_en": [
+    "Blackjaw, the Remnant"
+   ],
+   "bosses_kr": [
+    "잔류하는 검은턱"
+   ],
+   "next_kr": [
+    "키메랄 습지대",
+    "지콰니의 지성소"
+   ],
+   "rewards": [
+    {
+     "en": "+10% to Fire Resistance",
+     "kr": "화염 저항 +10%",
+     "kind": "res",
+     "from_en": "Blackjaw, the Remnant",
+     "from_kr": "잔류하는 검은턱"
+    }
+   ]
+  },
+  "G3_6_2": {
+   "en": "Jiquani's Sanctum",
+   "kr": "지콰니의 지성소",
+   "act": 3,
+   "interlude": false,
+   "level": 38,
+   "town": false,
+   "bosses_en": [
+    "Zicoatl, Warden of the Core"
+   ],
+   "bosses_kr": [
+    "핵의 간수 지코아틀"
+   ],
+   "next_kr": [
+    "지콰니의 기계실"
+   ],
+   "rewards": []
+  },
+  "G3_7": {
+   "en": "The Azak Bog",
+   "kr": "아자크 습지대",
+   "act": 3,
+   "interlude": false,
+   "level": 40,
+   "town": false,
+   "bosses_en": [
+    "Ignagduk, the Bog Witch"
+   ],
+   "bosses_kr": [
+    "습지대 마녀 이그나그두크"
+   ],
+   "next_kr": [
+    "마틀란 수로"
+   ],
+   "rewards": [
+    {
+     "en": "+30 to Spirit",
+     "kr": "정신력 +30",
+     "kind": "spirit",
+     "from_en": "Ignagduk, the Bog Witch",
+     "from_kr": "습지대 마녀 이그나그두크"
+    }
+   ]
+  },
+  "G3_8": {
+   "en": "The Drowned City",
+   "kr": "물에 잠긴 도시",
+   "act": 3,
+   "interlude": false,
+   "level": 40,
+   "town": false,
+   "bosses_en": [],
+   "bosses_kr": [],
+   "next_kr": [
+    "지구라트 야영지",
+    "녹아내린 금고",
+    "오물의 정점"
+   ],
+   "rewards": []
+  },
+  "G3_9": {
+   "en": "The Molten Vault",
+   "kr": "녹아내린 금고",
+   "act": 3,
+   "interlude": false,
+   "level": 41,
+   "town": false,
+   "bosses_en": [
+    "Mektul, the Forgemaster"
+   ],
+   "bosses_kr": [
+    "제련 장인 메크툴"
+   ],
+   "next_kr": [
+    "물에 잠긴 도시"
+   ],
+   "rewards": []
+  },
+  "G3_10": {
+   "en": "The Trial of Chaos",
+   "kr": "혼돈의 시련",
+   "act": 3,
+   "interlude": false,
+   "level": 38,
+   "town": false,
+   "bosses_en": [
+    "Uxmal, the Beastlord",
+    "Chetza, the Feathered Plague",
+    "Bahlak, the Sky Seer",
+    "The Trialmaster"
+   ],
+   "bosses_kr": [
+    "야수군주 욱스말",
+    "깃털 달린 재앙 체차",
+    "하늘 예견자 발라크",
+    "시련의 대가"
+   ],
+   "next_kr": [
+    "혼돈의 사원"
+   ],
+   "rewards": []
+  },
+  "G3_10_Airlock": {
+   "en": "The Temple of Chaos",
+   "kr": "혼돈의 사원",
+   "act": 3,
+   "interlude": false,
+   "level": 38,
+   "town": false,
+   "bosses_en": [],
+   "bosses_kr": [],
+   "next_kr": [
+    "키메랄 습지대",
+    "혼돈의 시련"
+   ],
+   "rewards": []
+  },
+  "G3_11": {
+   "en": "Apex of Filth",
+   "kr": "오물의 정점",
+   "act": 3,
+   "interlude": false,
+   "level": 41,
+   "town": false,
+   "bosses_en": [
+    "The Queen of Filth"
+   ],
+   "bosses_kr": [
+    "오물의 여왕"
+   ],
+   "next_kr": [
+    "물에 잠긴 도시"
+   ],
+   "rewards": []
+  },
+  "G3_12": {
+   "en": "Temple of Kopec",
+   "kr": "코펙의 사원",
+   "act": 3,
+   "interlude": false,
+   "level": 42,
+   "town": false,
+   "bosses_en": [
+    "Ketzuli, High Priest of the Sun"
+   ],
+   "bosses_kr": [
+    "태양의 고위 사제 케출리"
+   ],
+   "next_kr": [
+    "지구라트 야영지"
+   ],
+   "rewards": []
+  },
+  "G3_14": {
+   "en": "Utzaal",
+   "kr": "웃자알",
+   "act": 3,
+   "interlude": false,
+   "level": 43,
+   "town": false,
+   "bosses_en": [
+    "Viper Napuatzi"
+   ],
+   "bosses_kr": [
+    "바이퍼 나푸앗지"
+   ],
+   "next_kr": [
+    "지구라트 야영지",
+    "아고라트"
+   ],
+   "rewards": []
+  },
+  "G3_16": {
+   "en": "Aggorat",
+   "kr": "아고라트",
+   "act": 3,
+   "interlude": false,
+   "level": 44,
+   "town": false,
+   "bosses_en": [],
+   "bosses_kr": [],
+   "next_kr": [
+    "웃자알",
+    "검은 내실"
+   ],
+   "rewards": [
+    {
+     "en": "Grants Two Weapon Set Passive Skill Points",
+     "kr": "무기 세트 패시브 스킬 포인트 2포인트 부여",
+     "kind": "passive",
+     "from_en": "Blood Sacrifice",
+     "from_kr": "피의 희생"
+    }
+   ]
+  },
+  "G3_17": {
+   "en": "The Black Chambers",
+   "kr": "검은 내실",
+   "act": 3,
+   "interlude": false,
+   "level": 45,
+   "town": false,
+   "bosses_en": [
+    "Doryani, Royal Thaumaturge",
+    "Doryani's Triumph"
+   ],
+   "bosses_kr": [
+    "왕실 마석학자 도리아니",
+    "도리아니의 승리"
+   ],
+   "next_kr": [
+    "아고라트"
+   ],
+   "rewards": []
+  },
+  "Conquerors_Carver": {
+   "en": "Azak Village",
+   "kr": "아자크 마을",
+   "act": 3,
+   "interlude": false,
+   "level": 38,
+   "town": false,
+   "bosses_en": [
+    "Ixlitzi, the Blood Drinker",
+    "Jikatzi, the Flesh Tearer",
+    "Azak Village Attr /4",
+    "Name",
+    "Show Full Descriptions",
+    "Act",
+    "3",
+    "Level",
+    "38",
+    "Boss",
+    "Ixlitzi, the Blood Drinker",
+    "Jikatzi, the Flesh Tearer",
+    "Topologies",
+    "Level",
+    "Name",
+    "Experience",
+    "Damage",
+    "Attack Time",
+    "Life",
+    "Armour",
+    "Evasion",
+    "Energy Shield",
+    "38",
+    "Orok Mauler",
+    "68,646",
+    "106",
+    "1.47",
+    "62,292"
+   ],
+   "bosses_kr": [
+    "피를 마시는 자 익슬리치",
+    "살을 찢는 자 지탁지"
+   ],
+   "next_kr": [],
+   "rewards": []
+  },
+  "Conquerors_Ziggurat": {
+   "en": "Imperilled Encampment",
+   "kr": "위험에 처한 야영지",
+   "act": 3,
+   "interlude": false,
+   "level": 35,
+   "town": false,
+   "bosses_en": [],
+   "bosses_kr": [],
+   "next_kr": [],
+   "rewards": []
+  },
+  "Conquerors_Picts_Ritual": {
+   "en": "Menacing Ritual Site",
+   "kr": "위협적인 의식의 장",
+   "act": 3,
+   "interlude": false,
+   "level": 40,
+   "town": false,
+   "bosses_en": [
+    "Rakkar, the Frozen Talon",
+    "Menacing Ritual Site Attr /4",
+    "Name",
+    "Show Full Descriptions",
+    "Act",
+    "3",
+    "Level",
+    "40",
+    "Boss",
+    "Rakkar, the Frozen Talon",
+    "Topologies",
+    "Level",
+    "Name",
+    "Experience",
+    "Damage",
+    "Attack Time",
+    "Life",
+    "Armour",
+    "Evasion",
+    "Energy Shield",
+    "40",
+    "Skeleton Spriggan",
+    "52,267",
+    "75",
+    "1.3083",
+    "47,238",
+    "502",
+    "163",
+    "-30"
+   ],
+   "bosses_kr": [
+    "얼어붙은 발톱 라카르"
+   ],
+   "next_kr": [],
+   "rewards": []
+  },
+  "Conquerors_Picts_Village": {
+   "en": "Foreboding Village",
+   "kr": "불길한 마을",
+   "act": 3,
+   "interlude": false,
+   "level": 44,
+   "town": false,
+   "bosses_en": [
+    "Lythara, the Wayward Spear",
+    "Foreboding Village Attr /4",
+    "Name",
+    "Show Full Descriptions",
+    "Act",
+    "3",
+    "Level",
+    "44",
+    "Boss",
+    "Lythara, the Wayward Spear",
+    "Topologies",
+    "Level",
+    "Name",
+    "Experience",
+    "Damage",
+    "Attack Time",
+    "Life",
+    "Armour",
+    "Evasion",
+    "Energy Shield",
+    "44",
+    "Entwined Hulk",
+    "135,766",
+    "133",
+    "1.5876",
+    "123,613",
+    "985",
+    "-30",
+    "0"
+   ],
+   "bosses_kr": [
+    "방황하는 창 라이타라"
+   ],
+   "next_kr": [],
+   "rewards": []
+  },
+  "G4_town": {
+   "en": "Kingsmarch",
+   "kr": "킹스마치",
+   "act": 4,
+   "interlude": false,
+   "level": 53,
+   "town": true,
+   "bosses_en": [],
+   "bosses_kr": [],
+   "next_kr": [
+    "지구라트 야영지",
+    "혈족의 섬",
+    "닻의 만",
+    "와카파누 섬",
+    "히네코라의 눈",
+    "버려진 감옥",
+    "[DNT-UNUSED] Vahi Loa",
+    "때까치 섬",
+    "아라스타스",
+    "아라스타스",
+    "부패의 섬",
+    "응가카누",
+    "응가카누",
+    "약탈의 거점",
+    "부패한 염수단 만"
+   ],
+   "rewards": []
+  },
+  "G4_1_1": {
+   "en": "Isle of Kin",
+   "kr": "혈족의 섬",
+   "act": 4,
+   "interlude": false,
+   "level": 46,
+   "town": false,
+   "bosses_en": [
+    "The Blind Beast"
+   ],
+   "bosses_kr": [
+    "눈먼 짐승"
+   ],
+   "next_kr": [
+    "킹스마치",
+    "화산 땅굴"
+   ],
+   "rewards": []
+  },
+  "G4_1_2": {
+   "en": "Volcanic Warrens",
+   "kr": "화산 땅굴",
+   "act": 4,
+   "interlude": false,
+   "level": 47,
+   "town": false,
+   "bosses_en": [
+    "Krutog, Lord of Kin"
+   ],
+   "bosses_kr": [
+    "혈족의 군주 크루톡"
+   ],
+   "next_kr": [
+    "혈족의 섬"
+   ],
+   "rewards": []
+  },
+  "G4_2_1": {
+   "en": "Kedge Bay",
+   "kr": "닻의 만",
+   "act": 4,
+   "interlude": false,
+   "level": 46,
+   "town": false,
+   "bosses_en": [],
+   "bosses_kr": [],
+   "next_kr": [
+    "킹스마치",
+    "여정의 끝"
+   ],
+   "rewards": []
+  },
+  "G4_2_2": {
+   "en": "Journey's End",
+   "kr": "여정의 끝",
+   "act": 4,
+   "interlude": false,
+   "level": 47,
+   "town": false,
+   "bosses_en": [
+    "Captain Hartlin"
+   ],
+   "bosses_kr": [
+    "하틀린 선장"
+   ],
+   "next_kr": [
+    "닻의 만"
+   ],
+   "rewards": []
+  },
+  "G4_3_1": {
+   "en": "Whakapanu Island",
+   "kr": "와카파누 섬",
+   "act": 4,
+   "interlude": false,
+   "level": 46,
+   "town": false,
+   "bosses_en": [
+    "Great White One"
+   ],
+   "bosses_kr": [
+    "거대한 백색 괴수"
+   ],
+   "next_kr": [
+    "킹스마치",
+    "노래하는 암굴"
+   ],
+   "rewards": [
+    {
+     "en": "+30% increased Global Armour, Evasion and Energy Shield",
+     "kr": "일반 방어도, 회피, 에너지 보호막 +30% 증가",
+     "kind": "other",
+     "from_en": "Great White One",
+     "from_kr": "거대한 백색 괴수"
+    },
+    {
+     "en": "+15% of Armour also applies to Elemental Damage",
+     "kr": "방어도의 15%가 원소 피해에도 적용",
+     "kind": "other",
+     "from_en": "Great White One",
+     "from_kr": "거대한 백색 괴수"
+    },
+    {
+     "en": "Gain Deflection Rating equal to 12% of Evasion Rating",
+     "kr": "회피의 12%와 동일한 튕겨내기 평점 획득",
+     "kind": "other",
+     "from_en": "Great White One",
+     "from_kr": "거대한 백색 괴수"
+    },
+    {
+     "en": "+12% faster start of Energy Shield Recharge",
+     "kr": "에너지 보호막 재충전 시작 속도 12% 가속",
+     "kind": "other",
+     "from_en": "Great White One",
+     "from_kr": "거대한 백색 괴수"
+    }
+   ]
+  },
+  "G4_3_2": {
+   "en": "Singing Caverns",
+   "kr": "노래하는 암굴",
+   "act": 4,
+   "interlude": false,
+   "level": 47,
+   "town": false,
+   "bosses_en": [
+    "Diamora, the Song of Death"
+   ],
+   "bosses_kr": [
+    "죽음의 노래 디아모라"
+   ],
+   "next_kr": [
+    "와카파누 섬"
+   ],
+   "rewards": []
+  },
+  "G4_4_1": {
+   "en": "Eye of Hinekora",
+   "kr": "히네코라의 눈",
+   "act": 4,
+   "interlude": false,
+   "level": 46,
+   "town": false,
+   "bosses_en": [],
+   "bosses_kr": [],
+   "next_kr": [
+    "킹스마치",
+    "죽음의 전당"
+   ],
+   "rewards": [
+    {
+     "en": "5% increased Maximum Mana",
+     "kr": "마나 최대치 5% 증가",
+     "kind": "other",
+     "from_en": "Navali's Rest",
+     "from_kr": "나발리의 휴식처"
+    }
+   ]
+  },
+  "G4_4_2": {
+   "en": "Halls of the Dead",
+   "kr": "죽음의 전당",
+   "act": 4,
+   "interlude": false,
+   "level": 47,
+   "town": false,
+   "bosses_en": [
+    "Yama The White"
+   ],
+   "bosses_kr": [
+    "하얀 야마"
+   ],
+   "next_kr": [
+    "히네코라의 눈",
+    "선조들의 심판"
+   ],
+   "rewards": [
+    {
+     "en": "Grants Two Weapon Set Passive Skill Points",
+     "kr": "무기 세트 패시브 스킬 포인트 2 부여",
+     "kind": "passive",
+     "from_en": "Yama The White",
+     "from_kr": "하얀 야마"
+    },
+    {
+     "en": "Grants Bonus Attributes And Resistances",
+     "kr": "보너스 능력치 및 저항 부여",
+     "kind": "res",
+     "from_en": "Ancestral Tattoos",
+     "from_kr": "선조 문신"
+    }
+   ]
+  },
+  "G4_4_3": {
+   "en": "Trial of the Ancestors",
+   "kr": "선조들의 심판",
+   "act": 4,
+   "interlude": false,
+   "level": 51,
+   "town": false,
+   "bosses_en": [],
+   "bosses_kr": [],
+   "next_kr": [
+    "죽음의 전당"
+   ],
+   "rewards": []
+  },
+  "G4_5_1": {
+   "en": "Abandoned Prison",
+   "kr": "버려진 감옥",
+   "act": 4,
+   "interlude": false,
+   "level": 46,
+   "town": false,
+   "bosses_en": [],
+   "bosses_kr": [],
+   "next_kr": [
+    "킹스마치",
+    "독방 감금실"
+   ],
+   "rewards": [
+    {
+     "en": "30% increased Life Recovery from Flasks",
+     "kr": "플라스크로 회복하는 생명력 30% 증가",
+     "kind": "other",
+     "from_en": "Goddess of Justice",
+     "from_kr": "정의의 여신"
+    },
+    {
+     "en": "30% increased Mana Recovery from Flasks",
+     "kr": "플라스크로 회복하는 마나 30% 증가",
+     "kind": "other",
+     "from_en": "Goddess of Justice",
+     "from_kr": "정의의 여신"
+    }
+   ]
+  },
+  "G4_5_2": {
+   "en": "Solitary Confinement",
+   "kr": "독방 감금실",
+   "act": 4,
+   "interlude": false,
+   "level": 47,
+   "town": false,
+   "bosses_en": [
+    "The Prisoner"
+   ],
+   "bosses_kr": [
+    "포로"
+   ],
+   "next_kr": [
+    "버려진 감옥"
+   ],
+   "rewards": []
+  },
+  "G4_7": {
+   "en": "Shrike Island",
+   "kr": "때까치 섬",
+   "act": 4,
+   "interlude": false,
+   "level": 46,
+   "town": false,
+   "bosses_en": [
+    "Scourge of the Skies"
+   ],
+   "bosses_kr": [
+    "하늘의 재앙"
+   ],
+   "next_kr": [
+    "킹스마치"
+   ],
+   "rewards": []
+  },
+  "G4_8a": {
+   "en": "Arastas",
+   "kr": "아라스타스",
+   "act": 4,
+   "interlude": false,
+   "level": 52,
+   "town": false,
+   "bosses_en": [
+    "Torvian, Hand of the Saviour"
+   ],
+   "bosses_kr": [
+    "구원자의 손 토르비안"
+   ],
+   "next_kr": [
+    "킹스마치"
+   ],
+   "rewards": []
+  },
+  "G4_10": {
+   "en": "The Excavation",
+   "kr": "발굴터",
+   "act": 4,
+   "interlude": false,
+   "level": 52,
+   "town": false,
+   "bosses_en": [
+    "Benedictus, First Herald of Utopia"
+   ],
+   "bosses_kr": [
+    "유토피아의 첫 번째 전령, 베네딕투스"
+   ],
+   "next_kr": [
+    "아라스타스"
+   ],
+   "rewards": []
+  },
+  "G4_11_1a": {
+   "en": "Ngakanu",
+   "kr": "응가카누",
+   "act": 4,
+   "interlude": false,
+   "level": 53,
+   "town": false,
+   "bosses_en": [],
+   "bosses_kr": [],
+   "next_kr": [
+    "킹스마치"
+   ],
+   "rewards": []
+  },
+  "G4_11_2": {
+   "en": "Heart of the Tribe",
+   "kr": "부족의 심장부",
+   "act": 4,
+   "interlude": false,
+   "level": 53,
+   "town": false,
+   "bosses_en": [
+    "Tavakai, the Chieftain"
+   ],
+   "bosses_kr": [
+    "부족장 타바카이"
+   ],
+   "next_kr": [
+    "응가카누"
+   ],
+   "rewards": []
+  },
+  "G4_13": {
+   "en": "Plunder's Point",
+   "kr": "약탈의 거점",
+   "act": 4,
+   "interlude": false,
+   "level": 53,
+   "town": false,
+   "bosses_en": [],
+   "bosses_kr": [],
+   "next_kr": [
+    "킹스마치"
+   ],
+   "rewards": []
+  },
+  "Conquerors_GoblinCamp": {
+   "en": "Kinfolk Bestiary",
+   "kr": "혈족 야수 우리",
+   "act": 4,
+   "interlude": false,
+   "level": 47,
+   "town": false,
+   "bosses_en": [
+    "Gilgakire, the Sand Stalker",
+    "Kinfolk Bestiary Attr /4",
+    "Name",
+    "Show Full Descriptions",
+    "Act",
+    "4",
+    "Level",
+    "47",
+    "Boss",
+    "Gilgakire, the Sand Stalker",
+    "Topologies",
+    "Level",
+    "Name",
+    "Experience",
+    "Damage",
+    "Attack Time",
+    "Life",
+    "Armour",
+    "Evasion",
+    "Energy Shield",
+    "47",
+    "Wardrum Kin",
+    "94,046",
+    "104",
+    "1.47",
+    "85,301",
+    "833",
+    "0",
+    "0"
+   ],
+   "bosses_kr": [
+    "모래 추적자 길가키어"
+   ],
+   "next_kr": [],
+   "rewards": []
+  },
+  "Conquerors_LostMen_Ritual": {
+   "en": "Lost Men Ritual Site",
+   "kr": "잊힌 사람들의 의식의 장",
+   "act": 4,
+   "interlude": false,
+   "level": 47,
+   "town": false,
+   "bosses_en": [
+    "Tek Bor Gug, the Bonemancer",
+    "Lost Men Ritual Site Attr /4",
+    "Name",
+    "Show Full Descriptions",
+    "Act",
+    "4",
+    "Level",
+    "47",
+    "Boss",
+    "Tek Bor Gug, the Bonemancer",
+    "Topologies",
+    "Level",
+    "Name",
+    "Experience",
+    "Damage",
+    "Attack Time",
+    "Life",
+    "Armour",
+    "Evasion",
+    "Energy Shield",
+    "47",
+    "Lost Men Zealot",
+    "90,687",
+    "100",
+    "1.47",
+    "82,254",
+    "666",
+    "425",
+    "0"
+   ],
+   "bosses_kr": [
+    "골술사 테크 보르 구그"
+   ],
+   "next_kr": [],
+   "rewards": []
+  },
+  "Conquerors_Karui_Offence": {
+   "en": "Raider Village",
+   "kr": "레이더 마을",
+   "act": 4,
+   "interlude": false,
+   "level": 47,
+   "town": false,
+   "bosses_en": [],
+   "bosses_kr": [],
+   "next_kr": [],
+   "rewards": []
+  },
+  "Conquerors_Karui_Defence": {
+   "en": "Embattled Tribe",
+   "kr": "교전 중인 부족",
+   "act": 4,
+   "interlude": false,
+   "level": 47,
+   "town": false,
+   "bosses_en": [],
+   "bosses_kr": [],
+   "next_kr": [],
+   "rewards": []
+  },
+  "G5_1": {
+   "en": "Oriath Harbour",
+   "kr": "오리아스 항구",
+   "act": 5,
+   "interlude": false,
+   "level": 54,
+   "town": false,
+   "bosses_en": [
+    "Odyg, the Watch Sergeant"
+   ],
+   "bosses_kr": [
+    "경계 담당관 오디그"
+   ],
+   "next_kr": [
+    "킹스마치",
+    "은신처"
+   ],
+   "rewards": []
+  },
+  "G5_town": {
+   "en": "The Hideaway",
+   "kr": "은신처",
+   "act": 5,
+   "interlude": false,
+   "level": 60,
+   "town": true,
+   "bosses_en": [],
+   "bosses_kr": [],
+   "next_kr": [
+    "오리아스 항구",
+    "테오폴리스의 빈민가"
+   ],
+   "rewards": []
+  },
+  "G5_2": {
+   "en": "Slums of Theopolis",
+   "kr": "테오폴리스의 빈민가",
+   "act": 5,
+   "interlude": false,
+   "level": 54,
+   "town": false,
+   "bosses_en": [
+    "Ursea, Matron of the Slumborn"
+   ],
+   "bosses_kr": [
+    "빈민층의 대모 우르시"
+   ],
+   "next_kr": [
+    "은신처",
+    "수로"
+   ],
+   "rewards": []
+  },
+  "G5_3_1": {
+   "en": "The Cisterns",
+   "kr": "수로",
+   "act": 5,
+   "interlude": false,
+   "level": 55,
+   "town": false,
+   "bosses_en": [
+    "The Vermin Lord"
+   ],
+   "bosses_kr": [
+    "역병동물 군주"
+   ],
+   "next_kr": [
+    "테오폴리스의 빈민가",
+    "후원자들의 대광장"
+   ],
+   "rewards": []
+  },
+  "G5_4": {
+   "en": "Den of Pleasure",
+   "kr": "쾌락의 굴",
+   "act": 5,
+   "interlude": false,
+   "level": 59,
+   "town": false,
+   "bosses_en": [
+    "Armando, the Showman"
+   ],
+   "bosses_kr": [
+    "흥행사 아르만도"
+   ],
+   "next_kr": [
+    "몰락한 영지",
+    "둥근 지하실"
+   ],
+   "rewards": [
+    {
+     "en": "Grants Two Weapon Set Passive Skill Points",
+     "kr": "무기 세트 패시브 스킬 포인트 2 부여",
+     "kind": "passive",
+     "from_en": "Theater of Flesh",
+     "from_kr": "육신의 극장"
+    }
+   ]
+  },
+  "G5_5": {
+   "en": "Plaza of Patrons",
+   "kr": "후원자들의 대광장",
+   "act": 5,
+   "interlude": false,
+   "level": 55,
+   "town": false,
+   "bosses_en": [
+    "The Profane Colossus"
+   ],
+   "bosses_kr": [
+    "부정한 거상"
+   ],
+   "next_kr": [
+    "수로",
+    "대 투기장",
+    "영원한 판테온"
+   ],
+   "rewards": []
+  },
+  "G5_6": {
+   "en": "The Grand Arena",
+   "kr": "대 투기장",
+   "act": 5,
+   "interlude": false,
+   "level": 56,
+   "town": false,
+   "bosses_en": [
+    "Thrax, Cyclops of Trarthus"
+   ],
+   "bosses_kr": [
+    "트라투스의 키클롭스 스락스"
+   ],
+   "next_kr": [
+    "후원자들의 대광장"
+   ],
+   "rewards": [
+    {
+     "en": "Grants Two Weapon Set Passive Skill Points",
+     "kr": "무기 세트 패시브 스킬 포인트 2 부여",
+     "kind": "passive",
+     "from_en": "Thrax, Cyclops of Trarthus",
+     "from_kr": "트라투스의 키클롭스 스락스"
+    }
+   ]
+  },
+  "G5_7": {
+   "en": "Eternal Pantheon",
+   "kr": "영원한 판테온",
+   "act": 5,
+   "interlude": false,
+   "level": 56,
+   "town": false,
+   "bosses_en": [
+    "Phanos, Last Disciple of Auria"
+   ],
+   "bosses_kr": [
+    "아우리아의 마지막 신봉자 파노스"
+   ],
+   "next_kr": [
+    "후원자들의 대광장",
+    "거룩한 무덤"
+   ],
+   "rewards": []
+  },
+  "G5_8_1": {
+   "en": "The Hallowed Tombs",
+   "kr": "거룩한 무덤",
+   "act": 5,
+   "interlude": false,
+   "level": 56,
+   "town": false,
+   "bosses_en": [
+    "Caelus, Blighted Knight"
+   ],
+   "bosses_kr": [
+    "역병 걸린 기사 카일루스"
+   ],
+   "next_kr": [
+    "영원한 판테온",
+    "세실리아의 정원",
+    "역병 걸린 지하실"
+   ],
+   "rewards": []
+  },
+  "G5_8_2": {
+   "en": "Blighted Crypt",
+   "kr": "역병 걸린 지하실",
+   "act": 5,
+   "interlude": false,
+   "level": 58,
+   "town": false,
+   "bosses_en": [
+    "Heart of the Blight"
+   ],
+   "bosses_kr": [
+    "역병의 심장"
+   ],
+   "next_kr": [
+    "거룩한 무덤"
+   ],
+   "rewards": [
+    {
+     "en": "+40 to Spirit",
+     "kr": "정신력 +40",
+     "kind": "spirit",
+     "from_en": "Source of the Blight",
+     "from_kr": "역병의 근원"
+    }
+   ]
+  },
+  "G5_9": {
+   "en": "Gardens of Cecilia",
+   "kr": "세실리아의 정원",
+   "act": 5,
+   "interlude": false,
+   "level": 57,
+   "town": false,
+   "bosses_en": [],
+   "bosses_kr": [],
+   "next_kr": [
+    "거룩한 무덤",
+    "몰락한 영지"
+   ],
+   "rewards": []
+  },
+  "G5_10": {
+   "en": "Fallen Estates",
+   "kr": "몰락한 영지",
+   "act": 5,
+   "interlude": false,
+   "level": 57,
+   "town": false,
+   "bosses_en": [],
+   "bosses_kr": [],
+   "next_kr": [
+    "세실리아의 정원",
+    "고위 템플러의 영지",
+    "쾌락의 굴"
+   ],
+   "rewards": []
+  },
+  "G5_11": {
+   "en": "Estate of the High Templar",
+   "kr": "고위 템플러의 영지",
+   "act": 5,
+   "interlude": false,
+   "level": 58,
+   "town": false,
+   "bosses_en": [
+    "Siro, the Tortured Beast"
+   ],
+   "bosses_kr": [
+    "고통받는 야수 시로"
+   ],
+   "next_kr": [
+    "몰락한 영지",
+    "둥근 지하실"
+   ],
+   "rewards": []
+  },
+  "G5_12": {
+   "en": "The Undercroft",
+   "kr": "둥근 지하실",
+   "act": 5,
+   "interlude": false,
+   "level": 58,
+   "town": false,
+   "bosses_en": [],
+   "bosses_kr": [],
+   "next_kr": [
+    "고위 템플러의 영지",
+    "아홉의 요람",
+    "쾌락의 굴"
+   ],
+   "rewards": []
+  },
+  "G5_13": {
+   "en": "Cradle of the Nine",
+   "kr": "아홉의 요람",
+   "act": 5,
+   "interlude": false,
+   "level": 59,
+   "town": false,
+   "bosses_en": [
+    "Paulius, Protector of the Nine"
+   ],
+   "bosses_kr": [
+    "아홉의 보호자 파울리우스"
+   ],
+   "next_kr": [
+    "둥근 지하실",
+    "행진의 전당"
+   ],
+   "rewards": []
+  },
+  "G5_14": {
+   "en": "The Procession Hall",
+   "kr": "행진의 전당",
+   "act": 5,
+   "interlude": false,
+   "level": 59,
+   "town": false,
+   "bosses_en": [
+    "Nero, Pontifex of Utopia"
+   ],
+   "bosses_kr": [
+    "유토피아의 대제사장 네로"
+   ],
+   "next_kr": [
+    "아홉의 요람",
+    "고귀한 테라스"
+   ],
+   "rewards": []
+  },
+  "G5_15": {
+   "en": "Noble Terraces",
+   "kr": "고귀한 테라스",
+   "act": 5,
+   "interlude": false,
+   "level": 60,
+   "town": false,
+   "bosses_en": [
+    "Magnus, Gavel of the Saviour"
+   ],
+   "bosses_kr": [
+    "구원자의 의사봉 마그누스"
+   ],
+   "next_kr": [
+    "행진의 전당",
+    "구원자의 광장"
+   ],
+   "rewards": []
+  },
+  "G5_16": {
+   "en": "Square of the Saviour",
+   "kr": "구원자의 광장",
+   "act": 5,
+   "interlude": false,
+   "level": 60,
+   "town": false,
+   "bosses_en": [
+    "Lumerius, the Saviour"
+   ],
+   "bosses_kr": [
+    "구원자 루메리우스"
+   ],
+   "next_kr": [
+    "고귀한 테라스"
+   ],
+   "rewards": []
+  },
+  "Conquerors_EstateSiege": {
+   "en": "Garrisoned Estate",
+   "kr": "병력이 주둔한 영지",
+   "act": 5,
+   "interlude": false,
+   "level": 58,
+   "town": false,
+   "bosses_en": [],
+   "bosses_kr": [],
+   "next_kr": [],
+   "rewards": []
+  },
+  "Conquerors_Lighthouse": {
+   "en": "Twilight Watchtower",
+   "kr": "황혼의 감시탑",
+   "act": 5,
+   "interlude": false,
+   "level": 57,
+   "town": false,
+   "bosses_en": [
+    "Pruvius, the Unbroken",
+    "Twilight Watchtower Attr /4",
+    "Name",
+    "Show Full Descriptions",
+    "Act",
+    "5",
+    "Level",
+    "57",
+    "Boss",
+    "Pruvius, the Unbroken",
+    "Topologies",
+    "Level",
+    "Name",
+    "Experience",
+    "Damage",
+    "Attack Time",
+    "Life",
+    "Armour",
+    "Evasion",
+    "Energy Shield",
+    "57",
+    "Pruvius, the Unbroken",
+    "324,360",
+    "301",
+    "1.6611",
+    "406,203",
+    "1,875",
+    "0",
+    "60"
+   ],
+   "bosses_kr": [
+    "부서지지 않은 자 프루비우스"
+   ],
+   "next_kr": [],
+   "rewards": []
+  },
+  "Conquerors_QuarryCamp": {
+   "en": "Enslavement Quarry",
+   "kr": "노예 채석장",
+   "act": 5,
+   "interlude": false,
+   "level": 55,
+   "town": false,
+   "bosses_en": [
+    "Valen, the Dread Carnifex",
+    "Enslavement Quarry Attr /4",
+    "Name",
+    "Show Full Descriptions",
+    "Act",
+    "5",
+    "Level",
+    "55",
+    "Boss",
+    "Valen, the Dread Carnifex",
+    "Topologies",
+    "Level",
+    "Name",
+    "Experience",
+    "Damage",
+    "Attack Time",
+    "Life",
+    "Armour",
+    "Evasion",
+    "Energy Shield",
+    "55",
+    "Twilight Order Officer",
+    "183,042",
+    "157",
+    "1.7199",
+    "163,560",
+    "1,768",
+    "0",
+    "0"
+   ],
+   "bosses_kr": [
+    "불안의 처형자 발렌"
+   ],
+   "next_kr": [],
+   "rewards": []
+  },
+  "Conquerors_Temples": {
+   "en": "Heretical Temple",
+   "kr": "이단의 사원",
+   "act": 5,
+   "interlude": false,
+   "level": 60,
+   "town": false,
+   "bosses_en": [
+    "Kyros, the Ruptured",
+    "Heretical Temple Attr /4",
+    "Name",
+    "Show Full Descriptions",
+    "Act",
+    "5",
+    "Level",
+    "60",
+    "Boss",
+    "Kyros, the Ruptured",
+    "Topologies",
+    "Level",
+    "Name",
+    "Experience",
+    "Damage",
+    "Attack Time",
+    "Life",
+    "Armour",
+    "Evasion",
+    "Energy Shield",
+    "60",
+    "Carnivorous Thorns",
+    "413,874",
+    "306",
+    "1.47",
+    "371,493",
+    "2,400",
+    "-30",
+    "0"
+   ],
+   "bosses_kr": [
+    "파열된 자 카이로스"
+   ],
+   "next_kr": [],
+   "rewards": []
+  },
+  "G6_town": {
+   "en": "All That Remains",
+   "kr": "남은 모든 것",
+   "act": 6,
+   "interlude": false,
+   "level": 64,
+   "town": true,
+   "bosses_en": [],
+   "bosses_kr": [],
+   "next_kr": [
+    "구원자의 광장",
+    "타락한 광야"
+   ],
+   "rewards": []
+  },
+  "G6_1": {
+   "en": "Corrupted Expanse",
+   "kr": "타락한 광야",
+   "act": 6,
+   "interlude": false,
+   "level": 61,
+   "town": false,
+   "bosses_en": [],
+   "bosses_kr": [],
+   "next_kr": [
+    "남은 모든 것",
+    "아살라의 꿈",
+    "도리아니의 꿈",
+    "타바카이의 꿈",
+    "오리아나의 꿈"
+   ],
+   "rewards": []
+  },
+  "G6_2": {
+   "en": "Asala's Dream",
+   "kr": "아살라의 꿈",
+   "act": 6,
+   "interlude": false,
+   "level": 61,
+   "town": false,
+   "bosses_en": [
+    "Asala, the Divine Sekhema"
+   ],
+   "bosses_kr": [
+    "신성의 세케마 아살라"
+   ],
+   "next_kr": [
+    "타락한 광야"
+   ],
+   "rewards": []
+  },
+  "G6_3": {
+   "en": "Doryani's Dream",
+   "kr": "도리아니의 꿈",
+   "act": 6,
+   "interlude": false,
+   "level": 61,
+   "town": false,
+   "bosses_en": [
+    "Doryani, the Prodigium"
+   ],
+   "bosses_kr": [
+    "비범한 자 도리아니"
+   ],
+   "next_kr": [
+    "타락한 광야"
+   ],
+   "rewards": []
+  },
+  "G6_4": {
+   "en": "Tavakai's Dream",
+   "kr": "타바카이의 꿈",
+   "act": 6,
+   "interlude": false,
+   "level": 61,
+   "town": false,
+   "bosses_en": [
+    "Tavakai, the Ngakuramakoi"
+   ],
+   "bosses_kr": [
+    "나쿠라마코이 타바카이"
+   ],
+   "next_kr": [
+    "타락한 광야"
+   ],
+   "rewards": []
+  },
+  "G6_5": {
+   "en": "Oriana's Dream",
+   "kr": "오리아나의 꿈",
+   "act": 6,
+   "interlude": false,
+   "level": 63,
+   "town": false,
+   "bosses_en": [
+    "Oriana, the Fractured"
+   ],
+   "bosses_kr": [
+    "분열된 자 오리아나"
+   ],
+   "next_kr": [
+    "타락한 광야",
+    "짐승의 영역"
+   ],
+   "rewards": [
+    {
+     "en": "Grants Two Weapon Set Passive Skill Points",
+     "kr": "무기 세트 패시브 스킬 포인트 2 부여",
+     "kind": "passive",
+     "from_en": "Church of the Fractured",
+     "from_kr": "분열된 자들의 교회"
+    }
+   ]
+  },
+  "G6_6_1": {
+   "en": "Domain of the Beast",
+   "kr": "짐승의 영역",
+   "act": 6,
+   "interlude": false,
+   "level": 64,
+   "town": false,
+   "bosses_en": [],
+   "bosses_kr": [],
+   "next_kr": [
+    "오리아나의 꿈",
+    "악몽의 연결부"
+   ],
+   "rewards": []
+  },
+  "G6_6_2": {
+   "en": "Nexus of Nightmare",
+   "kr": "악몽의 연결부",
+   "act": 6,
+   "interlude": false,
+   "level": 64,
+   "town": false,
+   "bosses_en": [
+    "The Beast",
+    "The Beast"
+   ],
+   "bosses_kr": [
+    "짐승",
+    "짐승"
+   ],
+   "next_kr": [
+    "짐승의 영역",
+    "지구라트 피난처"
+   ],
+   "rewards": []
+  },
+  "G_Endgame_Town": {
+   "en": "The Ziggurat Refuge",
+   "kr": "지구라트 피난처",
+   "act": 6,
+   "interlude": false,
+   "level": 65,
+   "town": false,
+   "bosses_en": [],
+   "bosses_kr": [],
+   "next_kr": [
+    "악몽의 연결부"
+   ],
+   "rewards": []
+  }
+ },
+ "quests": [
+  {
+   "act": "Act 1",
+   "required": true,
+   "en": "Reaching Clearfell",
+   "kr": "클리어펠을 향해",
+   "desc_kr": "다친 남자가 말하길 수석 방아꾼이 일꾼들 사이에서 돌고 있는 병에 대해 경고하기 위해 클리어펠로 향했다고 합니다. 방아꾼을 찾고 클리어펠에 피신하십시오.",
+   "reward_kr": "미가공 스킬 젬 (1레벨)",
+   "passive": false
+  },
+  {
+   "act": "Act 1",
+   "required": false,
+   "en": "Treacherous Ground",
+   "kr": "변덕스러운 대지",
+   "desc_kr": "에조미어인들이 다시 안전하게 클리어펠 밖으로 떠날 수 있도록 진흙 토굴에 있는 포식자를 찾아 처치하십시오.",
+   "reward_kr": "100 Gold, 미가공 보조 젬",
+   "passive": false
+  },
+  {
+   "act": "Act 1",
+   "required": true,
+   "en": "Secrets in the Dark",
+   "kr": "어둠 속의 비밀",
+   "desc_kr": "클리어펠을 지나 그렐우드로 가서, 백작이 부하들을 이곳으로 데려왔던 밤에 대한 단서를 찾으십시오.",
+   "reward_kr": "룬 각인 가시",
+   "passive": false
+  },
+  {
+   "act": "Act 1",
+   "required": true,
+   "en": "Secrets in the Dark",
+   "kr": "어둠 속의 비밀",
+   "desc_kr": "",
+   "reward_kr": "",
+   "passive": false
+  },
+  {
+   "act": "Act 1",
+   "required": true,
+   "en": "The Mysterious Shade",
+   "kr": "수수께끼의 그늘",
+   "desc_kr": "으스스한 덩굴을 지나가는 길을 막고 있는 뿌리를 찾았습니다. 지금은 통과할 수가 없습니다.",
+   "reward_kr": "",
+   "passive": false
+  },
+  {
+   "act": "Act 1",
+   "required": false,
+   "en": "Finding the Forge",
+   "kr": "대장간 찾기",
+   "desc_kr": "",
+   "reward_kr": "",
+   "passive": false
+  },
+  {
+   "act": "Act 1",
+   "required": false,
+   "en": "The Lost Lute",
+   "kr": "잃어버린 류트",
+   "desc_kr": "우나가 오검 농지에 있는 집에 두고 온 류트를 찾아 달라고 부탁했습니다. 농지로 가서 류트를 찾아보십시오.",
+   "reward_kr": "특화의 서 , 패시브 스킬 포인트 2포인트, 패시브 스킬 재설계 포인트 2포인트",
+   "passive": true
+  },
+  {
+   "act": "Act 1",
+   "required": true,
+   "en": "Sorrow Among Stones",
+   "kr": "돌들 사이의 슬픔",
+   "desc_kr": "라클란이 가족을 구하기 위해 추모의 문의 열쇠를 찾아 달라고 했습니다. 배우자의 무덤과 능묘에서 드레이븐과 그의 배우자를 찾으십시오.",
+   "reward_kr": "미가공 보조 젬",
+   "passive": false
+  },
+  {
+   "act": "Act 1",
+   "required": false,
+   "en": "Ominous Altars",
+   "kr": "불길한 제단",
+   "desc_kr": "묘지 너머에 있는 사냥터 위에서 프레이쏜을 찾으십시오.",
+   "reward_kr": "루비 호신부",
+   "passive": false
+  },
+  {
+   "act": "Act 1",
+   "required": true,
+   "en": "The Trail of Corruption",
+   "kr": "타락의 흔적",
+   "desc_kr": "우나가 마을로 가려면 사냥터를 통과하라고 했습니다. 묘지로 돌아가서 사냥터에 들어가십시오.",
+   "reward_kr": "미가공 스킬 젬 Level 5",
+   "passive": false
+  },
+  {
+   "act": "Act 1",
+   "required": true,
+   "en": "The Mad Wolf of Ogham",
+   "kr": "오검의 미친 늑대",
+   "desc_kr": "레이티스가 저택으로 들어가는 길을 찾아서 지오너 백작을 처단해 달라고 부탁했습니다.",
+   "reward_kr": "미가공 보조 젬",
+   "passive": false
+  },
+  {
+   "act": "Act 1",
+   "required": false,
+   "en": "The Hunt Begins",
+   "kr": "사냥의 시작",
+   "desc_kr": "",
+   "reward_kr": "",
+   "passive": false
+  },
+  {
+   "act": "Act 1",
+   "required": false,
+   "en": "Blank Runes",
+   "kr": "빈 룬",
+   "desc_kr": "",
+   "reward_kr": "하위 사막 룬",
+   "passive": false
+  },
+  {
+   "act": "Act 1",
+   "required": false,
+   "en": "Blank Runes",
+   "kr": "빈 룬",
+   "desc_kr": "",
+   "reward_kr": "하위 사막 룬",
+   "passive": false
+  },
+  {
+   "act": "Act 1",
+   "required": true,
+   "en": "Cracks in the Earth",
+   "kr": "땅에 생긴 균열",
+   "desc_kr": "",
+   "reward_kr": "100 Gold, 미가공 보조 젬",
+   "passive": false
+  },
+  {
+   "act": "Act 1",
+   "required": true,
+   "en": "Ancient Beacons",
+   "kr": "고대 등대",
+   "desc_kr": "몬스터에 에워싸인 고대 등대를 발견했습니다. 몬스터들을 쓰러뜨려 등대에 제물로 바치십시오.",
+   "reward_kr": "",
+   "passive": false
+  },
+  {
+   "act": "Act 1",
+   "required": true,
+   "en": "The Runeseeker",
+   "kr": "룬 탐구자",
+   "desc_kr": "",
+   "reward_kr": "베리시움 x30",
+   "passive": false
+  },
+  {
+   "act": "Act 1",
+   "required": false,
+   "en": "Grim Portents",
+   "kr": "음울한 전조",
+   "desc_kr": "",
+   "reward_kr": "",
+   "passive": false
+  },
+  {
+   "act": "Act 1",
+   "required": false,
+   "en": "Grave Tidings",
+   "kr": "엄중한 소식",
+   "desc_kr": "",
+   "reward_kr": "",
+   "passive": false
+  },
+  {
+   "act": "Act 1",
+   "required": true,
+   "en": "A Call to Arms",
+   "kr": "소집",
+   "desc_kr": "",
+   "reward_kr": "진홍 구리",
+   "passive": false
+  },
+  {
+   "act": "Act 1",
+   "required": true,
+   "en": "The Restless Dead",
+   "kr": "쉬지 못하는 망자들",
+   "desc_kr": "또 한 번의 전투가 기다리고 있습니다. 보급품을 모은 후 바릭과 대화하여 진홍색 공동묘지로 이동하십시오.",
+   "reward_kr": "",
+   "passive": false
+  },
+  {
+   "act": "Act 1",
+   "required": true,
+   "en": "Forged in Blood",
+   "kr": "피로 벼려지다",
+   "desc_kr": "",
+   "reward_kr": "진홍 구리 , 뼈 마법봉",
+   "passive": false
+  },
+  {
+   "act": "Act 1",
+   "required": true,
+   "en": "Prospero's Offer",
+   "kr": "프로스페로의 제안",
+   "desc_kr": "",
+   "reward_kr": "프로스페로의 동전",
+   "passive": false
+  },
+  {
+   "act": "Act 2",
+   "required": true,
+   "en": "Earning Passage",
+   "kr": "통행의 자격",
+   "desc_kr": "두건 쓴 자와 앞으로 해야 할 일에 대해 이야기하십시오.",
+   "reward_kr": "200 Gold, 미가공 스킬 젬 Level 5",
+   "passive": false
+  },
+  {
+   "act": "Act 2",
+   "required": true,
+   "en": "The Trail of Corruption",
+   "kr": "타락의 흔적",
+   "desc_kr": "아르듀라 카라반을 탑승했습니다. 두건 쓴 자와 대화해서 다음 계획에 대한 정보를 알아보십시오.",
+   "reward_kr": "미가공 스킬 젬 Level 7, 바스티리의 뿔피리",
+   "passive": false
+  },
+  {
+   "act": "Act 2",
+   "required": true,
+   "en": "The City of Seven Waters",
+   "kr": "일곱 갈래 물의 도시",
+   "desc_kr": "",
+   "reward_kr": "400 Gold, 미가공 보조 젬",
+   "passive": false
+  },
+  {
+   "act": "Act 2",
+   "required": true,
+   "en": "A Theft of Ivory",
+   "kr": "상아 도둑",
+   "desc_kr": "",
+   "reward_kr": "400 Gold, 미가공 보조 젬",
+   "passive": false
+  },
+  {
+   "act": "Act 2",
+   "required": true,
+   "en": "A Crown of Stone",
+   "kr": "돌의 왕관",
+   "desc_kr": "",
+   "reward_kr": "400 Gold, 미가공 보조 젬",
+   "passive": false
+  },
+  {
+   "act": "Act 2",
+   "required": true,
+   "en": "The Forgotten Prisoner",
+   "kr": "잊혀진 포로",
+   "desc_kr": "",
+   "reward_kr": "",
+   "passive": false
+  },
+  {
+   "act": "Act 2",
+   "required": true,
+   "en": "Back in the Bottle",
+   "kr": "다시 병 속으로",
+   "desc_kr": "",
+   "reward_kr": "",
+   "passive": false
+  },
+  {
+   "act": "Act 2",
+   "required": false,
+   "en": "Tradition's Toll",
+   "kr": "관례의 대가",
+   "desc_kr": "데샤르로 오는 길에 지나친 버려진 로아를 보면, 마라케스 사람이 이곳에서 곤경에 처한 듯합니다.",
+   "reward_kr": "특화의 서 , 패시브 스킬 포인트 2포인트, 패시브 스킬 재설계 포인트 2포인트",
+   "passive": true
+  },
+  {
+   "act": "Act 2",
+   "required": false,
+   "en": "Ancient Vows",
+   "kr": "고대의 맹세",
+   "desc_kr": "",
+   "reward_kr": "",
+   "passive": false
+  },
+  {
+   "act": "Act 2",
+   "required": false,
+   "en": "The Well of Souls",
+   "kr": "영혼의 우물",
+   "desc_kr": "",
+   "reward_kr": "",
+   "passive": false
+  },
+  {
+   "act": "Act 2",
+   "required": true,
+   "en": "Ancient Beacons",
+   "kr": "고대 등대",
+   "desc_kr": "몬스터에 에워싸인 고대 등대를 발견했습니다. 몬스터들을 쓰러뜨려 등대에 제물로 바치십시오.",
+   "reward_kr": "",
+   "passive": false
+  },
+  {
+   "act": "Act 2",
+   "required": true,
+   "en": "The Runeseeker",
+   "kr": "룬 탐구자",
+   "desc_kr": "",
+   "reward_kr": "",
+   "passive": false
+  },
+  {
+   "act": "Act 2",
+   "required": false,
+   "en": "Desert Omens",
+   "kr": "사막의 징조",
+   "desc_kr": "",
+   "reward_kr": "",
+   "passive": false
+  },
+  {
+   "act": "Act 2",
+   "required": false,
+   "en": "Ash and Bone",
+   "kr": "재와 뼈",
+   "desc_kr": "",
+   "reward_kr": "",
+   "passive": false
+  },
+  {
+   "act": "Act 2",
+   "required": true,
+   "en": "A Call to Arms",
+   "kr": "소집",
+   "desc_kr": "",
+   "reward_kr": "",
+   "passive": false
+  },
+  {
+   "act": "Act 2",
+   "required": true,
+   "en": "Taming the Serpents",
+   "kr": "독사 길들이기",
+   "desc_kr": "",
+   "reward_kr": "",
+   "passive": false
+  },
+  {
+   "act": "Act 2",
+   "required": true,
+   "en": "What Lies Sealed",
+   "kr": "봉인되어 있는 것",
+   "desc_kr": "",
+   "reward_kr": "",
+   "passive": false
+  },
+  {
+   "act": "Act 3",
+   "required": true,
+   "en": "Legacy of the Vaal",
+   "kr": "바알의 유산",
+   "desc_kr": "두건 쓴 자와 앞으로 해야 할 일에 대해 이야기하십시오.",
+   "reward_kr": "경로석 (1등급)",
+   "passive": false
+  },
+  {
+   "act": "Act 3",
+   "required": false,
+   "en": "The Slithering Dead",
+   "kr": "기어가는 망자",
+   "desc_kr": "세르비가 오로크에 대해 이야기해 주었습니다. 그 독의 근원을 찾으십시오.",
+   "reward_kr": "돌의 독액 영약 , 숙련공의 오브",
+   "passive": false
+  },
+  {
+   "act": "Act 3",
+   "required": false,
+   "en": "Treasures of Utzaal",
+   "kr": "웃자알의 보물",
+   "desc_kr": "오즈월드가 원숭이 조각상이 있는 건물이 없는지 잘 보라고 했습니다. 녹아내린 금고를 찾아보십시오.",
+   "reward_kr": "1000 Gold, 미가공 스킬 젬 Level 11, 숙련공의 오브",
+   "passive": false
+  },
+  {
+   "act": "Act 3",
+   "required": false,
+   "en": "Tribal Vengeance",
+   "kr": "부족의 복수",
+   "desc_kr": "세르비가 습지대 마녀 이그나그두크를 쓰러뜨리고 마녀가 훔쳐 간 부족 아이들의 영혼을 해방해 달라고 부탁했습니다. 아자크 마을은 수로 너머에서 찾을 수 있습니다.",
+   "reward_kr": "해동 호신부",
+   "passive": false
+  },
+  {
+   "act": "Act 3",
+   "required": true,
+   "en": "Ancient Beacons",
+   "kr": "고대 등대",
+   "desc_kr": "몬스터에 에워싸인 고대 등대를 발견했습니다. 몬스터들을 쓰러뜨려 등대에 제물로 바치십시오.",
+   "reward_kr": "",
+   "passive": false
+  },
+  {
+   "act": "Act 3",
+   "required": true,
+   "en": "The Runeseeker",
+   "kr": "룬 탐구자",
+   "desc_kr": "",
+   "reward_kr": "",
+   "passive": false
+  },
+  {
+   "act": "Act 3",
+   "required": false,
+   "en": "Savage Wilds",
+   "kr": "가차 없는 대자연",
+   "desc_kr": "",
+   "reward_kr": "",
+   "passive": false
+  },
+  {
+   "act": "Act 3",
+   "required": false,
+   "en": "Blood Offerings",
+   "kr": "피의 공물",
+   "desc_kr": "",
+   "reward_kr": "",
+   "passive": false
+  },
+  {
+   "act": "Act 3",
+   "required": true,
+   "en": "A Call to Arms",
+   "kr": "소집",
+   "desc_kr": "",
+   "reward_kr": "",
+   "passive": false
+  },
+  {
+   "act": "Act 3",
+   "required": true,
+   "en": "Leading the Lost",
+   "kr": "길 잃은 자들 인도하기",
+   "desc_kr": "",
+   "reward_kr": "",
+   "passive": false
+  },
+  {
+   "act": "Act 3",
+   "required": true,
+   "en": "Blood Among the Filth",
+   "kr": "오물 사이의 피",
+   "desc_kr": "",
+   "reward_kr": "",
+   "passive": false
+  },
+  {
+   "act": "Act 4",
+   "required": true,
+   "en": "The Search",
+   "kr": "탐색",
+   "desc_kr": "킹스마치에 도착했습니다. 도리아니와 대화하여 당신이 이곳에 온 이유를 알아보십시오.",
+   "reward_kr": "용선 증서",
+   "passive": false
+  },
+  {
+   "act": "Act 4",
+   "required": false,
+   "en": "The Blind Beast",
+   "kr": "눈먼 짐승",
+   "desc_kr": "",
+   "reward_kr": "아황산염 물약 , 미가공 스킬 젬 Level 12",
+   "passive": false
+  },
+  {
+   "act": "Act 4",
+   "required": true,
+   "en": "Shrike Island",
+   "kr": "때까치 섬",
+   "desc_kr": "",
+   "reward_kr": "루비 반지 , 미가공 스킬 젬 Level 12",
+   "passive": false
+  },
+  {
+   "act": "Act 4",
+   "required": true,
+   "en": "Land of the Kin",
+   "kr": "혈족의 땅",
+   "desc_kr": "",
+   "reward_kr": "",
+   "passive": false
+  },
+  {
+   "act": "Act 4",
+   "required": true,
+   "en": "Utopia",
+   "kr": "유토피아",
+   "desc_kr": "",
+   "reward_kr": "",
+   "passive": false
+  },
+  {
+   "act": "Act 4",
+   "required": false,
+   "en": "Whakapanu Island",
+   "kr": "와카파누 섬",
+   "desc_kr": "",
+   "reward_kr": "미가공 스킬 젬 Level 12",
+   "passive": false
+  },
+  {
+   "act": "Act 4",
+   "required": false,
+   "en": "Abandoned Prison",
+   "kr": "버려진 감옥",
+   "desc_kr": "",
+   "reward_kr": "호박 목걸이 , 미가공 스킬 젬 Level 12",
+   "passive": false
+  },
+  {
+   "act": "Act 4",
+   "required": false,
+   "en": "Tribal Medicine",
+   "kr": "부족의 의술",
+   "desc_kr": "",
+   "reward_kr": "카옴의 가르침",
+   "passive": false
+  },
+  {
+   "act": "Act 4",
+   "required": true,
+   "en": "Dark Mists",
+   "kr": "어둑한 안개",
+   "desc_kr": "",
+   "reward_kr": "베리시움 가시",
+   "passive": false
+  },
+  {
+   "act": "Act 4",
+   "required": true,
+   "en": "Dark Mists",
+   "kr": "어둑한 안개",
+   "desc_kr": "",
+   "reward_kr": "연무에 휩싸인 책 , 7500 Gold, 미가공 스킬 젬 Level 13",
+   "passive": false
+  },
+  {
+   "act": "Act 4",
+   "required": false,
+   "en": "The Runeseeker",
+   "kr": "룬 탐구자",
+   "desc_kr": "",
+   "reward_kr": "베리시움 x300",
+   "passive": false
+  },
+  {
+   "act": "Act 4",
+   "required": false,
+   "en": "Trial of the Ancestors",
+   "kr": "선조들의 심판",
+   "desc_kr": "",
+   "reward_kr": "히네코라의 문신",
+   "passive": false
+  },
+  {
+   "act": "Act 4",
+   "required": false,
+   "en": "Greater Blank Runes",
+   "kr": "상위 빈 룬",
+   "desc_kr": "",
+   "reward_kr": "상위 사막 룬",
+   "passive": false
+  },
+  {
+   "act": "Act 4",
+   "required": false,
+   "en": "Tawhoa's Test",
+   "kr": "타호아의 시험",
+   "desc_kr": "",
+   "reward_kr": "타호아의 민첩 문신",
+   "passive": false
+  },
+  {
+   "act": "Act 4",
+   "required": false,
+   "en": "Tasalio's Test",
+   "kr": "타살리오의 시험",
+   "desc_kr": "",
+   "reward_kr": "타살리오의 지능 문신",
+   "passive": false
+  },
+  {
+   "act": "Act 4",
+   "required": false,
+   "en": "Ngamahu's Test",
+   "kr": "나마후의 시험",
+   "desc_kr": "",
+   "reward_kr": "나마후의 힘 문신",
+   "passive": false
+  },
+  {
+   "act": "Act 4",
+   "required": false,
+   "en": "Siren Pearl",
+   "kr": "사이렌 진주",
+   "desc_kr": "",
+   "reward_kr": "진줏빛 목걸이",
+   "passive": false
+  },
+  {
+   "act": "Act 4",
+   "required": false,
+   "en": "Hostile Takeover",
+   "kr": "적대적 영역",
+   "desc_kr": "",
+   "reward_kr": "",
+   "passive": false
+  },
+  {
+   "act": "Act 4",
+   "required": true,
+   "en": "Fate of the Vaal",
+   "kr": "바알의 운명",
+   "desc_kr": "",
+   "reward_kr": "",
+   "passive": false
+  },
+  {
+   "act": "Act 4",
+   "required": false,
+   "en": "Blood in the Water",
+   "kr": "물속의 피",
+   "desc_kr": "",
+   "reward_kr": "",
+   "passive": false
+  },
+  {
+   "act": "Act 4",
+   "required": false,
+   "en": "Tidal Omens",
+   "kr": "파도에 실려 오는 징조",
+   "desc_kr": "",
+   "reward_kr": "",
+   "passive": false
+  },
+  {
+   "act": "Act 4",
+   "required": true,
+   "en": "A Call to Arms",
+   "kr": "소집",
+   "desc_kr": "",
+   "reward_kr": "",
+   "passive": false
+  },
+  {
+   "act": "Act 4",
+   "required": true,
+   "en": "March of the Kinfolk",
+   "kr": "혈족의 행진",
+   "desc_kr": "",
+   "reward_kr": "",
+   "passive": false
+  },
+  {
+   "act": "Act 4",
+   "required": true,
+   "en": "The Way of War",
+   "kr": "전쟁의 법도",
+   "desc_kr": "",
+   "reward_kr": "",
+   "passive": false
+  },
+  {
+   "act": "Act 4",
+   "required": true,
+   "en": "Blood Behind Bars",
+   "kr": "철창 뒤의 피",
+   "desc_kr": "",
+   "reward_kr": "",
+   "passive": false
+  },
+  {
+   "act": "Act 5",
+   "required": true,
+   "en": "The Siege of Oriath",
+   "kr": "오리아스 공성전",
+   "desc_kr": "오리아스에 도착했습니다. 주위를 살핀 후 도시를 찾아 내륙으로 들어가십시오.",
+   "reward_kr": "",
+   "passive": false
+  },
+  {
+   "act": "Act 5",
+   "required": true,
+   "en": "Infiltrating Oriath",
+   "kr": "오리아스 침투",
+   "desc_kr": "",
+   "reward_kr": "",
+   "passive": false
+  },
+  {
+   "act": "Act 5",
+   "required": false,
+   "en": "Restoring the Supply",
+   "kr": "물자 복구",
+   "desc_kr": "",
+   "reward_kr": "수수께끼의 시약",
+   "passive": false
+  },
+  {
+   "act": "Act 5",
+   "required": false,
+   "en": "Dear Veronica",
+   "kr": "친애하는 베로니카",
+   "desc_kr": "",
+   "reward_kr": "특화의 서",
+   "passive": false
+  },
+  {
+   "act": "Act 5",
+   "required": true,
+   "en": "Pinned Down",
+   "kr": "속박",
+   "desc_kr": "",
+   "reward_kr": "암초강철 각반",
+   "passive": false
+  },
+  {
+   "act": "Act 5",
+   "required": false,
+   "en": "Pleasure and Pain",
+   "kr": "기쁨과 고통",
+   "desc_kr": "",
+   "reward_kr": "도둑의 증표 x5",
+   "passive": false
+  },
+  {
+   "act": "Act 5",
+   "required": false,
+   "en": "The Blighted",
+   "kr": "역병 걸린 자들",
+   "desc_kr": "",
+   "reward_kr": "미가공 스킬 젬 Level 14",
+   "passive": false
+  },
+  {
+   "act": "Act 5",
+   "required": true,
+   "en": "A Call to Arms",
+   "kr": "소집",
+   "desc_kr": "",
+   "reward_kr": "",
+   "passive": false
+  },
+  {
+   "act": "Act 5",
+   "required": true,
+   "en": "Eternal Servants",
+   "kr": "영원한 종복들",
+   "desc_kr": "",
+   "reward_kr": "",
+   "passive": false
+  },
+  {
+   "act": "Act 5",
+   "required": true,
+   "en": "Blood Beneath the Tombs",
+   "kr": "무덤 아래의 피",
+   "desc_kr": "",
+   "reward_kr": "",
+   "passive": false
+  },
+  {
+   "act": "Act 5",
+   "required": false,
+   "en": "The Rat Eater",
+   "kr": "쥐 포식자",
+   "desc_kr": "",
+   "reward_kr": "",
+   "passive": false
+  },
+  {
+   "act": "Act 6",
+   "required": true,
+   "en": "Saving the Sekhema",
+   "kr": "세케마 구하기",
+   "desc_kr": "",
+   "reward_kr": "",
+   "passive": false
+  },
+  {
+   "act": "Act 6",
+   "required": true,
+   "en": "Saving the Thaumaturge",
+   "kr": "마석학자 구하기",
+   "desc_kr": "",
+   "reward_kr": "",
+   "passive": false
+  },
+  {
+   "act": "Act 6",
+   "required": true,
+   "en": "Saving the Chieftain",
+   "kr": "부족장 구하기",
+   "desc_kr": "",
+   "reward_kr": "",
+   "passive": false
+  },
+  {
+   "act": "Act 6",
+   "required": true,
+   "en": "The Edge of Oblivion",
+   "kr": "망각의 끝자락",
+   "desc_kr": "",
+   "reward_kr": "",
+   "passive": false
+  },
+  {
+   "act": "Act 7",
+   "required": false,
+   "en": "Shadow Over Ogham",
+   "kr": "오검에 드리운 그림자",
+   "desc_kr": "",
+   "reward_kr": "",
+   "passive": false
+  },
+  {
+   "act": "Act 7",
+   "required": false,
+   "en": "Sands of Ruin",
+   "kr": "폐허의 사막",
+   "desc_kr": "",
+   "reward_kr": "",
+   "passive": false
+  },
+  {
+   "act": "Act 7",
+   "required": false,
+   "en": "Death in the Ranges",
+   "kr": "산맥의 죽음",
+   "desc_kr": "",
+   "reward_kr": "",
+   "passive": false
+  }
+ ]
+}

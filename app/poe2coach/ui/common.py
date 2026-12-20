@@ -198,6 +198,8 @@ class AppState:
         self.app = None                 # set by App (for page switching)
         self.extra_guides = []          # guides made from loaded .build files
         self.tree_from_screen = False   # passives replaced by what was read off the game screen
+        self.zone = ''                  # campaign area id from the game log (Client.txt), '' = unknown
+        self.zone_level = 0
         self.stage_delta = None         # guide builds: what changed from the stage before (set by the build page)
         self.engine_ok = None           # PoB2 engine: None = not checked yet, True / False
         self.gear_put = 0               # how many of my registered gear slots went into the build
