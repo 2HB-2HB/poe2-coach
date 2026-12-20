@@ -974,3 +974,8 @@ v1.1.7과 검토 시점 기본 브랜치의 관련 소스 3개가 동일합니�
 **검증 범위:** 게임 데이터 기반 연결 검사에서 동쪽 기본 경로 27점, 서쪽 대체 28점, 후반 후보 네 개 모두 앞서 찍은 노드와 연결됨을 확인. 포인트는 선도자 요새의 아이콘 지도·퀘스트 목표에서 획득하며 메인 트리 최대 75점이다. 번호는 추천 경로가 소비하는 점수이지 티어별 지급량이 아니다. 실제 게임에서 새로 찍어본 결과는 아니다.
 
 출처: [GGG 1.0 패치노트](https://pathofexile2.com/community/post/683/comment/1569) · [펍건 1.0 영상: 트리 8:03](https://www.youtube.com/watch?v=bWgTECplAQQ&t=483s) · [펍건 스타터 트리](https://mobalytics.gg/ko/poe-2/atlas-trees/fubgun-atlas-tree-strats) · [Ronarray: 초기 경로석](https://www.youtube.com/watch?v=Pn2Xbouuyz4&t=132s) · [Asmodeus 1.0: 관문과 서판](https://mobalytics.gg/ko/poe-2/guides/endgame-progression-asmodeus).
+
+## 2026-12-21 · v1.3.7 가이드 전용 보기에서 내 트리 미등록 표시
+
+- [트리 초기화](https://github.com/2HB-2HB/poe2-coach/blob/c86400a0f844213498767d3f4ed23f1c8f3033e0/app/poe2coach/ui/tree_view.py#L83-L97): 내 노드가 없으면 참고 빌드를 표시용 `real`로 복사한다. [겹쳐 보기](https://github.com/2HB-2HB/poe2-coach/blob/c86400a0f844213498767d3f4ed23f1c8f3033e0/app/poe2coach/ui/tree_view.py#L595-L608)는 미등록을 표시하지만, [불러온 빌드](https://github.com/2HB-2HB/poe2-coach/blob/c86400a0f844213498767d3f4ed23f1c8f3033e0/app/poe2coach/ui/tree_view.py#L642-L647)는 표시용 데이터를 비교해 가이드 전부를 내 트리와 겹치는 것으로, 더 찍을 것은 0점으로 표시한다. 가이드 갈래 목록과 번호는 이때도 전체가 표시된다.
+- **수정·회귀 체크:** 저장한 내 노드가 없는 가이드에서 두 보기 사이를 전환한다. 두 보기 모두 ‘내 트리 미등록’을 표시하고, 참고 빌드 보기에서는 겹침·남은 포인트 숫자를 숨기되 갈래 번호는 그대로 유지한다. 저장된 내 노드가 일부 있는 별도 픽스처에서는 실제 겹침과 남은 포인트가 그대로 계산되는지 확인한다. 소스 대조 결과이며 Windows·게임에서 재현하지 않았다.
