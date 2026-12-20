@@ -1179,6 +1179,10 @@ def material_cost(keys) -> tuple:
     for k in keys or ():
         g = gl.get(k) or gl.get(GLOSSARY_KEY.get(k, 'omen_' + k))
         if not g:
+            # not in the price list: still a cost of this step, shown as unknown (review bd8be71: a partly
+            # known cost must not look like the whole cost)
+            rows.append((_ko_key(k), None))
+            total = None
             continue
         price = g.get('price_chaos')
         rows.append((g.get('kr') or k, price))
@@ -1188,6 +1192,16 @@ def material_cost(keys) -> tuple:
             total += price
     note = '12/16 시세 기준, 시세 탭에서 다시 확인'
     return (total if rows else None), rows, note
+
+
+def _ko_key(k: str) -> str:
+    try:
+        return _omen(k)['ko']
+    except Exception:                       # noqa: BLE001
+        try:
+            return _cur(k)['ko']
+        except Exception:                   # noqa: BLE001
+            return k
 
 
 def stop_check(plan: Plan) -> list:
@@ -1221,10 +1235,17 @@ def stop_check(plan: Plan) -> list:
         cost = ''
         if mats:
             parts = [f'{name} {p:g}c' if p is not None else f'{name} (가격 모름)' for name, p in mats]
-            cost = '재료: ' + ', '.join(parts) + (f' = 약 {total:g}c' if total is not None else '') + f' ({note})'
+            known = sum(p for _n, p in mats if p is not None)
+            if total is not None:
+                tail = f' = 1회 약 {total:g}c'
+            elif known:
+                tail = f' = 1회 최소 {known:g}c · 일부 가격 미확인'
+            else:
+                tail = ' · 가격 미확인'
+            cost = ('1회 재료비(재시도·남은 단계 비용 제외): ' + ', '.join(parts) + tail + f' ({note})')
         rows.append(('계속 제작', f'{best.title} · {gain} · {loss}' + (f' · {cost}' if cost else ''), 'gold'))
     rows.append(('완제품 사기', '같은 리그 거래소에서 비슷한 매물 호가를 따로 확인해요 (아래 "거래소에서 비슷한 매물 보기"). '
-                 '호가가 남은 재료비보다 싸면 사는 게 나아요.', 'blue'))
+                 '위 재료비는 한 번 쓰는 값이라, 몇 번 더 해야 하는지 모르면 사는 게 나은지 단정하지 않아요.', 'blue'))
     return rows
 
 

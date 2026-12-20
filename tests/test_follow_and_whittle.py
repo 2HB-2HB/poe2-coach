@@ -141,3 +141,26 @@ class WhittleControl(unittest.TestCase):
         a = coach.short(plan)
         self.assertNotIn('%', a.get('odds') or '')
         self.assertIn('미검증', a.get('odds') or '')
+
+
+class OneTryCost(unittest.TestCase):
+    def test_unknown_price_is_not_dropped(self):
+        from poe2coach.craft import coach
+        total, rows, _n = coach.material_cost(['chaos', 'omen_not_in_any_list'])
+        self.assertIsNone(total)                                # partly known = no total
+        self.assertEqual(len(rows), 2)
+        self.assertIsNone(rows[1][1])
+
+    def test_stop_check_says_one_try(self):
+        from poe2coach.craft import coach
+        from poe2coach.items import reader
+        it = reader.read(WHITTLE_RING)
+        rows = coach.possible_targets(it.base, 82)
+        t = [r for r in rows if r['group'] == 'AllAttributes'][:1]
+        st = coach.analyze(it, [coach.Target(t[0]['group'], t[0]['side'], None, t[0]['text'])])
+        out = coach.stop_check(coach.plan(st))
+        cont = [x for x in out if x[0] == '계속 제작']
+        if cont and '재료비' in cont[0][1]:
+            self.assertIn('1회', cont[0][1])
+        buy = [x for x in out if x[0] == '완제품 사기'][0][1]
+        self.assertNotIn('남은 재료비보다 싸면', buy)
