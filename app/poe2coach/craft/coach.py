@@ -57,6 +57,7 @@ class Slot:
     fractured: bool = False
     desecrated: bool = False
     unrevealed: bool = False
+    level_sure: bool = True          # mod level certain (numbers + name fit one level); False = a guess
 
 
 # research 2026-12-19 (Exiled-Exchange-2 ko client strings): an unrevealed desecrated mod copies as
@@ -240,7 +241,7 @@ def analyze(item: Item, targets: list, owned=None) -> State:
     if b:
         seen_hybrid = set()
         for m in item.explicit:
-            mdef, exact = moddb.match_line(b.name, m.text, m.affix, m.affix_name)
+            mdef, exact, level_sure = moddb.match_detail(b.name, m.text, m.affix, m.affix_name)
             if m.affix is None and item.advanced and m.affix_name and (m.affix_name, m.tier) in seen_hybrid:
                 continue        # second line of a hybrid modifier
             if m.affix_name:
@@ -251,7 +252,8 @@ def analyze(item: Item, targets: list, owned=None) -> State:
             side = m.affix or (mdef.side if mdef else None) or (_hidden_side(m.text) if hidden else None)
             if side is None and not hidden:
                 problems.append(f'옵션의 접두/접미를 알 수 없어요: {m.text}')
-            slots.append(Slot(side, mdef, m.text, m.kind == 'fractured', m.kind == 'desecrated' or hidden, hidden))
+            slots.append(Slot(side, mdef, m.text, m.kind == 'fractured', m.kind == 'desecrated' or hidden, hidden,
+                              level_sure=bool(mdef) and level_sure))
     for ln in hidden_lines:
         slots.append(Slot(_hidden_side(ln), None, ln, False, True, True))
     state = State(item, b, item.rarity, item.item_level or 0, slots, list(targets), inferred, problems,
@@ -677,7 +679,7 @@ def _plan(state: State) -> Plan:
             # only when the lowest mod level is known for every line and no wanted line shares it (review a10fd94):
             # whittling hits the lowest level, not the lowest tier number or roll
             pool = [s for s in state.slots if not s.fractured]
-            known = all(s.mod is not None for s in pool)
+            known = all(s.mod is not None and s.level_sure for s in pool)   # guessed levels: hold (review b314f1e)
             low = min((s.mod.level for s in pool if s.mod), default=None)
             wanted_ids = {id(s) for s in pool if s not in unwanted}
             safe_whittle = known and low is not None and not any(

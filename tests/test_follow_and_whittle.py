@@ -56,3 +56,27 @@ class RewardAway(unittest.TestCase):
 
 if __name__ == '__main__':
     unittest.main()
+
+
+class WhittleGuessedLevel(unittest.TestCase):
+    def test_guessed_level_holds_whittling(self):
+        from poe2coach.craft import coach, moddb
+        from poe2coach.items import reader
+        # +999 Life fits no tier: the level is a guess (highest candidate), so whittling must not be offered
+        text = ('Item Class: Rings\nRarity: Rare\nX Y\nRuby Ring\n--------\nItem Level: 82\n--------\n'
+                '+999 to maximum Life\n+8% to Cold Resistance\n+30% to Fire Resistance\n+25 to Strength\n'
+                '+20 to Dexterity\n+120 to Accuracy Rating\n')
+        it = reader.read(text)
+        m, exact, sure = moddb.match_detail(it.base, '+999 to maximum Life', 'prefix')
+        self.assertIsNotNone(m)
+        self.assertFalse(sure)
+        rows = coach.possible_targets(it.base, 82)
+        res = [r for r in rows if '냉기 저항' in r['text']][:1]
+        st = coach.analyze(it, [coach.Target(res[0]['group'], res[0]['side'], None, res[0]['text'])])
+        self.assertIn(False, [s.level_sure for s in st.slots if s.mod])
+        self.assertNotIn('chaos+whittling', [o.key for o in coach.plan(st).options])
+
+    def test_affix_name_not_in_data_is_not_sure(self):
+        from poe2coach.craft import moddb
+        _m, _e, sure = moddb.match_detail('Ruby Ring', '+12 to maximum Life', 'prefix', 'Nonexistent Name')
+        self.assertFalse(sure)

@@ -274,9 +274,16 @@ def _value_in(line_template_vals, mod_line):
 
 def match_line(base_name: str, line: str, side: str | None = None, affix_name: str | None = None):
     """Find the ModDef for one rolled line of an item on this base. Returns (ModDef, exact) or (None, False)."""
+    return match_detail(base_name, line, side, affix_name)[:2]
+
+
+def match_detail(base_name: str, line: str, side: str | None = None, affix_name: str | None = None):
+    """(ModDef, exact, level_sure). level_sure = the mod LEVEL is certain: the rolled numbers fit, every fitting
+    candidate has the same level, and a copied affix name (if any) was found in the data. Whittling decisions
+    need this, a guessed level is not enough (review b314f1e)."""
     b = base(base_name)
     if not b:
-        return None, False
+        return None, False, False
     t = template(line).casefold()
     vals = [float(x) for x in NUMBER_RE.findall(line)]
     candidates = []
@@ -286,19 +293,23 @@ def match_line(base_name: str, line: str, side: str | None = None, affix_name: s
         for ml in m.lines:
             if template(ml).casefold() == t:
                 candidates.append((m, ml))
+    name_ok = True
     if affix_name:
         named = [c for c in candidates if clean(c[0].affix).casefold() == clean(affix_name).casefold()]
         if named:
             candidates = named
+        else:
+            name_ok = False
     fitting = [c for c in candidates if _value_in(vals, c[1])]
     if len(fitting) >= 1:
         # several tiers can overlap at the edges; take the highest level that fits
         fitting.sort(key=lambda c: -c[0].level)
-        return fitting[0][0], len({c[0].group for c in fitting}) == 1
+        return (fitting[0][0], len({c[0].group for c in fitting}) == 1,
+                name_ok and len({c[0].level for c in fitting}) == 1)
     if candidates:
         candidates.sort(key=lambda c: -c[0].level)
-        return candidates[0][0], False
-    return None, False
+        return candidates[0][0], False, False
+    return None, False, False
 
 
 def essences_for(b: BaseDef):
