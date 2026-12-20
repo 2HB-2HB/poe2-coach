@@ -1,4 +1,4 @@
-"""Game log reader (Client.txt), OFF by default (user's choice 2026-12-19).
+"""Game log reader (Client.txt), ON by default since 2026-12-20 (user's choice; was off by default 2026-12-19).
 
 When the player turns it on in Settings, the coach only READS the game's own text log, new lines only, and sends
 nothing to the game. It is a file read, not a screen or clipboard read, so the one-read-per-key-press rule does not

@@ -739,6 +739,14 @@ class BuildPage(ttk.Frame):
         s = pob_code.summary(xml)
         return self.stage_rows[i + 1][1], s.nodes + s.weapon_nodes
 
+    def stage_click_orders(self):
+        """[[node keys in the file's own order] per stage] when game Build Planner files are loaded (the guide
+        author's allocation order, user 2026-12-20); [] for PoB builds, which keep no order."""
+        if not self.game_builds:
+            return []
+        ident = self.state.get_tree().ident_to_key
+        return [[ident[pid] for pid, _ws, _t in g.passives if pid in ident] for g in self.game_builds]
+
     def all_stage_nodes(self):
         """[(stage title, passive nodes)] for every stage of the loaded build, earliest first ([] if none)."""
         out = []

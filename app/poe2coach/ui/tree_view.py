@@ -136,6 +136,7 @@ class TreeWindow:
         self.order_items = {}      # node -> canvas items of its number badge (in view only)
         self.branches = []         # 갈래길: [{'nodes', 'stage', 'tip', 'parent'}] in take order (passive/order.py)
         self.branch_of = {}        # node -> branch index
+        self.order_source = 'guess'   # guide = the guide files' own order, stages = by stage, guess = app estimate
         self._draw()
         self._make_order()
         self.recolor()
@@ -973,8 +974,25 @@ class TreeWindow:
             print(f'[tree] stages unread: {str(exc)[:80]}', flush=True)
         stages = [st for st in stages if st] or ([self.guide] if self.guide else [])
         self.stage_count = len(stages)
+        lists = []
         try:
-            seq = porder.take_order(self.t, self.cls, stages)
+            lists = [[k for k in ks if k in self.t.normal] for ks in (bp.stage_click_orders() if bp else [])]
+        except Exception as exc:
+            print(f'[tree] guide order unread: {str(exc)[:80]}', flush=True)
+        seq = []
+        try:
+            if any(lists):
+                # the guide files' own order (Build Planner lists passives in the order the author placed them)
+                seq = porder.from_lists(self.t, self.cls, [ks for ks in lists if ks])
+                self.order_source = 'guide'
+                self.stage_count = len([ks for ks in lists if ks])
+                left = self.guide - {k for k, _s in seq}
+                if left:                                   # anything the files' order can't reach: app order
+                    seq += [(k, self.stage_count) for k, _s in porder.take_order(self.t, self.cls, [left | {k for k, _s in seq}])
+                            if k in left]
+            if not seq:
+                seq = porder.take_order(self.t, self.cls, stages)
+                self.order_source = 'stages' if len(stages) > 1 else 'guess'
         except Exception as exc:
             print(f'[tree] take order failed: {str(exc)[:80]}', flush=True)
             seq = []
@@ -984,6 +1002,8 @@ class TreeWindow:
         except Exception as exc:
             print(f'[tree] branches failed: {str(exc)[:80]}', flush=True)
             self.branches = []
+        # branches the guide refunds later (nothing of them in the current stage) get no number
+        self.branches = [b for b in self.branches if any(k in self.guide for k in b['nodes'])]
         self.branch_of = {k: i for i, b in enumerate(self.branches) for k in b['nodes']}
 
     def _branch_colour(self, k):
@@ -996,8 +1016,16 @@ class TreeWindow:
     def _branches_todo(self):
         """Branches still to take (a branch is done once all its nodes are in my tree; 불러온 빌드 view: all)."""
         guide_view = self.show.get() == 'guide' or self.from_build     # nothing of mine read yet: all branches
+        # a branch the guide refunds later (none of its nodes in the current stage) isn't shown
         return [(i, b) for i, b in enumerate(self.branches)
-                if guide_view or any(k not in self.real and k in self.guide for k in b['nodes'])]
+                if any(k in self.guide and (guide_view or k not in self.real) for k in b['nodes'])]
+
+    def _branch_tip(self, b):
+        """Where the number goes: the branch's last notable/keystone still in the build (else its last node)."""
+        t = self.t
+        keep = [k for k in b['nodes'] if k in self.guide] or b['nodes']
+        big = [k for k in keep if t.nodes[k].notable or t.nodes[k].keystone]
+        return big[-1] if big else keep[-1]
 
     def _branch_marks(self):
         """A circled order number in the branch colour next to each branch's end notable, at every zoom."""
@@ -1009,7 +1037,7 @@ class TreeWindow:
         r = size * 1.05
         for i, b in self._branches_todo():
             col = BRANCH_COLOURS[i % len(BRANCH_COLOURS)]
-            x0, y0, x1, y1 = self._box(b['tip'])
+            x0, y0, x1, y1 = self._box(self._branch_tip(b))
             x, y = x1 + r * 0.9, y0 - r * 0.9
             c.create_oval(x - r, y - r, x + r, y + r, fill='#10141b', outline=col, width=2, tags=('branchnum',))
             c.create_text(x, y, text=str(i + 1), fill=col, font=(FONT[0], size, 'bold'), tags=('branchnum',))
@@ -1030,13 +1058,15 @@ class TreeWindow:
                 left = [k for k in b['nodes'] if k not in self.real and k in self.guide]
                 if self.show.get() == 'guide' or self.from_build:
                     left = list(b['nodes'])
-                bigs = [t.nodes[k].label for k in b['nodes'] if t.nodes[k].notable or t.nodes[k].keystone]
+                tip = self._branch_tip(b)
+                bigs = [t.nodes[k].label for k in b['nodes'] if (t.nodes[k].notable or t.nodes[k].keystone)
+                        and k in self.guide and k != tip] + [t.nodes[tip].label]
                 stage = f' [{b["stage"]}단계]' if self.stage_count > 1 else ''
                 extra = f' (+{", ".join(bigs[:-1])})' if len(bigs) > 1 else ''
-                self.order_lb.insert('end', ('▶ ' if j == 0 else '') + f'{i + 1}. {t.nodes[b["tip"]].label}'
+                self.order_lb.insert('end', ('▶ ' if j == 0 else '') + f'{i + 1}. {t.nodes[tip].label}'
                                      f'{extra} · {len(left)}점{stage}')
                 self.order_lb.itemconfigure('end', foreground=BRANCH_COLOURS[i % len(BRANCH_COLOURS)])
-                self.order_keys.append(b['tip'])
+                self.order_keys.append(tip)
         else:
             self.order_keys = [k for _n, _s, k in todo]
             for i, (num, st, k) in enumerate(todo[:60]):
@@ -1050,10 +1080,15 @@ class TreeWindow:
             self.order_lb.insert('end', '(불러온 빌드가 없어요)')
         elif not todo:
             self.order_lb.insert('end', '빌드 노드를 다 찍었어요')
-        self.order_var.set(
-            (f'빌드 단계 {self.stage_count}개를 앞 단계부터, ' if self.stage_count > 1 else '')
-            + '가까운 특출 노드까지 길을 먼저 찍는 순서예요. 갈래길 하나 = 같은 색, 동그라미 번호 순서대로 찍으면 돼요. '
-            '빌드 파일에는 찍은 순서가 없어서 앱이 정한 추천 순서예요.')
+        src = getattr(self, 'order_source', 'guess')
+        if src == 'guide':
+            how = (f'순서 기준: 공략 빌드 파일 {self.stage_count}개에 적힌 순서 그대로 (작성자가 찍은 순서, 단계별). ')
+        elif src == 'stages':
+            how = (f'순서 기준: 빌드 단계 {self.stage_count}개 (단계 안 순서는 파일에 없어서 앱 추정: '
+                   '가까운 특출 노드부터). ')
+        else:
+            how = '순서 기준: 앱 추정 (이 빌드엔 단계도 찍은 순서도 없어요. 가까운 특출 노드부터). '
+        self.order_var.set(how + '갈래길 하나 = 같은 색, 동그라미 번호 순서대로 찍으면 돼요.')
 
     def goto_order(self):
         sel = self.order_lb.curselection()

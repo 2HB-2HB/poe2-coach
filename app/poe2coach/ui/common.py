@@ -128,7 +128,8 @@ class Settings:
     follow_mouse: bool = False          # passive arrows follow tree drags / wheel (mouse watched only, off by default)
     wheel_samples: list = field(default_factory=list)   # learned per-notch zoom estimates (from F6 realigns)
     save_captures: bool = True          # keep each F6 picture + what was read (user_dir/captures, newest 20)
-    client_log: bool = False            # read the game's Client.txt (read only; user's choice: off by default)
+    client_log: bool = True             # read the game's Client.txt (read only; user turned it on by default 2026-12-20)
+    client_log_default: int = 1         # 1 = the on-by-default switch was applied to this settings file once
     client_log_path: str = ''           # '' = find it automatically
     client_log_maps: bool = True        # with the log on: start / end the map record by itself
     client_log_name: str = ''           # my character's name in the log ('' = taken from the first level-up)
@@ -154,6 +155,9 @@ class Settings:
                 if hk.get('copied') == 'F7' and not hk.get('item') and not hk.get('craft') and 'F10' not in used:
                     hk.update(copied='', item='F7', craft='F10')     # untouched smart F7 -> price F7 + craft F10
                 s.hotkey_layout = 3
+            if int(data.get('client_log_default', 0) or 0) < 1:
+                s.client_log = True                     # user 2026-12-20: game log reading on by default (once)
+                s.client_log_default = 1
             return s
         except (OSError, ValueError, TypeError):
             return cls()

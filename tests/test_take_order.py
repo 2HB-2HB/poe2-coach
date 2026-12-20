@@ -64,3 +64,31 @@ class Branches(unittest.TestCase):
             have.update(b['nodes'])
             n = t.nodes[b['tip']]
             self.assertTrue(n.notable or n.keystone or b['tip'] == b['nodes'][-1])
+
+
+class GuideFileOrder(unittest.TestCase):
+    """from_lists keeps the files' order and only defers a node until it touches the tree (user 2026-12-20)."""
+
+    def test_keeps_order_and_connects(self):
+        from test_overlay_align import load_tree
+        from poe2coach.passive import order
+        t = load_tree()
+        if t is None:
+            raise unittest.SkipTest('no tree file')
+        start = t.start_of('Ranger')
+        seen, q = [start], [start]
+        while q and len(seen) < 31:
+            n = q.pop(0)
+            for m in sorted(t.adj.get(n, ())):
+                if m not in seen and m not in t.starts.values():
+                    seen.append(m)
+                    q.append(m)
+        path = seen[1:31]
+        shuffled = path[:10] + list(reversed(path[10:]))          # far ones listed first: they must wait
+        seq = order.from_lists(t, 'Ranger', [path[:10], shuffled])
+        self.assertEqual([k for k, _ in seq][:10], path[:10])      # stage 1 exactly in file order
+        have = {start}
+        for k, _st in seq:
+            self.assertTrue(t.adj[k] & have, k)
+            have.add(k)
+        self.assertEqual(set(k for k, _ in seq), set(path))

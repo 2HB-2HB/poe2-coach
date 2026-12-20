@@ -21,7 +21,7 @@ class Wheel(unittest.TestCase):
     def test_follow_off_by_default(self):
         from poe2coach.ui.common import Settings
         self.assertFalse(Settings().follow_mouse)
-        self.assertFalse(Settings().client_log)
+        self.assertTrue(Settings().client_log)         # game log on by default (user 2026-12-20)
 
 
 class Whittle(unittest.TestCase):

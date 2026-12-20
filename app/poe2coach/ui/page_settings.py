@@ -318,7 +318,7 @@ class SettingsPage(ttk.Frame):
                   ).pack(anchor='w')
         toggle(tr, self.min_tray, '최소화 시 트레이로')
         toggle(tr, self.start_tray, '켤 때 트레이에 숨긴 채로 시작')
-        lg = ttk.LabelFrame(tab_gen, text='게임 로그 읽기 (Client.txt, 기본 꺼짐)', padding=6)
+        lg = ttk.LabelFrame(tab_gen, text='게임 로그 읽기 (Client.txt, 파일만 읽음)', padding=6)
         lg.pack(fill='x', pady=(8, 0))
         self.clog = tk.BooleanVar(value=s.client_log)
         self.clog_maps = tk.BooleanVar(value=s.client_log_maps)

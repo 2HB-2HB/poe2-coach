@@ -96,8 +96,8 @@ class AppOff(unittest.TestCase):
             from poe2coach.ui.app import App
             from poe2coach import loot_store
             app = App(root)
-            self.assertFalse(app.state.settings.client_log)
-            self.assertIsNone(app.clog)
+            self.assertTrue(app.state.settings.client_log)    # on by default since 2026-12-20 (user)
+            self.assertIsNone(app.clog)                        # no game log on this machine: nothing to read
             p = Path(tempfile.mkdtemp()) / 'Client.txt'
             p.write_text('', encoding='utf-8')
             app.state.settings.client_log = True
@@ -122,3 +122,19 @@ class AppOff(unittest.TestCase):
 
 if __name__ == '__main__':
     unittest.main()
+
+
+class DefaultOnMigration(unittest.TestCase):
+    def test_old_settings_file_turned_on_once(self):
+        import json
+        os.environ['LOCALAPPDATA'] = tempfile.mkdtemp()
+        from poe2coach import paths
+        from poe2coach.ui.common import Settings
+        p = paths.settings_file()
+        p.parent.mkdir(parents=True, exist_ok=True)
+        p.write_text(json.dumps({'client_log': False}), encoding='utf-8')
+        s = Settings.load()
+        self.assertTrue(s.client_log)
+        s.client_log = False                           # the user turns it off again: stays off
+        s.save()
+        self.assertFalse(Settings.load().client_log)

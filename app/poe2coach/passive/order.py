@@ -108,3 +108,29 @@ def branches(tree, cls, seq) -> list[dict]:
         bigs = [k for k in p['nodes'] if big(k)]
         p['tip'] = bigs[-1] if bigs else p['nodes'][-1]
     return out
+
+
+def from_lists(tree, cls, lists) -> list[tuple[str, int]]:
+    """The guide's OWN order: game Build Planner files list their passives in the order the author put them in
+    (checked on a 6-file leveling guide: nearly every node touches the ones before it). `lists` = [[node keys in
+    file order] per stage, earliest stage first]. A node that doesn't touch the tree yet waits until it does
+    (keeps the file order otherwise); nodes that never connect are left out. -> [(node, stage number)]."""
+    start = tree.start_of(cls)
+    walls = set(tree.starts.values()) - {start}
+    have = {start}
+    out = []
+    for si, keys in enumerate(lists, 1):
+        wait = [k for k in dict.fromkeys(str(k) for k in keys) if k in tree.adj and k not in have and k not in walls]
+        moved = True
+        while wait and moved:
+            moved = False
+            rest = []
+            for k in wait:
+                if tree.adj.get(k, set()) & have:
+                    out.append((k, si))
+                    have.add(k)
+                    moved = True
+                else:
+                    rest.append(k)
+            wait = rest
+    return out
