@@ -10,7 +10,7 @@ from .. import paths
 from ..passive import atlas_tree as A
 from ..passive import atlas_recs as R
 from . import tree_art as tart
-from .common import TextBox, button, side_panel, FONT, FONT_B, place_tip, pointer_left
+from .common import TextBox, button, side_panel, FONT, FONT_B, place_tip, pointer_left, tree_search_box, tree_note, next_hit
 
 BG = '#11141b'
 C_ON = '#ddb475'
@@ -89,19 +89,12 @@ class AtlasTreeView:
         legend.create_oval(4, 40, 20, 56, fill=C_NUM, outline='#ffffff')
         legend.create_text(12, 48, text='1', fill='#ffffff', font=(FONT[0], 8, 'bold'))
         legend.create_text(26, 48, text='찍는 순서 (파란 번호, 확대하면 보여요)', anchor='w', fill='#e8edf3', font=FONT)
-        ttk.Label(side, text='찾기 (한글·영어)', font=FONT_B).pack(anchor='w', pady=(6, 0))
-        r2 = ttk.Frame(side)
-        r2.pack(fill='x')
-        self.q = tk.StringVar()
-        e = ttk.Entry(r2, textvariable=self.q, width=20)
-        e.pack(side='left')
-        e.bind('<Return>', lambda _e: self.search())
-        button(r2, '찾기', self.search).pack(side='left', padx=4)
         self.out = TextBox(side, height=10)
         self.out.pack(fill='both', expand=True, pady=(6, 0))
-        self.hover_var = tk.StringVar(value='휠 = 확대, 끌기 = 이동, 클릭 = 찍기/빼기. 목록 두 번 클릭 = 그 트리로.')
-        tk.Label(self.win, textvariable=self.hover_var, bg='#1e2530', fg='#e8edf3', font=FONT,
-                 anchor='w').place(x=8, y=8)
+        self.hover_var = tk.StringVar(value='')
+        self.q = tk.StringVar()
+        tree_search_box(self.win, self.c, self.q, self.search)
+        tree_note(self.win, self.c, self.hover_var)
         self.tip = tk.Frame(self.win, bg=C_ON, padx=1, pady=1)
         tb = tk.Frame(self.tip, bg='#10141b', padx=10, pady=7)
         tb.pack()
@@ -463,20 +456,19 @@ class AtlasTreeView:
             return
         hits = [k for k, n in self.t.nodes.items()
                 if q in n.name.casefold() or q in n.name_en.casefold() or any(q in s.casefold() for s in n.stats)]
-        self.out.clear()
         if not hits:
-            self.out.line('못 찾았어요.', 'dim')
+            self.hover_var.set(f'"{self.q.get().strip()}" 노드를 못 찾았어요.')
             return
-        self.out.line(f'{len(hits)}개 찾음 (첫 번째로 이동)', 'dim')
-        for k in hits[:12]:
-            n = self.t.nodes[k]
-            self.out.line(f'{self.t.name_of(n.tree)} · {n.name}')
-        n = self.t.nodes[hits[0]]
+        i = next_hit(self, q, hits)
+        k = hits[i]
+        n = self.t.nodes[k]
+        more = f' ({i + 1}/{len(hits)}, 엔터 = 다음)' if len(hits) > 1 else ''
+        self.hover_var.set(f'찾음: {self.t.name_of(n.tree)} · {n.name}{more}')
         if self.scale < 0.25:
             self.zoom(0.3 / self.scale, 0, 0)
         sx, sy = self.to_screen(n.x, n.y)
         self.c.move('all', self.c.winfo_width() / 2 - sx, self.c.winfo_height() / 2 - sy)
-        it = self.items[hits[0]]
+        it = self.items[k]
         self.c.itemconfigure(it, state='normal', outline='#ffffff', width=6)
         self.c.tag_raise(it)
         self.win.after(1500, self.recolor)

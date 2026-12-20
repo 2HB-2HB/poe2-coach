@@ -520,6 +520,49 @@ def place_tip(tip, canvas, x, y, gap=18):
     tip.lift()
 
 
+def tree_search_box(win, canvas, var, go):
+    """Search box on the tree itself, top-left corner of the canvas (user 2026-12-20: not in the side panel; where the how-to hint was).
+    Enter / 찾기 = go(); pressing again with the same text moves to the next hit. No emoji (Windows drew a box)."""
+    box = tk.Frame(win, bg='#1e2530', padx=6, pady=4)
+    tk.Label(box, text='노드 찾기', bg='#1e2530', fg='#8e9aab', font=FONT).pack(side='left')
+    e = tk.Entry(box, textvariable=var, width=22, bg=COLORS['input'], fg='#e8edf3', insertbackground='#e8edf3',
+                 relief='flat', font=FONT)
+    e.pack(side='left', padx=(6, 4), ipady=2)
+    e.bind('<Return>', lambda _e: go())
+    e.bind('<Escape>', lambda _e: var.set(''))
+    button(box, '찾기', go).pack(side='left')
+    box.place(in_=canvas, x=8, y=8)
+    return e
+
+
+def tree_note(win, canvas, var):
+    """Short message line under the search box (found / not found / why a click did nothing). Hidden while
+    empty: no standing how-to hint (user 2026-12-20)."""
+    lab = tk.Label(win, textvariable=var, bg='#1e2530', fg='#e8edf3', font=FONT, anchor='w', justify='left',
+                   wraplength=700, padx=6, pady=2)
+
+    def show(*_a):
+        text = var.get()
+        if text:
+            lab.place(in_=canvas, x=8, y=46)
+            lab.lift()
+            lab.after(8000, lambda: var.get() == text and var.set(''))     # goes away by itself
+        else:
+            lab.place_forget()
+    var.trace_add('write', show)
+    show()
+    return lab
+
+
+def next_hit(owner, q, hits):
+    """Same text again -> the next hit (wraps); new text -> the first. Returns the index to show."""
+    if getattr(owner, '_find_q', None) == q and getattr(owner, '_find_n', 0) == len(hits) and hits:
+        owner._find_i = (owner._find_i + 1) % len(hits)
+    else:
+        owner._find_q, owner._find_n, owner._find_i = q, len(hits), 0
+    return owner._find_i
+
+
 def pointer_left(canvas, tip) -> bool:
     """True when the mouse really left the canvas (not just moved onto the hover card)."""
     try:

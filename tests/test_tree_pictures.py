@@ -79,6 +79,16 @@ class Pictures(unittest.TestCase):
             v.zoom(4.0, 10, 10)
             v.zoom(4.0, 10, 10)
             self.assertIsNotNone(v._art_key)                 # zoomed in: pictures
+            self.assertNotIn('휠', v.hover_var.get())       # no standing how-to hint
+            # search box sits on the tree (top-right), Enter again = next hit (user 2026-12-20)
+            v.q.set('성소')
+            v.search()
+            first = v.hover_var.get()
+            self.assertIn('1/', first)
+            v.search()
+            self.assertIn('2/', v.hover_var.get())
+            self.assertNotEqual(first, v.hover_var.get())
+            self.assertTrue([w for w in v.c.place_slaves() if isinstance(w, tk.Frame)])   # on the tree canvas
             v.close()
 
     def test_passive_tree_in_a_frame_with_pictures(self):

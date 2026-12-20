@@ -11,7 +11,7 @@ from .. import my_tree_store
 from ..passive import planner as tplan
 from . import tree_art as tart
 from . import tree_raster as traster
-from .common import TextBox, button, run_bg, side_panel, FONT, FONT_B, place_tip, pointer_left
+from .common import TextBox, button, run_bg, side_panel, FONT, FONT_B, place_tip, pointer_left, tree_search_box, tree_note, next_hit
 
 BG = '#141820'
 C_REAL = '#f2cf5b'        # taken in game (and still in the plan): bright yellow like the website
@@ -191,13 +191,6 @@ class TreeWindow:
         button(v, '전체', self.show_all).pack(side='left')
         button(v, '내 트리로', self.center_on_start).pack(side='left', padx=4)
         button(v, '카드 닫기', self.unpin_all).pack(side='left')
-        r = ttk.Frame(side)
-        r.pack(fill='x', pady=2)
-        self.q = tk.StringVar()
-        e = ttk.Entry(r, textvariable=self.q, width=20)
-        e.pack(side='left')
-        e.bind('<Return>', lambda _e: self.search())
-        button(r, '노드 찾기', self.search).pack(side='left', padx=4)
         button(side, 'PoB2로 계산: 지금 트리 vs 계획', self.compare).pack(fill='x', pady=2)
         button(side, '다음 노드 추천 (PoB2, 점당 딜)', self.recommend).pack(fill='x', pady=2)
         button(side, '계획을 게임 화살표로', self.to_overlay).pack(fill='x', pady=2)
@@ -224,10 +217,10 @@ class TreeWindow:
         self.ranked = []
         self.out = TextBox(side, height=12)
         self.out.pack(fill='both', expand=True, pady=(6, 0))
-        self.hover_var = tk.StringVar(value='노드에 마우스를 올리면 효과가 보여요. 오른쪽 클릭 = 카드 고정. '
-                                           '휠 = 확대, 끌기 = 이동.')
-        tk.Label(self.win, textvariable=self.hover_var, bg='#1e2530', fg='#e8edf3', font=FONT, anchor='w',
-                 justify='left', wraplength=1000).place(x=8, y=8)
+        self.hover_var = tk.StringVar(value='')
+        self.q = tk.StringVar()
+        tree_search_box(self.win, self.c, self.q, self.search)
+        tree_note(self.win, self.c, self.hover_var)
         c = self.c
         c.bind('<ButtonPress-1>', self._press)
         c.bind('<B1-Motion>', self._motion_drag)
@@ -1048,10 +1041,11 @@ class TreeWindow:
         if not found:
             self.hover_var.set(f'"{q}" 노드를 못 찾았어요.')
             return
-        n = found[0]
+        i = next_hit(self, q, found)
+        n = found[i]
         self.center_on(n.key)
         self.show_details(n.key)
-        self.hover_var.set(f'찾음: {n.label}' + (f' 외 {len(found) - 1}개' if len(found) > 1 else ''))
+        self.hover_var.set(f'찾음: {n.label}' + (f' ({i + 1}/{len(found)}, 엔터 = 다음)' if len(found) > 1 else ''))
 
     def reset_plan(self):
         self.plan = set(self.real)
