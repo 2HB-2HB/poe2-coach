@@ -14,6 +14,8 @@ NAMES = r'(ConquestCapped|conquestcapped|Fubgun|fubgun|EpicCarry|epiccarry|Outpu
 TITLES = {
     'core_starter_conquestcapped': ('메인 트리: 입문 순서', '리그 시작~75점. 경로석 유지 + 무리 규모'),
     'core_waystone_project': ('메인 트리: 경로석 우선', '경로석이 모자랄 때. 여러 의견에서 공통으로 먼저 찍는 노드'),
+    'core_stable_east': ('메인 트리: 단계별 안정형 (동쪽 석실)', None),
+    'core_stable_west': ('메인 트리: 단계별 안정형 (서쪽 석실 먼저)', None),
     'expedition_general': ('탐험 트리: 일반 탐험·일지', None),
     'expedition_grand_chests': ('탐험 트리: 대탐험 상자', None),
     'ritual_omens': ('의식 트리: 징조·벨트', None),
