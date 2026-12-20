@@ -16,7 +16,7 @@ BG = '#11141b'
 C_ON = '#ddb475'
 C_LINE = '#2f3744'
 C_LINE_ON = '#e0b56a'
-C_CAN = '#5fd3ff'           # can be taken next: cyan dashed ring (taken = filled gold)
+C_CAN = '#5fd3ff'           # legend only (can be taken next = picture in colour, can't yet = grey; user 2026-12-20)
 C_NUM = '#3d7be0'           # take-order number bubbles: blue with white digits
 TREE_COLOUR = {'core': '#d9b26c', 'abyss': '#9d7ddc', 'breach': '#d86ad0', 'delirium': '#a9b0ba',
                'expedition': '#5ea9e0', 'ritual': '#d9605a', 'temple': '#68c88a', 'unique_maps': '#e8e070'}
@@ -26,6 +26,15 @@ KIND_KO = {'small': '일반', 'notable': '특출', 'keystone': '핵심'}
 def node_r(kind):
     return {'keystone': 60, 'notable': 44, 'small': 26}.get(kind, 26)
 
+
+
+def _dim(col):
+    """A darker shade of a tree colour (fill of a can-take dot when zoomed out)."""
+    try:
+        r, g, b = (int(col[i:i + 2], 16) for i in (1, 3, 5))
+    except (ValueError, TypeError):
+        return '#2f4f5f'
+    return '#%02x%02x%02x' % (r * 45 // 100, g * 45 // 100, b * 45 // 100)
 
 class AtlasTreeView:
     def __init__(self, parent, state):
@@ -74,8 +83,9 @@ class AtlasTreeView:
         legend.pack(fill='x', pady=(4, 0))
         legend.create_oval(6, 4, 18, 16, fill='#232a35', outline=C_ON, width=3)
         legend.create_text(26, 10, text='찍은 노드 (금색 실선)', anchor='w', fill='#e8edf3', font=FONT)
-        legend.create_oval(6, 23, 18, 35, fill='#232a35', outline=C_CAN, width=2, dash=(3, 2))
-        legend.create_text(26, 29, text='찍을 수 있는 노드 (하늘색 점선)', anchor='w', fill='#e8edf3', font=FONT)
+        legend.create_oval(6, 23, 18, 35, fill='#2f6f8f', outline='#8fd8ff', width=2)
+        legend.create_text(26, 29, text='찍을 수 있음 = 컬러 · 아직 못 찍음 = 흑백', anchor='w',
+                           fill='#e8edf3', font=FONT)
         legend.create_oval(4, 40, 20, 56, fill=C_NUM, outline='#ffffff')
         legend.create_text(12, 48, text='1', fill='#ffffff', font=(FONT[0], 8, 'bold'))
         legend.create_text(26, 48, text='찍는 순서 (파란 번호, 확대하면 보여요)', anchor='w', fill='#e8edf3', font=FONT)
@@ -174,8 +184,9 @@ class AtlasTreeView:
         for k, it in self.items.items():
             st = self._state(k)
             col = TREE_COLOUR.get(t.nodes[k].tree, C_ON)
-            c.itemconfigure(it, fill=col if st == 'on' else '#232a35',
-                            outline='#fff3d6' if st == 'on' else C_LINE, width=3 if st == 'on' else 2)
+            c.itemconfigure(it, fill=col if st == 'on' else _dim(col) if st == 'path' else '#232a35',
+                            outline='#fff3d6' if st == 'on' else col if st == 'path' else C_LINE,
+                            width=3 if st == 'on' else 2)      # zoomed out: can-take = tree colour, else grey
             c.tag_raise(it)
         self._art_key = None
         self._apply_art()
@@ -358,30 +369,22 @@ class AtlasTreeView:
             self._hover = None
 
     def _draw_can(self):
-        """Rings drawn over the node pictures so the two states never look alike (the game art gives both a
-        blue frame): taken = solid gold ring, can be taken next = cyan dashed ring."""
+        """Gold ring over taken nodes. Nodes you can take next have no ring (the dashed cyan ring was dropped,
+        user 2026-12-20): their picture is in colour, nodes you can't take yet stay grey."""
         c = self.c
         c.delete('can')
         k_zoom = max(0.25, min(1.0, self.scale / 0.12))  # rings, gaps and widths shrink when zoomed out
-        focus = getattr(self, 'focus_tree', 'core')
         for k in self.items:
             st = self._state(k)
-            if st == 'off':
+            if st != 'on':
                 continue
             n = self.t.nodes[k]
-            if st == 'path' and n.tree != focus:
-                continue                            # "can take next" only on the tree being worked on
             x, y = self.to_screen(n.x, n.y)
             # just outside what is drawn: the game frame when pictures are on, else the plain dot
             fw = tart.FRAME_WORLD.get(n.kind if n.kind in tart.FRAME_WORLD else 'small', 0) if self._art_key else 0
             r = max(node_r(n.kind) * 1.1, fw / 2) * self.scale + 3 * k_zoom
-            if st == 'on':
-                c.create_oval(x - r, y - r, x + r, y + r, outline=C_ON, width=max(1, round(3 * k_zoom)),
-                              tags=('can',))
-            else:                                  # a bit wider, so it stands clear of the game's blue frame
-                r2 = r + 5 * k_zoom
-                c.create_oval(x - r2, y - r2, x + r2, y + r2, outline=C_CAN, width=max(1, round(3 * k_zoom)),
-                              dash=(5, 4) if k_zoom > 0.5 else (2, 2), tags=('can',))
+            c.create_oval(x - r, y - r, x + r, y + r, outline=C_ON, width=max(1, round(3 * k_zoom)),
+                          tags=('can',))
         c.tag_raise('can')
 
     def _draw_nums(self):
