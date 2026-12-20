@@ -254,9 +254,10 @@ class App:
         self.hk_label = ttk.Label(bar, text='', foreground=COLORS['dim'])
         self.hk_label.pack(side='right')
         from .updater import ask_pending
-        self.update_btn = tk.Button(bar, text='', command=lambda: ask_pending(self), relief='flat', bd=0, padx=8,
-                                    bg='#2a3a2a', fg='#8fe0a0', activebackground='#355235', activeforeground='#bff0c8',
-                                    cursor='hand2', font=(FONT[0], 9, 'bold'))      # shown when a new version is out
+        self.update_btn = tk.Button(bar, text='', command=lambda: ask_pending(self), relief='flat', bd=0, padx=10, pady=2,
+                                    bg='#2f8f4e', fg='#ffffff', activebackground='#3aa85d', activeforeground='#ffffff',
+                                    cursor='hand2', font=(FONT[0], 9, 'bold'))
+        # shown when a new version is out: one press = update right away (user 2026-12-20, no later/skip)
         from ..win.card import Card
         self.card = Card(root)
         try:

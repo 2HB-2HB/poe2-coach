@@ -153,6 +153,7 @@ class PanelNeverSwapsSilently(unittest.TestCase):
                 pass
             app = FakeApp()
             app.root, app.update_btn, app.content_body, app.pending_update = root, None, None, None
+            app.state = mock.Mock()
             a = update.Offer('9.9.8', 'a', 'b1', None, None, 'p', None)
             b = update.Offer('9.9.9', 'b', 'b2', None, None, 'p', None)
             shown, started = [], []
@@ -164,20 +165,55 @@ class PanelNeverSwapsSilently(unittest.TestCase):
                     mock.patch.object(update, 'check', return_value=b), \
                     mock.patch.object(U, 'start', lambda *x: started.append(x)), \
                     mock.patch.object(U, 'ask', lambda ap, o, auto=False: (shown.append(o.version), real_ask(ap, o, auto))):
-                U.ask(app, a)
-                def walk(w):
-                    yield w
-                    for c in w.winfo_children():
-                        yield from walk(c)
-                btn = [w for w in walk(root.winfo_children()[0])
-                       if 'text' in w.keys() and str(w.cget('text')) == '지금 업데이트'][0]
-                btn.invoke()
+                U.ask_pending(app) if app.pending_update else U.ask(app, a, auto=True)   # = the green button
                 for _ in range(40):
                     root.update()
                     import time
                     time.sleep(0.02)
             self.assertEqual(started, [])                 # nothing downloaded for 9.9.8 or 9.9.9 yet
-            self.assertIn('9.9.9', shown)                 # the newer one is shown instead
-            self.assertIs(app.pending_update, b)
+            self.assertIs(app.pending_update, b)          # the button now names the newer one; next press gets it
+            self.assertIn('9.9.9', str(app.state.status.call_args))
+        finally:
+            root.destroy()
+
+
+class OnePressUpdate(unittest.TestCase):
+    """User 2026-12-20: the green button installs right away; no 나중에 / 이 버전 건너뛰기 anywhere."""
+
+    def test_press_starts_download_without_buttons(self):
+        import tkinter as tk
+        from unittest import mock
+        from poe2coach.ui import updater as U
+        try:
+            root = tk.Tk()
+        except tk.TclError:
+            self.skipTest('no display')
+        try:
+            class FakeApp:
+                pass
+            app = FakeApp()
+            a = update.Offer('9.9.8', 'a', 'b1', None, None, 'p', None)
+            app.root, app.update_btn, app.content_body, app.pending_update = root, None, None, a
+            app.state = mock.Mock()
+            started = []
+            with mock.patch.object(update, 'install_root', return_value=Path('/x')), \
+                    mock.patch.object(update, 'installed_base', return_value='b1'), \
+                    mock.patch.object(update.Offer, 'method', return_value='app'), \
+                    mock.patch.object(update.Offer, 'download_size', return_value=0), \
+                    mock.patch.object(update, 'check', return_value=a), \
+                    mock.patch.object(U, 'start', lambda *x: started.append(x[1].version)):
+                U.ask_pending(app)
+                for _ in range(40):
+                    root.update()
+                    import time
+                    time.sleep(0.02)
+
+                def walk(w):
+                    yield w
+                    for c in w.winfo_children():
+                        yield from walk(c)
+                texts = {str(w.cget('text')) for w in walk(root) if 'text' in w.keys()}
+            self.assertEqual(started, ['9.9.8'])
+            self.assertFalse(texts & {'나중에', '이 버전 건너뛰기', '지금 업데이트'})
         finally:
             root.destroy()

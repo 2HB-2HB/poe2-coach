@@ -60,14 +60,14 @@ def deliver(app, offer):
     told = getattr(app, '_update_told', None)
     if not _window_shown(app) and told != offer.version and getattr(app, 'tray', None):
         app._update_told = offer.version
-        app.tray.notify(f'새 버전 {offer.version}', '코치 창 아래쪽 "업데이트" 버튼으로 받을 수 있어요. 게임 중엔 안 끼어들어요.')
+        app.tray.notify(f'새 버전 {offer.version}', '코치 창 아래쪽 초록 버튼을 누르면 바로 업데이트돼요. 게임 중엔 안 끼어들어요.')
 
 
 def show_button(app, offer):
     btn = getattr(app, 'update_btn', None)
     if btn is None:
         return
-    btn.configure(text=f'새 버전 {offer.version} · 업데이트 ▸')
+    btn.configure(text=f'새 버전 {offer.version} 업데이트')
     if not btn.winfo_ismapped():
         btn.pack(side='right', padx=(8, 0), before=app.hk_label)
 
@@ -82,14 +82,15 @@ def _install_when_free(app, offer):
 
 
 def ask_pending(app):
-    """The status-bar button / tray row: look again (always the newest release) and open the update panel."""
+    """The green status-bar button / tray row: update right away (user 2026-12-20: no 나중에 / 건너뛰기).
+    go() looks again first, so it always installs the newest release."""
     offer = getattr(app, 'pending_update', None)
     if getattr(app, '_asking', False):
         return
     if offer is None:
         check_now(app)
         return
-    check_now(app, quiet=False, then_panel=True)
+    ask(app, offer, auto=True)
 
 
 def check_now(app, quiet=False, then_panel=False):
@@ -110,26 +111,27 @@ def check_now(app, quiet=False, then_panel=False):
         offer = result.get('offer')
         if 'error' in result:
             if then_panel and getattr(app, 'pending_update', None) is not None:
-                ask(app, app.pending_update)
+                ask(app, app.pending_update, auto=True)
                 return
             if not quiet:
                 app.state.status('업데이트를 확인하지 못했어요 (인터넷 연결 확인).')
             return
         if not offer:
             if then_panel and getattr(app, 'pending_update', None) is not None:
-                ask(app, app.pending_update)                # offline now: still show what we found earlier
+                ask(app, app.pending_update, auto=True)     # offline now: still install what we found earlier
                 return
             if not quiet:
                 app.state.status(f'지금 버전({VERSION})이 최신이에요.')
             return
-        if quiet and offer.version == app.state.settings.skip_version:
-            return
-        if quiet:
-            deliver(app, offer)
-        else:
+        if then_panel:
             app.pending_update = offer
             show_button(app, offer)
-            ask(app, offer)
+            ask(app, offer, auto=True)
+        elif quiet:
+            deliver(app, offer)
+        else:                                  # "업데이트 확인": just the green button, one press installs
+            deliver(app, offer)
+            app.state.status(f'새 버전 {offer.version}이 있어요. 아래 초록 버튼을 누르면 바로 업데이트돼요.')
 
     t = threading.Thread(target=work, daemon=True)
     t.start()
@@ -197,15 +199,6 @@ def ask(app, offer, auto=False):
     def later():
         win.destroy()                     # stays pending: the status-bar button stays
 
-    def skip():
-        app.pending_update = None
-        app.state.settings.skip_version = offer.version
-        app.state.settings.save()
-        btn = getattr(app, 'update_btn', None)
-        if btn is not None:
-            btn.pack_forget()
-        win.destroy()
-
     def go():
         buttons.pack_forget()                       # nothing to press while it downloads
         msg.set('확인 중...')
@@ -231,7 +224,7 @@ def ask(app, offer, auto=False):
                 app.pending_update = newest
                 show_button(app, newest)
                 win.destroy()
-                ask(app, newest)
+                app.state.status(f'더 새 버전 {newest.version}이 막 나왔어요. 초록 버튼을 한 번 더 누르면 그걸로 받아요.')
                 return
             bar.pack(side='left', padx=(0, 6))
             start(app, offer, method, here, bar, msg, win, state_lab)
@@ -242,14 +235,9 @@ def ask(app, offer, auto=False):
                  bg=bg, fg=COLORS['warn'], wraplength=480).pack(anchor='w', pady=4)
         import webbrowser
         button(buttons, '릴리스 페이지 열기', lambda: webbrowser.open(offer.page)).pack(side='left')
-        button(buttons, '나중에', later).pack(side='left', padx=4)
-        button(buttons, '이 버전 건너뛰기', skip).pack(side='left')
-    elif auto:
-        win.after(300, go)                # install-without-asking setting: no buttons at all, it just goes
+        button(buttons, '닫기', later).pack(side='left', padx=4)
     else:
-        button(buttons, '지금 업데이트', go).pack(side='left')
-        button(buttons, '나중에', later).pack(side='left', padx=4)
-        button(buttons, '이 버전 건너뛰기', skip).pack(side='left')
+        win.after(100, go)                # the green button was the yes: no 나중에 / 건너뛰기, it just goes
 
 
 def start(app, offer, method, here, bar, msg, win, state_lab=None):
