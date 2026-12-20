@@ -198,7 +198,7 @@ class App:
         self.state = AppState(root)
         self.state.app = self
         self.active_overlay = None
-        root.title(APP_NAME)          # version lives in settings/diagnostics (UI review 2026-12-18)
+        root.title(f'{APP_NAME} {VERSION}')     # version in the title so it's clear what runs (user 2026-12-20)
         root.after(50, lambda: dark_title_bar(root))
         root.geometry('1180x820')
         root.minsize(980, 640)

@@ -541,8 +541,13 @@ class TreeWindow:
             return
         both = self.show.get() == 'both'
         c = self.c
+        # my tree not read from the game yet: the lit tree is the build's own, so show it by 갈래길 (user 2026-12-20)
+        by_branch = both and self.from_build
         for k, it in self.items.items():
-            if k in self.real and k in self.plan:
+            bc = self._branch_colour(k) if by_branch and k in self.guide else None
+            if bc and k in self.plan:
+                self._set(k, bc, bc, 'on', bc)
+            elif k in self.real and k in self.plan:
                 self._set(k, C_REAL, C_REAL, 'on', '')
             elif k in self.plan:
                 self._set(k, C_NEW, C_NEW, 'path', C_NEW)
@@ -560,6 +565,8 @@ class TreeWindow:
         for (a, b), it in self.edges.items():
             if a in have_plan and b in have_plan:
                 col = C_REAL if a in have_real and b in have_real else C_NEW
+                if by_branch:
+                    col = self._branch_colour(b if b in self.guide else a) or col
             elif a in have_real and b in have_real:
                 col = C_DROP
             elif both and a in self.guide | have_real and b in self.guide | have_real:
@@ -988,7 +995,7 @@ class TreeWindow:
 
     def _branches_todo(self):
         """Branches still to take (a branch is done once all its nodes are in my tree; 불러온 빌드 view: all)."""
-        guide_view = self.show.get() == 'guide'
+        guide_view = self.show.get() == 'guide' or self.from_build     # nothing of mine read yet: all branches
         return [(i, b) for i, b in enumerate(self.branches)
                 if guide_view or any(k not in self.real and k in self.guide for k in b['nodes'])]
 
@@ -1012,7 +1019,8 @@ class TreeWindow:
         """The list: the next nodes of the build order that are not in my tree yet."""
         t = self.t
         # only the CURRENT stage's nodes: a node an earlier stage used and this stage refunds is not "next" (review)
-        todo = [(num, st, k) for k, (num, st) in self.order.items() if k not in self.real and k in self.guide]
+        todo = [(num, st, k) for k, (num, st) in self.order.items()
+                if (k not in self.real or self.from_build) and k in self.guide]
         todo.sort()
         self.order_lb.delete(0, 'end')
         self.order_keys = []
@@ -1020,7 +1028,7 @@ class TreeWindow:
             # one line per 갈래길: number, where it ends, how many points left, its notables
             for j, (i, b) in enumerate(self._branches_todo()):
                 left = [k for k in b['nodes'] if k not in self.real and k in self.guide]
-                if self.show.get() == 'guide':
+                if self.show.get() == 'guide' or self.from_build:
                     left = list(b['nodes'])
                 bigs = [t.nodes[k].label for k in b['nodes'] if t.nodes[k].notable or t.nodes[k].keystone]
                 stage = f' [{b["stage"]}단계]' if self.stage_count > 1 else ''
@@ -1057,7 +1065,7 @@ class TreeWindow:
         c = self.c
         want = set()
         if self.show_order.get() and self._art_key and self.show.get() != 'mine':
-            want = {k for k in view if k in self.order and k not in self.real and k in self.guide}
+            want = {k for k in view if k in self.order and (k not in self.real or self.from_build) and k in self.guide}
         for k in [k for k in self.order_items if k not in want]:
             for it in self.order_items.pop(k):
                 c.delete(it)

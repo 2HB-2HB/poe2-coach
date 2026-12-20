@@ -160,6 +160,16 @@ class Pictures(unittest.TestCase):
             else:
                 self.assertEqual(w.c.itemcget(w.items[k], 'state'), 'normal')
             w.close()
+            # my tree not read yet (the build's tree stands in): 갈래길 still show, numbered (user 2026-12-20)
+            Page.read_nodes = set()
+            w = TreeWindow(Page(), S(), t, parent=f)
+            root.update()
+            self.assertTrue(w.from_build)
+            self.assertTrue(w.branches)
+            self.assertTrue(w._branches_todo())
+            w._branch_marks()
+            self.assertTrue(w.c.find_withtag('branchnum'))
+            w.close()
 
     def test_tk_arc_angles_to_pillow(self):
         from poe2coach.ui.tree_raster import tk_arc_to_pil
