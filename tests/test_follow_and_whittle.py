@@ -80,3 +80,64 @@ class WhittleGuessedLevel(unittest.TestCase):
         from poe2coach.craft import moddb
         _m, _e, sure = moddb.match_detail('Ruby Ring', '+12 to maximum Life', 'prefix', 'Nonexistent Name')
         self.assertFalse(sure)
+
+
+WHITTLE_RING = """Item Class: Rings
+Rarity: Rare
+Simulated Item
+Ruby Ring
+--------
+Item Level: 82
+--------
++25% to Fire Resistance (implicit)
+--------
+{ Prefix Modifier "Crackling" (Tier: 4) }
+Adds 1 to 27 Lightning damage to Attacks
+{ Prefix Modifier "Sanguine" (Tier: 3) }
++34 to maximum Life
+{ Prefix Modifier "Magpie's" (Tier: 1) }
+10% increased Rarity of Items found
+{ Suffix Modifier "of the Hearth" (Tier: 3) }
+19% increased Mana Regeneration Rate
+15% increased Light Radius
+{ Suffix Modifier "of Analysis" (Tier: 1) }
+Spell Skills have 7% increased Area of Effect
+{ Suffix Modifier "of the Brute" (Tier: 1) }
++7 to Strength
+"""
+
+
+class WhittleControl(unittest.TestCase):
+    """Same item, an unmet target: whittling is a candidate when every level is certain, and held when one
+    line's numbers fit no tier (review f4bb32d asked for the control)."""
+
+    def _keys(self, text):
+        from poe2coach.craft import coach
+        from poe2coach.items import reader
+        it = reader.read(text)
+        rows = coach.possible_targets(it.base, 82)
+        t = [r for r in rows if r['group'] == 'AllAttributes'][:1]
+        st = coach.analyze(it, [coach.Target(t[0]['group'], t[0]['side'], None, t[0]['text'])])
+        self.assertTrue(st.missing())
+        return st, [o.key for o in coach.plan(st).options]
+
+    def test_control_offers_whittling(self):
+        st, keys = self._keys(WHITTLE_RING)
+        self.assertTrue(all(s.level_sure for s in st.slots if s.mod))
+        self.assertIn('chaos+whittling', keys)
+
+    def test_one_guessed_level_holds_it(self):
+        st, keys = self._keys(WHITTLE_RING.replace('+34 to maximum Life', '+9999 to maximum Life'))
+        self.assertIn(False, [s.level_sure for s in st.slots if s.mod])
+        self.assertNotIn('chaos+whittling', keys)
+
+    def test_whittling_odds_hidden_without_weights(self):
+        from poe2coach.craft import coach
+        st, _keys = self._keys(WHITTLE_RING)
+        plan = coach.plan(st)
+        w = next(o for o in plan.options if o.key == 'chaos+whittling')
+        plan.options.remove(w)
+        plan.options.insert(0, w)
+        a = coach.short(plan)
+        self.assertNotIn('%', a.get('odds') or '')
+        self.assertIn('미검증', a.get('odds') or '')

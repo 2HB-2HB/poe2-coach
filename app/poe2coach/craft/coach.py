@@ -165,8 +165,14 @@ def verified_odds(o) -> bool:
     return moddb_real_default(o)
 
 
+RANDOM_ADD = ('chaos', 'exalt', 'regal', 'transmute', 'augment', 'alchemy')
+
+
 def moddb_real_default(o) -> bool:
-    return True                     # removal/annul odds are plain counting (no weights involved)
+    """No candidate counts: plain counting (annul / removal) is fine, but a random NEW mod (chaos, exalt ...)
+    has no public weights, so its % is not verified (review f4bb32d: whittling + chaos showed '약 1.0%')."""
+    keys = set(o.keys or ()) | {o.key.split('+')[0]}
+    return not any(k.replace('greater_', '').replace('perfect_', '') in RANDOM_ADD for k in keys)
 
 
 def odds_line(o) -> str:
@@ -183,8 +189,10 @@ def odds_line(o) -> str:
                 (f', 가중치 없는 후보 {gap * 100:.0f}%는 평균값' if gap > 0.005 else '') + ')'
     elif o.counts and o.counts[1]:
         txt = f'후보 {o.counts[1]}종 중 목표 {o.counts[0]}종 · 확률 미검증 (붙는 비율이 공개 안 돼서 숫자 생략)'
-    else:
+    elif any(k.startswith('bone') for k in (o.keys or ())) or 'bone' in o.key or 'desecr' in o.key:
         txt = f'{what} 확률: 미검증 (훼손 후보 비율이 공개 안 됨)'
+    else:
+        txt = f'{what} 확률: 미검증 (새 옵션이 붙는 비율이 공개 안 됨)'
     if o.p_loss:
         txt += f' · 이미 있는 원하는 속성을 잃을 위험 {o.p_loss * 100:.0f}%'
     return txt
