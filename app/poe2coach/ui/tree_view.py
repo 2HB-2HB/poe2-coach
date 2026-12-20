@@ -27,6 +27,9 @@ C_OFF_KEYSTONE = '#7a4636'
 C_OFF_JEWEL = '#3d5a6e'
 C_OFF_ATTR = '#3b4656'
 C_GUIDE_HI = '#5fbf72'    # guide path still to take (overlay view)
+# 갈래길 (branches of the take order, user 2026-12-20): one colour each, neighbours in the order never alike
+BRANCH_COLOURS = ('#ff7eb6', '#c6e94b', '#4fd1ff', '#ff9f43', '#b48cff', '#38e0a0', '#ff6b6b', '#5b8cff',
+                  '#f78fe0', '#9be15d', '#ffb86b', '#6fe7ff')
 
 
 def node_radius(n):
@@ -131,6 +134,8 @@ class TreeWindow:
         self._width_key = None
         self.order = {}            # node -> (number, stage number): build take order (passive/order.py)
         self.order_items = {}      # node -> canvas items of its number badge (in view only)
+        self.branches = []         # 갈래길: [{'nodes', 'stage', 'tip', 'parent'}] in take order (passive/order.py)
+        self.branch_of = {}        # node -> branch index
         self._draw()
         self._make_order()
         self.recolor()
@@ -167,7 +172,7 @@ class TreeWindow:
         for i, (col, txt, outline) in enumerate(((C_REAL, '게임에서 찍은 노드 (내 트리)', None),
                                                  (C_NEW, '계획: 새로 찍을 노드', None),
                                                  (BG, '계획: 환불할 노드', C_DROP),
-                                                 (C_GUIDE, '빌드에서 더 찍을 노드 (초록 길)', C_GUIDE_HI))):
+                                                 (C_GUIDE, '빌드에서 더 찍을 노드 (갈래길마다 색)', C_GUIDE_HI))):
             y = 10 + i * 18
             legend.create_oval(6, y - 6, 18, y + 6, fill=col, outline=outline or col, width=2)
             legend.create_text(26, y, text=txt, anchor='w', fill='#e8edf3', font=FONT)
@@ -200,11 +205,15 @@ class TreeWindow:
         self.mine_lb.pack(fill='x')
         self.mine_lb.bind('<Double-1>', lambda _e: self.goto_mine())
         self.mine_keys = []
-        ttk.Label(side, text='빌드 찍는 순서 (두 번 클릭 = 그 노드로 이동)', font=FONT_B).pack(anchor='w', pady=(8, 0))
+        ttk.Label(side, text='빌드 찍는 순서: 갈래길 (두 번 클릭 = 그 갈래로 이동)', font=FONT_B).pack(anchor='w', pady=(8, 0))
         self.show_order = tk.BooleanVar(value=True)
         ttk.Checkbutton(side, text='확대하면 노드 위에 순서 번호', variable=self.show_order,
                         command=lambda: self._apply_art(force=True)).pack(anchor='w')
-        self.order_lb = tk.Listbox(side, height=7)
+        self.show_branches = tk.BooleanVar(value=True)
+        ttk.Checkbutton(side, text='갈래길 색 · 순서 동그라미 보이기', variable=self.show_branches,
+                        command=self.recolor).pack(anchor='w')
+        self.order_lb = tk.Listbox(side, height=9, bg='#10141b', fg='#e8edf3', selectbackground='#2f3a4c',
+                                   highlightthickness=0, font=FONT)   # dark: the branch colours read on it
         self.order_lb.pack(fill='x')
         self.order_lb.bind('<Double-1>', lambda _e: self.goto_order())
         self.order_keys = []
@@ -540,7 +549,8 @@ class TreeWindow:
             elif k in self.real:
                 self._set(k, BG, C_DROP, 'off', C_DROP)
             elif both and k in self.guide:
-                self._set(k, C_GUIDE, C_GUIDE_HI, 'path', C_GUIDE_HI)
+                bc = self._branch_colour(k)
+                self._set(k, bc or C_GUIDE, bc or C_GUIDE_HI, 'path', bc or C_GUIDE_HI)
             else:
                 oc = self._off(k)
                 self._set(k, oc, oc, 'off', '')
@@ -553,7 +563,8 @@ class TreeWindow:
             elif a in have_real and b in have_real:
                 col = C_DROP
             elif both and a in self.guide | have_real and b in self.guide | have_real:
-                col = C_GUIDE_HI           # the guide's path I still have to take
+                col = (self._branch_colour(b if b in self.guide and b not in have_real else a)
+                       or C_GUIDE_HI)      # the guide's path I still have to take (its branch colour)
             else:
                 col = C_OFF_LINE
             if col != C_OFF_LINE:
@@ -594,7 +605,10 @@ class TreeWindow:
         c = self.c
         have = self.guide | {self.start}
         for k, it in self.items.items():
-            if k in have:
+            bc = self._branch_colour(k) if k in self.guide else None
+            if bc:
+                self._set(k, bc, bc, 'on', bc)
+            elif k in have:
                 self._set(k, C_REAL, C_REAL, 'on', '')
             else:
                 oc = self._off(k)
@@ -602,7 +616,7 @@ class TreeWindow:
         lit = set()
         for (a, b), it in self.edges.items():
             on = a in have and b in have
-            col = C_REAL if on else C_OFF_LINE
+            col = ((self._branch_colour(b if b in self.guide else a) or C_REAL) if on else C_OFF_LINE)
             if on:
                 lit.add((a, b))
             if self.raster:
@@ -621,6 +635,7 @@ class TreeWindow:
         self._apply_art(force=True)
         for it in self.pins.values():
             c.tag_raise(it)
+        self.refresh_order()
         self.count_var.set(f'불러온 빌드 트리 {len(self.guide)}점 · 내 트리와 겹침 {len(self.guide & self.real)}점 '
                            f'· 더 찍을 것 {len(self.guide - self.real)}점')
 
@@ -675,6 +690,7 @@ class TreeWindow:
             for k in list(self.shown):
                 self._drop_pic(k)
             self._order_badges(set())
+            self._branch_marks()
             return
         view = self._in_view()
         for k in [k for k in self.shown if k not in view]:
@@ -714,6 +730,7 @@ class TreeWindow:
             self.shown[k] = [None, fr, rg, look]
         c.tag_raise('pic')
         self._order_badges(view)
+        self._branch_marks()
         for it in self.pins.values():
             c.tag_raise(it)
 
@@ -955,6 +972,41 @@ class TreeWindow:
             print(f'[tree] take order failed: {str(exc)[:80]}', flush=True)
             seq = []
         self.order = {k: (i, st) for i, (k, st) in enumerate(seq, 1)}
+        try:
+            self.branches = porder.branches(self.t, self.cls, seq)
+        except Exception as exc:
+            print(f'[tree] branches failed: {str(exc)[:80]}', flush=True)
+            self.branches = []
+        self.branch_of = {k: i for i, b in enumerate(self.branches) for k in b['nodes']}
+
+    def _branch_colour(self, k):
+        """Colour of the branch a build node belongs to (None = branches off or not a build node)."""
+        if not getattr(self, 'show_branches', None) or not self.show_branches.get():
+            return None
+        i = self.branch_of.get(k)
+        return None if i is None else BRANCH_COLOURS[i % len(BRANCH_COLOURS)]
+
+    def _branches_todo(self):
+        """Branches still to take (a branch is done once all its nodes are in my tree; 불러온 빌드 view: all)."""
+        guide_view = self.show.get() == 'guide'
+        return [(i, b) for i, b in enumerate(self.branches)
+                if guide_view or any(k not in self.real and k in self.guide for k in b['nodes'])]
+
+    def _branch_marks(self):
+        """A circled order number in the branch colour next to each branch's end notable, at every zoom."""
+        c = self.c
+        c.delete('branchnum')
+        if not self.show_branches.get() or self.show.get() == 'mine' or not self.branches:
+            return
+        size = max(9, min(14, int(9 + 20 * self.scale)))
+        r = size * 1.05
+        for i, b in self._branches_todo():
+            col = BRANCH_COLOURS[i % len(BRANCH_COLOURS)]
+            x0, y0, x1, y1 = self._box(b['tip'])
+            x, y = x1 + r * 0.9, y0 - r * 0.9
+            c.create_oval(x - r, y - r, x + r, y + r, fill='#10141b', outline=col, width=2, tags=('branchnum',))
+            c.create_text(x, y, text=str(i + 1), fill=col, font=(FONT[0], size, 'bold'), tags=('branchnum',))
+        c.tag_raise('branchnum')
 
     def refresh_order(self):
         """The list: the next nodes of the build order that are not in my tree yet."""
@@ -962,22 +1014,38 @@ class TreeWindow:
         # only the CURRENT stage's nodes: a node an earlier stage used and this stage refunds is not "next" (review)
         todo = [(num, st, k) for k, (num, st) in self.order.items() if k not in self.real and k in self.guide]
         todo.sort()
-        self.order_keys = [k for _n, _s, k in todo]
         self.order_lb.delete(0, 'end')
-        for i, (num, st, k) in enumerate(todo[:60]):
-            n = t.nodes[k]
-            mark = '◆ ' if n.keystone else ('◇ ' if n.notable else '· ')
-            stage = f'  [{st}단계]' if self.stage_count > 1 else ''
-            self.order_lb.insert('end', ('▶ ' if i < 3 else '') + f'{num}. {mark}{n.label}{stage}')
-            if i < 3:                                          # the next three first (review UI/UX)
-                self.order_lb.itemconfigure('end', foreground=C_REAL)
+        self.order_keys = []
+        if self.branches and self.show_branches.get():
+            # one line per 갈래길: number, where it ends, how many points left, its notables
+            for j, (i, b) in enumerate(self._branches_todo()):
+                left = [k for k in b['nodes'] if k not in self.real and k in self.guide]
+                if self.show.get() == 'guide':
+                    left = list(b['nodes'])
+                bigs = [t.nodes[k].label for k in b['nodes'] if t.nodes[k].notable or t.nodes[k].keystone]
+                stage = f' [{b["stage"]}단계]' if self.stage_count > 1 else ''
+                extra = f' (+{", ".join(bigs[:-1])})' if len(bigs) > 1 else ''
+                self.order_lb.insert('end', ('▶ ' if j == 0 else '') + f'{i + 1}. {t.nodes[b["tip"]].label}'
+                                     f'{extra} · {len(left)}점{stage}')
+                self.order_lb.itemconfigure('end', foreground=BRANCH_COLOURS[i % len(BRANCH_COLOURS)])
+                self.order_keys.append(b['tip'])
+        else:
+            self.order_keys = [k for _n, _s, k in todo]
+            for i, (num, st, k) in enumerate(todo[:60]):
+                n = t.nodes[k]
+                mark = '◆ ' if n.keystone else ('◇ ' if n.notable else '· ')
+                stage = f'  [{st}단계]' if self.stage_count > 1 else ''
+                self.order_lb.insert('end', ('▶ ' if i < 3 else '') + f'{num}. {mark}{n.label}{stage}')
+                if i < 3:                                          # the next three first (review UI/UX)
+                    self.order_lb.itemconfigure('end', foreground=C_REAL)
         if not self.order:
             self.order_lb.insert('end', '(불러온 빌드가 없어요)')
         elif not todo:
             self.order_lb.insert('end', '빌드 노드를 다 찍었어요')
         self.order_var.set(
             (f'빌드 단계 {self.stage_count}개를 앞 단계부터, ' if self.stage_count > 1 else '')
-            + '가까운 특출 노드까지 길을 먼저 찍는 순서예요. 빌드 파일에는 찍은 순서가 없어서 앱이 정한 추천 순서예요.')
+            + '가까운 특출 노드까지 길을 먼저 찍는 순서예요. 갈래길 하나 = 같은 색, 동그라미 번호 순서대로 찍으면 돼요. '
+            '빌드 파일에는 찍은 순서가 없어서 앱이 정한 추천 순서예요.')
 
     def goto_order(self):
         sel = self.order_lb.curselection()

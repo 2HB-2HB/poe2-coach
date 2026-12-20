@@ -63,3 +63,48 @@ def take_order(tree, cls, stages) -> list[tuple[str, int]]:
                 have.add(n)
                 todo.discard(n)
     return out
+
+
+def branches(tree, cls, seq) -> list[dict]:
+    """The take order cut into "갈래길" (user 2026-12-20, from their sketch): a branch runs on while each node
+    continues from the one taken just before it; a node that starts from somewhere else opens a new branch.
+    Short pieces with no notable/keystone (filler nodes) join the branch they hang off instead of getting their
+    own number. Returns [{'nodes': [...] in take order, 'stage': n, 'tip': key of its last notable/keystone (else
+    last node), 'parent': node it starts from}] in take order; numbers = position + 1."""
+    start = tree.start_of(cls)
+    nodes = tree.nodes
+
+    def big(k):
+        n = nodes.get(k)
+        return n is not None and (n.notable or n.keystone)
+
+    have = [start]
+    pieces = []
+    for k, st in seq:
+        adj = tree.adj.get(k, ())
+        prev = have[-1]
+        if pieces and prev in adj and pieces[-1]['stage'] == st:
+            pieces[-1]['nodes'].append(k)
+        else:
+            parent = next((h for h in reversed(have) if h in adj), start)
+            pieces.append({'nodes': [k], 'stage': st, 'parent': parent})
+        have.append(k)
+    owner = {start: None}
+    out = []
+    for p in pieces:
+        host = owner.get(p['parent'])
+        # filler, or the very next piece forking off the branch just made (same area, one number for both)
+        if host is not None and ((not any(big(k) for k in p['nodes']) and len(p['nodes']) <= 3)
+                                 or (out and host is out[-1] and host['stage'] == p['stage']
+                                     and sum(map(big, host['nodes'])) < 2)):
+            host['nodes'].extend(p['nodes'])                 # filler: same colour as the branch it hangs off
+            for k in p['nodes']:
+                owner[k] = host
+            continue
+        out.append(p)
+        for k in p['nodes']:
+            owner[k] = p
+    for p in out:
+        bigs = [k for k in p['nodes'] if big(k)]
+        p['tip'] = bigs[-1] if bigs else p['nodes'][-1]
+    return out

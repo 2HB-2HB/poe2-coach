@@ -36,3 +36,31 @@ class TakeOrder(unittest.TestCase):
 
 if __name__ == '__main__':
     unittest.main()
+
+
+class Branches(unittest.TestCase):
+    """갈래길 (user 2026-12-20): the take order cut into numbered branches, every node in exactly one."""
+
+    def test_branches_cover_order_and_connect(self):
+        import re
+        from test_overlay_align import load_tree
+        from poe2coach.build import pob_code
+        from poe2coach.passive import order
+        t = load_tree()
+        if t is None:
+            raise unittest.SkipTest('no tree file')
+        fx = Path(__file__).resolve().parent / 'fixtures' / 'deadeye-10div-t15.code'
+        xml = pob_code.decode(fx.read_text().strip())
+        nodes = set(re.search(rb'<Spec[^>]*nodes="([0-9,]+)"', xml).group(1).decode().split(',')) & t.normal
+        seq = order.take_order(t, 'Ranger', [nodes])
+        br = order.branches(t, 'Ranger', seq)
+        flat = [k for b in br for k in b['nodes']]
+        self.assertEqual(sorted(flat), sorted(k for k, _ in seq))          # each node once
+        self.assertTrue(4 <= len(br) <= 30, len(br))                      # a readable number of branches
+        have = {t.start_of('Ranger')}
+        for b in br:
+            self.assertIn(b['tip'], b['nodes'])
+            self.assertIn(b['parent'], have)                              # starts from what is already taken
+            have.update(b['nodes'])
+            n = t.nodes[b['tip']]
+            self.assertTrue(n.notable or n.keystone or b['tip'] == b['nodes'][-1])
