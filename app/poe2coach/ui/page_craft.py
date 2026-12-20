@@ -1191,6 +1191,9 @@ class CraftPage(ttk.Frame):
                 if row['why'] == 'group':
                     o.line(f'· [{side}] {t.label}: 같은 종류 옵션이 이미 있어서 엑잘로는 안 붙어요 (그 줄을 바꿔야 해요)', 'bad')
                     continue
+                if row['why'] == 'desecrated':
+                    o.line(f'· [{side}] {t.label}: 훼손으로만 얻는 옵션 · 엑잘 확률 해당 없음', 'warn')
+                    continue
                 if row['why'] == 'level':
                     o.line(f'· [{side}] {t.label}: 이 아이템 레벨에선 안 붙어요', 'bad')
                     continue

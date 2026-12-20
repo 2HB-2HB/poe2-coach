@@ -464,7 +464,7 @@ def route_table(state):
     first. Each row assumes the earlier ones worked; clearing bad lines costs extra.
     p[grade] = None when fewer than MIN_COVER of that grade's candidates have their own weight (no % then);
     'why' says why a mod can't be added: same group already on the item, item level, or no room on that side
-    (review e30e63a)."""
+    (review e30e63a); 'desecrated' = lord-only mod, only from a desecration reveal (review 65d73d4)."""
     rows = []
     if not state.base:
         return rows
@@ -472,6 +472,13 @@ def route_table(state):
     for t in state.missing():
         r = {'target': t, 'side': t.side, 'p': {}, 'cover': 0.0, 'covers': {}, 'why': '',
              'full': state.free(t.side) <= 0}
+        if t.group.startswith('훼손:'):
+            # lord-only desecrated mod: not in the exalted pool at all, so no exalt %, average or level verdict
+            r['why'] = 'desecrated'
+            r['p'] = dict.fromkeys(('exalt', 'greater_exalt', 'perfect_exalt'))
+            r['best'] = None
+            rows.append(r)
+            continue
         if t.group in taken:
             r['why'] = 'group'                    # a lower tier of the same mod is on the item: no second one
         for key in ('exalt', 'greater_exalt', 'perfect_exalt'):

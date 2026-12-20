@@ -66,3 +66,24 @@ class Why(unittest.TestCase):
 
 if __name__ == '__main__':
     unittest.main()
+
+
+class DesecratedOnly(unittest.TestCase):
+    """Lord-only desecrated target: no exalt %, average or level verdict; normal target unchanged (review 65d73d4)."""
+
+    def test_lord_target_not_level_and_normal_kept(self):
+        from poe2coach.craft import coach
+        from poe2coach.items import reader
+        it = reader.read(RING.replace('+12 to maximum Life\n', ''))
+        rows = coach.possible_targets(it.base, 82)
+        lord = [x for x in rows if x['group'].startswith('훼손:')][0]
+        life = [x for x in rows if x['group'] == 'IncreasedLife'][0]
+        tg = [coach.Target(r['group'], r['side'], r['best_tier'], r['text']) for r in (lord, life)]
+        table = {r['target'].group: r for r in coach.route_table(coach.analyze(it, tg))}
+        d = table[lord['group']]
+        self.assertEqual(d['why'], 'desecrated')
+        self.assertIsNone(d['best'])
+        self.assertTrue(all(v is None for v in d['p'].values()))
+        n = table['IncreasedLife']
+        self.assertEqual(n['why'], '')
+        self.assertTrue(any(v is None or v > 0 for v in n['p'].values()))
