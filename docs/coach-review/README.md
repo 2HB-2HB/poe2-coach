@@ -979,3 +979,35 @@ v1.1.7과 검토 시점 기본 브랜치의 관련 소스 3개가 동일합니�
 
 - [트리 초기화](https://github.com/2HB-2HB/poe2-coach/blob/c86400a0f844213498767d3f4ed23f1c8f3033e0/app/poe2coach/ui/tree_view.py#L83-L97): 내 노드가 없으면 참고 빌드를 표시용 `real`로 복사한다. [겹쳐 보기](https://github.com/2HB-2HB/poe2-coach/blob/c86400a0f844213498767d3f4ed23f1c8f3033e0/app/poe2coach/ui/tree_view.py#L595-L608)는 미등록을 표시하지만, [불러온 빌드](https://github.com/2HB-2HB/poe2-coach/blob/c86400a0f844213498767d3f4ed23f1c8f3033e0/app/poe2coach/ui/tree_view.py#L642-L647)는 표시용 데이터를 비교해 가이드 전부를 내 트리와 겹치는 것으로, 더 찍을 것은 0점으로 표시한다. 가이드 갈래 목록과 번호는 이때도 전체가 표시된다.
 - **수정·회귀 체크:** 저장한 내 노드가 없는 가이드에서 두 보기 사이를 전환한다. 두 보기 모두 ‘내 트리 미등록’을 표시하고, 참고 빌드 보기에서는 겹침·남은 포인트 숫자를 숨기되 갈래 번호는 그대로 유지한다. 저장된 내 노드가 일부 있는 별도 픽스처에서는 실제 겹침과 남은 포인트가 그대로 계산되는지 확인한다. 소스 대조 결과이며 Windows·게임에서 재현하지 않았다.
+
+## 2026-12-21 · 1.0 아샷·저격 데드아이 빌드 비교와 캐릭터 패시브 찍는 순서
+
+**추천:** 이미 펍건 트리를 따라가는 중이면 유지한다. 액트 중엔 해당 레벨 트리를, 첫 맵부터는 엔드게임 세팅의 Early → Midgame을 기준으로 본다. 번호가 있는 다른 가이드는 길을 보는 데 좋지만, 서로 다른 경로를 섞거나 번호 때문에 기존 노드를 환불하지 않는다. 아래는 **캐릭터 패시브**이며 아틀라스 메인 트리와 별개다.
+
+| 목적 | 자료 | 보는 법 |
+| --- | --- | --- |
+| 현재 빌드 유지 · 액트 | [펍건 1.0 레벨링 한글](https://mobalytics.gg/ko/poe-2/builds/ice-shot-deadeye-leveling-guide) | 패시브 트리에서 1–14, 15–21, 22–30, 31–41, 42–59, 60+ 중 현재 구간 선택. 각 구간의 완성 스냅샷이며 한 점씩 찍는 순서를 정한 것은 아니다. |
+| 첫 맵 → 상위 지도·보스 | [펍건 1.0 엔드게임 한글](https://mobalytics.gg/ko/poe-2/builds/ice-shot-deadeye) · [12/18 업데이트 영상](https://www.youtube.com/watch?v=LYMtFmIZDbA) | 12/20 원본 갱신. Early → Midgame → Hybrid swap → Uber Endgame. 초반엔 레어 활로 시작하고, Midgame부터 2번 무기 세트에 희망의 불꽃을 넣어 토네이도 샷 대신 타오르는 소용돌이를 사용한다. |
+| 액트별로 한 점씩 | [Raid Relay 1.0 번호 트리](https://raidrelay.com/poe-2-leveling-builds?step=6#:~:text=Lightning%20Arrow%20to%20Ice%20Shot%20Deadeye) | Deadeye → Passive tree. Next로 다음 노드를 확인하고 Full allocation order에서 연결 노드까지 확인. 일반 패시브 1–80점 경로이며, 1–58점과 59–80점의 구성을 명시한 독립 가이드다. 펍건 빌드가 아니다. |
+| 큰 갈래 위치를 번호로 보기 | [Craftman의 번호 지도](https://guides.craftman.dev/poe2/1.0/builds/ice-shot-deadeye/#:~:text=Levelling%20the%20passive%20tree) | aer0 기반으로 주요 갈래를 ①–⑳, 4구간으로 제시한다. 이 자료의 장점은 그림이다. 이전 버전 설명이 섞인 젬·엔드게임 부분은 펍건 최신본을 우선한다. |
+
+### 번호 트리를 실제로 따라가는 예
+
+아래 숫자는 **레벨이나 전직 포인트가 아니라 일반 패시브 누적점**이다. 시작 위치와 중간 연결 노드는 Raid Relay 그림에서 확인한다. 이 표는 주요 도착점만 짚고 전체 노드 순서는 원본으로 연결한다.
+
+- **액트 1 · 1–17점:** ① **5점 Honed Instincts**(공격·투사체 속도) → ② **7점 Clean Shot**(관통) → ③ **17점 Primal Sundering**(원소 저항 관통).
+- **액트 2 · 18–35점:** **22점 Catalysis** → **26점 Maiming Strike** → **30점 Harness the Elements** → **35점 Vile Wounds**. 원소·상태 이상 대상 피해에 투자하는 구간.
+- **액트 3–4 · 36–58점:** **37점 Escape Velocity**, **41점 Acceleration**으로 이동·스킬 속도를 챙기고, **43점 Combat Alchemy**를 거쳐 **54점 Forces of Nature**까지 연결한다.
+- **액트 5–6 · 59–80점:** 얼음의 전령을 켠 상태에서 **61점 Coming Calamity**, 화살통 효과 **68점 Master Fletching**, 이동·회피 갈래를 거쳐 **80점 Deep Freeze**. 필요한 능력치 연결 노드를 빠뜨리지 않는다.
+
+**전직은 별도:** 펍건은 투사체 근접 특화(Point Blank) → Endless Munitions → Gathering Winds → Mirage Deadeye 순이다. Raid Relay는 첫 전직부터 Mirage Deadeye를 추천하는 별도 구성이다. 펍건을 유지한다면 전직까지 바꿀 필요는 없다.
+
+### 1.0 상위 캐릭터에서 많이 쓰는 세팅
+
+- 12/21 조회 시 [poe.ninja 콘커러스 리그, 90레벨 이상 얼음 화살 데드아이 표본](https://poe.ninja/poe2/builds/conquerorsofwraeclast?class=Deadeye&min-level=90&skills=Ice+Shot): **저격 93%, 희망의 불꽃 82%**. 사이트의 시점별 집계값이며 전체 유저 비율이나 성능 순위가 아니다. 희망의 불꽃 채용률이 주무기 채용률을 뜻하지 않는다.
+- 일반 지도는 얼음 화살로 정리. 보스는 얼음 화살로 동결시킨 뒤 **연발 사격 → 저격**. 2번 세트 희망의 불꽃은 소용돌이를 깔기 위한 선택이지 레어 주무기를 버리는 전환이 아니다. [GGG 1.0.0c](https://pathofexile2.com/community/post/12865/comment/17014) 기준 돌아오는 투사체는 소용돌이가 복제하지 못하므로, 이전 영상의 중첩 딜을 그대로 기대하지 않는다.
+
+### 코치에서 번호로 보는 법
+
+- [v1.3.7](https://github.com/2HB-2HB/poe2-coach/releases/tag/v1.3.7): 현재 구간의 참고 빌드를 불러온 뒤 **패시브 트리 → 불러온 빌드**. 내 게임 트리를 읽지 않아도 갈래 색과 번호를 참고할 수 있다. 번호는 코치가 생성한 갈래 순서이지 제작자가 검증한 포인트별 순서가 아니다.
+- 향후 표시 제안: **구간 → 갈래 번호 → 연결 포함 소모 포인트 → 도착 노드**를 트리와 목록에서 같은 색·번호로 표시. 자료에 순서가 없는 빌드는 ‘코치 추천 순서’로 명시하고, 내 트리가 미등록이면 내 진행률이나 남은 포인트를 표시하지 않는다. 현재 문서만 추가했으며 앱 코드·프리셋·사용자 계획은 변경하지 않았다. 실제 게임 테스트는 하지 않았다.
