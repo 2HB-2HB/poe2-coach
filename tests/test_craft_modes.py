@@ -226,4 +226,4 @@ class RecipeRoute(unittest.TestCase):
         self.assertTrue(0 < p < 0.5)
         rows = coach.route_table(st)
         self.assertEqual(len(rows), len(self.tg))
-        self.assertTrue(all(0 <= v <= 1 for r in rows for v in r['p'].values()))
+        self.assertTrue(all(v is None or 0 <= v <= 1 for r in rows for v in r['p'].values()))

@@ -1188,16 +1188,24 @@ class CraftPage(ttk.Frame):
                 t, p = row['target'], row['p']
                 best = row['best']
                 side = '접두' if t.side == 'prefix' else '접미'
-                if p[best] <= 0:
+                if row['why'] == 'group':
+                    o.line(f'· [{side}] {t.label}: 같은 종류 옵션이 이미 있어서 엑잘로는 안 붙어요 (그 줄을 바꿔야 해요)', 'bad')
+                    continue
+                if row['why'] == 'level':
                     o.line(f'· [{side}] {t.label}: 이 아이템 레벨에선 안 붙어요', 'bad')
                     continue
-                o.line(f'· [{side}] {t.label}', '')
-                o.line('    ' + ' · '.join(f'{names[k]} {v * 100:.1f}%' for k, v in p.items())
-                       + f'  → {names[best]} 평균 {1 / p[best]:.0f}개', 'good' if p[best] >= 0.1 else '')
-            gap = 1 - min(x['cover'] for x in rows)
+                o.line(f'· [{side}] {t.label}' + (f'  ({side} 칸이 꽉 차서 지금 바로는 못 써요: 먼저 한 줄 비우기)'
+                                                 if row['full'] else ''), 'warn' if row['full'] else '')
+                parts = [f'{names[k]} {v * 100:.1f}%' if v is not None else f'{names[k]} 확률 미검증'
+                         for k, v in p.items()]
+                tail = f'  → {names[best]} 평균 {1 / p[best]:.0f}개' if best else '  (순위 없음: 가중치 확인 부족)'
+                o.line('    ' + ' · '.join(parts) + tail, 'good' if best and p[best] >= 0.1 else '')
+            shown = [c for x in rows for k, c in x['covers'].items() if x['p'].get(k)]
+            gap = 1 - min(shown) if shown else 0
             o.line('확률은 poe2db 커뮤니티 가중치로 계산한 추정이에요 (공식값 아님'
                    + (f', 가중치 없는 후보 {gap * 100:.0f}%는 평균값' if gap > 0.005 else '')
-                   + '). 각 줄은 앞 단계가 성공했다고 보고, 실패한 줄을 지우는 비용은 따로예요.', 'dim')
+                   + '). 가중치 확인이 80% 미만인 등급은 숫자를 안 보여줘요. 각 줄은 앞 단계가 성공했다고 보고, '
+                   '평균 개수에는 실패한 줄을 지우는 비용·재시도 준비 비용이 빠져 있어요.', 'dim')
 
     def _sim_failed(self):
         res = getattr(self, 'last_result', None)

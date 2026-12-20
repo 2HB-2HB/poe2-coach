@@ -461,26 +461,37 @@ def next_add_chance(state, side=None, min_level=0):
 def route_table(state):
     """The rest of the way, one row per wanted mod still missing: the chance one exalted orb of each grade adds it
     (side omen on, by weight, as if that side had room) and the average number needed (1/p). The order is easiest
-    first. Each row assumes the earlier ones worked; clearing bad lines costs extra."""
+    first. Each row assumes the earlier ones worked; clearing bad lines costs extra.
+    p[grade] = None when fewer than MIN_COVER of that grade's candidates have their own weight (no % then);
+    'why' says why a mod can't be added: same group already on the item, item level, or no room on that side
+    (review e30e63a)."""
     rows = []
     if not state.base:
         return rows
     taken = {s.mod.group for s in state.slots if s.mod}
     for t in state.missing():
-        r = {'target': t, 'side': t.side, 'p': {}, 'cover': 0.0}
+        r = {'target': t, 'side': t.side, 'p': {}, 'cover': 0.0, 'covers': {}, 'why': '',
+             'full': state.free(t.side) <= 0}
+        if t.group in taken:
+            r['why'] = 'group'                    # a lower tier of the same mod is on the item: no second one
         for key in ('exalt', 'greater_exalt', 'perfect_exalt'):
             ml = _cur(key).get('min_mod_level', 0)
             pool = [(m, w) for m, w in moddb.weighted_pool(state.base.name)
                     if m.level <= state.ilvl and m.level >= ml and m.group not in taken and m.side == t.side]
             total = sum(w for _m, w in pool)
             hit = sum(w for m, w in pool if t.met_by(state.base.name, m))
-            r['p'][key] = hit / total if total else 0.0
+            cover = moddb.weights_cover(state.base.name, [m for m, _w in pool])
+            r['covers'][key] = cover
+            p = hit / total if total else 0.0
+            r['p'][key] = p if (cover >= MIN_COVER or p <= 0) else None
             if key == 'exalt':
-                r['cover'] = moddb.weights_cover(state.base.name, [m for m, _w in pool])
-        best = max(r['p'], key=lambda k: r['p'][k])
-        r['best'] = best
+                r['cover'] = cover
+        if not r['why'] and all(v == 0 for v in r['p'].values()):      # None (hidden %) is not 0
+            r['why'] = 'level'
+        known = {k: v for k, v in r['p'].items() if v}
+        r['best'] = max(known, key=lambda k: known[k]) if known else None
         rows.append(r)
-    rows.sort(key=lambda r: -max(r['p'].values()))
+    rows.sort(key=lambda r: -max([v for v in r['p'].values() if v] or [0]))
     return rows
 
 
