@@ -136,6 +136,7 @@ class TreeWindow:
         self.order_items = {}      # node -> canvas items of its number badge (in view only)
         self.branches = []         # 갈래길: [{'nodes', 'stage', 'tip', 'parent'}] in take order (passive/order.py)
         self.branch_of = {}        # node -> branch index
+        self.parent = {}           # node -> its parent on the shortest path from the start (through build nodes)
         self.order_source = 'guess'   # guide = the guide files' own order, stages = by stage, guess = app estimate
         self._draw()
         self._make_order()
@@ -567,12 +568,11 @@ class TreeWindow:
             if a in have_plan and b in have_plan:
                 col = C_REAL if a in have_real and b in have_real else C_NEW
                 if by_branch:
-                    col = self._branch_colour(b if b in self.guide else a) or col
+                    col = self._edge_branch_colour(a, b) or col
             elif a in have_real and b in have_real:
                 col = C_DROP
             elif both and a in self.guide | have_real and b in self.guide | have_real:
-                col = (self._branch_colour(b if b in self.guide and b not in have_real else a)
-                       or C_GUIDE_HI)      # the guide's path I still have to take (its branch colour)
+                col = self._edge_branch_colour(a, b) or C_GUIDE_HI   # the guide's path still to take
             else:
                 col = C_OFF_LINE
             if col != C_OFF_LINE:
@@ -624,7 +624,7 @@ class TreeWindow:
         lit = set()
         for (a, b), it in self.edges.items():
             on = a in have and b in have
-            col = ((self._branch_colour(b if b in self.guide else a) or C_REAL) if on else C_OFF_LINE)
+            col = ((self._edge_branch_colour(a, b) or C_REAL) if on else C_OFF_LINE)
             if on:
                 lit.add((a, b))
             if self.raster:
@@ -996,7 +996,15 @@ class TreeWindow:
         except Exception as exc:
             print(f'[tree] take order failed: {str(exc)[:80]}', flush=True)
             seq = []
+        try:
+            seq = porder.outward(self.t, self.cls, seq)     # numbers rise outward along every drawn line
+        except Exception as exc:
+            print(f'[tree] outward order failed: {str(exc)[:80]}', flush=True)
         self.order = {k: (i, st) for i, (k, st) in enumerate(seq, 1)}
+        try:
+            self.parent = porder.parents(self.t, self.cls, [k for k, _s in seq])
+        except Exception:
+            self.parent = {}
         try:
             self.branches = porder.branches(self.t, self.cls, seq)
         except Exception as exc:
@@ -1005,13 +1013,45 @@ class TreeWindow:
         # branches the guide refunds later (nothing of them in the current stage) get no number
         self.branches = [b for b in self.branches if any(k in self.guide for k in b['nodes'])]
         self.branch_of = {k: i for i, b in enumerate(self.branches) for k in b['nodes']}
+        self.branch_cols = self._pick_branch_colours()
 
     def _branch_colour(self, k):
         """Colour of the branch a build node belongs to (None = branches off or not a build node)."""
         if not getattr(self, 'show_branches', None) or not self.show_branches.get():
             return None
         i = self.branch_of.get(k)
-        return None if i is None else BRANCH_COLOURS[i % len(BRANCH_COLOURS)]
+        return None if i is None else self._bcol(i)
+
+    def _bcol(self, i):
+        cols = getattr(self, 'branch_cols', None) or []
+        return BRANCH_COLOURS[(cols[i] if i < len(cols) else i) % len(BRANCH_COLOURS)]
+
+    def _pick_branch_colours(self):
+        """A colour per branch that differs from every branch it touches and from the few before it (12 colours
+        for ~20 branches: two touching branches never share one, so a line never seems to change branch)."""
+        n = len(BRANCH_COLOURS)
+        touch = [set() for _ in self.branches]
+        for k, i in self.branch_of.items():
+            for m in self.t.adj.get(k, ()):
+                j = self.branch_of.get(m)
+                if j is not None and j != i:
+                    touch[i].add(j)
+        cols = []
+        for i in range(len(self.branches)):
+            used = {cols[j] for j in touch[i] if j < i} | set(cols[max(0, i - 4):i])
+            cols.append(next((c for c in range(n) if c not in used), i % n))
+        return cols
+
+    def _edge_branch_colour(self, a, b):
+        """A link takes the colour of the node it leads OUT to (the child on the path from the start), so a
+        branch's line and its node rings always match (user 2026-12-20)."""
+        par = getattr(self, 'parent', {}) or {}
+        if par.get(b) == a:
+            return self._branch_colour(b)
+        if par.get(a) == b:
+            return self._branch_colour(a)
+        oa, ob = self.order.get(a, (0, 0))[0], self.order.get(b, (0, 0))[0]
+        return self._branch_colour(b if ob >= oa else a)
 
     def _branches_todo(self):
         """Branches still to take (a branch is done once all its nodes are in my tree; 불러온 빌드 view: all)."""
@@ -1036,7 +1076,7 @@ class TreeWindow:
         size = max(9, min(14, int(9 + 20 * self.scale)))
         r = size * 1.05
         for i, b in self._branches_todo():
-            col = BRANCH_COLOURS[i % len(BRANCH_COLOURS)]
+            col = self._bcol(i)
             x0, y0, x1, y1 = self._box(self._branch_tip(b))
             x, y = x1 + r * 0.9, y0 - r * 0.9
             c.create_oval(x - r, y - r, x + r, y + r, fill='#10141b', outline=col, width=2, tags=('branchnum',))
@@ -1065,7 +1105,7 @@ class TreeWindow:
                 extra = f' (+{", ".join(bigs[:-1])})' if len(bigs) > 1 else ''
                 self.order_lb.insert('end', ('▶ ' if j == 0 else '') + f'{i + 1}. {t.nodes[tip].label}'
                                      f'{extra} · {len(left)}점{stage}')
-                self.order_lb.itemconfigure('end', foreground=BRANCH_COLOURS[i % len(BRANCH_COLOURS)])
+                self.order_lb.itemconfigure('end', foreground=self._bcol(i))
                 self.order_keys.append(tip)
         else:
             self.order_keys = [k for _n, _s, k in todo]
@@ -1115,10 +1155,11 @@ class TreeWindow:
                 c.coords(bg, x - r, y - size * 0.8, x + r, y + size * 0.8)
                 c.coords(tx, x, y)
                 c.itemconfigure(tx, font=(FONT[0], size, 'bold'))
+                c.itemconfigure(bg, outline=self._branch_colour(k) or C_GUIDE_HI)
             else:
                 r = size * (0.6 + 0.3 * len(num))
-                bg = c.create_oval(x - r, y - size * 0.8, x + r, y + size * 0.8, fill='#10141b', outline=C_GUIDE_HI,
-                                   width=1, tags=('ordernum',))
+                bg = c.create_oval(x - r, y - size * 0.8, x + r, y + size * 0.8, fill='#10141b',
+                                   outline=self._branch_colour(k) or C_GUIDE_HI, width=2, tags=('ordernum',))
                 tx = c.create_text(x, y, text=num, fill='#f4f0dc', font=(FONT[0], size, 'bold'), tags=('ordernum',))
                 self.order_items[k] = (bg, tx)
         c.tag_raise('ordernum')

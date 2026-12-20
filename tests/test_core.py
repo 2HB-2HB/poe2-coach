@@ -342,3 +342,17 @@ class Windows(unittest.TestCase):
 
 if __name__ == '__main__':
     unittest.main()
+
+
+class BuildFind(unittest.TestCase):
+    """Build search = open poe.ninja + one-press import of a copied PoB code / pobb.in link (user 2026-12-20)."""
+
+    def test_links(self):
+        from poe2coach.build import pob_code as p
+        self.assertEqual(p.pobb_id('https://pobb.in/w4Olvz-UyIdu'), 'w4Olvz-UyIdu')
+        self.assertEqual(p.pobb_id(' https://pobb.in/abcd1234/raw '), 'abcd1234')
+        self.assertIsNone(p.pobb_id('https://evil.example/pobb.in/abcd'))
+        self.assertIsNone(p.pobb_id('eNrtXQ'))
+        self.assertEqual(p.ninja_builds_url('Conquerors of Wraeclast', 'Deadeye'),
+                         'https://poe.ninja/poe2/builds/conquerorsofwraeclast?class=Deadeye')
+        self.assertEqual(p.ninja_builds_url('', 'None'), 'https://poe.ninja/poe2/builds/standard')

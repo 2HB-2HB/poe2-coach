@@ -92,3 +92,30 @@ class GuideFileOrder(unittest.TestCase):
             self.assertTrue(t.adj[k] & have, k)
             have.add(k)
         self.assertEqual(set(k for k, _ in seq), set(path))
+
+
+class Outward(unittest.TestCase):
+    """User 2026-12-20: a node's number is never below the node it hangs off (its path parent from the start)."""
+
+    def test_parent_before_child(self):
+        from test_overlay_align import load_tree
+        from poe2coach.passive import order
+        t = load_tree()
+        if t is None:
+            raise unittest.SkipTest('no tree file')
+        start = t.start_of('Ranger')
+        seen, q = [start], [start]
+        while q and len(seen) < 41:
+            n = q.pop(0)
+            for m in sorted(t.adj.get(n, ())):
+                if m not in seen and m not in t.starts.values():
+                    seen.append(m)
+                    q.append(m)
+        path = seen[1:41]
+        seq = order.outward(t, 'Ranger', [(k, 1) for k in reversed(path)])   # worst case: far ones first
+        num = {k: i for i, (k, _s) in enumerate(seq)}
+        par = order.parents(t, 'Ranger', path)
+        self.assertEqual(set(num), set(path))
+        for k in path:
+            if par.get(k) in num:
+                self.assertLess(num[par[k]], num[k], k)

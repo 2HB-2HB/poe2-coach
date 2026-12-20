@@ -134,3 +134,45 @@ def from_lists(tree, cls, lists) -> list[tuple[str, int]]:
                     rest.append(k)
             wait = rest
     return out
+
+
+def parents(tree, cls, keys) -> dict:
+    """Shortest-path parent of each node from the class start, walking only through `keys` (the build's nodes)."""
+    start = tree.start_of(cls)
+    keys = set(keys) | {start}
+    par = {start: None}
+    q = deque([start])
+    while q:
+        n = q.popleft()
+        for m in sorted(tree.adj.get(n, ())):
+            if m in keys and m not in par:
+                par[m] = n
+                q.append(m)
+    return par
+
+
+def outward(tree, cls, seq) -> list[tuple[str, int]]:
+    """Make an order read outward along the drawn tree (user 2026-12-20: "a node can't come before the one it
+    hangs off"): each node waits until its shortest-path parent from the start is placed; otherwise the given
+    order (guide file / stage order) is kept. A parent pulled forward takes the stage of the node that needed it."""
+    par = parents(tree, cls, [k for k, _s in seq])
+    start = tree.start_of(cls)
+    placed = {start}
+    out = []
+    stage_of = {}
+    for k, st in seq:
+        stage_of.setdefault(k, st)
+
+    def place(k, st):
+        chain = []
+        while k is not None and k not in placed and k in par:
+            chain.append(k)
+            k = par[k]
+        for n in reversed(chain):
+            placed.add(n)
+            out.append((n, min(stage_of.get(n, st), st)))
+
+    for k, st in seq:
+        if k not in placed and k in par:
+            place(k, st)
+    return out

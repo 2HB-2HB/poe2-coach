@@ -390,3 +390,33 @@ def with_items(xml: bytes, slot_items: dict) -> bytes:
         found.set('itemId', str(nxt))
         nxt += 1
     return ET.tostring(root, encoding='utf-8')
+
+
+POBB = re.compile(r'^https?://pobb\.in/([A-Za-z0-9_\-]{4,40})/?(?:raw)?/?$')
+
+
+def pobb_id(text: str) -> str | None:
+    """'https://pobb.in/<id>' (a link people share builds with) -> its id; anything else -> None."""
+    m = POBB.match((text or '').strip())
+    return m.group(1) if m else None
+
+
+def fetch_pobb(pid: str, timeout=12) -> str:
+    """The build code behind a pobb.in link (its public /raw page; one request, only when the user presses)."""
+    import urllib.request
+    if not re.fullmatch(r'[A-Za-z0-9_\-]{4,40}', pid or ''):
+        raise ValueError('pobb.in 링크가 아니에요.')
+    req = urllib.request.Request(f'https://pobb.in/{pid}/raw', headers={'User-Agent': 'POE2-Coach (personal tool)'})
+    with urllib.request.urlopen(req, timeout=timeout) as r:
+        data = r.read(4 * 1024 * 1024 + 1)
+    if len(data) > 4 * 1024 * 1024:
+        raise ValueError('빌드가 너무 커요.')
+    return data.decode('utf-8', 'replace').strip()
+
+
+def ninja_builds_url(league: str, ascendancy: str = '') -> str:
+    """poe.ninja's build list page for the league (opened in the browser; the coach never fetches it)."""
+    import urllib.parse
+    slug = re.sub(r'[^a-z0-9]', '', (league or '').lower()) or 'standard'
+    q = f'?class={urllib.parse.quote(ascendancy)}' if ascendancy and ascendancy != 'None' else ''
+    return f'https://poe.ninja/poe2/builds/{slug}{q}'

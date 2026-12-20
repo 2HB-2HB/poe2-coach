@@ -84,10 +84,13 @@ class BuildPage(ttk.Frame):
         self.code.pack(fill='x', pady=4)
         irow = FlowFrame(self.import_box)                  # all the ways in live inside the fold (UI review)
         irow.pack(fill='x', pady=(0, 6))
-        self.paste_btn = button(irow, '클립보드에서 붙여넣기', self.paste)
+        self.paste_btn = button(irow, '복사한 빌드 불러오기', self.paste)
         self.paste_btn.pack(side='left')
         button(irow, '빌드 불러오기', self.load).pack(side='left', padx=6)
         button(irow, '게임 빌드 파일(.build) 열기', self.open_game_builds).pack(side='left')
+        button(irow, '빌드 찾기 (poe.ninja 열기)', self.find_builds).pack(side='left', padx=6)
+        ttk.Label(self.import_box, text='빌드 찾기: poe.ninja에서 캐릭터를 열고 PoB 복사(또는 pobb.in 링크 복사) → '
+                  '"복사한 빌드 불러오기"를 누르면 바로 들어와요.', foreground='#8e9aab').pack(anchor='w')
         self.import_open = True
         row = ttk.Frame(self)
         row.pack(fill='x')
@@ -318,10 +321,36 @@ class BuildPage(ttk.Frame):
         return title
 
     def paste(self):
+        """One press: read the clipboard once (PoB code or a pobb.in link) and load it (user 2026-12-20)."""
         try:
-            self.code.set(self.clipboard_get())
+            text = self.clipboard_get()
         except tk.TclError:
-            pass
+            self.state.status('클립보드가 비어 있어요. poe.ninja나 PoB2에서 빌드를 먼저 복사해 주세요.')
+            return
+        pid = pob_code.pobb_id(text)
+        if not pid:
+            self.code.set(text)
+            self.load()
+            return
+
+        def work():
+            return pob_code.fetch_pobb(pid)
+
+        def done(code):
+            self.code.set(code)
+            self.load()
+
+        def fail(exc):
+            messagebox.showwarning('빌드', f'pobb.in 링크의 빌드를 못 받았어요: {str(exc)[:80]}', parent=self)
+        run_bg(self, work, done, fail, state=self.state, busy='pobb.in에서 빌드 받는 중...')
+
+    def find_builds(self):
+        """Open poe.ninja's build list for this league (and my ascendancy) in the browser. Nothing is fetched."""
+        import webbrowser
+        b = getattr(self.state, 'build', None)
+        asc = getattr(b, 'ascendancy', '') if b else ''
+        webbrowser.open(pob_code.ninja_builds_url(self.state.settings.league or '', asc))
+        self.state.status('poe.ninja를 열었어요. 캐릭터에서 PoB 코드를 복사한 뒤 "복사한 빌드 불러오기"를 눌러 주세요.')
 
     def load(self, quiet=False, stage=None, save=True, auto_calc=False):
         try:
