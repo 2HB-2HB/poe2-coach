@@ -158,9 +158,14 @@ class OneTryCost(unittest.TestCase):
         rows = coach.possible_targets(it.base, 82)
         t = [r for r in rows if r['group'] == 'AllAttributes'][:1]
         st = coach.analyze(it, [coach.Target(t[0]['group'], t[0]['side'], None, t[0]['text'])])
-        out = coach.stop_check(coach.plan(st))
+        plan = coach.plan(st)
+        self.assertTrue(plan.options)
+        plan.options[0].keys = ('chaos', 'omen_not_in_any_list')      # fixed inputs: one known, one unknown price
+        out = coach.stop_check(plan)
         cont = [x for x in out if x[0] == '계속 제작']
-        if cont and '재료비' in cont[0][1]:
-            self.assertIn('1회', cont[0][1])
+        self.assertTrue(cont)                                            # the cost row must be there
+        self.assertIn('1회 재료비', cont[0][1])
+        self.assertIn('가격 모름', cont[0][1])
+        self.assertTrue('1회 최소' in cont[0][1] or '가격 미확인' in cont[0][1])
         buy = [x for x in out if x[0] == '완제품 사기'][0][1]
         self.assertNotIn('남은 재료비보다 싸면', buy)
