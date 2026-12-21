@@ -625,13 +625,15 @@ class PassivePage(ttk.Frame):
         if not cls:
             return
         self.pin_key()
-        known = set(self.read_nodes)
+        before = len(self.read_nodes)
 
         def work():
             f = snap.locate_fixed(t, shot)
             if f is None:
                 return None
-            return snap.read_tree(t, cls, f, shot, known=known)
+            # no 'known' nodes: an old wrong read must not keep a wrong piece alive (home 2026-12-21: 93 then 80
+            # nodes for the same tree). The same tree gives the same answer wherever it sits on screen.
+            return snap.read_tree(t, cls, f, shot, known=())
 
         def done(res):
             print(f'[read] F6 fixed zoom: {"found " + str(len(res[0])) + " nodes" if res else "tree not found"}',
@@ -639,7 +641,7 @@ class PassivePage(ttk.Frame):
             if not res or len(res[0]) < 8:
                 on_fail()
                 return
-            self._read_finish(cls, shot, res, len(known))
+            self._read_finish(cls, shot, res, before, whole=True)
         run_bg(self, work, done, fail=lambda m: on_fail(), state=self.state,
                busy='게임 화면에서 트리 읽는 중... (몇 초)')
 
@@ -667,7 +669,9 @@ class PassivePage(ttk.Frame):
                fail=lambda m: messagebox.showwarning('내 트리 읽기', f'트리를 읽지 못했어요: {m}', parent=self),
                state=self.state, busy='게임 화면에서 트리 읽는 중... (몇 초)')
 
-    def _read_finish(self, cls, shot, res, before):
+    def _read_finish(self, cls, shot, res, before, whole=False):
+        """whole=True (fixed-zoom read): this picture replaces every saved node that lies inside it, the HUD
+        bands included, and the old-read agreement check is skipped (it would trust old mistakes)."""
         from ..passive import snap
         t = self.tree()
         found, better = res
@@ -675,11 +679,13 @@ class PassivePage(ttk.Frame):
         if self.reader:
             self.reader.fit = better
         visible = snap.visible_nodes(t, better, shot[0], shot[1], box=snap.game_box(shot))
+        if whole:
+            visible = snap.inside_picture(t, better, shot[0], shot[1], box=snap.game_box(shot))
         if not self._pinned_ok():
             return
         agree = snap._agree(t, better, found, self.read_nodes, shot[0], shot[1], box=snap.game_box(shot))
         print(f'[read] tree read: found={len(found)} agree={agree:.2f}', flush=True)
-        if 0 <= agree < 0.5:            # most of what we knew on this screen is "gone": the alignment is off
+        if not whole and 0 <= agree < 0.5:            # most of what we knew on this screen is "gone": the alignment is off
             messagebox.showwarning(
                 '내 트리 읽기',
                 '이번 화면은 저장하지 않았어요. 전에 읽은 노드 대부분이 안 보여서, 트리 위치 맞추기가 어긋난 것 같아요.\n'

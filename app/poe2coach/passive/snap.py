@@ -139,9 +139,10 @@ NODE_WORLD = 60           # a small node's icon + ring covers about this far aro
 
 
 LINE_CONTRAST = 8         # a taken line is this much brighter than the picture 5 px to its side
+HALO_CONTRAST = 25        # ...and this much where a notable's glow lights both (home screenshots 2026-12-21)
 
 
-def _stands_out(pixel, width, height, pts, use):
+def _stands_out(pixel, width, height, pts, use, need=LINE_CONTRAST):
     """A taken line is a thin bright stroke: brighter than both its sides. A notable's glow or the bright
     'can take' highlight is bright on the line AND beside it, so it fails here (home screenshots 2026-12-21:
     a lit notable's halo made the untaken notable next to it look taken)."""
@@ -163,7 +164,7 @@ def _stands_out(pixel, width, height, pts, use):
         on = max(lum(x + ex, y + ey) for ex in (-1, 0, 1) for ey in (-1, 0, 1))
         side = max(lum(x + nx * 5, y + ny * 5), lum(x - nx * 5, y - ny * 5))
         total += 1
-        good += on - side >= LINE_CONTRAST
+        good += on - side >= need
     return total == 0 or good * 2 >= total
 
 
@@ -242,7 +243,8 @@ def _edge_lit(tree, fit_, pixel, width, height, a, b, pa, pb, glow):
                          and _icon_lit(pixel, width, height, pb, fit_.scale))
         return icons[0]
 
-    if not _stands_out(pixel, width, height, pts, use):
+    if not _stands_out(pixel, width, height, pts, use,
+                       HALO_CONTRAST if (all_halo or any(in_halo(p) for p in use)) else LINE_CONTRAST):
         return False                         # cream everywhere = a glow, not a line drawn over it
     if all_halo:
         side = total = 0
@@ -355,6 +357,20 @@ def visible_nodes(tree, fit_, width, height, margin=40, box=None):
             continue
         x, y = fit_.to_screen((n.x, n.y))
         if l + margin <= x < r - margin and t + gh * 0.06 + margin <= y < t + gh * 0.86 - margin:
+            out.add(k)
+    return out
+
+
+def inside_picture(tree, fit_, width, height, box=None):
+    """Every tree node drawn inside the game window of this picture (HUD bands included)."""
+    l, t, r, b = box if box else (0, 0, width, height)
+    out = set()
+    for k in tree.normal:                  # ascendancy nodes are not on this screen
+        n = tree.nodes.get(k)
+        if n is None:
+            continue
+        x, y = fit_.to_screen((n.x, n.y))
+        if l <= x < r and t <= y < b:
             out.add(k)
     return out
 

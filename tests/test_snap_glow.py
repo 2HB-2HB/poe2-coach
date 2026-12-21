@@ -44,5 +44,12 @@ class GlowIsNotALine(unittest.TestCase):
         self.assertGreaterEqual(snap.FIXED_RADIUS_1440, 300)
 
 
+class FixedReadReplaces(unittest.TestCase):
+    def test_merge_with_whole_picture_drops_old_mistakes(self):
+        from poe2coach import my_tree_store
+        old = {'1', '2', '99'}                 # 99 = an old wrong read, on screen now and not taken
+        self.assertEqual(my_tree_store.merge(old, {'1', '2', '3'}, {'1', '2', '3', '99'}), {'1', '2', '3'})
+
+
 if __name__ == '__main__':
     unittest.main()
