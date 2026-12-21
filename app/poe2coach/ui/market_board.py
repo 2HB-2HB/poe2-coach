@@ -302,7 +302,9 @@ class MarketBoard(tk.Frame):
         self.loading_lg = want
         self._req = getattr(self, '_req', 0) + 1
         req = self._req
-        self.when.configure(text=f'{want} 시세 받는 중...')
+        if not self.rows:
+            self.when.configure(text=f'{want} 시세 받는 중...')
+        # with the saved table already shown it stays on screen; only categories older than an hour are asked for
         uniques = self.uniques_loaded or self.cat in ('unique', 'tablets')
 
         def work():
