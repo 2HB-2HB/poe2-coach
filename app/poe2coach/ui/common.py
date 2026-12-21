@@ -16,7 +16,7 @@ from .. import paths
 FONT = ('Malgun Gothic', 10)
 FONT_B = ('Malgun Gothic', 10, 'bold')
 FONT_BIG = ('Malgun Gothic', 13, 'bold')
-COLORS = {'bg': '#141923', 'panel': '#1b2230', 'fg': '#e8e6e3', 'dim': '#9aa3b2', 'gold': '#e8b64c',
+COLORS = {'bg': '#141923', 'panel': '#1b2230', 'fg': '#e8e6e3', 'dim': '#a7b0bf', 'gold': '#e8b64c',
           'good': '#6fd08c', 'bad': '#ef6b6b', 'warn': '#f0c060', 'blue': '#7fb8ff', 'input': '#1f2738',
           'line': '#303b4e', 'button': '#263042', 'button_hi': '#33405a'}
 

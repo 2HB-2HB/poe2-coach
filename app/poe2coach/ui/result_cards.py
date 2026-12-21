@@ -7,7 +7,7 @@ from tkinter import ttk
 
 from .common import COLORS, FONT, FONT_B
 
-STYLE = {'good': '#7fe0a0', 'bad': '#ff8a80', 'warn': '#f0c060', 'dim': '#8a93a3', 'body': '#e6e9ee',
+STYLE = {'good': '#7fe0a0', 'bad': '#ff8a80', 'warn': '#f0c060', 'dim': '#a3acba', 'body': '#e6e9ee',
          'gold': '#e8b64c', 'blue': '#8fb3ff', 'bold': '#e6e9ee'}
 CARD_BG = '#1b2230'
 

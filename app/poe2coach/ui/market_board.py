@@ -209,7 +209,7 @@ class MarketBoard(tk.Frame):
         self.when = tk.Label(info, text='', bg=BG, fg=COLORS['dim'], font=FONT, anchor='w', justify='left',
                              wraplength=600)          # many failed categories wrap instead of being cut
         self.when.pack(side='left')
-        note = tk.Label(right, text=board.SOURCE_NOTE, bg=BG, fg='#6f7887', font=(FONT[0], FONT[1] - 1),
+        note = tk.Label(right, text=board.SOURCE_NOTE, bg=BG, fg='#8d96a5', font=(FONT[0], FONT[1] - 1),
                         anchor='w', justify='left', wraplength=600)
         note.pack(fill='x')
         right.bind('<Configure>', lambda e: e.widget is right and (
@@ -704,10 +704,11 @@ class MarketBoard(tk.Frame):
                            anchor='w', tags='row')
             a, b = board.price_texts(r)
             ex, dv = board.in_units(r)
-            cv.create_text(c['ex'], mid, text=a, anchor='e', tags='row',
-                           fill=COLORS['fg'], font=FONT_B if dv is not None and dv < 1 else FONT)
+            big = (FONT[0], FONT[1] + 1)
+            cv.create_text(c['ex'], mid, text=a, anchor='e', tags='row',          # prices one size up (review)
+                           fill=COLORS['fg'], font=big + ('bold',) if dv is not None and dv < 1 else big)
             cv.create_text(c['dv'], mid, text=b, anchor='e', tags='row',
-                           fill=COLORS['fg'], font=FONT_B if dv is not None and dv >= 1 else FONT)
+                           fill=COLORS['fg'], font=big + ('bold',) if dv is not None and dv >= 1 else big)
             if c['month_on']:
                 mon, mpts = board.month_change(self.hist, lg, r)
                 self._trend(c['month'], mid, mon, mpts)
@@ -737,7 +738,7 @@ class MarketBoard(tk.Frame):
             cv.create_oval(xy[-2] - 2.5, xy[-1] - 2.5, xy[-2] + 2.5, xy[-1] + 2.5, fill=col, outline='', tags='row')
         if pct is not None:
             arrow = '▲' if pct >= 0 else '▼'
-            cv.create_text(x, mid + 14, text=f'{arrow} {abs(pct):.1f}%', fill=col, font=(FONT[0], FONT[1] - 1),
+            cv.create_text(x, mid + 14, text=f'{arrow} {"+" if pct >= 0 else "−"}{abs(pct):.1f}%', fill=col, font=FONT_B,
                            tags='row')
 
     def _row_at(self, e):

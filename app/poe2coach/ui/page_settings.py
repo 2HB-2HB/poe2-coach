@@ -128,7 +128,7 @@ class Toggle(tk.Frame):
                         wraplength=640, cursor='hand2')
         name.pack(fill='x')
         if note:
-            tk.Label(left, text=note, bg=COLORS['bg'], fg='#8a93a3', font=(FONT[0], FONT[1] - 1), anchor='w',
+            tk.Label(left, text=note, bg=COLORS['bg'], fg='#a3acba', font=(FONT[0], FONT[1] - 1), anchor='w',
                      justify='left', wraplength=640).pack(fill='x')
         for w in (self.sw, name, self.state_lab):
             w.bind('<Button-1>', lambda _e: self.flip())
@@ -317,7 +317,7 @@ class SettingsPage(ttk.Frame):
         ttk.Label(xr, text='창 X 버튼을 누르면:').pack(side='left')
         ttk.Radiobutton(xr, text='트레이로 보내기', value=True, variable=self.close_tray).pack(side='left', padx=8)
         ttk.Radiobutton(xr, text='종료', value=False, variable=self.close_tray).pack(side='left')
-        ttk.Label(tr, text='트레이로 보냈을 때 끄려면 트레이 아이콘 오른쪽 클릭 → 종료', foreground='#8a93a3'
+        ttk.Label(tr, text='트레이로 보냈을 때 끄려면 트레이 아이콘 오른쪽 클릭 → 종료', foreground='#a3acba'
                   ).pack(anchor='w')
         toggle(tr, self.min_tray, '최소화 시 트레이로')
         toggle(tr, self.start_tray, '켤 때 트레이에 숨긴 채로 시작')
@@ -342,8 +342,8 @@ class SettingsPage(ttk.Frame):
         nr.pack(fill='x', pady=(4, 0))
         ttk.Label(nr, text='내 캐릭터 이름:').pack(side='left')
         ttk.Entry(nr, textvariable=self.clog_name, width=20).pack(side='left', padx=4)
-        ttk.Label(nr, text='비우면 첫 레벨업 줄에서 가져와요 (파티원 레벨업과 구분용)', foreground='#8a93a3').pack(side='left')
-        self.clog_note = ttk.Label(lg, text='', foreground='#8a93a3')
+        ttk.Label(nr, text='비우면 첫 레벨업 줄에서 가져와요 (파티원 레벨업과 구분용)', foreground='#a3acba').pack(side='left')
+        self.clog_note = ttk.Label(lg, text='', foreground='#a3acba')
         self.clog_note.pack(anchor='w', pady=(2, 0))
         sz = ttk.LabelFrame(tab_gen, text='창 크기 (글씨·화면도 같이 커져요 · 아래 상태줄 오른쪽 ⤢ 버튼으로도 바꿔요)', padding=6)
         sz.pack(fill='x', pady=(8, 0))
@@ -355,10 +355,10 @@ class SettingsPage(ttk.Frame):
             ttk.Button(r1, text=size_text(wh) + (' (최소)' if wh == SIZES[0] else ''),
                        command=lambda wh=wh: state.app and state.app.set_size(wh)).pack(side='left', padx=2)
         ttk.Label(sz, text='창 모서리를 끌어서 더 크게 해도 돼요 (끈 크기·최대화는 다음에 그대로 열려요). 1280x800보다 작게는 안 줄어요.',
-                  foreground='#8a93a3').pack(anchor='w', pady=(4, 0))
+                  foreground='#a3acba').pack(anchor='w', pady=(4, 0))
         mk = ttk.LabelFrame(tab_gen, text='시세 기록 (시세표의 하루·한 달 흐름)', padding=6)
         mk.pack(fill='x', pady=(8, 0))
-        self.mk_note = ttk.Label(mk, text='', foreground='#8a93a3')
+        self.mk_note = ttk.Label(mk, text='', foreground='#a3acba')
         self.mk_note.pack(side='left')
         ttk.Button(mk, text='시세 기록 지우기', command=self.clear_market).pack(side='right')
         self._market_size()
