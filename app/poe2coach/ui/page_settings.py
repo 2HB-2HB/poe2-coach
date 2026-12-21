@@ -354,6 +354,12 @@ class SettingsPage(ttk.Frame):
         for r in RATIOS:
             ttk.Button(r1, text='최대화' if r >= 100 else f'{r}%', width=7,
                        command=lambda r=r: state.app and state.app.set_window_ratio(r)).pack(side='left', padx=2)
+        r0 = ttk.Frame(sz)
+        r0.pack(fill='x', pady=(4, 0))
+        ttk.Label(r0, text='창 모서리를 끌어서 원하는 크기로 바꾼 뒤:', width=26).pack(side='left')
+        ttk.Button(r0, text='📌 지금 크기를 기본으로', command=lambda: state.app and state.app.keep_current_size()
+                   ).pack(side='left', padx=2)
+        ttk.Label(r0, text='(끈 크기는 따로 안 눌러도 다음에 그대로 열려요)', foreground='#8a93a3').pack(side='left', padx=6)
         r2 = ttk.Frame(sz)
         r2.pack(fill='x', pady=(4, 0))
         ttk.Label(r2, text='글씨·화면 크기 (다시 켜면 적용):', width=26).pack(side='left')

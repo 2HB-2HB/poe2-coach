@@ -133,6 +133,7 @@ class Settings:
     save_captures: bool = True          # keep each F6 picture + what was read (user_dir/captures, newest 20)
     client_log: bool = True             # read the game's Client.txt (read only; user turned it on by default 2026-12-20)
     window_ratio: int = 70              # window = this % of the screen (user 2026-12-21: 1080p -> 70%)
+    window_geom: str = ''               # last window size/place 'WxH+X+Y' (user drags it; kept across restarts)
     ui_zoom: int = 100                  # letters/UI size in % of the automatic size (restart to apply)
     market_favs: list = field(default_factory=list)   # 시세표 starred item ids
     market_sort: str = 'stock'          # 시세표 sort choice

@@ -1,6 +1,7 @@
 """Main window: one tab per feature, plus the global hotkeys."""
 from __future__ import annotations
 
+import re
 import sys
 from pathlib import Path
 import tkinter as tk
@@ -219,7 +220,12 @@ def window_size(root, ratio=70) -> tuple[int, int]:
     return w, h
 
 
-MIN_RATIO = 50      # the window can be dragged down to the 50 % size, never smaller
+MIN_W, MIN_H = 640, 400     # free drag-resize (user 2026-12-21 wants to show the size they like)
+
+
+def parse_geom(text):
+    m = re.fullmatch(r'(\d+)x(\d+)([+-]-?\d+)([+-]-?\d+)', (text or '').strip())
+    return tuple(int(v) for v in m.groups()) if m else None
 
 
 class App:
@@ -286,6 +292,7 @@ class App:
                                  font=(FONT[0], 9))
         self.size_btn.pack(side='right', padx=(6, 0))
         self.size_btn.bind('<Button-1>', lambda _e: self._size_menu())
+        self.root.bind('<Configure>', self._on_resize, add='+')
         self._size_text()
         self.hk_label = ttk.Label(bar, text='', foreground=COLORS['dim'])
         self.hk_label.pack(side='right')
@@ -1416,12 +1423,18 @@ class App:
         self.quit()
 
     def apply_window_ratio(self, ratio, first=False):
-        """Window = ratio % of the screen, centred (100 = maximised). It can be dragged smaller, down to the
-        50 % size. Windows sometimes keeps the old size when the minimum changes in the same step, so the size
+        """Window = ratio % of the screen, centred (100 = maximised). It can be dragged to any size (min 640x400) and
+        the last size is kept across restarts. Windows sometimes keeps the old size when the minimum changes in the same step, so the size
         is set again a moment later and the result logged (user 2026-12-21: 50 % stayed wide)."""
         root = self.root
         ratio = int(ratio or 70)
-        root.minsize(*window_size(root, MIN_RATIO))
+        root.minsize(MIN_W, MIN_H)
+        if first and ratio < 100:
+            g = parse_geom(self.state.settings.window_geom)
+            sw, sh = root.winfo_screenwidth(), root.winfo_screenheight()
+            if g and MIN_W <= g[0] <= sw and MIN_H <= g[1] <= sh and -50 < g[2] < sw - 100 and -10 < g[3] < sh - 100:
+                root.geometry(f'{g[0]}x{g[1]}+{g[2]}+{g[3]}')      # the size the player left it at
+                return
         if ratio >= 100:
             try:
                 root.state('zoomed')
@@ -1449,9 +1462,6 @@ class App:
                 if (root.winfo_width(), root.winfo_height()) != (w, h):
                     root.geometry(geo)
                 root.update_idletasks()
-                if not last:
-                    root.after(1200, lambda: again(True))
-                    return
                 print(f'[app] window {ratio}%: want {w}x{h}, got {root.winfo_width()}x{root.winfo_height()} '
                       f'(screen {sw}x{sh})', flush=True)
             except tk.TclError:
@@ -1460,6 +1470,7 @@ class App:
 
     def set_window_ratio(self, ratio):
         self.state.settings.window_ratio = int(ratio)
+        self.state.settings.window_geom = ''
         self.state.settings.save()
         self.apply_window_ratio(ratio)
         self._size_text()
@@ -1484,14 +1495,59 @@ class App:
             self.state.status(f'글씨·화면 크기 {zoom}%: 다음에 켤 때 적용돼요.')
 
     def _size_text(self):
+        st, root = self.state.settings, self.root
+        try:
+            w, h = root.winfo_width(), root.winfo_height()
+            sw, sh = root.winfo_screenwidth(), root.winfo_screenheight()
+        except tk.TclError:
+            return
+        if w <= 1:
+            r = int(st.window_ratio or 70)
+            txt = '최대' if r >= 100 else f'{r}%'
+        else:
+            txt = f'{w}x{h} ({round(w * 100 / sw)}%·{round(h * 100 / sh)}%)'
+        self.size_btn.configure(text=f'⤢ 창 {txt} · 글씨 {int(st.ui_zoom or 100)}%')
+
+    def _on_resize(self, e):
+        if e.widget is not self.root:
+            return
+        self._size_text()
+        if getattr(self, '_geom_job', None):
+            self.root.after_cancel(self._geom_job)
+        self._geom_job = self.root.after(1000, self._remember_size)
+
+    def _remember_size(self):
+        """Keep the size/place the player left the window at (not when maximised or minimised)."""
+        self._geom_job = None
+        try:
+            if self.root.state() != 'normal':
+                return
+            g = self.root.wm_geometry()
+        except tk.TclError:
+            return
         st = self.state.settings
-        r = int(st.window_ratio or 70)
-        self.size_btn.configure(text=f'⤢ 창 {"최대" if r >= 100 else str(r) + "%"} · 글씨 {int(st.ui_zoom or 100)}%')
+        if parse_geom(g) and g != st.window_geom:
+            st.window_geom = g
+            st.save()
+
+    def keep_current_size(self):
+        """'지금 크기를 기본으로': save the current size and say it in pixels and % of the screen."""
+        root = self.root
+        w, h = root.winfo_width(), root.winfo_height()
+        sw, sh = root.winfo_screenwidth(), root.winfo_screenheight()
+        self._remember_size()
+        print(f'[app] window kept: {w}x{h} on screen {sw}x{sh}', flush=True)
+        messagebox.showinfo(APP_NAME, f'지금 창 크기를 기본으로 저장했어요.\n\n'
+                                      f'창: {w} x {h}\n화면: {sw} x {sh}\n'
+                                      f'가로 {w * 100 / sw:.0f}% · 세로 {h * 100 / sh:.0f}%\n\n'
+                                      f'다음에 켤 때 이 크기·위치로 열려요.', parent=root)
 
     def _size_menu(self):
         m = tk.Menu(self.root, tearoff=0, bg=COLORS['panel'], fg=COLORS['fg'], activebackground=COLORS['button_hi'],
                     activeforeground=COLORS['gold'])
         st = self.state.settings
+        m.add_command(label='📌 지금 크기를 기본으로', command=self.keep_current_size)
+        m.add_separator()
         m.add_command(label='창 크기 (화면 대비)', state='disabled')
         for r in RATIOS:
             mark = '● ' if int(st.window_ratio or 70) == r else '   '
@@ -1502,7 +1558,7 @@ class App:
             mark = '● ' if int(st.ui_zoom or 100) == z else '   '
             m.add_command(label=f'{mark}{z}%', command=lambda z=z: self.set_ui_zoom(z))
         x, y = self.size_btn.winfo_rootx(), self.size_btn.winfo_rooty()
-        m.tk_popup(x, y - 10 - 26 * (len(RATIOS) + len(ZOOMS) + 3))
+        m.tk_popup(x, y - 10 - 26 * (len(RATIOS) + len(ZOOMS) + 5))
 
     def relaunch_as_admin(self):
         """Start the coach again as administrator (UAC prompt), then close this one."""
@@ -1535,6 +1591,10 @@ class App:
             self.tray.notify('F키가 막힐 수 있어요', '게임이 관리자 권한인 것 같아요. F키가 안 먹으면 코치도 관리자 권한으로 (설정 탭 맨 위 버튼).')
 
     def quit(self):
+        try:
+            self._remember_size()
+        except Exception:                                     # noqa: BLE001
+            pass
         try:
             if getattr(self, 'tray', None):
                 self.tray.stop()
