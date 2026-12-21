@@ -685,8 +685,13 @@ class PassivePage(ttk.Frame):
             start = t.start_of(cls)
         except ValueError:
             start = None
-        whole = bool(whole and start in t.nodes and snap.inside_picture(t, better, shot[0], shot[1],
-                                                                         box=snap.game_box(shot), keys=(start,)))
+        start_seen = bool(start in t.nodes and snap.inside_picture(t, better, shot[0], shot[1],
+                                                                   box=snap.game_box(shot), keys=(start,)))
+        whole = whole and start_seen
+        if not start_seen:
+            # without the start the read keeps only its biggest piece: a real small branch joined off screen can be
+            # missing from it, so this read only ADDS nodes and removes none (review cef6cb3)
+            visible = set()
         if not self._pinned_ok():
             return
         agree = snap._agree(t, better, found, self.read_nodes, shot[0], shot[1], box=snap.game_box(shot))
