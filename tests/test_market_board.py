@@ -295,3 +295,16 @@ class Tablets(unittest.TestCase):
         q = urllib.parse.unquote(board.unique_search_url('Wraeclast Besieged', 'Breach Tablet', 'Standard'))
         self.assertIn('"name":"Wraeclast Besieged"', q)
         self.assertIn('"type":"Breach Tablet"', q)
+
+
+class CachedOnly(unittest.TestCase):
+    def test_start_up_reads_disk_only(self):
+        """App start fills the table from the saved copy (any age) and never asks the site."""
+        with tempfile.TemporaryDirectory() as d, mock.patch.object(paths, 'user_dir', lambda: Path(d)), \
+                mock.patch.object(prices, '_get', side_effect=AssertionError('no request at start')):
+            with self.assertRaises(prices.MarketError):
+                board.fetch('L', 'Currency', cached_only=True)
+            f = board._cache_file('L', 'Currency')
+            f.parent.mkdir(parents=True, exist_ok=True)
+            f.write_text(json.dumps({'at': 1, 'data': {'x': 1}}), encoding='utf-8')
+            self.assertEqual(board.fetch('L', 'Currency', cached_only=True), ({'x': 1}, 1))

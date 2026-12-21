@@ -64,7 +64,8 @@ def _cache_file(league: str, kind: str):
     return d / f'{safe}.json'
 
 
-def fetch(league: str, kind: str, unique=False, now=None, force=False, info=None) -> tuple[dict, float]:
+def fetch(league: str, kind: str, unique=False, now=None, force=False, info=None, cached_only=False
+          ) -> tuple[dict, float]:
     """(payload, fetched_at). One network call per category per hour; the disk copy is used otherwise.
     force only refetches when the copy is older than 5 minutes (a button must not hammer the site).
     info (a dict) gets 'stale': True when a refresh failed and the old copy is shown instead (review 12-21)."""
@@ -77,8 +78,10 @@ def fetch(league: str, kind: str, unique=False, now=None, force=False, info=None
         old = json.loads(f.read_text(encoding='utf-8'))
     except (OSError, ValueError):
         pass
-    if old and now - old.get('at', 0) < (300 if force else HOUR):
+    if old and (cached_only or now - old.get('at', 0) < (300 if force else HOUR)):
         return old.get('data') or {}, old.get('at', 0)
+    if cached_only:
+        raise prices.MarketError('no saved copy yet')
     q = urllib.parse.urlencode({'league': league, 'type': kind})
     url = (f'{prices.NINJA}/poe2/api/economy/stash/current/item/overview?{q}' if unique else
            f'{prices.NINJA}/poe2/api/economy/exchange/current/overview?{q}')
@@ -387,7 +390,7 @@ def when_text(at: float, now=None) -> str:
     return f'{t} 기준 ({mins}분 전)' if mins < 120 else f'{t} 기준 ({mins // 60}시간 전)'
 
 
-def load(league: str, uniques=False, force=False, now=None) -> dict:
+def load(league: str, uniques=False, force=False, now=None, cached_only=False) -> dict:
     """{'rows', 'at' (oldest fetch time used), 'failed' [labels], 'cats' {key: {'at', 'stale'}}} for every
     exchange category (and uniques when asked). Each category = at most one request per hour; the same item
     listed under two types is kept once. Every row carries its own category's fetch time and stale flag."""
@@ -401,14 +404,15 @@ def load(league: str, uniques=False, force=False, now=None) -> dict:
                 got, at, stale = [], None, False
                 for kind in UNIQUE_KINDS:
                     info = {}
-                    data, a = fetch(league, kind, unique=True, now=now, force=force, info=info)
+                    data, a = fetch(league, kind, unique=True, now=now, force=force, info=info,
+                                    cached_only=cached_only)
                     at = a if at is None else min(at, a)
                     stale = stale or info['stale']
                     got += unique_rows(data)
             else:
                 if how[1] not in fetched:
                     info = {}
-                    data, a = fetch(league, how[1], now=now, force=force, info=info)
+                    data, a = fetch(league, how[1], now=now, force=force, info=info, cached_only=cached_only)
                     fetched[how[1]] = (data, a, info['stale'])
                 data, at, stale = fetched[how[1]]
                 got = exchange_rows(data, key, how[2])

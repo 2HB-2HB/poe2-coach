@@ -237,11 +237,40 @@ class MarketBoard(tk.Frame):
         self.cv.bind('<Leave>', lambda _e: self.after(80, self._leave_check))
         self.trade_box = None
         self.bind('<Map>', lambda _e: self.refresh(), add='+')
+        self.after(1500, self._warm)
         self.after(HOUR_MS, self._hourly)
 
     # ------------------------------------------------------------ data
     def league(self):
         return prices.ninja_league(self.state.settings.league)
+
+    def _warm(self):
+        """At app start, before the market is opened: the last saved prices (disk only, no request) go into the
+        table and the icons of the rows you see first are read into memory, so opening the market shows icons at
+        once (user 2026-12-21: "껐다 켰는데 또 아이콘을 새로 불러와")."""
+        if self.rows or self.loading:
+            return
+        want = self.league()
+
+        def work():
+            return board.load(want, uniques=False, cached_only=True)
+
+        def done(got):
+            if self.rows or self.loading or want != self.league() or not got.get('rows'):
+                return
+            self.rows, self.at, self.lg = got['rows'], got['at'], want
+            self.cats = got.get('cats') or {}
+            self.failed = []
+            self._when()
+            self._counts()
+            self._cat_icons()
+            self._refilter()
+            top = sorted(self.rows, key=lambda r: -(r.get('stock') or 0))[:80]
+            for r in board.view(self.rows, self.cat, '', self._sort_key(), self.state.settings.market_favs,
+                                self.picked, False)[:30] + top:
+                self.icons.get(r.get('image'), 40)
+
+        run_bg(self, work, done, lambda _m: None)
 
     def league_changed(self):
         """The league was changed in settings: hide the old league's numbers at once and load the new one
