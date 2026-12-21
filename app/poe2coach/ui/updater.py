@@ -16,6 +16,13 @@ CHECK_EVERY_MIN = 15          # while the coach runs (often hidden in the tray):
 def check_on_start(app, delay_ms=1500):
     """Called once from App.__init__. Silent when offline, up to date, or running from source.
     Then keeps checking every CHECK_EVERY_MIN minutes while the coach runs (a GitHub request, no screen read)."""
+    here = update.install_root()
+    app.update_stuck = bool(here and (here / 'app.new' / '.ready').exists())
+    if app.update_stuck:
+        # the last small update was downloaded but POE2Coach.exe could not swap it in (folder busy): never loop
+        # on it again by itself (user 2026-12-21: 1.5.6 kept restarting). The next try uses the full installer.
+        print(f'[app] update: app.new still waiting at start ({VERSION}) -> no automatic update this run', flush=True)
+        app.state.status('지난 업데이트를 적용하지 못했어요. 아래 초록 버튼을 누르면 설치 파일로 다시 해요.')
     update.cleanup()
     app.root.after(CHECK_EVERY_MIN * 60_000, lambda: _periodic(app))
     if not app.state.settings.auto_update:
@@ -54,13 +61,21 @@ def deliver(app, offer):
     app.pending_update = offer
     show_button(app, offer)
     s = app.state.settings
-    if getattr(s, 'update_silently', False):
+    if getattr(s, 'update_silently', False) and not failed_before(app, offer):
         _install_when_free(app, offer)
         return
     told = getattr(app, '_update_told', None)
     if not _window_shown(app) and told != offer.version and getattr(app, 'tray', None):
         app._update_told = offer.version
         app.tray.notify(f'새 버전 {offer.version}', '코치 창 아래쪽 초록 버튼을 누르면 바로 업데이트돼요. 게임 중엔 안 끼어들어요.')
+
+
+def failed_before(app, offer) -> bool:
+    """This version was already tried and we still run the old one (or app.new is stuck): no automatic install,
+    and the next try uses the installer instead of swapping the app folder."""
+    tries = getattr(app.state.settings, 'update_tries', None)
+    n = tries.get(offer.version, 0) if isinstance(tries, dict) else 0
+    return getattr(app, 'update_stuck', False) is True or (isinstance(n, int) and n >= 1)
 
 
 def show_button(app, offer):
@@ -147,6 +162,9 @@ def ask(app, offer, auto=False):
     here = update.install_root()
     base = update.installed_base(here)
     method = offer.method(base)
+    if method == 'app' and failed_before(app, offer) and offer.installer:
+        method = 'installer'                        # the folder swap failed before: the installer replaces files
+        print(f'[app] update: {offer.version} tried before -> installer', flush=True)
     win = ttk.Frame(root, padding=(12, 8))
     if getattr(app, 'content_body', None) is not None:
         win.pack(side='bottom', fill='x', before=app.content_body)
@@ -247,6 +265,14 @@ def start(app, offer, method, here, bar, msg, win, state_lab=None):
 
     def progress(done, total):
         state['done'], state['total'] = done, total or 1
+
+    st = app.state.settings
+    tries = getattr(st, 'update_tries', None)
+    tries = dict(tries) if isinstance(tries, dict) else {}
+    tries = {k: v for k, v in tries.items() if k == offer.version}      # only the version being installed
+    tries[offer.version] = tries.get(offer.version, 0) + 1
+    st.update_tries = tries
+    st.save()
 
     def work():
         try:

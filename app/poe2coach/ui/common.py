@@ -106,6 +106,7 @@ class Settings:
     craft_budget: str = 'auto'          # auto (by char level) / low / normal / max
     craft_owned: list | None = None     # keys of omens/currencies the player has; None = not told
     skip_version: str = ''
+    update_tries: dict = field(default_factory=dict)   # version -> times the small (app zip) update was tried
     char_level: int = 0                 # character level read from the game (0 = not known)
     use_my_gear: bool = False           # put my registered gear into every build/stage automatically
     nav_order: list | None = None       # left menu page order (user drags / right-click); None = default

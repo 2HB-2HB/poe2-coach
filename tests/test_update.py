@@ -217,3 +217,32 @@ class OnePressUpdate(unittest.TestCase):
             self.assertFalse(texts & {'나중에', '이 버전 건너뛰기', '지금 업데이트'})
         finally:
             root.destroy()
+
+
+class NoUpdateLoop(unittest.TestCase):
+    """2026-12-21: 1.5.6 kept installing and restarting when the app folder swap failed. A version that was
+    tried once (or a stuck app.new) is never installed again by itself, and the next try uses the installer."""
+
+    def test_failed_before(self):
+        from unittest import mock
+        from poe2coach.ui import updater
+        offer = mock.Mock(version='9.9.9')
+        app = mock.Mock(update_stuck=False)
+        app.state.settings.update_tries = {}
+        self.assertFalse(updater.failed_before(app, offer))
+        app.state.settings.update_tries = {'9.9.9': 1}
+        self.assertTrue(updater.failed_before(app, offer))
+        app.state.settings.update_tries = {}
+        app.update_stuck = True
+        self.assertTrue(updater.failed_before(app, offer))
+
+    def test_silent_install_skipped_after_a_failed_try(self):
+        from unittest import mock
+        from poe2coach.ui import updater
+        offer = mock.Mock(version='9.9.9')
+        app = mock.Mock(update_stuck=False)
+        app.state.settings.update_silently = True
+        app.state.settings.update_tries = {'9.9.9': 1}
+        with mock.patch.object(updater, 'show_button'), mock.patch.object(updater, '_install_when_free') as inst:
+            updater.deliver(app, offer)
+        inst.assert_not_called()

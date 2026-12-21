@@ -254,6 +254,8 @@ def cleanup(root: Path | None = None):
     root = root or install_root()
     if root:
         shutil.rmtree(root / 'app.old', ignore_errors=True)
+        for p in root.glob('app.old.*'):             # set aside by POE2Coach.exe when it could not delete one
+            shutil.rmtree(p, ignore_errors=True)
     folder = download_dir()
     for p in folder.glob('*'):
         try:

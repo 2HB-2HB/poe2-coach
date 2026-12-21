@@ -37,6 +37,11 @@ static void apply_update(const wchar_t *dir) {
     join(fresh, dir, L"\\app.new");
     join(old, dir, L"\\app.old");
     remove_tree(old);
+    if (exists(old)) {                               /* a leftover we can't delete: move it out of the way */
+        static wchar_t aside[N];
+        wsprintfW(aside, L"%s.%lu", old, (unsigned long)GetTickCount());
+        MoveFileExW(old, aside, 0);
+    }
     int moved = 0;
     for (int i = 0; i < 60 && !moved; i++) {
         moved = MoveFileExW(app, old, 0);
