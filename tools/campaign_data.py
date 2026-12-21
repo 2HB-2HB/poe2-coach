@@ -88,6 +88,16 @@ def quests(lines):
     return qs
 
 
+# Permanent rewards a quest ITEM gives that the area page doesn't list (checked on poe2db: quest page steps + the
+# item's own text). Review c35f41a: Restoring the Supply -> Mysterious Vial (WaterWheelVial) "Grants 5% increased
+# Maximum Life".
+EXTRA = {
+    'G5_3_1': [{'en': '5% increased maximum Life', 'kr': '최대 생명력 5% 증가', 'kind': 'life',
+                'from_en': 'Mysterious Vial (Restoring the Supply)', 'from_kr': '수수께끼의 시약 (물자 복구)',
+                'how_kr': '물레방아의 바퀴벌레 둥지 파괴 → 은신처 엘위니언에게 보상 → 수수께끼의 시약 사용'}],
+}
+
+
 def main(src):
     src = Path(src)
     raw = json.loads((src / 'areas_raw_1.0.json').read_text(encoding='utf-8'))
@@ -104,7 +114,7 @@ def main(src):
             'town': bool(r.get('town')) and not r.get('bosses'),
             'bosses_en': r.get('bosses') or [], 'bosses_kr': kr_field(krl, 'Boss'),
             'next_kr': kr_field(krl, 'Connected'),
-            'rewards': rewards(r.get('objectives_raw') or [], krl),
+            'rewards': rewards(r.get('objectives_raw') or [], krl) + EXTRA.get(aid, []),
         }
     en = quests((src / 'quest_lines_en.txt').read_text(encoding='utf-8').split('\n'))
     kr = quests((src / 'quest_lines_kr.txt').read_text(encoding='utf-8').split('\n'))

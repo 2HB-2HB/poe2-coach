@@ -646,8 +646,11 @@ class TreeWindow:
         for it in self.pins.values():
             c.tag_raise(it)
         self.refresh_order()
-        self.count_var.set(f'불러온 빌드 트리 {len(self.guide)}점 · 내 트리와 겹침 {len(self.guide & self.real)}점 '
-                           f'· 더 찍을 것 {len(self.guide - self.real)}점')
+        if self.from_build:          # my tree not read: real is only the build standing in (review 99b58f5)
+            self.count_var.set(f'내 트리 미등록 · 불러온 빌드 트리 {len(self.guide)}점')
+        else:
+            self.count_var.set(f'불러온 빌드 트리 {len(self.guide)}점 · 내 트리와 겹침 {len(self.guide & self.real)}점 '
+                               f'· 더 찍을 것 {len(self.guide - self.real)}점')
 
     def _off(self, k):
         """Untaken node: quiet grey (default), or its dimmed stat colour when asked for."""

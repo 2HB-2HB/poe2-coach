@@ -34,6 +34,11 @@ class Data(unittest.TestCase):
         # passive points of act 1: Crowbell + Una's lute; required quests in order with Korean names
         act1 = [a['kr'] for _k, a, r in C.act_rewards(z) if r['kind'] == 'passive']
         self.assertEqual(act1, ['사냥터', '오검 농지'])
+        cis = C.key_rewards(C.zone('G5_3_1'))          # quest item reward (review c35f41a)
+        self.assertEqual([r['kind'] for r in cis], ['life'])
+        self.assertIn('엘위니언', C.reward_line(cis[0]))
+        act5 = [k for k, _a, r in C.act_rewards(C.zone('G5_4')) if k == 'G5_3_1']
+        self.assertEqual(len(act5), 1)
         qs = C.required_quests(z)
         self.assertEqual(qs[0], '클리어펠을 향해')
         self.assertTrue(all(q for q in qs))

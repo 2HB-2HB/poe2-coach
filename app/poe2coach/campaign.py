@@ -57,6 +57,8 @@ def last_area(path, tail: int = TAIL):
 
 def reward_line(r: dict) -> str:
     text = r.get('kr') or r.get('en', '')
+    if r.get('how_kr'):
+        return f'{text} — {r["how_kr"]}'
     src = r.get('from_kr') or r.get('from_en', '')
     return f'{text} — {src}에서 받아요' if src else text
 
