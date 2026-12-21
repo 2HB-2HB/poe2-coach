@@ -96,5 +96,15 @@ class Ocr(unittest.TestCase):
         self.assertIn("isinstance(exc, winapi.OcrLanguageMissing)", src)   # F6 keeps which failure it was
 
 
+
+class F6NodeNeedsTreeWindow(unittest.TestCase):
+    def test_near_node_name_alone_is_not_enough(self):
+        """Character window stat words are also small-node names: F6 must see the tree window in the same picture."""
+        src = (ROOT / 'app' / 'poe2coach' / 'ui' / 'app.py').read_text(encoding='utf-8')
+        body = src.split('def _smart_rest', 1)[1].split('def _ask_marks', 1)[0]
+        self.assertIn("if near and not tree_open", body)
+        self.assertNotIn('self._ask_marks(ctx, cands, text, shot, None)', body)
+
+
 if __name__ == '__main__':
     unittest.main()

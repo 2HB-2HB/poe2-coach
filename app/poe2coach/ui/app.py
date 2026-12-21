@@ -1335,25 +1335,27 @@ class App:
                 return
             self._ask_marks(ctx, cands, text, shot, '자동으로 못 맞췄어요 (트리가 많이 움직였거나 길이 잘 안 보여요).')
             return
-        if cands:
-            if not self.state.build:
-                if card:
-                    self.card.show(ctx, [(f'노드: {cands[0].label}', 'title'),
-                                         ('화살표를 맞추려면 앱 빌드 탭에서 빌드를 먼저 불러와 주세요.', 'body')], 8)
-                return
-            self._ask_marks(ctx, cands, text, shot, None)
-            return
-        # nothing near the mouse: look for the level in the rest of the SAME picture, else show the key list
+        # A node name near the mouse is not enough: the character window's stat words (회피, 생명력 ...) are also
+        # small-node names (home 2026-12-21: F6 on the character window showed a node). The SAME picture's whole
+        # text must show the passive tree window too; otherwise this press is about something else.
+        near = cands
+        # nothing (sure) near the mouse: look for the level in the rest of the SAME picture, else show the key list
         lang = self.state.settings.ocr_language
 
         league = self.state.settings.league
 
         def work():
             whole = self._whole_text(shot, ctx, lang)
-            lv2 = builds_store.level_from_text(whole, words)
+            tree_open = looks_like_tree_screen(whole)
+            lv2 = None if (near and tree_open) else builds_store.level_from_text(whole, words)
             if lv2:
                 return lv2, None
-            if looks_like_tree_screen(whole):
+            if near and not tree_open:
+                print(f'[read] F6: {len(near)} node name(s) near the mouse but no passive tree window on screen '
+                      '-> not a node', flush=True)
+            if tree_open:
+                if near:
+                    return None, ('tree', near, text)
                 found = []
                 if tree is not None:
                     from ..passive import triangulate as tri
@@ -1383,8 +1385,8 @@ class App:
             if isinstance(rows, tuple) and rows[0] == 'tree':
                 # the passive tree is open; the node card was not read near the mouse (home tests 1.0.50/1.0.52)
                 _t, found, whole = rows
-                print(f'[read] F6: passive tree screen, node name in the whole picture {bool(found)} '
-                      '-> start marking', flush=True)
+                print(f'[read] F6: passive tree screen, node name {"near the mouse" if near else "in the whole picture"}'
+                      f' {bool(found)} -> start marking', flush=True)
                 if not self.state.build:
                     self.card.show(ctx, [('패시브 트리네요', 'title'),
                                          ('화살표를 띄우려면 앱 빌드 탭에서 빌드를 먼저 불러와 주세요.', 'body')], 10)
