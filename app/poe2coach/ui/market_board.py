@@ -72,18 +72,25 @@ class IconLoader:
         return None
 
     def _work(self):
+        """Disk hits go straight through (no wait, no folder scan): reopening the market shows its icons at once.
+        Only real downloads wait a moment between them, and the folder is tidied after every 50 downloads
+        (user 2026-12-21: "매번 열때마다 이미지를 다시 불러오는 느낌")."""
+        self.dir.mkdir(parents=True, exist_ok=True)
+        self._trim()
+        downloads = 0
         while True:
             url, size = self.want.get()
+            fetched = False
             try:
-                self.dir.mkdir(parents=True, exist_ok=True)
                 f = self.dir / (hashlib.sha1(url.encode()).hexdigest()[:20] + '.img')
-                if f.exists():
+                try:
                     raw = f.read_bytes()
-                else:
+                except OSError:
                     req = urllib.request.Request(url, headers={'User-Agent': 'POE2-Coach (personal tool)'})
                     with urllib.request.urlopen(req, timeout=10) as r:
                         raw = r.read(2_000_000)
                     f.write_bytes(raw)
+                    fetched = not url.startswith('file:')
                 im = Image.open(io.BytesIO(raw)).convert('RGBA')
                 im.thumbnail((size, size), Image.LANCZOS)
                 self.ready.put(((url, size), im))
@@ -92,8 +99,11 @@ class IconLoader:
                 if len(self.bad) in (1, 50):          # one line is enough to tell why (1.4.8: WebP left out)
                     print(f'[app] market icon not shown ({len(self.bad)}): {type(exc).__name__} {str(exc)[:80]}',
                           flush=True)
-            self._trim()
-            time.sleep(0.05)                          # gentle on the image host
+            if fetched:
+                downloads += 1
+                if downloads % 50 == 0:
+                    self._trim()
+                time.sleep(0.05)                      # gentle on the image host
 
     def _trim(self, keep=2500):
         """Icons folder never grows past ~2500 small files (oldest go first)."""
@@ -108,14 +118,16 @@ class IconLoader:
 
     def _pump(self):
         got = False
-        while not self.ready.empty():
+        t0 = time.monotonic()
+        while not self.ready.empty() and time.monotonic() - t0 < 0.03:
             key, im = self.ready.get()
             self.imgs[key] = ImageTk.PhotoImage(im, master=self.root)
             got = True
         if got:
             self.redraw()
             self.on_icons()
-        self.root.after(200, self._pump)
+        busy = got or not self.want.empty() or not self.ready.empty()
+        self.root.after(40 if busy else 200, self._pump)
 
 
 class MarketBoard(tk.Frame):
