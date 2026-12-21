@@ -1482,8 +1482,13 @@ class App:
             if g and sys.platform == 'win32' and winapi.on_a_monitor(g[2], g[3], g[0], g[1]):
                 # back where the player left it, also on a second monitor (home check 2026-12-21: it always came
                 # back on the main monitor because the place was held to the main screen's size)
-                root.geometry(f'{max(g[0], mw)}x{max(g[1], mh)}+{g[2]}+{g[3]}')
-                print(f'[app] window back at {g[2]},{g[3]} ({g[0]}x{g[1]})', flush=True)
+                w, h = max(g[0], mw), max(g[1], mh)
+                x, y = g[2], g[3]
+                area = winapi.work_area_at(x + min(w, 400) // 2, y + 12)
+                if area:                        # whole window inside that monitor's work area (review 7f9c133)
+                    x, y = winapi.fit_in(area, x, y, w, h)
+                root.geometry(f'{w}x{h}+{x}+{y}')
+                print(f'[app] window back at {x},{y} ({w}x{h})', flush=True)
                 return
             if g and g[0] <= sw and g[1] <= sh and -50 < g[2] < sw - 100 and -10 < g[3] < sh - 100:
                 w, h = max(g[0], mw), max(g[1], mh)

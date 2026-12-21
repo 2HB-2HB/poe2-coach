@@ -93,6 +93,40 @@ def on_a_monitor(x, y, width, height=0) -> bool:
         return False
 
 
+class _MONITORINFO(ctypes.Structure):
+    _fields_ = [('cbSize', ctypes.c_ulong), ('rcMonitor', ctypes.c_long * 4), ('rcWork', ctypes.c_long * 4),
+                ('dwFlags', ctypes.c_ulong)]
+
+
+def work_area_at(x, y):
+    """(left, top, right, bottom) of the work area (screen minus taskbar) of the monitor under x, y; None when
+    no monitor is there or not on Windows."""
+    if not IS_WIN:
+        return None
+    try:
+        user.MonitorFromPoint.restype = w.HMONITOR
+        user.MonitorFromPoint.argtypes = [w.POINT, w.DWORD]
+        mon = user.MonitorFromPoint(w.POINT(int(x), int(y)), 0)
+        if not mon:
+            return None
+        info = _MONITORINFO()
+        info.cbSize = ctypes.sizeof(_MONITORINFO)
+        user.GetMonitorInfoW.argtypes = [w.HMONITOR, ctypes.c_void_p]
+        if not user.GetMonitorInfoW(mon, ctypes.byref(info)):
+            return None
+        return tuple(info.rcWork)
+    except (AttributeError, OSError):
+        return None
+
+
+def fit_in(area, x, y, width, height):
+    """Move a window at x, y so it lies inside area (left, top, right, bottom); top-left wins when too big."""
+    l, t, r, b = area
+    x = max(l, min(x, r - width))
+    y = max(t, min(y, b - height))
+    return x, y
+
+
 def window_dpi(hwnd) -> int:
     """DPI of the monitor a window is on (96 = 100 %), 0 when unknown."""
     if not IS_WIN or not hwnd:

@@ -218,6 +218,13 @@ class ReleaseKeepsWebp(unittest.TestCase):
 
 
 class WindowSize(unittest.TestCase):
+    def test_saved_place_kept_inside_its_monitor(self):
+        from poe2coach.win import winapi
+        right = (1920, 0, 3840, 1040)                       # second monitor's work area
+        self.assertEqual(winapi.fit_in(right, 3500, 900, 1280, 800), (2560, 240))
+        self.assertEqual(winapi.fit_in(right, 2000, 100, 1280, 800), (2000, 100))
+        self.assertEqual(winapi.fit_in(right, 2000, 100, 2560, 1440), (1920, 0))   # too big: top-left
+
     def test_size_list_like_monitor_resolutions(self):
         from poe2coach.ui import app as A
         root = mock.Mock(winfo_screenwidth=lambda: 1920, winfo_screenheight=lambda: 1080,
