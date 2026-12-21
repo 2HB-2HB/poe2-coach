@@ -218,14 +218,18 @@ class ReleaseKeepsWebp(unittest.TestCase):
 
 
 class WindowSize(unittest.TestCase):
-    def test_16_9_and_ratio(self):
-        from poe2coach.ui.app import window_size
-        root = mock.Mock(winfo_screenwidth=lambda: 1920, winfo_screenheight=lambda: 1080)
-        self.assertEqual(window_size(root, 0), (1280, 800))      # default = the smallest size
-        self.assertEqual(window_size(root, 70), (1344, 800))     # never under 1280x800
-        self.assertEqual(window_size(root, 50), (1280, 800))
-        wide = mock.Mock(winfo_screenwidth=lambda: 3440, winfo_screenheight=lambda: 1440)
-        self.assertEqual(window_size(wide, 70), (1790, 1007))    # ultrawide: not a long flat window
+    def test_size_list_like_monitor_resolutions(self):
+        from poe2coach.ui import app as A
+        root = mock.Mock(winfo_screenwidth=lambda: 1920, winfo_screenheight=lambda: 1080,
+                         winfo_fpixels=lambda _i: 120.0)                     # 1080p at Windows 125 %
+        self.assertEqual(A.sizes_for(root), [(1280, 800), (1440, 900), (1600, 1000)])
+        self.assertEqual(A.auto_size(root), (1280, 800))                     # 1080p starts at the user's pick
+        self.assertAlmostEqual(A.size_scale((1600, 1000)), 1.25)
+        self.assertAlmostEqual(A.size_scale((1920, 1080)), 1.35)             # 16:9 goes by the smaller side
+        big = mock.Mock(winfo_screenwidth=lambda: 3840, winfo_screenheight=lambda: 2160, winfo_fpixels=lambda _i: 144.0)
+        self.assertEqual(A.auto_size(big), (1920, 1200))                      # 4K at 150 %
+        st = mock.Mock(window_res='1440x900')
+        self.assertEqual(A.size_of(root, st), (1440, 900))
 
 
 class LeagueSwitch(unittest.TestCase):

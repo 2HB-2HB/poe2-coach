@@ -345,27 +345,17 @@ class SettingsPage(ttk.Frame):
         ttk.Label(nr, text='비우면 첫 레벨업 줄에서 가져와요 (파티원 레벨업과 구분용)', foreground='#8a93a3').pack(side='left')
         self.clog_note = ttk.Label(lg, text='', foreground='#8a93a3')
         self.clog_note.pack(anchor='w', pady=(2, 0))
-        sz = ttk.LabelFrame(tab_gen, text='창 크기·글씨 크기 (아래 상태줄 오른쪽 ⤢ 버튼으로도 바꿔요)', padding=6)
+        sz = ttk.LabelFrame(tab_gen, text='창 크기 (글씨·화면도 같이 커져요 · 아래 상태줄 오른쪽 ⤢ 버튼으로도 바꿔요)', padding=6)
         sz.pack(fill='x', pady=(8, 0))
-        from .app import RATIOS, ZOOMS, ratio_label
+        from .app import SIZES, sizes_for, size_text
         r1 = ttk.Frame(sz)
         r1.pack(fill='x')
-        ttk.Label(r1, text='창 크기 (바로 적용, 최소 1280x800):', width=26).pack(side='left')
-        for r in RATIOS:
-            ttk.Button(r1, text=ratio_label(r),
-                       command=lambda r=r: state.app and state.app.set_window_ratio(r)).pack(side='left', padx=2)
-        r0 = ttk.Frame(sz)
-        r0.pack(fill='x', pady=(4, 0))
-        ttk.Label(r0, text='창 모서리를 끌어서 원하는 크기로 바꾼 뒤:', width=26).pack(side='left')
-        ttk.Button(r0, text='📌 지금 크기를 기본으로', command=lambda: state.app and state.app.keep_current_size()
-                   ).pack(side='left', padx=2)
-        ttk.Label(r0, text='(끈 크기는 따로 안 눌러도 다음에 그대로 열려요)', foreground='#8a93a3').pack(side='left', padx=6)
-        r2 = ttk.Frame(sz)
-        r2.pack(fill='x', pady=(4, 0))
-        ttk.Label(r2, text='글씨·화면 크기 (다시 켜면 적용):', width=26).pack(side='left')
-        for z in ZOOMS:
-            ttk.Button(r2, text=f'{z}%', width=7,
-                       command=lambda z=z: state.app and state.app.set_ui_zoom(z)).pack(side='left', padx=2)
+        ttk.Label(r1, text='모니터 해상도 고르듯이 (다시 켜면 적용):').pack(side='left')
+        for wh in sizes_for(self.winfo_toplevel()):
+            ttk.Button(r1, text=size_text(wh) + (' (최소)' if wh == SIZES[0] else ''),
+                       command=lambda wh=wh: state.app and state.app.set_size(wh)).pack(side='left', padx=2)
+        ttk.Label(sz, text='창 모서리를 끌어서 더 크게 해도 돼요 (끈 크기·최대화는 다음에 그대로 열려요). 1280x800보다 작게는 안 줄어요.',
+                  foreground='#8a93a3').pack(anchor='w', pady=(4, 0))
         mk = ttk.LabelFrame(tab_gen, text='시세 기록 (시세표의 하루·한 달 흐름)', padding=6)
         mk.pack(fill='x', pady=(8, 0))
         self.mk_note = ttk.Label(mk, text='', foreground='#8a93a3')
