@@ -361,11 +361,11 @@ def visible_nodes(tree, fit_, width, height, margin=40, box=None):
     return out
 
 
-def inside_picture(tree, fit_, width, height, box=None):
-    """Every tree node drawn inside the game window of this picture (HUD bands included)."""
+def inside_picture(tree, fit_, width, height, box=None, keys=None):
+    """Tree nodes (of keys, default all normal ones) drawn inside the game window of this picture."""
     l, t, r, b = box if box else (0, 0, width, height)
     out = set()
-    for k in tree.normal:                  # ascendancy nodes are not on this screen
+    for k in (keys if keys is not None else tree.normal):   # ascendancy nodes are not on this screen
         n = tree.nodes.get(k)
         if n is None:
             continue

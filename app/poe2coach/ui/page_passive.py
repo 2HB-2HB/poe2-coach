@@ -670,8 +670,8 @@ class PassivePage(ttk.Frame):
                state=self.state, busy='게임 화면에서 트리 읽는 중... (몇 초)')
 
     def _read_finish(self, cls, shot, res, before, whole=False):
-        """whole=True (fixed-zoom read): this picture replaces every saved node that lies inside it, the HUD
-        bands included, and the old-read agreement check is skipped (it would trust old mistakes)."""
+        """whole=True (fixed-zoom read, class start on screen): the agreement check with older reads is skipped
+        (it would trust old mistakes); the read replaces the saved nodes in the tree area of this picture."""
         from ..passive import snap
         t = self.tree()
         found, better = res
@@ -679,8 +679,14 @@ class PassivePage(ttk.Frame):
         if self.reader:
             self.reader.fit = better
         visible = snap.visible_nodes(t, better, shot[0], shot[1], box=snap.game_box(shot))
-        if whole:
-            visible = snap.inside_picture(t, better, shot[0], shot[1], box=snap.game_box(shot))
+        # replace only what this read could judge: the class start must be on screen (so every taken piece hangs
+        # off it, nothing is "the biggest piece" guessing), and nodes under the HUD bands are kept (review 0b66bc4)
+        try:
+            start = t.start_of(cls)
+        except ValueError:
+            start = None
+        whole = bool(whole and start in t.nodes and snap.inside_picture(t, better, shot[0], shot[1],
+                                                                         box=snap.game_box(shot), keys=(start,)))
         if not self._pinned_ok():
             return
         agree = snap._agree(t, better, found, self.read_nodes, shot[0], shot[1], box=snap.game_box(shot))
