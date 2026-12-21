@@ -13,7 +13,7 @@ from .. import datastore, builds_store
 from .gem_board import SkillBoard, parts, both
 from .paperdoll import Paperdoll, item_name
 from ..craft import moddb
-from .common import TextBox, button, run_bg, fmt, FONT, FONT_BIG, FONT_B, FlowFrame, COLORS
+from .common import px, TextBox, button, run_bg, fmt, FONT, FONT_BIG, FONT_B, FlowFrame, COLORS
 
 TILES = [('CombinedDPS', 'DPS'), ('TotalEHP', '실질 생존력(EHP)'), ('Life', '생명력'), ('Res', '원소 저항 (화/냉/번)')]
 SHEET = [
@@ -202,9 +202,15 @@ class BuildPage(ttk.Frame):
         # (it showed as a black band at 1280x800, home check 2026-12-21)
         eng.pack(fill='x', side='bottom', before=vis)
         self.engine_var = tk.StringVar(value='확인 전')
-        ttk.Label(eng, textvariable=self.engine_var).pack(side='left')
-        button(eng, '엔진 확인', self.check_engine).pack(side='right')
-        button(eng, '공식 최신 버전 받기', self.update_engine).pack(side='right', padx=6)
+        # buttons first, then the text wraps in the room left: a long note squeezed the buttons to ':' (1.6.2 home)
+        b1 = button(eng, '엔진 확인', self.check_engine)
+        b1.pack(side='right')
+        b2 = button(eng, '공식 최신 버전 받기', self.update_engine)
+        b2.pack(side='right', padx=6)
+        note = ttk.Label(eng, textvariable=self.engine_var, justify='left')
+        note.pack(side='left', fill='x', expand=True)
+        eng.bind('<Configure>', lambda e: note.configure(
+            wraplength=max(px(200), e.width - b1.winfo_reqwidth() - b2.winfo_reqwidth() - px(40))), add='+')
         self.after(200, self.restore)
         self.after(400, self.check_engine)
 

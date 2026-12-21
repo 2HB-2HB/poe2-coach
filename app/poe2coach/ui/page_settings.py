@@ -402,9 +402,14 @@ class SettingsPage(ttk.Frame):
         self.pob_note = tk.StringVar()
         r = ttk.Frame(f)
         r.pack(fill='x')
-        ttk.Label(r, textvariable=self.pob_note).pack(side='left')
-        button(r, '변경', self.pick_pob).pack(side='left', padx=8)
-        button(r, '내장 엔진으로', lambda: self.pob.set('')).pack(side='left')
+        b1 = button(r, '내장 엔진으로', lambda: self.pob.set(''))
+        b1.pack(side='right')
+        b2 = button(r, '변경', self.pick_pob)
+        b2.pack(side='right', padx=8)
+        pn = ttk.Label(r, textvariable=self.pob_note, justify='left')      # long paths wrap, buttons stay
+        pn.pack(side='left', fill='x', expand=True)
+        r.bind('<Configure>', lambda e: pn.configure(
+            wraplength=max(px(200), e.width - b1.winfo_reqwidth() - b2.winfo_reqwidth() - px(40))), add='+')
         self.pob.trace_add('write', lambda *_a: self._pob_text())
         self._pob_text()
         ttk.Label(tab_info, text=f'설정·기록 폴더: {paths.user_dir()}', foreground='#9a978f').pack(anchor='w', pady=(8, 0))
