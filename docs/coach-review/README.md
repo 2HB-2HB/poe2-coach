@@ -1106,3 +1106,8 @@ v1.1.7과 검토 시점 기본 브랜치의 관련 소스 3개가 동일합니�
 - [v1.6.3](https://github.com/2HB-2HB/poe2-coach/releases/tag/v1.6.3)의 보조 모니터 작업 영역 보정도 포함됐다. 별도 Windows 확인은 1280×800을 보조 모니터 오른쪽 아래에 두고 완전 종료·재실행하여 제목줄뿐 아니라 앱 하단과 상태줄까지 작업 표시줄 위에 남는지 확인한다. 아직 실기 미확인.
 
 **v1.6.5 반영 확인:** [배포](https://github.com/2HB-2HB/poe2-coach/releases/tag/v1.6.5) · [오류 분기 수정](https://github.com/2HB-2HB/poe2-coach/commit/0df020cfe39e56ad08371f08c8ae649c94cf1f7e) · [자동 검사·빌드·배포](https://github.com/2HB-2HB/poe2-coach/actions/runs/50788405240). F6 첫 읽기에서 언어 미설치와 그 외 오류를 구분해 전달한다. 언어 미설치에만 설치 안내를 띄우고, 스크립트 오류는 코치 오류로 안내한다. 자동 검사는 오류 분류와 호출부 분기 존재를 확인하며 실제 카드 렌더링이나 한국어 게임 화면은 미검증이다.
+
+## 2026-12-21 · v1.6.6 F6 캐릭터창과 패시브 트리 구분
+
+- [v1.6.6 배포](https://github.com/2HB-2HB/poe2-coach/releases/tag/v1.6.6) · [자동 검사·빌드·배포](https://github.com/2HB-2HB/poe2-coach/actions/runs/50796792019/job/156760589417). 캐릭터창의 회피·생명력과 패시브 소형 노드 이름이 겹치는 문제에 대해, 일반 신규 노드 인식은 같은 캡처에서 [패시브 제목과 포인트 문구](https://github.com/2HB-2HB/poe2-coach/blob/v1.6.6/app/poe2coach/ui/app.py#L1716-L1721)를 함께 확인한다. 캡처 하나를 재사용하며 OCR 횟수까지 한 번이라는 뜻은 아니다. [이미 맞춘 화살표 재정렬](https://github.com/2HB-2HB/poe2-coach/blob/v1.6.6/app/poe2coach/ui/app.py#L1322-L1340)과 [수동 표시](https://github.com/2HB-2HB/poe2-coach/blob/v1.6.6/app/poe2coach/ui/app.py#L1162-L1183)는 별도 경로다.
+- **회귀 검사:** (1) 트리 닫힘, 캐릭터창 회피/생명력 위에서 F6 → 노드나 표시 요청 없음. (2) 트리 열림, 같은 이름의 실제 노드 위에서 F6 → 안내 유지. (3) 트리가 열린 캡처에서도 제목이나 포인트 문구가 OCR에서 빠진 경우를 별도 기록하여 잘못된 화면 차단과 정상이지만 못 읽은 사례를 구분한다. 실제 패시브 창 비교 시 일반 읽기와 기존 정렬·수동 표시를 나눠 본다. 태그의 자동 검사는 소스 분기 체크이며 한국어 Windows·게임 화면은 미검증이다.
