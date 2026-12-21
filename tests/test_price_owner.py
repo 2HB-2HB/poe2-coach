@@ -86,4 +86,4 @@ class RewardRows(unittest.TestCase):
         star = [t for t, _k in rows if t.startswith('★')]
         self.assertEqual(len(star), 1)
         self.assertIn('엑잘티드', star[0])
-        self.assertFalse(any('20' in t for t, _k in rows))               # no inventory stack of 20
+        self.assertFalse(any('×20' in t or '20 ' in t for t, k in rows if k != 'dim'))   # no inventory stack of 20 (dim line has the clock)
