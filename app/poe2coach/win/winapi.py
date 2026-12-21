@@ -669,12 +669,22 @@ def _ocr_box(shot, box, language, zoom, boxes):
         except OSError:
             pass
     if res.returncode:
-        raise RuntimeError('Windows 글자 인식(OCR)에 실패했어요. 설정 > 시간 및 언어 > 언어에서 한국어 "광학 문자 인식"이 '
-                           '설치돼 있는지 확인하세요.\n' + res.stderr.decode('utf-8', 'replace')[:200])
+        err = res.stderr.decode('utf-8', 'replace')
+        print('[read] ocr script failed: ' + ' '.join(err.split())[:300], flush=True)   # script error, no screen text
+        raise RuntimeError(ocr_error_text(err))
     out = res.stdout.decode('utf-8-sig', 'replace').strip()
     if boxes:
         return parse_ocr_boxes(out, box, zoom)
     return out
+
+
+def ocr_error_text(err: str) -> str:
+    """What to tell the player when ocr.ps1 failed: only a missing language really is theirs to fix."""
+    if 'language unavailable' in err or 'OCR language' in err:
+        return ('Windows에 이 언어의 글자 인식(OCR)이 없어요. 설정 > 시간 및 언어 > 언어 및 지역 > 한국어 ⋯ > '
+                '언어 옵션 > 광학 문자 인식 → 다운로드 후 다시 해 보세요.')
+    return ('글자 인식(OCR) 중에 코치 쪽 오류가 났어요. Windows 설정 문제는 아니에요. log.txt에 남겼으니 '
+            '알려 주세요.\n' + err.strip()[:200])
 
 
 # ------------------------------------------------------------------ advice card

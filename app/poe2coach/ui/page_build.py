@@ -878,17 +878,51 @@ class BuildPage(ttk.Frame):
         run_bg(self, pob.latest_tag, got, lambda _m: None)
 
     def update_engine(self):
-        if not messagebox.askyesno('PoB2 받기', 'GitHub 공식 저장소(PathOfBuildingCommunity/PathOfBuilding-PoE2)에서 '
-                                   '최신 버전을 받아 설정 폴더에 넣을까요? (약 30MB)', parent=self):
+        """Download the newest official PoB2, but only when it is newer than the one in use (home 2026-12-21: after
+        v0.27.0 was ready the button kept offering it again)."""
+        if getattr(self, '_pob_busy', False):
             return
         from .. import paths
+        try:
+            have = self.state.engine().version()
+        except Exception:                          # noqa: BLE001 - no usable engine: any download is newer
+            have = ''
 
-        def work():
-            tag = pob.latest_tag()
-            return pob.download(paths.pob_dir(), tag)
-        def done(v):
-            self.state.settings.pob_dir = str(paths.pob_dir())
-            self.state.settings.save()
-            messagebox.showinfo('PoB2', f'PoB2 {v} 준비 완료', parent=self)
-            self.check_engine()
-        run_bg(self, work, done, state=self.state, busy='PoB2 받는 중...')
+        def look():
+            return pob.latest_tag()
+
+        def got(tag):
+            st = self.state.settings
+            st.pob_latest = tag
+            st.save()
+            if have and not pob.newer(tag, have):
+                self._pob_busy = False
+                self.engine_var.set(self.engine_var.get().split('  ·  새 PoB2')[0])
+                messagebox.showinfo('PoB2', f'이미 최신 PoB2 {have}를 쓰고 있어요. 받을 게 없어요.', parent=self)
+                return
+            if not messagebox.askyesno('PoB2 받기', f'PoB2 {tag}를 GitHub 공식 저장소(PathOfBuildingCommunity/'
+                                       f'PathOfBuilding-PoE2)에서 받아 설정 폴더에 넣을까요? (약 30MB)'
+                                       + (f'\n지금 쓰는 버전: {have}' if have else ''), parent=self):
+                self._pob_busy = False
+                return
+
+            def work():
+                return pob.download(paths.pob_dir(), tag)
+
+            def done(v):
+                self._pob_busy = False
+                self.state.settings.pob_dir = str(paths.pob_dir())
+                self.state.settings.save()
+                messagebox.showinfo('PoB2', f'PoB2 {v} 준비 완료', parent=self)
+                self.check_engine()
+
+            def fail(m):
+                self._pob_busy = False
+                messagebox.showerror('PoB2', m, parent=self)
+            run_bg(self, work, done, fail, state=self.state, busy='PoB2 받는 중...')
+
+        def no_look(m):
+            self._pob_busy = False
+            messagebox.showerror('PoB2', 'GitHub에서 최신 버전을 확인하지 못했어요.\n' + str(m)[:200], parent=self)
+        self._pob_busy = True
+        run_bg(self, look, got, no_look, state=self.state, busy='PoB2 최신 버전 확인 중...')

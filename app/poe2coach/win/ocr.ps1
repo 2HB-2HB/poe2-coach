@@ -45,8 +45,9 @@ try {
  if ($Boxes) {
   # one line per text line: left, top, right, bottom (pixels of the picture) TAB text
   [string]::Join("`n",@($result.Lines | Where-Object {$_.Words.Count -gt 0} | ForEach-Object {
+   # loop names must not reuse $X/$Y/$W/$H: PowerShell names ignore case and those are [int] parameters
    $l=[double]::MaxValue;$t=[double]::MaxValue;$r=0.0;$b=0.0
-   foreach($w in $_.Words){$q=$w.BoundingRect; if($q.X -lt $l){$l=$q.X}; if($q.Y -lt $t){$t=$q.Y}; if($q.X+$q.Width -gt $r){$r=$q.X+$q.Width}; if($q.Y+$q.Height -gt $b){$b=$q.Y+$q.Height}}
+   foreach($ocrWord in $_.Words){$q=$ocrWord.BoundingRect; if($q.X -lt $l){$l=$q.X}; if($q.Y -lt $t){$t=$q.Y}; if($q.X+$q.Width -gt $r){$r=$q.X+$q.Width}; if($q.Y+$q.Height -gt $b){$b=$q.Y+$q.Height}}
    ("{0}`t{1}`t{2}`t{3}`t{4}" -f [int]$l,[int]$t,[int]$r,[int]$b,$_.Text)
   }))
  } else {

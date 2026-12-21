@@ -104,6 +104,14 @@ class Engine:
             return marker.read_text(encoding='utf-8').strip()
         return '버전 미확인'
 
+    def prepare(self, xml: bytes) -> bytes:
+        """From PoB2 v0.27.0 the campaign quest rewards (+Spirit, resistances, life ...) are nodes on the tree
+        instead of Config settings, so a build without them read Spirit -90 / 0 (home, 2026-12-21). A build that
+        has none of them gets every fixed one (no choice to make) for this calculation only, like v0.26's
+        defaults. Rewards with a choice (tattoos, charm or flask boons) are left for the player."""
+        free, every = quest_nodes(self.src)
+        return with_quest_rewards(xml, free, every) if free else xml
+
     # -------------------------------------------------------------- running
     def _run(self, payload: bytes) -> dict:
         self.check()
@@ -152,6 +160,7 @@ class Engine:
         """Stats for each build XML (same order). Each entry: {'skill','stats'} or {'error'}."""
         if not xmls:
             return []
+        xmls = [self.prepare(x) for x in xmls]
         parts = [b'eval\n', f'{len(xmls)}\n'.encode()]
         for x in xmls:
             x = x.replace(b'\r', b'')          # Windows text-mode stdin would change CRLF and break the lengths
@@ -167,12 +176,61 @@ class Engine:
 
     def compare_item(self, xml: bytes, item_english: str, slot: str) -> dict:
         item = item_english.replace('\r', '').strip().encode('utf-8')
-        xml = xml.replace(b'\r', b'')
+        xml = self.prepare(xml).replace(b'\r', b'')
         payload = b''.join([b'item\n', slot.encode('ascii') + b'\n', f'{len(xml)}\n{len(item)}\n'.encode(), xml, item])
         result = self._run(payload)
         before, after = result.get('before') or {}, result.get('after') or {}
         result['delta'] = deltas(before, after)
         return result
+
+
+_QUEST_CACHE = {}
+
+
+def quest_nodes(src: Path) -> tuple[tuple, frozenset]:
+    """(fixed quest reward node ids, every quest reward node id) in this PoB2's 1.0 tree; empty for PoB2 builds
+    that still keep quest rewards in Config (v0.26 and older)."""
+    f = Path(src) / 'TreeData' / '1_0' / 'tree.lua'
+    try:
+        key = (str(f), f.stat().st_mtime)
+    except OSError:
+        return (), frozenset()
+    if key not in _QUEST_CACHE:
+        free, every = [], set()
+        text = f.read_text(encoding='utf-8', errors='replace')
+        for m in re.finditer(r'isQuestReward\s*=\s*true', text):
+            start = text.rfind('\n\t\t[', 0, m.start())
+            end = text.find('\n\t\t},', m.start())
+            block = text[start:end if end > 0 else m.end()]
+            nid = re.match(r'\s*\[(\d+)\]', block)
+            if not nid:
+                continue
+            every.add(nid.group(1))
+            if 'isMultipleChoiceVariant' not in block and 'options=' not in block:
+                free.append(nid.group(1))
+        _QUEST_CACHE.clear()
+        _QUEST_CACHE[key] = (tuple(sorted(free, key=int)), frozenset(every))
+    return _QUEST_CACHE[key]
+
+
+def with_quest_rewards(xml: bytes, free, every) -> bytes:
+    """Add the fixed quest reward nodes to each 1.0 <Spec nodes=\"...\"> that has no quest reward node yet."""
+    if not free:
+        return xml
+
+    def spec(m):
+        tag = m.group(0)
+        if b'treeVersion="1_0"' not in tag:
+            return tag
+        nm = re.search(rb'\bnodes="([^"]*)"', tag)
+        if not nm:
+            return tag
+        have = [n for n in nm.group(1).split(b',') if n.strip()]
+        if any(n.strip().decode('ascii', 'ignore') in every for n in have):
+            return tag                           # the player's own quest choices: keep them as they are
+        nodes = b','.join(have + [n.encode('ascii') for n in free])
+        return tag[:nm.start(1)] + nodes + tag[nm.end(1):]
+    return re.sub(rb'<Spec\b[^>]*>', spec, xml)
 
 
 def deltas(before: dict, after: dict) -> dict:
