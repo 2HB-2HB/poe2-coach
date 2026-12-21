@@ -1,4 +1,5 @@
 """시세표 model (user 2026-12-21: market tab like a category price table, refreshed hourly)."""
+import json
 import sys
 import tempfile
 import unittest
@@ -93,9 +94,37 @@ class Model(unittest.TestCase):
             self.assertEqual(get.call_count, 3)
         with mock.patch.object(paths, 'user_dir', return_value=d), \
                 mock.patch.object(prices, '_get', side_effect=prices.MarketError('down')):
-            data, at = board.fetch('L', 'Currency', now=99999.0)  # offline: last good copy with its time
+            info = {}
+            data, at = board.fetch('L', 'Currency', now=99999.0, info=info)  # offline: last good copy, its time
             self.assertEqual(at, 1000.0 + 1900 + 3601)
             self.assertTrue(data['lines'])
+            self.assertTrue(info['stale'])
+
+    def test_stale_and_missing_categories(self):
+        """Review 2026-12-21: 11:00 currency OK, 08:00 runes cache after a failed refresh, one category with
+        nothing -> each shows its own time / '갱신 실패, 이전 값' / '시세 없음', and the stale one isn't recorded."""
+        d = Path(tempfile.mkdtemp())
+        t11, t08 = 1_800_000_000.0, 1_800_000_000.0 - 3 * 3600
+        with mock.patch.object(paths, 'user_dir', return_value=d):
+            board._cache_file('L', 'Runes').write_text(json.dumps({'at': t08, 'data': EXCHANGE}), encoding='utf-8')
+
+            def get(url, timeout=15):
+                if 'type=Currency' in url:
+                    return EXCHANGE
+                raise prices.MarketError('down')
+            with mock.patch.object(prices, '_get', side_effect=get):
+                got = board.load('L', now=t11)
+        cats = got['cats']
+        self.assertEqual((cats['currency']['at'], cats['currency']['stale']), (t11, False))
+        self.assertEqual((cats['runes']['at'], cats['runes']['stale']), (t08, True))
+        self.assertIn('갱신 실패, 이전 값', board.cat_status(cats, 'runes', now=t11))
+        self.assertIn('시세 없음', board.cat_status(cats, 'essences', now=t11))
+        hist = {}
+        board.record(hist, 'L', got['rows'], t11)
+        recorded = set(hist['L'])
+        self.assertIn('divine', recorded)                          # from the fresh currency fetch
+        self.assertEqual([r['id'] for r in got['rows'] if r['cat'] == 'runes'], ['vaal-infuser'])
+        self.assertNotIn('vaal-infuser', recorded)                 # stale runes copy: not a new observation
 
     def test_trade_only_categories_build_a_search(self):
         url = board.base_search_url('Irradiated Tablet', 'L', korean=False, normal=False)

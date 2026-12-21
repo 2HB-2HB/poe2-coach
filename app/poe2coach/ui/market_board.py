@@ -222,10 +222,11 @@ class MarketBoard(tk.Frame):
             self.loading = False
             self.uniques_loaded = self.uniques_loaded or uniques
             self.rows, self.at, self.lg = got['rows'], got['at'], lg
+            self.cats = got.get('cats') or {}
             board.record(self.hist, lg, self.rows, got['at'] or time.time())
             board.save_history(self.hist)
-            self.when.configure(text=f'{lg} · {board.when_text(self.at)}' +
-                                (f' · 못 받은 분류: {", ".join(got["failed"])}' if got['failed'] else ''))
+            self.failed = got['failed']
+            self._when()
             self._counts()
             self._cat_icons()
             self._refilter()
@@ -235,6 +236,20 @@ class MarketBoard(tk.Frame):
             self.when.configure(text=f'시세를 못 받았어요: {msg}')
 
         run_bg(self, work, done, fail)
+
+    def _when(self):
+        """Top line: the chosen category's own fetch time (or the oldest one for 전체), stale/failed marked."""
+        lg = getattr(self, 'lg', '')
+        cats = getattr(self, 'cats', {})
+        mine = board.cat_status(cats, self.cat)
+        text = f'{lg} · {mine or "가장 오래된 분류 " + board.when_text(self.at)}'
+        stale = [board.CAT_KO[k] for k, c in cats.items() if c.get('stale') and c.get('at')]
+        if self.cat in ('all', 'fav') and stale:
+            text += f' · 갱신 실패(이전 값): {", ".join(stale)}'
+        failed = getattr(self, 'failed', [])
+        if failed:
+            text += f' · 시세 없음: {", ".join(failed)}'
+        self.when.configure(text=text)
 
     def _hourly(self):
         if self.winfo_ismapped():
@@ -287,6 +302,8 @@ class MarketBoard(tk.Frame):
         self.cat = key
         self._mark_cat()
         self._draw_head()
+        if self.rows:
+            self._when()
         how = dict((k, h) for k, _ko, h in board.CATEGORIES).get(key)
         if how and how[0] == 'trade':
             self._show_trade(key)

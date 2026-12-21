@@ -64,9 +64,12 @@ def _cache_file(league: str, kind: str):
     return d / f'{safe}.json'
 
 
-def fetch(league: str, kind: str, unique=False, now=None, force=False) -> tuple[dict, float]:
+def fetch(league: str, kind: str, unique=False, now=None, force=False, info=None) -> tuple[dict, float]:
     """(payload, fetched_at). One network call per category per hour; the disk copy is used otherwise.
-    force only refetches when the copy is older than 5 minutes (a button must not hammer the site)."""
+    force only refetches when the copy is older than 5 minutes (a button must not hammer the site).
+    info (a dict) gets 'stale': True when a refresh failed and the old copy is shown instead (review 12-21)."""
+    if info is not None:
+        info['stale'] = False
     now = now or time.time()
     f = _cache_file(league, kind)
     old = None
@@ -83,6 +86,8 @@ def fetch(league: str, kind: str, unique=False, now=None, force=False) -> tuple[
         data = prices._get(url, timeout=15)
     except prices.MarketError:
         if old:
+            if info is not None:
+                info['stale'] = True                              # shown as "갱신 실패, 이전 값", never recorded
             return old.get('data') or {}, old.get('at', 0)       # keep showing the last good copy with its time
         raise
     try:
@@ -211,9 +216,12 @@ def record(hist: dict, league: str, rows: list, at: float):
     """One price per item per hour (last 48 kept) and per UTC day (last 90 kept), in divine. Items not seen
     for 90 days are dropped, so the file stays a few MB at most (user 2026-12-21: no growing forever)."""
     lg = hist.setdefault(league, {})
-    hour = int(at // HOUR) * HOUR
-    day = datetime.fromtimestamp(at, timezone.utc).strftime('%Y-%m-%d')
     for r in rows:
+        if r.get('stale'):
+            continue                      # an old copy shown again after a failed refresh is not a new price
+        t = r.get('at') or at
+        hour = int(t // HOUR) * HOUR
+        day = datetime.fromtimestamp(t, timezone.utc).strftime('%Y-%m-%d')
         _, dv = in_units(r)
         if dv is None:
             continue
@@ -373,34 +381,53 @@ def when_text(at: float, now=None) -> str:
 
 
 def load(league: str, uniques=False, force=False, now=None) -> dict:
-    """{'rows', 'at' (oldest fetch time used), 'failed' [labels]} for every exchange category (and uniques when
-    asked). Each category = at most one request per hour; the same item listed under two types is kept once."""
-    rows, seen, failed, ats = [], set(), [], []
+    """{'rows', 'at' (oldest fetch time used), 'failed' [labels], 'cats' {key: {'at', 'stale'}}} for every
+    exchange category (and uniques when asked). Each category = at most one request per hour; the same item
+    listed under two types is kept once. Every row carries its own category's fetch time and stale flag."""
+    rows, seen, failed, ats, cats = [], set(), [], [], {}
     fetched = {}
     for key, ko, how in CATEGORIES:
         if not how or how[0] == 'trade' or (how[0] == 'unique' and not uniques):
             continue
         try:
             if how[0] == 'unique':
-                got = []
+                got, at, stale = [], None, False
                 for kind in UNIQUE_KINDS:
-                    data, at = fetch(league, kind, unique=True, now=now, force=force)
-                    ats.append(at)
+                    info = {}
+                    data, a = fetch(league, kind, unique=True, now=now, force=force, info=info)
+                    at = a if at is None else min(at, a)
+                    stale = stale or info['stale']
                     got += unique_rows(data)
             else:
                 if how[1] not in fetched:
-                    fetched[how[1]] = fetch(league, how[1], now=now, force=force)
-                data, at = fetched[how[1]]
-                ats.append(at)
+                    info = {}
+                    data, a = fetch(league, how[1], now=now, force=force, info=info)
+                    fetched[how[1]] = (data, a, info['stale'])
+                data, at, stale = fetched[how[1]]
                 got = exchange_rows(data, key, how[2])
         except prices.MarketError:
             failed.append(ko)
+            cats[key] = {'at': 0, 'stale': True}
             continue
+        ats.append(at)
+        cats[key] = {'at': at, 'stale': stale}
         for r in got:
             if r['id'] not in seen:
                 seen.add(r['id'])
+                r['at'], r['stale'] = at, stale
                 rows.append(r)
-    return {'rows': rows, 'at': min(ats) if ats else 0, 'failed': failed}
+    return {'rows': rows, 'at': min(ats) if ats else 0, 'failed': failed, 'cats': cats}
+
+
+def cat_status(cats: dict, key: str, now=None) -> str:
+    """'11:00 기준 (12분 전)' / '08:00 · 갱신 실패, 이전 값' / '시세 없음' for one category."""
+    c = cats.get(key)
+    if key in ('all', 'fav') or c is None:
+        return ''
+    if not c.get('at'):
+        return '시세 없음 (못 받았어요)'
+    text = when_text(c['at'], now)
+    return text + (' · 갱신 실패, 이전 값' if c.get('stale') else '')
 
 
 def base_search_url(text: str, league: str, korean=True, ilvl: int | None = None, normal=True) -> str | None:
