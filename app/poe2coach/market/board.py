@@ -1,0 +1,452 @@
+"""시세표 (market table) model: every exchange item by category, prices in exalted and divine, 1-day / 1-week /
+1-month change, how much trades, favourites. Pure data, no Tk.
+
+Source: poe.ninja's public economy API (it rebuilds its pages every hour from GGG's official currency-exchange
+data), uniques from poe.ninja's stash overview. Each category is fetched at most once per hour; the answer is kept
+on disk so a restart doesn't fetch again. The 1-day and 1-month changes come from our own history (one price per
+item per hour / per day, saved locally), the 1-week line from poe.ninja's 7-day sparkline.
+Not affiliated with or endorsed by Grinding Gear Games. Network only: nothing here reads the screen or the game."""
+from __future__ import annotations
+
+import json
+import time
+import urllib.parse
+from datetime import datetime, timezone
+
+from .. import datastore, paths
+from . import prices
+
+HOUR = 3600
+
+# (key, Korean label, how to fill it). 'ninja' = exchange overview type; 'vaal' = the Vaal items inside Currency
+# (temple currency); 'unique' = poe.ninja unique stash types; 'trade' = no exchange data: search the trade site.
+CATEGORIES = [
+    ('all', '전체 보기', None),
+    ('fav', '즐겨찾기', None),
+    ('currency', '화폐', ('ninja', 'Currency', 'not-vaal')),
+    ('forgemarks', '제련의 징표', ('ninja', 'Forgemarks', None)),
+    ('runes', '룬', ('ninja', 'Runes', None)),
+    ('ritual', '의식', ('ninja', 'Ritual', None)),
+    ('expedition', '탐험', ('ninja', 'Expedition', None)),
+    ('lineage', '혈통 보조 젬', ('ninja', 'LineageSupportGems', None)),
+    ('uncut', '미가공 젬', ('ninja', 'UncutGems', None)),
+    ('unique', '고유 아이템', ('unique', None, None)),
+    ('fragments', '조각', ('ninja', 'Fragments', None)),
+    ('delirium', '환영', ('ninja', 'Delirium', None)),
+    ('bases', '일반 베이스', ('trade', None, None)),
+    ('breach', '균열', ('ninja', 'Breach', None)),
+    ('temple', '앗지리의 사원', ('ninja', 'Currency', 'vaal')),
+    ('essences', '에센스', ('ninja', 'Essences', None)),
+    ('idols', '우상', ('ninja', 'Idols', None)),
+    ('abyss', '심연', ('ninja', 'Abyss', None)),
+    ('tablets', '서판', ('trade', None, None)),
+    ('soulcores', '영혼 핵', ('ninja', 'SoulCores', None)),
+    ('verisium', '베리시움 합금', ('ninja', 'Verisium', None)),
+]
+CAT_KO = {k: ko for k, ko, _ in CATEGORIES}
+UNIQUE_KINDS = ('UniqueWeapons', 'UniqueArmours', 'UniqueAccessories', 'UniqueFlasks', 'UniqueCharms',
+                'UniqueJewels', 'UniqueTablets')
+SORTS = [('stock', '거래량 많은 순'), ('price_hi', '가격 높은 순'), ('price_lo', '가격 낮은 순'),
+         ('up', '일주일 오른 순'), ('down', '일주일 내린 순'), ('name', '이름 순')]
+SOURCE_NOTE = ('poe.ninja 공개 시세 (공식 거래소 집계를 1시간마다 정리). 1시간에 한 번만 새로 받아요. '
+               'GGG와 무관한 개인 도구예요.')
+
+
+def _cache_file(league: str, kind: str):
+    d = paths.user_dir() / 'market_cache'
+    d.mkdir(parents=True, exist_ok=True)
+    safe = ''.join(c if c.isalnum() else '_' for c in f'{league}_{kind}')
+    return d / f'{safe}.json'
+
+
+def fetch(league: str, kind: str, unique=False, now=None, force=False) -> tuple[dict, float]:
+    """(payload, fetched_at). One network call per category per hour; the disk copy is used otherwise.
+    force only refetches when the copy is older than 5 minutes (a button must not hammer the site)."""
+    now = now or time.time()
+    f = _cache_file(league, kind)
+    old = None
+    try:
+        old = json.loads(f.read_text(encoding='utf-8'))
+    except (OSError, ValueError):
+        pass
+    if old and now - old.get('at', 0) < (300 if force else HOUR):
+        return old.get('data') or {}, old.get('at', 0)
+    q = urllib.parse.urlencode({'league': league, 'type': kind})
+    url = (f'{prices.NINJA}/poe2/api/economy/stash/current/item/overview?{q}' if unique else
+           f'{prices.NINJA}/poe2/api/economy/exchange/current/overview?{q}')
+    try:
+        data = prices._get(url, timeout=15)
+    except prices.MarketError:
+        if old:
+            return old.get('data') or {}, old.get('at', 0)       # keep showing the last good copy with its time
+        raise
+    try:
+        f.write_text(json.dumps({'at': now, 'data': data}, ensure_ascii=False), encoding='utf-8')
+    except OSError:
+        pass
+    return data, now
+
+
+def _ko(en: str) -> str:
+    k = datastore.ko_name(en) if en else ''
+    return k if k and k != en else ''
+
+
+def exchange_rows(data: dict, cat: str, part=None) -> list:
+    """Rows of one exchange overview. Prices are kept in poe.ninja's primary unit and converted with its rates."""
+    items = {i.get('id'): i for i in (data.get('items') or []) if isinstance(i, dict)}
+    core = data.get('core') or {}
+    unit = core.get('primary') or 'divine'
+    rates = dict(core.get('rates') or {})
+    rows = []
+    for line in data.get('lines') or []:
+        it = items.get(line.get('id')) or {}
+        name = it.get('name') or line.get('name')
+        v = line.get('primaryValue')
+        if not name or not isinstance(v, (int, float)) or v <= 0:
+            continue
+        vaal = it.get('category') == 'Vaal' and cat in ('currency', 'temple')
+        if part == 'vaal' and not vaal or part == 'not-vaal' and vaal:
+            continue
+        sp = line.get('sparkline') or line.get('sparkLine') or {}
+        vol = line.get('volumePrimaryValue')
+        rows.append({'id': line.get('id') or name, 'en': name, 'ko': _ko(name), 'cat': cat,
+                     'value': float(v), 'unit': unit, 'rates': rates, 'image': it.get('image') or '',
+                     'week': sp.get('totalChange') if isinstance(sp.get('totalChange'), (int, float)) else None,
+                     'spark': [x for x in (sp.get('data') or []) if isinstance(x, (int, float))],
+                     'stock': round(vol / v) if isinstance(vol, (int, float)) and v else None,
+                     'stock_kind': '하루 거래량'})
+    return rows
+
+
+def unique_rows(data: dict) -> list:
+    core = data.get('core') or {}
+    unit = core.get('primary') or 'divine'
+    rates = dict(core.get('rates') or {})
+    rows = []
+    for line in data.get('lines') or []:
+        v = line.get('primaryValue')
+        name = line.get('name')
+        if not name or not isinstance(v, (int, float)) or v <= 0:
+            continue
+        sp = line.get('sparkLine') or line.get('sparkline') or {}
+        base = line.get('baseType') or ''
+        rows.append({'id': f'u:{line.get("detailsId") or name}', 'en': name, 'ko': _ko(name), 'cat': 'unique',
+                     'base': base, 'value': float(v), 'unit': unit, 'rates': rates, 'image': line.get('icon') or '',
+                     'week': sp.get('totalChange') if isinstance(sp.get('totalChange'), (int, float)) else None,
+                     'spark': [x for x in (sp.get('data') or []) if isinstance(x, (int, float))],
+                     'stock': line.get('listingCount'), 'stock_kind': '매물 수',
+                     'corrupted': bool(line.get('corrupted'))})
+    return rows
+
+
+def in_units(row) -> tuple:
+    """(exalted, divine) for one row, None where the rate is unknown."""
+    v, unit, rates = row['value'], row.get('unit'), row.get('rates') or {}
+    # poe.ninja rates = how many of X per 1 primary unit
+    ex = v if unit == 'exalted' else (v * rates['exalted'] if rates.get('exalted') else None)
+    dv = v if unit == 'divine' else (v * rates['divine'] if rates.get('divine') else None)
+    return ex, dv
+
+
+def price_texts(row) -> tuple[str, str]:
+    """Exalted column, divine column. Cheaper than one divine: '13.6 : 1' (that many for one divine)."""
+    ex, dv = in_units(row)
+    a = num(ex) if ex is not None else '—'
+    if dv is None:
+        b = '—'
+    elif dv >= 1:
+        b = num(dv)
+    else:
+        b = f'{num(1 / dv)} : 1'
+    return a, b
+
+
+def num(x: float) -> str:
+    if x >= 1000:
+        return f'{x:,.1f}'
+    if x >= 10:
+        return f'{x:.1f}'
+    if x >= 1:
+        return f'{x:.2f}'.rstrip('0').rstrip('.') if x != int(x) else f'{x:.0f}'
+    return f'{x:.3f}'.rstrip('0').rstrip('.')
+
+
+# ---------------------------------------------------------------- our own history (1 day / 1 month)
+def _hist_file():
+    return paths.user_dir() / 'market_history.json'
+
+
+def load_history() -> dict:
+    try:
+        return json.loads(_hist_file().read_text(encoding='utf-8'))
+    except (OSError, ValueError):
+        return {}
+
+
+def save_history(h: dict):
+    try:
+        _hist_file().write_text(json.dumps(h, ensure_ascii=False), encoding='utf-8')
+    except OSError:
+        pass
+
+
+KEEP_HOURS = 48          # hourly points: enough for the 1-day trend
+KEEP_DAYS = 90           # daily points: the 1-month trend (and a bit more)
+
+
+def _sig(x: float) -> float:
+    """4 significant digits: plenty for a trend line, and the file stays small."""
+    return float(f'{x:.4g}')
+
+
+def record(hist: dict, league: str, rows: list, at: float):
+    """One price per item per hour (last 48 kept) and per UTC day (last 90 kept), in divine. Items not seen
+    for 90 days are dropped, so the file stays a few MB at most (user 2026-12-21: no growing forever)."""
+    lg = hist.setdefault(league, {})
+    hour = int(at // HOUR) * HOUR
+    day = datetime.fromtimestamp(at, timezone.utc).strftime('%Y-%m-%d')
+    for r in rows:
+        _, dv = in_units(r)
+        if dv is None:
+            continue
+        dv = _sig(dv)
+        e = lg.setdefault(r['id'], {'h': [], 'd': []})
+        if not e['h'] or e['h'][-1][0] != hour:
+            e['h'].append([hour, dv])
+        else:
+            e['h'][-1][1] = dv
+        e['h'] = [p for p in e['h'] if hour - p[0] < KEEP_HOURS * HOUR]
+        if not e['d'] or e['d'][-1][0] != day:
+            e['d'].append([day, dv])
+            del e['d'][:-KEEP_DAYS]
+        else:
+            e['d'][-1][1] = dv
+    prune(hist, at)
+
+
+def prune(hist: dict, at: float):
+    """Drop items (and leagues) with no price in the last KEEP_DAYS days."""
+    cut = datetime.fromtimestamp(at - KEEP_DAYS * 86400, timezone.utc).strftime('%Y-%m-%d')
+    for lg in list(hist):
+        items = hist[lg]
+        for k in list(items):
+            d = items[k].get('d') or []
+            if not d or d[-1][0] < cut:
+                del items[k]
+        if not items:
+            del hist[lg]
+
+
+def storage() -> dict:
+    """Bytes on disk: {'history', 'cache', 'icons'} (shown in Settings)."""
+    root = paths.user_dir()
+
+    def size(p):
+        try:
+            if p.is_file():
+                return p.stat().st_size
+            return sum(f.stat().st_size for f in p.iterdir() if f.is_file()) if p.is_dir() else 0
+        except OSError:
+            return 0
+    return {'history': size(_hist_file()) + size(root / 'market_feed.json.gz'), 'cache': size(root / 'market_cache'),
+            'icons': size(root / 'market_icons')}
+
+
+def clear_storage():
+    """시세 기록 지우기: price history, the hourly copies and the icons (all made again when needed)."""
+    import shutil
+    root = paths.user_dir()
+    for f in (_hist_file(), root / 'market_feed.json.gz'):
+        try:
+            f.unlink()
+        except OSError:
+            pass
+    for d in ('market_cache', 'market_icons'):
+        shutil.rmtree(root / d, ignore_errors=True)
+
+
+def day_change(hist: dict, league: str, row, now=None):
+    """(% vs about 24 hours ago, hourly points) from our history; else from poe.ninja's daily points."""
+    now = now or time.time()
+    e = (hist.get(league) or {}).get(row['id']) or {}
+    h = [p for p in e.get('h', []) if now - p[0] <= 26 * HOUR]
+    if len(h) >= 2 and now - h[0][0] >= 20 * HOUR and h[0][1]:
+        return (h[-1][1] / h[0][1] - 1) * 100, [p[1] for p in h]
+    sp = row.get('spark') or []
+    if len(sp) >= 2:
+        a, b = 1 + sp[-2] / 100, 1 + sp[-1] / 100
+        if a > 0:
+            return (b / a - 1) * 100, [p[1] for p in h] if len(h) >= 3 else []
+    return None, [p[1] for p in h] if len(h) >= 3 else []
+
+
+def month_change(hist: dict, league: str, row, today=None):
+    """(% vs about 30 days ago, daily points) once we have 28+ days of our own history, else (None, points)."""
+    e = (hist.get(league) or {}).get(row['id']) or {}
+    d = e.get('d', [])
+    pts = [p[1] for p in d]
+    if len(d) < 2:
+        return None, pts
+    today = today or datetime.now(timezone.utc).date()
+    first = datetime.strptime(d[0][0], '%Y-%m-%d').date()
+    if (today - first).days < 28 or not d[0][1]:
+        return None, pts
+    return (d[-1][1] / d[0][1] - 1) * 100, pts
+
+
+def week_points(row) -> list:
+    """poe.ninja's 7-day sparkline as relative points (1.0 = a week ago)."""
+    return [1 + x / 100 for x in row.get('spark') or []]
+
+
+# ---------------------------------------------------------------- the table view
+def search_terms(text: str) -> list:
+    """'신성, 엑잘' -> ['신성', '엑잘']: several names at once (comma / | separated)."""
+    return [t.strip().casefold() for t in text.replace('|', ',').split(',') if t.strip()]
+
+
+def view(rows: list, cat='all', query='', sort='stock', favs=(), picked=(), only_picked=False) -> list:
+    favs, picked = set(favs), set(picked)
+    terms = search_terms(query)
+    out = []
+    for r in rows:
+        if cat == 'fav' and r['id'] not in favs:
+            continue
+        if cat not in ('all', 'fav') and r['cat'] != cat:
+            continue
+        if only_picked and r['id'] not in picked:
+            continue
+        if terms and not any(t in r['en'].casefold() or t in (r.get('ko') or '').casefold() for t in terms):
+            continue
+        out.append(r)
+
+    def price(r):
+        return in_units(r)[1] or 0.0
+
+    keys = {'stock': lambda r: -(r.get('stock') or 0), 'price_hi': lambda r: -price(r),
+            'price_lo': lambda r: price(r), 'up': lambda r: -(r.get('week') if r.get('week') is not None else -1e9),
+            'down': lambda r: (r.get('week') if r.get('week') is not None else 1e9),
+            'name': lambda r: (r.get('ko') or r['en'])}
+    out.sort(key=keys.get(sort, keys['stock']))
+    out.sort(key=lambda r: r['id'] not in picked)            # picked rows on top, together
+    return out
+
+
+def counts(rows: list, favs=()) -> dict:
+    c = {'all': len(rows), 'fav': len(set(favs) & {r['id'] for r in rows})}
+    for r in rows:
+        c[r['cat']] = c.get(r['cat'], 0) + 1
+    return c
+
+
+def when_text(at: float, now=None) -> str:
+    if not at:
+        return '아직 안 받았어요'
+    now = now or time.time()
+    mins = int((now - at) // 60)
+    t = datetime.fromtimestamp(at).strftime('%H:%M')
+    return f'{t} 기준 ({mins}분 전)' if mins < 120 else f'{t} 기준 ({mins // 60}시간 전)'
+
+
+def load(league: str, uniques=False, force=False, now=None) -> dict:
+    """{'rows', 'at' (oldest fetch time used), 'failed' [labels]} for every exchange category (and uniques when
+    asked). Each category = at most one request per hour; the same item listed under two types is kept once."""
+    rows, seen, failed, ats = [], set(), [], []
+    fetched = {}
+    for key, ko, how in CATEGORIES:
+        if not how or how[0] == 'trade' or (how[0] == 'unique' and not uniques):
+            continue
+        try:
+            if how[0] == 'unique':
+                got = []
+                for kind in UNIQUE_KINDS:
+                    data, at = fetch(league, kind, unique=True, now=now, force=force)
+                    ats.append(at)
+                    got += unique_rows(data)
+            else:
+                if how[1] not in fetched:
+                    fetched[how[1]] = fetch(league, how[1], now=now, force=force)
+                data, at = fetched[how[1]]
+                ats.append(at)
+                got = exchange_rows(data, key, how[2])
+        except prices.MarketError:
+            failed.append(ko)
+            continue
+        for r in got:
+            if r['id'] not in seen:
+                seen.add(r['id'])
+                rows.append(r)
+    return {'rows': rows, 'at': min(ats) if ats else 0, 'failed': failed}
+
+
+def base_search_url(text: str, league: str, korean=True, ilvl: int | None = None, normal=True) -> str | None:
+    """Official trade search for a base type typed in Korean or English (일반 베이스 / 서판). None if unknown."""
+    import json as _json
+    name = text.strip()
+    if not name:
+        return None
+    ko_en = {ko: en for en, ko in datastore.en_to_ko_names().items()}
+    en = ko_en.get(name) or name
+    known = set(datastore.en_to_ko_names()) | set(datastore.poe2db_bases())
+    if en not in known:
+        low = en.casefold()
+        hits = [e for e in known if low and (low == e.casefold())] or \
+               [e for e in ko_en if name and name in e and ko_en[e] in known]
+        if not hits:
+            return None
+        en = ko_en.get(hits[0], hits[0])
+    query = {'status': {'option': 'online'}, 'type': en, 'stats': [{'type': 'and', 'filters': []}]}
+    filt = {}
+    if normal:
+        filt['type_filters'] = {'filters': {'rarity': {'option': 'normal'}}}
+    if ilvl:
+        filt.setdefault('misc_filters', {'filters': {}})['filters']['ilvl'] = {'min': int(ilvl)}
+    if filt:
+        query['filters'] = filt
+    q = _json.dumps({'query': query, 'sort': {'price': 'asc'}}, ensure_ascii=False, separators=(',', ':'))
+    return (prices.TRADE_KR if korean else prices.TRADE) + urllib.parse.quote(league) + '?q=' + urllib.parse.quote(q)
+
+
+# ---------------------------------------------------------------- shared history from GitHub
+FEED_URL = 'https://raw.githubusercontent.com/2HB-2HB/poe2-coach/price-data/history.json.gz'
+
+
+def merge(into: dict, other: dict):
+    """Add other's points to into (same hour / same day: into wins). Used for the GitHub feed."""
+    for lg, items in (other or {}).items():
+        mine = into.setdefault(lg, {})
+        for k, e in items.items():
+            m = mine.setdefault(k, {'h': [], 'd': []})
+            h = {p[0]: p for p in e.get('h') or []}
+            h.update({p[0]: p for p in m.get('h') or []})
+            d = {p[0]: p for p in e.get('d') or []}
+            d.update({p[0]: p for p in m.get('d') or []})
+            m['h'] = [h[t] for t in sorted(h)][-KEEP_HOURS:]
+            m['d'] = [d[t] for t in sorted(d)][-KEEP_DAYS:]
+
+
+def feed_history(now=None) -> dict | None:
+    """The history the hourly GitHub job collects (also while this PC is off). Downloaded at most once per hour
+    and kept on disk; None when it can't be had (then only this PC's own history is used)."""
+    import gzip
+    import urllib.request
+    now = now or time.time()
+    f = paths.user_dir() / 'market_feed.json.gz'
+    try:
+        if f.exists() and now - f.stat().st_mtime < HOUR:
+            return json.loads(gzip.decompress(f.read_bytes()))
+    except (OSError, ValueError):
+        pass
+    try:
+        req = urllib.request.Request(FEED_URL, headers={'User-Agent': 'POE2-Coach (personal tool)'})
+        with urllib.request.urlopen(req, timeout=15) as r:
+            raw = r.read(30_000_000)
+        data = json.loads(gzip.decompress(raw))
+        f.write_bytes(raw)
+        return data
+    except Exception:                                   # noqa: BLE001 - optional extra
+        try:
+            return json.loads(gzip.decompress(f.read_bytes()))
+        except (OSError, ValueError):
+            return None

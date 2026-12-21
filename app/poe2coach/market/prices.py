@@ -76,7 +76,7 @@ def _lines(payload):
 
 
 EXCHANGE_TYPES = ('Currency', 'Fragments', 'Ritual', 'Essences', 'Abyss', 'Breach', 'Delirium', 'Expedition',
-                  'Runes', 'SoulCores', 'Idols', 'UncutGems', 'LineageSupportGems', 'Verisium')
+                  'Runes', 'SoulCores', 'Idols', 'UncutGems', 'LineageSupportGems', 'Verisium', 'Forgemarks')
 UNIT_KO = {'divine': '디바인', 'exalted': '엑잘', 'chaos': '카오스'}
 
 
@@ -324,6 +324,20 @@ def generic_filters(item: Item, keep=0.9, limit=6):
         if len(filters) >= limit:
             break
     return filters
+
+
+def generic_unmapped(item: Item) -> list:
+    """Explicit lines of a base our mod data doesn't know (tablets, ...) that have no trade id. A search built
+    without them (e.g. only 'uses remaining') is not a comparable listing (review 2026-12-21)."""
+    if not item.base or moddb.base(item.base):
+        return []
+    out = []
+    for m in item.mods:
+        if m.kind not in ('explicit', 'fractured', 'desecrated') or USES.search(m.text):
+            continue
+        if not trade_stat_id(m.text, 'explicit'):
+            out.append(m.text)
+    return out
 
 
 def stat_filters(item: Item, keep=0.9, limit=6):

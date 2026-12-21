@@ -10,18 +10,18 @@ from .. import VERSION, paths
 from ..win import winapi
 from .common import TextBox, button, DEFAULT_HOTKEYS, FONT, FONT_B, COLORS, fit_scroll, scroll_wheel
 
-HOTKEY_KO = {'smart': '★ 화면 읽기 (노드·다시 맞추기·레벨)', 'item': '★ 아이템 시세·평가',
+HOTKEY_KO = {'smart': '★ 화면 읽기 (알아서: 노드·화살표·레벨·보상 목록)', 'item': '★ 아이템 시세·평가',
              'craft': '★ 아이템 제작 코치', 'toggle': '★ 닫기 / 화살표 다시 보기',
-             'copied': '아이템 (제작 중이면 제작, 아니면 시세)', 'ocr': '화면 글자 읽기만(OCR)',
-             'overlay': '화살표 다시 보이기만', 'realign': '노드 표시·다시 맞추기만',
-             'card_close': '카드·화살표 닫기만', 'level': '캐릭터 레벨 읽기만',
-             'tree_read': '내 패시브 트리 읽기(화면)', 'map_toggle': '맵 기록: 맵 시작/끝'}
-MAIN_KEYS = ('smart', 'item', 'craft', 'toggle')
-EXTRA_NOTE = '아래는 따로 쓰고 싶을 때만 키를 넣으세요 (비워 두면 안 씀). 위 4개로 다 돼요.'
+             'tree_read': '★ 내 패시브 트리 읽기 (화면)', 'realign': '★ 노드 표시·화살표 다시 맞추기',
+             'level': '★ 캐릭터 레벨 읽기', 'ocr': '★ 화면 글자 읽기 (OCR)',
+             'overlay': '★ 화살표 다시 보이기', 'map_toggle': '★ 맵 기록: 맵 시작/끝',
+             'copied': '아이템 (제작 중이면 제작, 아니면 시세)', 'card_close': '카드·화살표 닫기만'}
+MAIN_KEYS = ('smart', 'item', 'craft', 'toggle', 'tree_read', 'realign', 'level', 'ocr', 'overlay', 'map_toggle')
+EXTRA_NOTE = '아래는 따로 쓰고 싶을 때만 키를 넣으세요 (비워 두면 안 씀).'
 
 HELP = f"""POE2 코치 {VERSION} 사용법
 
-게임에서 쓰는 키는 4개예요 (기본값, 위에서 바꿀 수 있어요)
+기능마다 키가 따로 있어요 (기본값, 설정 > 단축키에서 전부 바꿀 수 있어요)
   F6 화면 읽기 : 누를 때 화면을 딱 한 번 읽어요 (키를 안 누르면 절대 안 읽어요).
              · 패시브 트리: 노드에 마우스 올리고 F6 (노드 3개) = 화살표 맞추기
              · 트리를 옮기거나 확대했으면 F6 한 번 = 화살표 다시 맞추기 (못 맞추면 노드 3개 다시)
@@ -31,8 +31,11 @@ HELP = f"""POE2 코치 {VERSION} 사용법
   F10 제작 : 만들고 있는 아이템에 마우스 올리고 F10 = 제작 코치 "지금 할 일" 카드 (복사·읽기는 F7과 똑같이 한 번).
              · F10은 옵션 등급까지 보려고 Ctrl+Alt+C를 한 번 보내요. 자동 복사를 끄면(설정) 직접 복사한 뒤 F7/F10.
   F9 닫기  : 게임 위 카드·화살표 닫기. 아무것도 안 떠 있으면 화살표 다시 보기(화면은 안 읽어요).
+  Shift+F6 트리 읽기 · Ctrl+F6 노드 표시/화살표 맞추기 · Alt+F6 레벨 읽기 · Ctrl+F7 글자 읽기
+  Shift+F9 화살표 다시 보기 · Ctrl+F9 맵 시작/끝 (F6 하나로도 알아서 골라요. 어느 키든 한 번 = 한 번만 읽기)
+  ※ F8은 게임 스크린샷 키라서 비워 뒀어요.
   ※ 같은 자리에서 같은 키를 한 번 더 누르면 카드가 닫혀요.
-  ※ F키는 게임 창이 앞에 있을 때만 앱이 가져가요 (다른 프로그램에서는 원래대로 동작).
+  ※ F키(Ctrl·Shift·Alt+F키 포함)는 게임 창이 앞에 있을 때만 앱이 가져가요 (다른 프로그램에서는 원래대로 동작).
   ※ 읽을 게 없을 때 F6을 누르면 게임 위에 단축키 목록이 떠요. 앱 아래 상태줄에도 늘 보여요.
 
 1) 빌드 탭: PoB2 빌드 코드나 게임 빌드 플래너 파일을 불러와요. 한 번 불러오면 저장돼서 켤 때 자동으로 열려요.
@@ -342,6 +345,13 @@ class SettingsPage(ttk.Frame):
         ttk.Label(nr, text='비우면 첫 레벨업 줄에서 가져와요 (파티원 레벨업과 구분용)', foreground='#8a93a3').pack(side='left')
         self.clog_note = ttk.Label(lg, text='', foreground='#8a93a3')
         self.clog_note.pack(anchor='w', pady=(2, 0))
+        mk = ttk.LabelFrame(tab_gen, text='시세 기록 (시세표의 하루·한 달 흐름)', padding=6)
+        mk.pack(fill='x', pady=(8, 0))
+        self.mk_note = ttk.Label(mk, text='', foreground='#8a93a3')
+        self.mk_note.pack(side='left')
+        ttk.Button(mk, text='시세 기록 지우기', command=self.clear_market).pack(side='right')
+        self._market_size()
+        self.bind('<Map>', lambda _e: self._market_size(), add='+')
         mo = ttk.LabelFrame(tab_gen, text='왼쪽 메뉴 순서 (바로 적용, 저장 필요 없음)', padding=6)
         mo.pack(fill='x', pady=(8, 0))
         ttk.Label(mo, text='메뉴 이름을 마우스로 끌어서 옮기거나, 오른쪽 클릭 → 위로/아래로.').pack(side='left')
@@ -427,6 +437,22 @@ class SettingsPage(ttk.Frame):
             if val is not None:
                 v.set(val)
         self._check_dirty()
+
+    def _market_size(self):
+        from ..market import board
+        b = board.storage()
+        mb = lambda n: f'{n / 1048576:.1f}MB'      # noqa: E731
+        self.mk_note.configure(text=f'기록 {mb(b["history"])} · 1시간 사본 {mb(b["cache"])} · 아이콘 {mb(b["icons"])}  '
+                                    f'(시간별 48시간 + 하루 1개씩 90일만 두고 오래된 건 저절로 지워요)')
+
+    def clear_market(self):
+        from ..market import board
+        board.clear_storage()
+        app = self.state.app
+        if app is not None and '시세' in app.pages:
+            app.pages['시세'].board.hist = {}
+        self._market_size()
+        self.state.status('시세 기록을 지웠어요 (다음에 시세표를 열면 새로 받아요).')
 
     def _show_adv(self, adv):
         open_ = self.adv_shown.get()

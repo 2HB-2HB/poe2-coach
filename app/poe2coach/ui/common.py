@@ -26,15 +26,16 @@ DEFAULT_HOTKEYS = {
     'item': 'F7',                # item under the mouse: copy once, evaluation + price card
     'craft': 'F10',              # item under the mouse: copy once, crafting coach card (user: price and craft = separate keys)
     'toggle': 'F9',              # (F8 is POE2's own screenshot key) close the in-game card/arrows, or show the arrows again when nothing is up
-    # extra actions: not bound by default, can be given a key in Settings
+    # one key per job again (user 2026-12-21: don't squeeze everything into F6). All rebindable in Settings.
+    'tree_read': 'Shift+F6',     # read the allocated passive nodes from the open tree (screen picture)
+    'realign': 'Ctrl+F6',        # mark the hovered passive node / line the arrows up again
+    'level': 'Alt+F6',           # read the character level from the screen (character panel / select screen)
+    'ocr': 'Ctrl+F7',            # OCR fallback: read the screen around the mouse once
+    'overlay': 'Shift+F9',       # show the route overlay again (same alignment, no read)
+    'map_toggle': 'Ctrl+F9',     # map run log: start a map / end it (no screen read)
+    # not bound by default
     'copied': '',                # (old F7) the copied item: crafting coach when it is being crafted, else evaluation
-    'ocr': '',                   # OCR fallback: read the screen around the mouse once
-    'overlay': '',               # show the route overlay again (same alignment)
-    'realign': '',               # mark the hovered passive node / line the arrows up again
-    'card_close': '',            # close the in-game card / arrows right away
-    'level': '',                 # read the character level from the screen (character panel / select screen)
-    'tree_read': '',             # read the allocated passive nodes from the open tree (screen picture)
-    'map_toggle': '',            # map run log: start a map / end it (no screen read)
+    'card_close': '',            # close the in-game card / arrows right away (F9 already does)
 }
 
 # Defaults before 1.0.13. A saved key equal to its old default is moved to the new default on load;
@@ -43,6 +44,8 @@ OLD_DEFAULT_HOTKEYS = {
     'item': 'Ctrl+Alt+I', 'craft': 'Ctrl+Alt+K', 'ocr': 'Ctrl+Alt+P', 'overlay': 'Ctrl+Alt+O',
     'realign': 'Ctrl+Alt+L', 'card_close': 'Ctrl+Alt+X', 'level': 'Ctrl+Alt+J', 'tree_read': 'Ctrl+Alt+T',
 }
+
+LAYOUT4_KEYS = ('tree_read', 'realign', 'level', 'ocr', 'overlay', 'map_toggle')
 
 HOTKEY_SHORT = {'smart': '화면 읽기', 'copied': '아이템(자동 판단)', 'toggle': '닫기/화살표', 'item': '시세·평가',
                 'craft': '제작 코치', 'ocr': '글자 읽기',
@@ -117,7 +120,7 @@ class Settings:
     show_guide_diff: bool = False       # passive arrows: grey X on taken nodes the guide does not have
     send_copy: bool = True              # F7 sends one Ctrl+C to the game first (one action per key press)
     restore_clipboard: bool = False     # read my old clipboard before F7's copy and put it back (= a 2nd read)
-    hotkey_layout: int = 3               # 2 = toggle moved off F8; 3 = F7 price / F10 craft split; old files start at 0
+    hotkey_layout: int = 4               # 2 = toggle moved off F8; 3 = F7 price / F10 craft split; 4 = own key per job
     fkeys_always: bool = False          # take bare F-keys all the time (if the game is never detected)
     update_silently: bool = False       # install a found update by itself (only while the game is not in front)
     close_to_tray: bool = True          # the window's X hides the coach to the tray (hotkeys keep working)
@@ -129,6 +132,8 @@ class Settings:
     wheel_samples: list = field(default_factory=list)   # learned per-notch zoom estimates (from F6 realigns)
     save_captures: bool = True          # keep each F6 picture + what was read (user_dir/captures, newest 20)
     client_log: bool = True             # read the game's Client.txt (read only; user turned it on by default 2026-12-20)
+    market_favs: list = field(default_factory=list)   # 시세표 starred item ids
+    market_sort: str = 'stock'          # 시세표 sort choice
     client_log_default: int = 1         # 1 = the on-by-default switch was applied to this settings file once
     client_log_path: str = ''           # '' = find it automatically
     client_log_maps: bool = True        # with the log on: start / end the map record by itself
@@ -155,6 +160,13 @@ class Settings:
                 if hk.get('copied') == 'F7' and not hk.get('item') and not hk.get('craft') and 'F10' not in used:
                     hk.update(copied='', item='F7', craft='F10')     # untouched smart F7 -> price F7 + craft F10
                 s.hotkey_layout = 3
+            if s.hotkey_layout < 4:
+                hk = s.hotkeys
+                for k in LAYOUT4_KEYS:          # empty before 1.4.5 because there was no default: give one now
+                    used = set(v for v in hk.values() if v)
+                    if not hk.get(k) and DEFAULT_HOTKEYS[k] not in used:
+                        hk[k] = DEFAULT_HOTKEYS[k]
+                s.hotkey_layout = 4
             if int(data.get('client_log_default', 0) or 0) < 1:
                 s.client_log = True                     # user 2026-12-20: game log reading on by default (once)
                 s.client_log_default = 1

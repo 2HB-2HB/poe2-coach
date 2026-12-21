@@ -1,0 +1,489 @@
+"""시세표 화면 (시세 탭 첫 화면): 왼쪽 분류 목록 + 검색·정렬 + 표 (아이콘, 한글/영어 이름, 엑잘·디바인 가격,
+한 달·일주일·하루 전 대비 흐름, 거래량/매물 수, 즐겨찾기 별, 비교 체크).
+
+Data: market/board.py (poe.ninja public prices, at most one request per category per hour, kept on disk). Network
+only: nothing here reads the screen or the game. Icons come from the price site's image links, downloaded once on
+a worker thread and kept in user_dir/market_icons."""
+from __future__ import annotations
+
+import hashlib
+import io
+import queue
+import threading
+import time
+import tkinter as tk
+import urllib.request
+import webbrowser
+from tkinter import ttk
+
+from .. import paths
+from ..market import board, prices
+from .common import COLORS, FONT, FONT_B, run_bg
+
+try:
+    from PIL import Image, ImageTk
+except ImportError:                                  # icons are optional
+    Image = ImageTk = None
+
+ROW_H = 58
+UP, DOWN = '#ff6b81', '#5fa8ff'
+BG, PANEL, LINE = '#10141c', '#161c27', '#253043'
+
+
+class IconLoader:
+    """Downloads row icons one by one on a worker thread (disk cache), hands PhotoImages to the Tk thread."""
+
+    def __init__(self, root, redraw):
+        self.root, self.redraw = root, redraw
+        self.imgs, self.want, self.bad = {}, queue.Queue(), set()
+        self.ready = queue.Queue()
+        self.asked = set()
+        self.dir = paths.user_dir() / 'market_icons'
+        threading.Thread(target=self._work, daemon=True, name='market-icons').start()
+        self._pump()
+
+    def get(self, url, size=40):
+        if not url or Image is None or url in self.bad:
+            return None
+        key = (url, size)
+        if key in self.imgs:
+            return self.imgs[key]
+        if key not in self.asked:
+            self.asked.add(key)
+            self.want.put(key)
+        return None
+
+    def _work(self):
+        while True:
+            url, size = self.want.get()
+            try:
+                self.dir.mkdir(parents=True, exist_ok=True)
+                f = self.dir / (hashlib.sha1(url.encode()).hexdigest()[:20] + '.img')
+                if f.exists():
+                    raw = f.read_bytes()
+                else:
+                    req = urllib.request.Request(url, headers={'User-Agent': 'POE2-Coach (personal tool)'})
+                    with urllib.request.urlopen(req, timeout=10) as r:
+                        raw = r.read(2_000_000)
+                    f.write_bytes(raw)
+                im = Image.open(io.BytesIO(raw)).convert('RGBA')
+                im.thumbnail((size, size), Image.LANCZOS)
+                self.ready.put(((url, size), im))
+            except Exception:                         # noqa: BLE001 - an icon is never worth an error
+                self.bad.add(url)
+            self._trim()
+            time.sleep(0.05)                          # gentle on the image host
+
+    def _trim(self, keep=2500):
+        """Icons folder never grows past ~2500 small files (oldest go first)."""
+        try:
+            files = list(self.dir.iterdir())
+            if len(files) > keep:
+                files.sort(key=lambda f: f.stat().st_mtime)
+                for f in files[:len(files) - keep]:
+                    f.unlink()
+        except OSError:
+            pass
+
+    def _pump(self):
+        got = False
+        while not self.ready.empty():
+            key, im = self.ready.get()
+            self.imgs[key] = ImageTk.PhotoImage(im, master=self.root)
+            got = True
+        if got:
+            self.redraw()
+        self.root.after(200, self._pump)
+
+
+class MarketBoard(tk.Frame):
+    def __init__(self, parent, state):
+        super().__init__(parent, bg=BG)
+        self.state = state
+        self.rows, self.at, self.cat = [], 0, 'all'
+        self.picked = set()
+        self.only_picked = False
+        self.hist = board.load_history()
+        self.loading = False
+        self.uniques_loaded = False
+        self.shown = []
+        self.icons = IconLoader(self, self._draw_rows)
+
+        # ---- left: categories
+        left = tk.Frame(self, bg=PANEL, width=210)
+        left.pack(side='left', fill='y')
+        left.pack_propagate(False)
+        hd = tk.Frame(left, bg=PANEL)
+        hd.pack(fill='x', padx=12, pady=(10, 4))
+        tk.Label(hd, text='카테고리', bg=PANEL, fg=COLORS['dim'], font=FONT).pack(side='left')
+        tk.Label(hd, text='아이템 수', bg=PANEL, fg=COLORS['dim'], font=FONT).pack(side='right')
+        self.cat_rows = {}
+        for key, ko, _how in board.CATEGORIES:
+            r = tk.Frame(left, bg=PANEL, cursor='hand2', highlightthickness=1, highlightbackground=PANEL)
+            r.pack(fill='x', padx=8, pady=1)
+            a = tk.Label(r, text=ko, bg=PANEL, fg=COLORS['fg'], font=FONT_B, anchor='w', padx=8, pady=3)
+            a.pack(side='left', fill='x', expand=True)
+            b = tk.Label(r, text='', bg=PANEL, fg=COLORS['dim'], font=FONT, padx=8)
+            b.pack(side='right')
+            for w in (r, a, b):
+                w.bind('<Button-1>', lambda _e, k=key: self.pick_cat(k))
+            self.cat_rows[key] = (r, a, b)
+
+        # ---- right: search bar, table
+        right = tk.Frame(self, bg=BG)
+        right.pack(side='left', fill='both', expand=True, padx=(10, 0))
+        bar = tk.Frame(right, bg=BG)
+        bar.pack(fill='x', pady=(8, 4))
+        self.q = tk.StringVar()
+        self.q.trace_add('write', lambda *_: self._refilter())
+        sb = tk.Frame(bar, bg=COLORS['input'], highlightthickness=1, highlightbackground=LINE)
+        sb.pack(side='left', fill='x', expand=True)
+        tk.Label(sb, text='🔍', bg=COLORS['input'], fg=COLORS['dim']).pack(side='left', padx=(8, 2))
+        self.entry = tk.Entry(sb, textvariable=self.q, bg=COLORS['input'], fg=COLORS['fg'], relief='flat',
+                              insertbackground=COLORS['fg'], font=FONT)
+        self.entry.pack(side='left', fill='x', expand=True, ipady=6)
+        self.hint = tk.Label(sb, text='이름으로 찾기 — 쉼표로 여러 개 (예: 신성, 엑잘)', bg=COLORS['input'],
+                             fg=COLORS['dim'], font=FONT)
+        self.hint.place(x=34, rely=0.5, anchor='w')
+        self.entry.bind('<FocusIn>', lambda _e: self.hint.place_forget())
+        self.entry.bind('<FocusOut>', lambda _e: self._hint())
+        self.sort = tk.StringVar(value=dict(board.SORTS).get(state.settings.market_sort, board.SORTS[0][1]))
+        cb = ttk.Combobox(bar, textvariable=self.sort, values=[s for _, s in board.SORTS], state='readonly', width=14)
+        cb.pack(side='left', padx=6)
+        cb.bind('<<ComboboxSelected>>', lambda _e: self._sort_changed())
+        self.pick_btn = tk.Label(bar, text='☑ 체크한 것만', bg=COLORS['button'], fg=COLORS['fg'], padx=10, pady=5,
+                                 cursor='hand2', font=FONT)
+        self.pick_btn.pack(side='left')
+        self.pick_btn.bind('<Button-1>', lambda _e: self._toggle_only())
+        rf = tk.Label(bar, text='⟳ 새로 받기', bg=COLORS['button'], fg=COLORS['fg'], padx=10, pady=5, cursor='hand2',
+                      font=FONT)
+        rf.pack(side='left', padx=6)
+        rf.bind('<Button-1>', lambda _e: self.refresh(force=True))
+
+        info = tk.Frame(right, bg=BG)
+        info.pack(fill='x')
+        self.when = tk.Label(info, text='', bg=BG, fg=COLORS['dim'], font=FONT, anchor='w')
+        self.when.pack(side='left')
+        tk.Label(right, text=board.SOURCE_NOTE, bg=BG, fg='#6f7887', font=(FONT[0], FONT[1] - 1),
+                 anchor='w', justify='left').pack(fill='x')
+
+        # header
+        self.head = tk.Canvas(right, height=54, bg=PANEL, highlightthickness=0)
+        self.head.pack(fill='x', pady=(6, 0))
+        body = tk.Frame(right, bg=BG)
+        body.pack(fill='both', expand=True)
+        self.cv = tk.Canvas(body, bg=BG, highlightthickness=0)
+        self.cv.pack(side='left', fill='both', expand=True)
+        self.sbar = ttk.Scrollbar(body, orient='vertical', command=self._yview)
+        self.sbar.pack(side='right', fill='y')
+        self.cv.configure(yscrollcommand=self._yset)
+        self.cv.bind('<Configure>', lambda _e: (self._draw_head(), self._draw_rows()))
+        for w in (self.cv,):
+            w.bind('<MouseWheel>', self._wheel)
+            w.bind('<Button-4>', lambda _e: self._scroll(-3))
+            w.bind('<Button-5>', lambda _e: self._scroll(3))
+        self.cv.bind('<Button-1>', self._click)
+        self.trade_box = None
+        self.bind('<Map>', lambda _e: self.refresh(), add='+')
+        self.after(HOUR_MS, self._hourly)
+
+    # ------------------------------------------------------------ data
+    def league(self):
+        return prices.ninja_league(self.state.settings.league)
+
+    def refresh(self, force=False):
+        """Fetch what's older than an hour (or, with force, older than 5 minutes). One request per category."""
+        if self.loading:
+            return
+        if not force and self.rows and time.time() - self.at < board.HOUR:
+            return
+        self.loading = True
+        self.when.configure(text='시세 받는 중...')
+        uniques = self.uniques_loaded or self.cat == 'unique'
+
+        def work():
+            lg = self.league()
+            return lg, board.load(lg, uniques=uniques, force=force), board.feed_history()
+
+        def done(res):
+            lg, got, feed = res
+            if feed:
+                board.merge(self.hist, feed)          # the GitHub job's hours while this PC was off
+            self.loading = False
+            self.uniques_loaded = self.uniques_loaded or uniques
+            self.rows, self.at, self.lg = got['rows'], got['at'], lg
+            board.record(self.hist, lg, self.rows, got['at'] or time.time())
+            board.save_history(self.hist)
+            self.when.configure(text=f'{lg} · {board.when_text(self.at)}' +
+                                (f' · 못 받은 분류: {", ".join(got["failed"])}' if got['failed'] else ''))
+            self._counts()
+            self._refilter()
+
+        def fail(msg):
+            self.loading = False
+            self.when.configure(text=f'시세를 못 받았어요: {msg}')
+
+        run_bg(self, work, done, fail)
+
+    def _hourly(self):
+        if self.winfo_ismapped():
+            self.refresh()
+        self.after(HOUR_MS, self._hourly)
+
+    def _counts(self):
+        c = board.counts(self.rows, self.state.settings.market_favs)
+        for key, (_r, _a, b) in self.cat_rows.items():
+            how = dict((k, h) for k, _ko, h in board.CATEGORIES).get(key)
+            if how and how[0] == 'trade':
+                b.configure(text='검색')
+            elif key == 'unique' and not self.uniques_loaded:
+                b.configure(text='—')
+            else:
+                b.configure(text=f'{c.get(key, 0)}개')
+        self._mark_cat()
+
+    def _mark_cat(self):
+        for key, (r, a, b) in self.cat_rows.items():
+            on = key == self.cat
+            bg = '#202a3b' if on else PANEL
+            r.configure(bg=bg, highlightbackground=COLORS['gold'] if on else PANEL)
+            a.configure(bg=bg, fg=COLORS['gold'] if on else COLORS['fg'])
+            b.configure(bg=bg)
+
+    def pick_cat(self, key):
+        self.cat = key
+        self._mark_cat()
+        self._draw_head()
+        how = dict((k, h) for k, _ko, h in board.CATEGORIES).get(key)
+        if how and how[0] == 'trade':
+            self._show_trade(key)
+            return
+        self._hide_trade()
+        if key == 'unique' and not self.uniques_loaded and not self.loading:
+            self.refresh(force=True)
+        self._refilter()
+
+    def _sort_key(self):
+        return {v: k for k, v in board.SORTS}.get(self.sort.get(), 'stock')
+
+    def _sort_changed(self):
+        self.state.settings.market_sort = self._sort_key()
+        self.state.settings.save()
+        self._refilter()
+
+    def _toggle_only(self):
+        self.only_picked = not self.only_picked
+        self.pick_btn.configure(bg=COLORS['gold'] if self.only_picked else COLORS['button'],
+                                fg='#141923' if self.only_picked else COLORS['fg'])
+        self._refilter()
+
+    def _hint(self):
+        if not self.q.get():
+            self.hint.place(x=34, rely=0.5, anchor='w')
+
+    def _refilter(self):
+        if self.q.get():
+            self.hint.place_forget()
+        elif self.focus_get() is not self.entry:
+            self._hint()
+        self.shown = board.view(self.rows, self.cat, self.q.get(), self._sort_key(), self.state.settings.market_favs,
+                                self.picked, self.only_picked)
+        self.cv.yview_moveto(0)
+        self._draw_rows()
+
+    # ------------------------------------------------------------ trade-only categories
+    def _show_trade(self, key):
+        self._hide_trade()
+        f = tk.Frame(self.cv, bg=PANEL, padx=20, pady=16)
+        self.trade_box = self.cv.create_window(10, 10, window=f, anchor='nw')
+        what = '서판' if key == 'tablets' else '일반 베이스'
+        tk.Label(f, text=f'{what}는 교환소 시세가 없어요 — 공식 거래소 등록가로 찾아요', bg=PANEL, fg=COLORS['fg'],
+                 font=FONT_B).pack(anchor='w')
+        tk.Label(f, text=('옵션 붙은 서판·장비는 게임에서 아이템에 마우스를 올리고 F7을 누르면 비슷한 매물을 찾아요. '
+                          '여기서는 이름으로 바로 검색해요 (브라우저).'),
+                 bg=PANEL, fg=COLORS['dim'], font=FONT, wraplength=700, justify='left').pack(anchor='w', pady=(4, 10))
+        row = tk.Frame(f, bg=PANEL)
+        row.pack(anchor='w')
+        tk.Label(row, text='이름 (한글/영어):', bg=PANEL, fg=COLORS['fg'], font=FONT).pack(side='left')
+        name = tk.StringVar(value='방사능 노출 서판' if key == 'tablets' else '')
+        tk.Entry(row, textvariable=name, width=28, bg=COLORS['input'], fg=COLORS['fg'], relief='flat',
+                 insertbackground=COLORS['fg'], font=FONT).pack(side='left', padx=6, ipady=4)
+        ilvl = tk.StringVar(value='')
+        if key == 'bases':
+            tk.Label(row, text='아이템 레벨 이상:', bg=PANEL, fg=COLORS['fg'], font=FONT).pack(side='left')
+            tk.Entry(row, textvariable=ilvl, width=5, bg=COLORS['input'], fg=COLORS['fg'], relief='flat',
+                     insertbackground=COLORS['fg'], font=FONT).pack(side='left', padx=6, ipady=4)
+        msg = tk.Label(f, text='', bg=PANEL, fg=COLORS['warn'], font=FONT)
+
+        def go():
+            lv = ilvl.get().strip()
+            url = board.base_search_url(name.get(), self.league(), self.state.settings.korean_trade,
+                                        int(lv) if lv.isdigit() else None, normal=(key == 'bases'))
+            if not url:
+                msg.configure(text='그 이름의 베이스를 못 찾았어요. 게임에 보이는 이름 그대로 적어 주세요.')
+                return
+            msg.configure(text='')
+            webbrowser.open(url)
+
+        tk.Button(row, text='공식 거래소에서 찾기', command=go, bg=COLORS['gold'], fg='#141923', relief='flat',
+                  font=FONT_B, padx=12, pady=3, cursor='hand2').pack(side='left', padx=8)
+        msg.pack(anchor='w', pady=(8, 0))
+        self.shown = []
+        self.cv.delete('row')
+        self.cv.configure(scrollregion=(0, 0, 1, 1))
+
+    def _hide_trade(self):
+        if self.trade_box is not None:
+            w = self.cv.nametowidget(self.cv.itemcget(self.trade_box, 'window'))
+            self.cv.delete(self.trade_box)
+            w.destroy()
+            self.trade_box = None
+
+    # ------------------------------------------------------------ drawing
+    def _cols(self):
+        """Columns measured from the right edge, so a narrow window keeps every number visible
+        (the month column goes first when there is no room)."""
+        w = max(640, self.cv.winfo_width())
+        c = {'star': 22, 'chk': 52, 'icon': 92, 'name': 122, 'w': w}
+        x = w - 18
+        c['stock'] = x
+        x -= 120
+        for k in ('day', 'week', 'month'):
+            c[k] = x - 45
+            x -= 100
+        c['month_on'] = w >= 1050
+        if not c['month_on']:
+            x += 100
+        c['dv'] = x - 6
+        c['ex'] = x - 110
+        return c
+
+    def _draw_head(self):
+        c = self._cols()
+        h = self.head
+        h.delete('all')
+        h.create_text(c['star'], 27, text='☆', fill=COLORS['dim'], font=FONT_B)
+        h.create_text(c['name'], 27, text='아이템', fill=COLORS['fg'], font=FONT_B, anchor='w')
+        h.create_text(c['ex'], 27, text='엑잘 가격', fill=COLORS['fg'], font=FONT_B, anchor='e')
+        h.create_text(c['dv'], 27, text='디바인 가격', fill=COLORS['fg'], font=FONT_B, anchor='e')
+        left = c['month'] if c['month_on'] else c['week']
+        h.create_text((left + c['day']) // 2, 14, text='시세 흐름 · 각 기간 전 대비', fill=COLORS['fg'], font=FONT_B)
+        h.create_line(left - 40, 25, c['day'] + 40, 25, fill=LINE)
+        for k, t in (('month', '한 달 전'), ('week', '일주일 전'), ('day', '하루 전')):
+            if k != 'month' or c['month_on']:
+                h.create_text(c[k], 40, text=t, fill=COLORS['dim'], font=FONT)
+        stock = '매물 수' if self.cat == 'unique' else '거래량 (하루)'
+        h.create_text(c['stock'], 27, text=stock, fill=COLORS['fg'], font=FONT_B, anchor='e')
+
+    def _yview(self, *a):
+        self.cv.yview(*a)
+        self._draw_rows()
+
+    def _yset(self, a, b):
+        self.sbar.set(a, b)
+
+    def _scroll(self, n):
+        self.cv.yview_scroll(n, 'units')
+        self._draw_rows()
+
+    def _wheel(self, e):
+        self._scroll(-3 if e.delta > 0 else 3)
+
+    def _draw_rows(self):
+        if self.trade_box is not None:
+            return
+        cv = self.cv
+        cv.delete('row')
+        c = self._cols()
+        total = len(self.shown) * ROW_H
+        cv.configure(scrollregion=(0, 0, c['w'], max(total, 1)), yscrollincrement=ROW_H // 3)
+        if not self.shown:
+            txt = '시세 받는 중...' if self.loading else ('검색에 맞는 아이템이 없어요.' if self.rows else '')
+            cv.create_text(c['w'] // 2, 60, text=txt, fill=COLORS['dim'], font=FONT, tags='row')
+            return
+        top = cv.canvasy(0)
+        first = max(0, int(top // ROW_H) - 1)
+        last = min(len(self.shown), first + int(cv.winfo_height() // ROW_H) + 3)
+        favs = set(self.state.settings.market_favs)
+        lg = getattr(self, 'lg', '')
+        for i in range(first, last):
+            r = self.shown[i]
+            y = i * ROW_H
+            mid = y + ROW_H // 2
+            picked = r['id'] in self.picked
+            cv.create_rectangle(0, y + 1, c['w'], y + ROW_H - 1, fill='#1a2232' if picked else PANEL,
+                                outline='', tags='row')
+            cv.create_line(0, y + ROW_H - 1, c['w'], y + ROW_H - 1, fill=LINE, tags='row')
+            cv.create_text(c['star'], mid, text='★' if r['id'] in favs else '☆',
+                           fill=COLORS['gold'] if r['id'] in favs else COLORS['dim'], font=(FONT[0], 14),
+                           tags=('row', f'star:{i}'))
+            cv.create_rectangle(c['chk'] - 8, mid - 8, c['chk'] + 8, mid + 8, outline=COLORS['dim'],
+                                fill=COLORS['gold'] if picked else '', tags=('row', f'chk:{i}'))
+            img = self.icons.get(r.get('image'), 40)
+            if img is not None:
+                cv.create_image(c['icon'], mid, image=img, tags='row')
+            ko = r.get('ko') or r['en']
+            cv.create_text(c['name'], mid - 9, text=ko + (' (타락)' if r.get('corrupted') else ''),
+                           fill=COLORS['fg'], font=FONT_B, anchor='w', tags='row')
+            sub = r['en'] if r.get('ko') else ''
+            if r.get('base'):
+                sub = f'{sub} · {r["base"]}' if sub else r['base']
+            cv.create_text(c['name'], mid + 11, text=sub, fill=COLORS['dim'], font=(FONT[0], FONT[1] - 1),
+                           anchor='w', tags='row')
+            a, b = board.price_texts(r)
+            ex, dv = board.in_units(r)
+            cv.create_text(c['ex'], mid, text=a, anchor='e', tags='row',
+                           fill=COLORS['fg'], font=FONT_B if dv is not None and dv < 1 else FONT)
+            cv.create_text(c['dv'], mid, text=b, anchor='e', tags='row',
+                           fill=COLORS['fg'], font=FONT_B if dv is not None and dv >= 1 else FONT)
+            if c['month_on']:
+                mon, mpts = board.month_change(self.hist, lg, r)
+                self._trend(c['month'], mid, mon, mpts)
+            self._trend(c['week'], mid, r.get('week'), board.week_points(r))
+            day, dpts = board.day_change(self.hist, lg, r)
+            self._trend(c['day'], mid, day, dpts)
+            st = r.get('stock')
+            cv.create_text(c['stock'], mid, text=(f'{st:,}+' if st >= 10000 and r['cat'] == 'unique' else f'{st:,}')
+                           if isinstance(st, int) else '—', fill=COLORS['fg'],
+                           font=FONT, anchor='e', tags='row')
+
+    def _trend(self, x, mid, pct, pts):
+        cv = self.cv
+        if pct is None and len(pts) < 2:
+            cv.create_text(x, mid, text='—', fill=COLORS['dim'], font=FONT, tags='row')
+            return
+        col = UP if (pct or 0) >= 0 else DOWN
+        if len(pts) >= 2:
+            lo, hi = min(pts), max(pts)
+            span = (hi - lo) or 1
+            w, h = 64, 18
+            xy = []
+            for k, p in enumerate(pts):
+                xy += [x - w // 2 + k * w / (len(pts) - 1), mid - 4 - (p - lo) / span * h]
+            cv.create_line(*xy, fill=col, width=1.6, tags='row')
+            cv.create_oval(xy[-2] - 2.5, xy[-1] - 2.5, xy[-2] + 2.5, xy[-1] + 2.5, fill=col, outline='', tags='row')
+        if pct is not None:
+            arrow = '▲' if pct >= 0 else '▼'
+            cv.create_text(x, mid + 14, text=f'{arrow} {abs(pct):.1f}%', fill=col, font=(FONT[0], FONT[1] - 1),
+                           tags='row')
+
+    def _click(self, e):
+        for item in self.cv.find_overlapping(e.x - 1, self.cv.canvasy(e.y) - 1, e.x + 1, self.cv.canvasy(e.y) + 1):
+            for t in self.cv.gettags(item):
+                if t.startswith('star:'):
+                    r = self.shown[int(t[5:])]
+                    favs = list(self.state.settings.market_favs)
+                    favs.remove(r['id']) if r['id'] in favs else favs.append(r['id'])
+                    self.state.settings.market_favs = favs
+                    self.state.settings.save()
+                    self._counts()
+                    self._draw_rows()
+                    return
+                if t.startswith('chk:'):
+                    r = self.shown[int(t[4:])]
+                    self.picked.symmetric_difference_update({r['id']})
+                    self._draw_rows()
+                    return
+
+
+HOUR_MS = 3600 * 1000

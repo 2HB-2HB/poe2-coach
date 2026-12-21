@@ -1,0 +1,50 @@
+# Hourly price history for the app's 시세표 (user 2026-12-21: keep collecting on GitHub while the PC is off).
+# One request per poe.ninja category per hour. The result is ONE commit on the `price-data` branch, replaced every
+# hour (force push), so the repository never grows. The app downloads history.json.gz from that branch.
+name: price-feed
+
+on:
+  schedule:
+    - cron: '17 * * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: price-feed
+  cancel-in-progress: false
+
+jobs:
+  feed:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Previous history
+        run: |
+          mkdir -p /tmp/old
+          if git fetch --depth=1 origin price-data 2>/dev/null; then
+            git show FETCH_HEAD:history.json.gz > /tmp/old/history.json.gz || true
+          fi
+
+      - name: Collect one hour
+        run: python3 tools/price_feed.py /tmp/out /tmp/old/history.json.gz
+
+      - name: Publish (one commit, replaced each hour)
+        run: |
+          cd /tmp/out
+          git init -q -b price-data
+          git config user.name "price-feed"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          printf '# price-data\n\nHourly price history for POE2 Coach (poe.ninja public prices, collected once per hour).\nNot affiliated with or endorsed by Grinding Gear Games. Replaced every hour; no history is kept in git.\n' > README.md
+          git add -A
+          git commit -q -m "price history $(date -u +%Y-%m-%dT%H:%MZ)"
+          git push -q --force "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" price-data
+        env:
+          GH_TOKEN: ${{ github.token }}

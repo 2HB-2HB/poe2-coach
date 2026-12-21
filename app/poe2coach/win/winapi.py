@@ -116,12 +116,13 @@ def parse_combo(text: str):
 
 
 def game_only(text: str) -> bool:
-    """A bare F-key: only taken while POE2 is the window in front, so other programs keep their F-keys."""
+    """Any F-key combo (F6, Ctrl+F6, ...): only taken while POE2 is the window in front, so other programs keep
+    their F-keys."""
     try:
-        mods, _ = parse_combo(text)
+        _, vk = parse_combo(text)
     except ValueError:
         return False
-    return mods == MOD_NOREPEAT
+    return 0x70 <= vk <= 0x7B
 
 
 def is_game_exe(name: str) -> bool:
@@ -149,8 +150,8 @@ def _log(msg):
 class Hotkeys:
     """Registers combos with Windows. Pressed names arrive in `self.events` (a queue the UI polls).
 
-    Combos with Ctrl/Alt/Shift are registered all the time. A bare F-key is registered only while the game is
-    the window in front (set_game_front), so F6 still works as usual in a browser or Explorer."""
+    Combos with Ctrl/Alt/Shift + a letter are registered all the time. F-key combos are registered only while the game
+    is the window in front (set_game_front), so F6 still works as usual in a browser or Explorer."""
 
     def __init__(self, combos: dict, fkeys_always: bool = False):
         self.fkeys_always = fkeys_always       # setting: take bare F-keys all the time (game never detected)
@@ -188,7 +189,7 @@ class Hotkeys:
             except ValueError:
                 self.failed.append(combo)
                 continue
-            if mods == MOD_NOREPEAT and not self.fkeys_always:
+            if 0x70 <= vk <= 0x7B and not self.fkeys_always:
                 bare[i] = (name, mods, vk)
                 continue
             if user.RegisterHotKey(None, i, mods, vk):

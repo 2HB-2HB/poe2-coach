@@ -7,6 +7,7 @@ from tkinter import ttk, messagebox
 
 from .. import evaluate
 from ..market import prices
+from .market_board import MarketBoard
 from .common import COLORS, TextBox, button, run_bg, fmt, FONT_B
 
 
@@ -15,19 +16,28 @@ class MarketPage(ttk.Frame):
     icon = 'market'
 
     def __init__(self, parent, state):
-        super().__init__(parent, padding=10)
+        super().__init__(parent, padding=(10, 6, 10, 10))
         self.state = state
+        # user 2026-12-21: market table first (categories, search, trends); my item / map log on the 2nd tab
+        nb = ttk.Notebook(self, style='Sub.TNotebook')
+        nb.pack(fill='both', expand=True)
+        self.board = MarketBoard(nb, state)
+        tools = ttk.Frame(nb, padding=(4, 8, 4, 4))
+        nb.add(self.board, text='시세표')
+        nb.add(tools, text='내 아이템 시세 · 맵 수익')
+        self.tabs = nb
+        self.tools_tab = tools
         self.item = None
         self.rates = {}
         # order (review 47ca6e2): item price first; league / links / map log are small or folded below it
-        head = ttk.Frame(self)
+        head = ttk.Frame(tools)
         head.pack(fill='x')
         self.league_lab = ttk.Label(head, text='', foreground=COLORS['dim'])
         self.league_lab.pack(side='left')
         self._fold_link(head, '리그·외부 링크 설정', '_set_box')
 
         # ---- 1. the item (main card)
-        card = tk.Frame(self, bg=COLORS['panel'], padx=18, pady=14, highlightthickness=1,
+        card = tk.Frame(tools, bg=COLORS['panel'], padx=18, pady=14, highlightthickness=1,
                         highlightbackground=COLORS['line'])
         card.pack(fill='x', pady=(8, 0))
         tk.Label(card, text='아이템 시세', bg=COLORS['panel'], fg=COLORS['fg'],
@@ -62,12 +72,12 @@ class MarketPage(ttk.Frame):
         button(rr, '이 고유 아이템 공개 시세', self.unique).pack(side='left', padx=6)
 
         # ---- 2. map profit: one summary line, the controls folded
-        mp_head = ttk.Frame(self)
+        mp_head = ttk.Frame(tools)
         mp_head.pack(fill='x', pady=(10, 0))
         self._fold_link(mp_head, '맵 수익 기록', '_map_box')
         self.run_var = tk.StringVar(value='')
         ttk.Label(mp_head, textvariable=self.run_var, foreground='#e8b64c', wraplength=900).pack(side='left', padx=10)
-        mp = ttk.Frame(self, padding=(12, 4, 0, 0))
+        mp = ttk.Frame(tools, padding=(12, 4, 0, 0))
         self._map_box = mp
         mr = ttk.Frame(mp)
         mr.pack(fill='x')
@@ -94,7 +104,7 @@ class MarketPage(ttk.Frame):
         ttk.Label(mp, textvariable=self.loot_var, foreground='#9a978f').pack(anchor='w')
 
         # ---- 3. league, links, rates (folded)
-        sb = ttk.Frame(self, padding=(12, 4, 0, 0))
+        sb = ttk.Frame(tools, padding=(12, 4, 0, 0))
         self._set_box = sb
         r = ttk.Frame(sb)
         r.pack(fill='x')
@@ -121,7 +131,7 @@ class MarketPage(ttk.Frame):
         self.rate_var = tk.StringVar(value='')
         ttk.Label(nin, textvariable=self.rate_var).pack(side='left', padx=8)
 
-        self.out = TextBox(self, height=8)                 # shown once something is written in it (no empty box)
+        self.out = TextBox(tools, height=8)                 # shown once something is written in it (no empty box)
         self._league_text()
         self.bind('<Map>', lambda _e: self._league_text(), add='+')
         self.after(500, self.refresh_runs)
@@ -261,6 +271,7 @@ class MarketPage(ttk.Frame):
         self.item = item
         self.inp.set(item.raw)
         self._show_item(item)
+        self.tabs.select(self.tools_tab)
 
     def _item(self):
         text = self.inp.get()

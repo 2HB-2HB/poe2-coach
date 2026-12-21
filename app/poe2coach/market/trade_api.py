@@ -16,7 +16,7 @@ import urllib.error
 import urllib.parse
 import urllib.request
 
-from .prices import MarketError, trade_query
+from .prices import MarketError, generic_unmapped, trade_query
 
 HOSTS = {True: 'https://poe.kakaogames.com', False: 'https://www.pathofexile.com'}
 UA = 'POE2-Coach/1.0 (personal price check, one search per key press)'
@@ -104,6 +104,10 @@ def price_rare(item, league: str, korean=True, keep=0.9, show=10) -> dict:
     if time.time() - _last['t'] < MIN_GAP:
         raise MarketError('거래소는 5초에 한 번만 물어봐요. 잠시 뒤 다시 눌러 주세요.')
     q = trade_query(item, keep)
+    miss = generic_unmapped(item)
+    if miss:
+        raise MarketError(f'핵심 옵션 {len(miss)}줄을 거래소 조건으로 못 바꿔서 비교 보류해요 '
+                          '(사용 횟수만 맞는 매물은 같은 물건이 아니에요). 거래소 버튼으로 직접 확인해 주세요.')
     if not q['query']['stats'][0]['filters'] and item.rarity != 'Unique':
         raise MarketError('거래소 조건으로 바꿀 수 있는 옵션이 없어요.')
     host = HOSTS[bool(korean)]

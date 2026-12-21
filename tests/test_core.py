@@ -269,7 +269,8 @@ class Windows(unittest.TestCase):
         mods, vk = winapi.parse_combo('F6')              # bare F-keys are allowed (taken only while the game is in front)
         self.assertEqual((mods, vk), (winapi.MOD_NOREPEAT, 0x75))
         self.assertTrue(winapi.game_only('F6'))
-        self.assertFalse(winapi.game_only('Ctrl+F6'))
+        self.assertTrue(winapi.game_only('Ctrl+F6'))         # any F-key combo: only while the game is in front
+        self.assertFalse(winapi.game_only('Ctrl+Alt+I'))
         hk = winapi.Hotkeys({'smart': 'F6', 'item': ''})
         self.assertEqual(hk.combos, {'smart': 'F6'})     # empty = not used, never registered
 

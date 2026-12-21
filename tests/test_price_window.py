@@ -149,6 +149,21 @@ class Tablets(unittest.TestCase):
         v = PV.build(evaluate.read(kr), 'L', '멸망 지도')
         self.assertIn('지도에 마법 몬스터 31% 증가', [m[2] for m in v['mods']])   # shown in Korean
 
+    def test_unmapped_mod_holds_comparison(self):
+        """Review 2026-12-21: uses remaining + one unmapped mod -> no 'similar listing' price, no request made."""
+        from unittest import mock
+        from poe2coach.items import reader
+        from poe2coach.market import prices, trade_api
+        self.assertEqual(prices.generic_unmapped(reader.read(TABLET)), [])
+        odd = TABLET.rstrip() + '\nMonsters fire 7 additional Glorbs\n'
+        it = reader.read(odd)
+        self.assertEqual(prices.generic_unmapped(it), ['Monsters fire 7 additional Glorbs'])
+        with mock.patch.object(trade_api, '_call') as call, mock.patch.dict(trade_api._last, {'t': 0.0}):
+            with self.assertRaises(prices.MarketError) as e:
+                trade_api.price_rare(it, 'L')
+            call.assert_not_called()
+        self.assertIn('비교 보류', str(e.exception))
+
     def test_window_has_no_fake_rank(self):
         ev = evaluate.read(TABLET)
         v = PV.build(ev, 'L', 'Doom Map')

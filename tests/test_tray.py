@@ -134,7 +134,7 @@ class F8Moved(unittest.TestCase):
     def test_old_file_moves_f8(self):
         s = self._load({'hotkeys': {'smart': 'F6', 'copied': 'F7', 'toggle': 'F8'}})
         self.assertEqual(s.hotkeys['toggle'], 'F9')
-        self.assertEqual(s.hotkey_layout, 3)
+        self.assertEqual(s.hotkey_layout, 4)
 
     def test_old_f7_splits_into_price_and_craft(self):
         s = self._load({'hotkeys': {'smart': 'F6', 'copied': 'F7', 'toggle': 'F9', 'item': '', 'craft': ''},
@@ -155,6 +155,17 @@ class F8Moved(unittest.TestCase):
     def test_new_file_keeps_choice(self):
         s = self._load({'hotkeys': {'smart': 'F6', 'copied': 'F7', 'toggle': 'F8'}, 'hotkey_layout': 2})
         self.assertEqual(s.hotkeys['toggle'], 'F8')        # chosen again after the move: the player's choice
+
+    def test_layout4_gives_each_job_a_key(self):
+        s = self._load({'hotkeys': {'smart': 'F6', 'item': 'F7', 'craft': 'F10', 'toggle': 'F9', 'tree_read': '',
+                                    'realign': '', 'level': 'Ctrl+F6', 'ocr': ''}, 'hotkey_layout': 3})
+        self.assertEqual(s.hotkeys['tree_read'], 'Shift+F6')
+        self.assertEqual(s.hotkeys['level'], 'Ctrl+F6')            # my own key stays
+        self.assertEqual(s.hotkeys['realign'], '')                 # its new default is already mine: left empty
+        self.assertEqual(s.hotkeys['map_toggle'], 'Ctrl+F9')
+        self.assertEqual(s.hotkey_layout, 4)
+        again = self._load({'hotkeys': {'smart': 'F6', 'tree_read': ''}, 'hotkey_layout': 4})
+        self.assertEqual(again.hotkeys['tree_read'], '')           # emptied by me after 1.4.5: stays empty
 
     def test_default(self):
         from poe2coach.ui import common
