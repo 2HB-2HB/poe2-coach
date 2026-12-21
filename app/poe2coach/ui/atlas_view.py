@@ -456,6 +456,14 @@ class AtlasTreeView:
             return
         hits = [k for k, n in self.t.nodes.items()
                 if q in n.name.casefold() or q in n.name_en.casefold() or any(q in s.casefold() for s in n.stats)]
+        if not hits:                       # close spellings of a node name (typos)
+            import difflib
+            names = {}
+            for k, n in self.t.nodes.items():
+                for nm in (n.name.casefold(), n.name_en.casefold()):
+                    if nm:
+                        names.setdefault(nm, []).append(k)
+            hits = [k for nm in difflib.get_close_matches(q, list(names), n=5, cutoff=0.7) for k in names[nm]]
         if not hits:
             self.hover_var.set(f'"{self.q.get().strip()}" 노드를 못 찾았어요.')
             return

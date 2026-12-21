@@ -1,6 +1,7 @@
 """Official POE2 1.0 passive tree (grindinggear/poe2-skilltree-export 1.0.0) and path finding."""
 from __future__ import annotations
 
+import difflib
 import hashlib
 import json
 import math
@@ -113,6 +114,9 @@ def from_bytes(raw: bytes) -> 'Tree':
     return Tree(json.loads(raw))
 
 
+SOCKET_WORDS = ('소켓', '주얼', '쥬얼', '주얼소켓', '쥬얼소켓', '보석소켓', 'jewel', 'socket', 'jewelsocket')
+
+
 @dataclass(frozen=True)
 class Node:
     key: str            # numeric id as string (same as PoB "nodes" list)
@@ -124,9 +128,12 @@ class Node:
     notable: bool
     keystone: bool
     stats: tuple
+    socket: bool = False   # jewel socket (game data isJewelSocket; English name "[Jewel] Socket")
 
     @property
     def label(self):
+        if self.socket:                      # game data names some '주얼 슬롯', most none ("[Jewel] Socket")
+            return '주얼 소켓'
         return self.ko or self.name or self.key
 
 
@@ -148,7 +155,8 @@ class Tree:
             if 'x' not in v or 'y' not in v:
                 continue
             self.nodes[k] = Node(k, v.get('id') or '', v.get('name') or '', ko.get(k, ''), float(v['x']), float(v['y']),
-                                 bool(v.get('isNotable')), bool(v.get('isKeystone')), tuple(v.get('stats') or ()))
+                                 bool(v.get('isNotable')), bool(v.get('isKeystone')), tuple(v.get('stats') or ()),
+                                 bool(v.get('isJewelSocket')))
         self.ident_to_key = {v['id']: k for k, v in self.raw.items() if isinstance(v.get('id'), str)}
         normal = {k for k, v in self.raw.items() if not any(v.get(s) for s in SKIP)}
         self.normal = normal
@@ -226,15 +234,33 @@ class Tree:
         return {'steps': order[:points], 'remaining': len(order), 'unreachable': sorted(goal)}
 
     def find(self, text):
-        """Find nodes by Korean or English name (exact, then contains)."""
+        """Find nodes by Korean or English name: exact, then contains, then close spellings (user typed "soket").
+        Socket words (소켓, 주얼/쥬얼, jewel, socket and near misspellings) find the jewel sockets."""
         t = (text or '').strip().casefold()
         if not t:
             return []
-        exact = [n for n in self.nodes.values() if n.key in self.normal and t in (n.name.casefold(), n.ko.casefold())]
+        norm = [n for n in self.nodes.values() if n.key in self.normal]
+        squash = t.replace(' ', '')
+        if squash in SOCKET_WORDS or difflib.get_close_matches(squash, SOCKET_WORDS, n=1, cutoff=0.75):
+            return sorted((n for n in norm if n.socket), key=lambda n: (n.y, n.x))
+        exact = [n for n in norm if t in (n.name.casefold(), n.ko.casefold())]
         if exact:
             return exact
-        return [n for n in self.nodes.values() if n.key in self.normal and (n.notable or n.keystone)
-                and (t in n.name.casefold() or t in n.ko.casefold())][:30]
+        found = [n for n in norm if (n.notable or n.keystone) and (t in n.name.casefold() or t in n.ko.casefold())]
+        if found:
+            return found[:30]
+        found = [n for n in norm if t in n.name.casefold() or t in n.ko.casefold()]
+        if found:
+            return found[:30]
+        # close spellings of a notable / keystone name (Korean or English)
+        names = {}
+        for n in norm:
+            if n.notable or n.keystone:
+                for nm in (n.ko.casefold(), n.name.casefold()):
+                    if nm:
+                        names.setdefault(nm, []).append(n)
+        close = difflib.get_close_matches(t, list(names), n=5, cutoff=0.7)
+        return [n for nm in close for n in names[nm]][:30]
 
     def anchors_near(self, keys, count=3):
         """Three well-spread notable nodes near the route, used to line the overlay up with the game."""

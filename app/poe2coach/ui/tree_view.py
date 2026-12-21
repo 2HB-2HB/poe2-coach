@@ -915,7 +915,7 @@ class TreeWindow:
             title = n.label + (f'  ({n.name})' if n.ko and n.name and n.name != n.ko else '')
             kind = '전직 노드 · ' + ('빌드에서 찍음' if k in self.asc_taken else '빌드에서 안 찍음')
             return title, kind, [stat_text(s) for s in n.stats]
-        kind = '핵심 노드' if n.keystone else ('특출 노드' if n.notable else '일반 노드')
+        kind = '핵심 노드' if n.keystone else ('특출 노드' if n.notable else ('주얼 소켓' if n.socket else '일반 노드'))
         where = []
         if k in self.real:
             where.append('내 트리에 있음')
@@ -929,8 +929,29 @@ class TreeWindow:
             cost = self.cost_from_real(k)
             if cost:
                 where.append(f'내 트리에서 {cost}점 더 찍으면 도달')
-        title = n.label + (f'  ({n.name})' if n.ko and n.name and n.name != n.ko else '')
-        return title, ' · '.join([kind] + where), [stat_text(s) for s in n.stats]
+        title = n.label + (f'  ({n.name})' if n.ko and n.name and n.name != n.ko and not n.socket else '')
+        stats = [stat_text(s) for s in n.stats]
+        if n.socket and not stats:
+            stats = self._socket_lines(k)
+        return title, ' · '.join([kind] + where), stats
+
+    def _socket_lines(self, k):
+        """A jewel socket has no stats of its own: say what it is, and show the build's jewel planned there."""
+        b = getattr(self.state, 'build', None)
+        jw = (getattr(b, 'jewels', None) or {}).get(k)
+        if jw is None:
+            return [x for x in ['주얼을 끼우는 칸이에요. 끼운 주얼의 옵션이 캐릭터에 붙어요.',
+                    '불러온 빌드엔 이 칸에 넣을 주얼 정보가 없어요. 원하는 주얼을 직접 골라 끼우면 돼요.' if b is not None else ''] if x]
+        from .. import datastore
+        from ..craft import moddb
+        lines = [x.strip() for x in jw.text.splitlines() if x.strip()]
+        head = [x for x in lines[:4] if not x.startswith(('Rarity:', 'Item Level', 'Item Class'))
+                and ':' not in x][:2]
+        mods = [x for x in lines if x not in head and ':' not in x and not x.startswith('--')]
+        body = [datastore.ko_name(x) for x in head] + [moddb.ko_line(x) for x in mods]
+        name = body[:len(head)]
+        body = [''] * len(head) + body[len(head):]
+        return ['빌드에서 이 칸에 넣는 주얼:', '  ' + ' · '.join(name)] + ['  ' + x for x in body[len(name):len(name) + 10]]
 
     def cost_from_real(self, k):
         """Points to reach k from my tree (the path planner's count), 0 if unreachable."""
@@ -1219,6 +1240,9 @@ class TreeWindow:
         if not q:
             return
         found = [n for n in self.t.find(q) if n.key in self.items]
+        # my tree / plan / the build's nodes first (60 sockets: the build's own ones are the ones wanted)
+        mine = set(self.real) | set(self.plan) | set(self.guide)
+        found.sort(key=lambda n: n.key not in mine)
         if not found:
             self.hover_var.set(f'"{q}" 노드를 못 찾았어요.')
             return

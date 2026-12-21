@@ -108,6 +108,7 @@ class BuildSummary:
     groups: list = field(default_factory=list)
     items: dict = field(default_factory=dict)        # slot -> EquippedItem
     stats: dict = field(default_factory=dict)        # PlayerStat values saved in the file
+    jewels: dict = field(default_factory=dict)       # tree jewel socket node id -> EquippedItem (active spec)
 
     @property
     def main_skill(self):
@@ -229,6 +230,12 @@ def summary(xml: bytes) -> BuildSummary:
             iid = slot.get('itemId', '0')
             if iid != '0' and iid in by_id:
                 items[slot.get('name')] = EquippedItem(slot.get('name'), iid, _clean_item_text(by_id[iid]))
+    jewels = {}
+    if items_node is not None and spec is not None:
+        for so in spec.iter('Socket'):
+            iid, nid = so.get('itemId', '0'), so.get('nodeId', '')
+            if iid != '0' and nid and iid in by_id:
+                jewels[nid] = EquippedItem(f'Jewel {nid}', iid, _clean_item_text(by_id[iid]))
     stats = {}
     for ps in b.findall('PlayerStat'):
         try:
@@ -239,7 +246,7 @@ def summary(xml: bytes) -> BuildSummary:
         class_name=b.get('className', ''), ascendancy=b.get('ascendClassName', '') or '',
         level=_int(b.get('level'), 1), main_group=_int(b.get('mainSocketGroup'), 1),
         tree_version=spec.get('treeVersion', '') if spec is not None else '',
-        nodes=nodes, weapon_nodes=weapon_nodes, groups=groups, items=items, stats=stats)
+        nodes=nodes, weapon_nodes=weapon_nodes, groups=groups, items=items, stats=stats, jewels=jewels)
 
 
 def _clean_item_text(text):
