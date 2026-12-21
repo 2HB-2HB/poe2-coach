@@ -89,7 +89,7 @@ def build_launcher(out: Path, given: Path | None):
 PILLOW_WHEEL = ('https://files.pythonhosted.org/packages/8c/ce/e7dfc873bdd9828f3b6e5c2bbb74e47a98ec23cc5c74fc4e54462f0d9204/'
                 'pillow-11.3.0-cp312-cp312-win_amd64.whl')
 PILLOW_SHA256 = 'a6444696fce635783440b7f7a9fc24b3ad10a9ea3f0ab66c5905be1c19ccf17d'
-PILLOW_SKIP = ('_avif', '_imagingft', '_webp', '_imagingcms')
+PILLOW_SKIP = ('_avif', '_imagingft', '_imagingcms')   # _webp kept: market icons + items_big are WebP
 
 
 def add_pillow(app_dir: Path, licenses: Path, cache: Path):

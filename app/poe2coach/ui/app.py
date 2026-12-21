@@ -209,11 +209,17 @@ def ui_scale(root, zoom=100) -> float:
 
 
 def window_size(root, ratio=70) -> tuple[int, int]:
-    """Window = ratio % of the screen (checked 2026-12-21: every page fits at 1344x756 = 70 % of 1080p at
-    automatic size). Never bigger than the screen."""
+    """Window = ratio % of the screen height, width kept at 16:9 (1344x756 at 70 % of 1080p) so a wide or
+    ultrawide screen doesn't give a long flat window (user 2026-12-21: "가로가 너무 긴느낌"). Never bigger
+    than the screen."""
     sw, sh = root.winfo_screenwidth(), root.winfo_screenheight()
     r = max(40, min(100, ratio or 70)) / 100.0
-    return min(int(sw * r), sw), min(int(sh * r), sh - 40)
+    h = min(int(sh * r), sh - 40)
+    w = min(int(h * 16 / 9), int(sw * r), sw)
+    return w, h
+
+
+MIN_RATIO = 50      # the window can be dragged down to the 50 % size, never smaller
 
 
 class App:
@@ -1410,11 +1416,13 @@ class App:
         self.quit()
 
     def apply_window_ratio(self, ratio, first=False):
-        """Window = ratio % of the screen, centred; it can't be made smaller than that (100 = maximised)."""
+        """Window = ratio % of the screen, centred (100 = maximised). It can be dragged smaller, down to the
+        50 % size. Windows sometimes keeps the old size when the minimum changes in the same step, so the size
+        is set again a moment later and the result logged (user 2026-12-21: 50 % stayed wide)."""
         root = self.root
         ratio = int(ratio or 70)
+        root.minsize(*window_size(root, MIN_RATIO))
         if ratio >= 100:
-            root.minsize(*window_size(root, 70))
             try:
                 root.state('zoomed')
             except tk.TclError:
@@ -1425,11 +1433,30 @@ class App:
                 root.state('normal')
             except tk.TclError:
                 pass
+            try:
+                root.attributes('-zoomed', False)
+            except tk.TclError:
+                pass
         w, h = window_size(root, ratio)
         sw, sh = root.winfo_screenwidth(), root.winfo_screenheight()
-        root.minsize(1, 1)
-        root.geometry(f'{w}x{h}+{max(0, (sw - w) // 2)}+{max(0, (sh - h) // 2 - 20)}')
-        root.minsize(w, h)
+        geo = f'{w}x{h}+{max(0, (sw - w) // 2)}+{max(0, (sh - h) // 2 - 20)}'
+        root.geometry(geo)
+
+        def again(last):
+            try:
+                if root.state() != 'normal':
+                    return
+                if (root.winfo_width(), root.winfo_height()) != (w, h):
+                    root.geometry(geo)
+                root.update_idletasks()
+                if not last:
+                    root.after(1200, lambda: again(True))
+                    return
+                print(f'[app] window {ratio}%: want {w}x{h}, got {root.winfo_width()}x{root.winfo_height()} '
+                      f'(screen {sw}x{sh})', flush=True)
+            except tk.TclError:
+                pass
+        root.after(200, lambda: again(False))
 
     def set_window_ratio(self, ratio):
         self.state.settings.window_ratio = int(ratio)

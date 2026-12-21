@@ -15,6 +15,7 @@ import tkinter as tk
 import urllib.request
 import webbrowser
 from tkinter import ttk
+from tkinter import font as tkfont
 
 from .. import paths
 from ..market import board, prices
@@ -28,6 +29,23 @@ except ImportError:                                  # icons are optional
 ROW_H = 58
 UP, DOWN = '#ff6b81', '#5fa8ff'
 BG, PANEL, LINE = '#10141c', '#161c27', '#253043'
+
+
+_fonts = {}
+
+
+def fit_text(text, font, width):
+    """Cut text with … so it never runs into the price column."""
+    if not text:
+        return text
+    f = _fonts.get(font)
+    if f is None:
+        f = _fonts[font] = tkfont.Font(font=font)
+    if f.measure(text) <= width:
+        return text
+    while text and f.measure(text + '…') > width:
+        text = text[:-1]
+    return text + '…'
 
 
 class IconLoader:
@@ -69,8 +87,11 @@ class IconLoader:
                 im = Image.open(io.BytesIO(raw)).convert('RGBA')
                 im.thumbnail((size, size), Image.LANCZOS)
                 self.ready.put(((url, size), im))
-            except Exception:                         # noqa: BLE001 - an icon is never worth an error
+            except Exception as exc:                  # noqa: BLE001 - an icon is never worth an error
                 self.bad.add(url)
+                if len(self.bad) in (1, 50):          # one line is enough to tell why (1.4.8: WebP left out)
+                    print(f'[app] market icon not shown ({len(self.bad)}): {type(exc).__name__} {str(exc)[:80]}',
+                          flush=True)
             self._trim()
             time.sleep(0.05)                          # gentle on the image host
 
@@ -116,6 +137,9 @@ class MarketBoard(tk.Frame):
         left = tk.Frame(self, bg=PANEL, width=210)
         left.pack(side='left', fill='y')
         left.pack_propagate(False)
+        self.left = left
+        self.bind('<Configure>', lambda e: e.widget is self and left.configure(width=210 if e.width >= 980 else 160),
+                  add='+')
         hd = tk.Frame(left, bg=PANEL)
         hd.pack(fill='x', padx=12, pady=(10, 4))
         tk.Label(hd, text='카테고리', bg=PANEL, fg=COLORS['dim'], font=FONT).pack(side='left')
@@ -144,7 +168,7 @@ class MarketBoard(tk.Frame):
         sb.pack(side='left', fill='x', expand=True)
         tk.Label(sb, text='🔍', bg=COLORS['input'], fg=COLORS['dim']).pack(side='left', padx=(8, 2))
         self.entry = tk.Entry(sb, textvariable=self.q, bg=COLORS['input'], fg=COLORS['fg'], relief='flat',
-                              insertbackground=COLORS['fg'], font=FONT)
+                              insertbackground=COLORS['fg'], font=FONT, width=8)
         self.entry.pack(side='left', fill='x', expand=True, ipady=6)
         self.hint = tk.Label(sb, text='이름으로 찾기 — 쉼표로 여러 개 (예: 신성, 엑잘)', bg=COLORS['input'],
                              fg=COLORS['dim'], font=FONT)
@@ -171,20 +195,24 @@ class MarketBoard(tk.Frame):
         info = tk.Frame(right, bg=BG)
         info.pack(fill='x')
         self.when = tk.Label(info, text='', bg=BG, fg=COLORS['dim'], font=FONT, anchor='w', justify='left',
-                             wraplength=900)          # many failed categories wrap instead of being cut
+                             wraplength=600)          # many failed categories wrap instead of being cut
         self.when.pack(side='left')
-        tk.Label(right, text=board.SOURCE_NOTE, bg=BG, fg='#6f7887', font=(FONT[0], FONT[1] - 1),
-                 anchor='w', justify='left').pack(fill='x')
+        note = tk.Label(right, text=board.SOURCE_NOTE, bg=BG, fg='#6f7887', font=(FONT[0], FONT[1] - 1),
+                        anchor='w', justify='left', wraplength=600)
+        note.pack(fill='x')
+        right.bind('<Configure>', lambda e: e.widget is right and (
+            note.configure(wraplength=max(200, e.width - 10)), self.when.configure(wraplength=max(200, e.width - 10))),
+            add='+')
 
         # header
-        self.head = tk.Canvas(right, height=54, bg=PANEL, highlightthickness=0)
+        self.head = tk.Canvas(right, height=54, width=200, bg=PANEL, highlightthickness=0)
         self.head.pack(fill='x', pady=(6, 0))
         body = tk.Frame(right, bg=BG)
         body.pack(fill='both', expand=True)
-        self.cv = tk.Canvas(body, bg=BG, highlightthickness=0)
-        self.cv.pack(side='left', fill='both', expand=True)
         self.sbar = ttk.Scrollbar(body, orient='vertical', command=self._yview)
-        self.sbar.pack(side='right', fill='y')
+        self.sbar.pack(side='right', fill='y')          # packed first: a narrow window never cuts it off
+        self.cv = tk.Canvas(body, bg=BG, highlightthickness=0, width=200, height=200)
+        self.cv.pack(side='left', fill='both', expand=True)
         self.cv.configure(yscrollcommand=self._yset)
         self.cv.bind('<Configure>', lambda _e: (self._draw_head(), self._draw_rows()))
         for w in (self.cv,):
@@ -412,21 +440,24 @@ class MarketBoard(tk.Frame):
 
     # ------------------------------------------------------------ drawing
     def _cols(self):
-        """Columns measured from the right edge, so a narrow window keeps every number visible
-        (the month column goes first when there is no room)."""
-        w = max(640, self.cv.winfo_width())
+        """Columns measured from the right edge, so a narrow window keeps every number visible: the month
+        column goes first, then the week column, and the spacing tightens (1.4.9: 50 % window on 1080p)."""
+        w = max(420, self.cv.winfo_width())
+        tight = w < 800
         c = {'star': 22, 'chk': 52, 'icon': 92, 'name': 122, 'w': w}
-        x = w - 18
+        x = w - 14
         c['stock'] = x
-        x -= 120
-        for k in ('day', 'week', 'month'):
-            c[k] = x - 45
-            x -= 100
+        x -= 84 if tight else 120
+        step = 88 if tight else 100
         c['month_on'] = w >= 1050
-        if not c['month_on']:
-            x += 100
+        c['week_on'] = w >= 640
+        for k in ('day', 'week', 'month'):
+            c[k] = x - 42
+            if k == 'day' or (k == 'week' and c['week_on']) or (k == 'month' and c['month_on']):
+                x -= step
         c['dv'] = x - 6
-        c['ex'] = x - 110
+        c['ex'] = x - (92 if tight else 110)
+        c['name_w'] = max(60, c['ex'] - 84 - c['name'])
         return c
 
     def _draw_head(self):
@@ -448,12 +479,12 @@ class MarketBoard(tk.Frame):
         head(c['name'], 27, '아이템', 'name', 'w')
         head(c['ex'], 27, '엑잘 가격', 'price', 'e')
         head(c['dv'], 27, '디바인 가격', 'price', 'e')
-        left = c['month'] if c['month_on'] else c['week']
-        h.create_text((left + c['day']) // 2, 14, text='시세 흐름 · 각 기간 전 대비 (눌러서 정렬)', fill=COLORS['fg'],
+        left = c['month'] if c['month_on'] else c['week'] if c['week_on'] else c['day']
+        h.create_text((left + c['day']) // 2, 14, text='시세 흐름 · 각 기간 전 대비 (눌러서 정렬)' if c['week_on'] else '시세 흐름', fill=COLORS['fg'],
                       font=FONT_B)
         h.create_line(left - 40, 25, c['day'] + 40, 25, fill=LINE)
         for k, t in (('month', '한 달 전'), ('week', '일주일 전'), ('day', '하루 전')):
-            if k != 'month' or c['month_on']:
+            if c.get(k + '_on', True):
                 head(c[k], 40, t, k, dim=True)
         head(c['stock'], 27, '매물 수' if self.cat == 'unique' else '거래량 (하루)', 'stock', 'e')
 
@@ -505,12 +536,13 @@ class MarketBoard(tk.Frame):
             if img is not None:
                 cv.create_image(c['icon'], mid, image=img, tags='row')
             ko = r.get('ko') or r['en']
-            cv.create_text(c['name'], mid - 9, text=ko + (' (타락)' if r.get('corrupted') else ''),
+            cv.create_text(c['name'], mid - 9, text=fit_text(ko + (' (타락)' if r.get('corrupted') else ''), FONT_B,
+                                                             c['name_w']),
                            fill=COLORS['fg'], font=FONT_B, anchor='w', tags='row')
             sub = r['en'] if r.get('ko') else ''
             if r.get('base'):
                 sub = f'{sub} · {r["base"]}' if sub else r['base']
-            cv.create_text(c['name'], mid + 11, text=sub, fill=COLORS['dim'], font=(FONT[0], FONT[1] - 1),
+            cv.create_text(c['name'], mid + 11, text=fit_text(sub, (FONT[0], FONT[1] - 1), c['name_w']), fill=COLORS['dim'], font=(FONT[0], FONT[1] - 1),
                            anchor='w', tags='row')
             a, b = board.price_texts(r)
             ex, dv = board.in_units(r)
@@ -521,7 +553,8 @@ class MarketBoard(tk.Frame):
             if c['month_on']:
                 mon, mpts = board.month_change(self.hist, lg, r)
                 self._trend(c['month'], mid, mon, mpts)
-            self._trend(c['week'], mid, r.get('week'), board.week_points(r))
+            if c['week_on']:
+                self._trend(c['week'], mid, r.get('week'), board.week_points(r))
             day, dpts = board.day_change(self.hist, lg, r)
             self._trend(c['day'], mid, day, dpts)
             st = r.get('stock')

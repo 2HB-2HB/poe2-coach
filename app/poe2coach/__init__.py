@@ -7,5 +7,5 @@ Safety rules that every module follows:
   * network calls only when the user presses a button (exception: one update check on launch, can be
     turned off; downloads only after the user says yes).
 """
-VERSION = '1.4.8'
+VERSION = '1.4.9'
 APP_NAME = 'POE2 코치'

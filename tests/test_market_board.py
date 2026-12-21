@@ -203,3 +203,22 @@ class NoScreenRead(unittest.TestCase):
 
 if __name__ == '__main__':
     unittest.main()
+
+
+class ReleaseKeepsWebp(unittest.TestCase):
+    def test_pillow_webp_module_is_shipped(self):
+        """poe.ninja icons and items_big are WebP: the release must keep Pillow's _webp (1.4.8 showed no icons)."""
+        src = (Path(__file__).resolve().parents[1] / 'tools' / 'make_release.py').read_text(encoding='utf-8')
+        line = next(l for l in src.splitlines() if l.startswith('PILLOW_SKIP'))
+        self.assertNotIn('_webp', line.split('#')[0])
+
+
+class WindowSize(unittest.TestCase):
+    def test_16_9_and_ratio(self):
+        from poe2coach.ui.app import window_size
+        root = mock.Mock(winfo_screenwidth=lambda: 1920, winfo_screenheight=lambda: 1080)
+        self.assertEqual(window_size(root, 70), (1344, 756))
+        self.assertEqual(window_size(root, 50), (960, 540))
+        wide = mock.Mock(winfo_screenwidth=lambda: 3440, winfo_screenheight=lambda: 1440)
+        w, h = window_size(wide, 70)
+        self.assertEqual((w, h), (1790, 1007))          # ultrawide: not a long flat window
