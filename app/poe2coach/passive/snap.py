@@ -138,6 +138,72 @@ GLOW_WORLD = 190          # notables / keystones / jewel sockets glow about this
 NODE_WORLD = 60           # a small node's icon + ring covers about this far around its centre
 
 
+LINE_CONTRAST = 8         # a taken line is this much brighter than the picture 5 px to its side
+
+
+def _stands_out(pixel, width, height, pts, use):
+    """A taken line is a thin bright stroke: brighter than both its sides. A notable's glow or the bright
+    'can take' highlight is bright on the line AND beside it, so it fails here (home screenshots 2026-12-21:
+    a lit notable's halo made the untaken notable next to it look taken)."""
+    def lum(x, y):
+        x, y = int(x), int(y)
+        if not (0 <= x < width and 0 <= y < height):
+            return 0
+        r, g, b = pixel(x, y)
+        return (r + g + b) / 3
+
+    keep = set(map(tuple, use))
+    good = total = 0
+    for (x, y), (x2, y2) in zip(pts, pts[1:]):
+        if (x, y) not in keep:
+            continue
+        dx, dy = x2 - x, y2 - y
+        ln = (dx * dx + dy * dy) ** 0.5 or 1.0
+        nx, ny = -dy / ln, dx / ln
+        on = max(lum(x + ex, y + ey) for ex in (-1, 0, 1) for ey in (-1, 0, 1))
+        side = max(lum(x + nx * 5, y + ny * 5), lum(x - nx * 5, y - ny * 5))
+        total += 1
+        good += on - side >= LINE_CONTRAST
+    return total == 0 or good * 2 >= total
+
+
+def _can_take_ring(pixel, width, height, p, scale):
+    """With unspent points the game rings every untaken node next to the tree in orange ('can take'). A taken
+    node's frame is cream, never this orange (home screenshot 2026-12-21: 0.57+ vs at most 0.30)."""
+    import math
+    best = 0.0
+    for world in (35, 42, 49, 56, 63):
+        r = scale * world
+        m = max(12, int(2 * math.pi * r))
+        c = 0
+        for i in range(m):
+            a = 2 * math.pi * i / m
+            x, y = int(round(p[0] + r * math.cos(a))), int(round(p[1] + r * math.sin(a)))
+            if 0 <= x < width and 0 <= y < height:
+                R, G, B = pixel(x, y)
+                c += R > 100 and 0.35 * R < G < 0.68 * R and B < 0.4 * R
+        best = max(best, c / m)
+    return best >= 0.5
+
+
+ICON_WORLD = 18            # the middle of a node icon, world units
+ICON_LIT = 120            # median brightness (max of r, g, b) of a taken icon's middle; untaken icons are dim
+
+
+def _icon_lit(pixel, width, height, p, scale):
+    r = max(2, int(scale * ICON_WORLD))
+    vals = []
+    for dx in range(-r, r + 1):
+        for dy in range(-r, r + 1):
+            x, y = int(p[0]) + dx, int(p[1]) + dy
+            if dx * dx + dy * dy <= r * r and 0 <= x < width and 0 <= y < height:
+                vals.append(max(pixel(x, y)))
+    if not vals:
+        return False
+    vals.sort()
+    return vals[len(vals) // 2] >= ICON_LIT
+
+
 def _edge_lit(tree, fit_, pixel, width, height, a, b, pa, pb, glow):
     """Is the line a-b drawn in the 'taken' colour? Points inside a glowing notable's halo don't count (the
     halo is cream too); an edge that is all halo must look like a thin line (sides not cream)."""
@@ -161,11 +227,23 @@ def _edge_lit(tree, fit_, pixel, width, height, a, b, pa, pb, glow):
 
     use = [p for p in pts if not in_halo(p) and not on_icon(p)]
     all_halo = len(use) < 2
-    if all_halo:
-        use = pts
+    if all_halo:                             # still leave out the icons themselves when something is left
+        use = [p for p in pts if not on_icon(p)]
+        if len(use) < 2:
+            use = pts
     hits = sum(1 for x, y in use if cream_near(x, y))
     if hits < len(use) - max(1, len(use) // 6):
         return False
+    icons = []
+
+    def icons_lit():                         # a taken line can run through a glow too; then both icons are lit
+        if not icons:                        # (an untaken icon stays dim on top of a glow)
+            icons.append(_icon_lit(pixel, width, height, pa, fit_.scale)
+                         and _icon_lit(pixel, width, height, pb, fit_.scale))
+        return icons[0]
+
+    if not _stands_out(pixel, width, height, pts, use):
+        return False                         # cream everywhere = a glow, not a line drawn over it
     if all_halo:
         side = total = 0
         for (x, y), (x2, y2) in zip(pts, pts[1:]):
@@ -212,6 +290,12 @@ def read_allocated(tree, class_name, fit_, pixel, width, height, margin=6, known
             seen.add(b)
             if _edge_lit(tree, fit_, pixel, width, height, a, b, pa, pb, glow):
                 lit_edges.append((a, b))
+    # a small node ringed orange is one you COULD take next, not a taken one (its line can look lit inside a
+    # neighbour's glow). Notables glow orange themselves, so only small nodes are checked.
+    ends = {k for e in lit_edges for k in e if not (tree.nodes[k].notable or tree.nodes[k].keystone)}
+    untaken = {k for k in ends if _can_take_ring(pixel, width, height,
+                                                 fit_.to_screen((tree.nodes[k].x, tree.nodes[k].y)), fit_.scale)}
+    lit_edges = [(a, b) for a, b in lit_edges if a not in untaken and b not in untaken]
     adj = {}
     for a, b in lit_edges:
         adj.setdefault(a, set()).add(b)
@@ -232,7 +316,9 @@ def read_allocated(tree, class_name, fit_, pixel, width, height, margin=6, known
         comps.append(comp)
     # the start's own short links sit under the class-start mark on the portrait rim and can't be read:
     # a neighbour of the start that has a lit line is taken (the tree always grows from the start)
-    first = {n for n in tree.adj.get(start, ()) if n in adj}
+    # the rim of the class portrait is gold too, so a line to the start itself proves nothing: the neighbour
+    # needs a lit line to another node (home screenshot 2026-12-21: an untaken node beside the start was read)
+    first = {n for n in tree.adj.get(start, ()) if adj.get(n, set()) - {start}}
     known = {str(k) for k in known} | {start} | first
     keep = set()
     for comp in comps:
@@ -368,6 +454,23 @@ def _gold_points(w, h, data, step=3, bgra=True, box=None):
             if r > 75 and 0.72 * r < g < 0.95 * r and 0.4 * r < b < 0.86 * r:
                 pts.append((x, y))
     return pts
+
+
+# The player keeps the game tree at ONE zoom (user 2026-12-21). At 1440 px game height that zoom draws the tree at
+# this many px per world unit (two home screenshots: 0.14393 both); other heights scale with the game height.
+FIXED_SCALE_1440 = 0.14393
+FIXED_GUESS_1440 = (225.0, 125.0)    # where world (0, 0) (the class portrait centre) usually sits, px
+FIXED_RADIUS_1440 = 400              # the tree may be moved this far from the usual place (tested +-300 px, 2 shots)
+
+
+def locate_fixed(tree, shot, bgra=True):
+    """Find the tree on one screenshot, assuming the fixed zoom: only the shift is searched (wide, ~4 s).
+    Returns a Fit or None."""
+    w, h, _data = shot
+    l, t, r, b = game_box(shot) or (0, 0, w, h)
+    k = max(1, b - t) / 1440.0
+    guess = Fit(FIXED_SCALE_1440 * k, l + FIXED_GUESS_1440[0] * k, t + FIXED_GUESS_1440[1] * k, 0)
+    return auto_fit(tree, guess, shot, bgra=bgra, zoom_range=0.0, radius=int(FIXED_RADIUS_1440 * k))
 
 
 def auto_fit(tree, fit_, shot, bgra=True, zoom_range=0.16, radius=90):

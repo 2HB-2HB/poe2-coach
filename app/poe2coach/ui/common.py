@@ -122,6 +122,9 @@ class Settings:
     nav_groups: list | None = None      # left menu group order (names); None = default
     nav_closed: list = field(default_factory=list)   # folded groups, kept after a restart
     nav_folded: bool = False            # whole menu folded to icons, kept after a restart
+    # F6 reading of the game's passive tree (Settings > 게임 위 표시 can turn it off). Works at ONE fixed in-game
+    # zoom (snap.FIXED_SCALE_1440, user 2026-12-21: "무조건 이 배율 고정")
+    passive_read: bool = True
     tree_show: str = 'guide'            # passive tree view: guide (build plan only) / both / mine
     pob_latest: str = ''                # newest official PoB2 tag seen on GitHub (checked at most once a day)
     pob_latest_day: str = ''

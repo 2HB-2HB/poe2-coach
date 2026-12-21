@@ -190,15 +190,18 @@ class TreeWindow:
         ttk.Label(side, text='보여줄 트리:', font=FONT_B).pack(anchor='w', pady=(6, 0))
         sv = ttk.Frame(side)
         sv.pack(fill='x')
-        for val, txt in (('guide', '빌드 계획만'), ('both', '겹쳐 보기'), ('mine', 'F6로 읽은 내 트리')):
+        reading = bool(getattr(getattr(self.state, 'settings', None), 'passive_read', True))
+        views = (('guide', '빌드 계획만'), ('both', '겹쳐 보기'), ('mine', 'F6로 읽은 내 트리'))
+        for val, txt in (views if reading else views[:2]):   # F6 tree reading off: no "read tree" view
             ttk.Radiobutton(sv, text=txt, value=val, variable=self.show,
                             command=self._show_changed).pack(side='left', padx=(0, 8))
         ttk.Label(side, text='클릭하면:', font=FONT_B).pack(anchor='w', pady=(6, 0))
         ttk.Radiobutton(side, text='노드 찍기 (길까지 · 다시 누르면 빼기)', value='plan',
                         variable=self.mode).pack(anchor='w')
         ttk.Radiobutton(side, text='정보만 보기', value='view', variable=self.mode).pack(anchor='w')
-        ttk.Radiobutton(side, text='내 트리 고치기 (잘못 읽은 노드)', value='fix',
-                        variable=self.mode).pack(anchor='w')
+        if reading:
+            ttk.Radiobutton(side, text='내 트리 고치기 (잘못 읽은 노드)', value='fix',
+                            variable=self.mode).pack(anchor='w')
         self.count_var = tk.StringVar()
         ttk.Label(side, textvariable=self.count_var, font=FONT_B, foreground=C_REAL,
                   wraplength=px(290)).pack(anchor='w', pady=(6, 2))

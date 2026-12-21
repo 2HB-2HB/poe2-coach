@@ -70,15 +70,18 @@ class PassivePage(ttk.Frame):
         button(lf, '길 계산', self.route).pack(fill='x', pady=(8, 2))
         button(lf, '가이드 다음 단계까지 길', self.to_next_stage).pack(fill='x', pady=2)
         button(lf, '목표 노드 효과 비교(PoB2)', self.value).pack(fill='x', pady=2)
-        button(lf, '게임 위에 화살표 표시', self.show_overlay).pack(fill='x', pady=2)
+        reading = bool(getattr(state.settings, 'passive_read', True))
+        if reading:                        # arrows are lined up by F6 node reads: only with tree reading on
+            button(lf, '게임 위에 화살표 표시', self.show_overlay).pack(fill='x', pady=2)
         button(lf, '화면에서 직접 맞추기(예전 방식)', self.calibrate_by_clicks).pack(fill='x', pady=2)
         button(lf, '게임 빌드 플래너로 내보내기', self.export).pack(fill='x', pady=2)
         button(lf, '게임 위 표시 테스트 (A·B·C)', self.display_test).pack(fill='x', pady=2)
-        ttk.Label(lf, text='내 트리 화면에서 읽기', font=FONT_B).pack(anchor='w', pady=(10, 0))
-        button(lf, '게임 트리 읽기 시작', self.read_tree_from_screen).pack(fill='x', pady=2)
-        button(lf, '읽은 트리 정리 (추정)', self.tidy_read_tree).pack(fill='x', pady=2)
-        button(lf, '읽은 트리를 내 빌드에 적용', self.apply_read_tree).pack(fill='x', pady=2)
-        button(lf, '읽은 것 지우기', self.clear_read_tree).pack(fill='x', pady=2)
+        if reading:                        # settings.passive_read
+            ttk.Label(lf, text='내 트리 화면에서 읽기', font=FONT_B).pack(anchor='w', pady=(10, 0))
+            button(lf, '게임 트리 읽기 시작', self.read_tree_from_screen).pack(fill='x', pady=2)
+            button(lf, '읽은 트리 정리 (추정)', self.tidy_read_tree).pack(fill='x', pady=2)
+            button(lf, '읽은 트리를 내 빌드에 적용', self.apply_read_tree).pack(fill='x', pady=2)
+            button(lf, '읽은 것 지우기', self.clear_read_tree).pack(fill='x', pady=2)
         self.saved_var = tk.StringVar(value='')
         ttk.Label(lf, textvariable=self.saved_var, wraplength=px(260), foreground='#8a8a8a').pack(anchor='w', pady=(4, 0))
         self.read_nodes = set()
@@ -612,6 +615,33 @@ class PassivePage(ttk.Frame):
             self.reader.calibrate(reuse=prev is not None)
         except RuntimeError as exc:
             messagebox.showinfo('내 트리 읽기', str(exc), parent=self)
+
+    def read_fixed(self, shot, on_fail):
+        """F6 on the open game tree with nothing lined up: find the tree at the fixed zoom on THIS picture (no
+        new capture) and read the taken nodes. on_fail() when the tree can't be found (then ask for marks)."""
+        from ..passive import snap
+        t = self.tree()
+        cls = self._read_class() if t else None
+        if not cls:
+            return
+        self.pin_key()
+        known = set(self.read_nodes)
+
+        def work():
+            f = snap.locate_fixed(t, shot)
+            if f is None:
+                return None
+            return snap.read_tree(t, cls, f, shot, known=known)
+
+        def done(res):
+            print(f'[read] F6 fixed zoom: {"found " + str(len(res[0])) + " nodes" if res else "tree not found"}',
+                  flush=True)
+            if not res or len(res[0]) < 8:
+                on_fail()
+                return
+            self._read_finish(cls, shot, res, len(known))
+        run_bg(self, work, done, fail=lambda m: on_fail(), state=self.state,
+               busy='게임 화면에서 트리 읽는 중... (몇 초)')
 
     def _reader_wait(self):
         """Enter was pressed in the align screen: the read itself happens on the next F6 in the game."""

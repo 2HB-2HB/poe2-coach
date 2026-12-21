@@ -832,6 +832,9 @@ class App:
             if ctx and self.state.settings.advice_card:
                 self.card.show(ctx, [('맵 시작 ✔' if started else '맵 끝 ✔', 'title'), (mp.run_var.get()[:120], 'dim')], 4)
         elif name == 'tree_read':
+            if not self.state.settings.passive_read:
+                self.state.status('패시브 트리 읽기는 꺼져 있어요 (설정 > 게임 위 표시에서 켤 수 있어요). 화면은 안 읽었어요.')
+                return
             self.pages['패시브 길'].read_tree_from_screen()
         elif name == 'overlay':
             if self.active_overlay and not self.active_overlay.show():
@@ -1320,6 +1323,8 @@ class App:
             from ..passive import triangulate as tri
             cands = tri.nodes_from_ocr(tree, text)
         aligned = pp.overlay is not None and pp.overlay.fit is not None and self.active_overlay is pp.overlay
+        if not self.state.settings.passive_read:
+            cands, aligned = [], False     # passive tree reading is off (settings.passive_read)
         print(f'[read] F6: ocr {len(text or "")} chars, node names found {len(cands)}, arrows lined up {aligned}, '
               f'build {bool(self.state.build)}', flush=True)
         if text and not cands:
@@ -1339,6 +1344,7 @@ class App:
         # small-node names (home 2026-12-21: F6 on the character window showed a node). The SAME picture's whole
         # text must show the passive tree window too; otherwise this press is about something else.
         near = cands
+        reading = bool(self.state.settings.passive_read)
         # nothing (sure) near the mouse: look for the level in the rest of the SAME picture, else show the key list
         lang = self.state.settings.ocr_language
 
@@ -1353,6 +1359,8 @@ class App:
             if near and not tree_open:
                 print(f'[read] F6: {len(near)} node name(s) near the mouse but no passive tree window on screen '
                       '-> not a node', flush=True)
+            if tree_open and not reading:
+                return None, ('tree_off',)
             if tree_open:
                 if near:
                     return None, ('tree', near, text)
@@ -1382,6 +1390,12 @@ class App:
             if lv2:
                 self._level_found(ctx, lv2)
                 return
+            if isinstance(rows, tuple) and rows[0] == 'tree_off':
+                print('[read] F6: passive tree screen, tree reading is off', flush=True)
+                if card:
+                    self.card.show(ctx, [('패시브 트리네요', 'title'),
+                                         ('트리 읽기는 지금 꺼 뒀어요. 앱의 "패시브 트리"에서 빌드 계획을 보세요.', 'body')], 6)
+                return
             if isinstance(rows, tuple) and rows[0] == 'tree':
                 # the passive tree is open; the node card was not read near the mouse (home tests 1.0.50/1.0.52)
                 _t, found, whole = rows
@@ -1391,10 +1405,14 @@ class App:
                     self.card.show(ctx, [('패시브 트리네요', 'title'),
                                          ('화살표를 띄우려면 앱 빌드 탭에서 빌드를 먼저 불러와 주세요.', 'body')], 10)
                     return
-                if found:
-                    self._ask_marks(ctx, found, whole, shot, None)
-                    return
-                self._ask_marks(ctx, [], text, shot, '트리는 찾았는데, 마우스 밑에 노드 설명창이 없었어요.')
+                # the fixed zoom (user 2026-12-21) lets the same picture be lined up without marks; marks only
+                # when that fails
+                def marks():
+                    if found:
+                        self._ask_marks(ctx, found, whole, shot, None)
+                    else:
+                        self._ask_marks(ctx, [], text, shot, '트리 위치를 못 찾았어요. 확대·축소를 평소 배율로 두고 다시 F6')
+                pp.read_fixed(shot, marks)
                 return
             if rows:
                 self.state.status('보상 시세를 비교했어요 (게임 위 카드).')

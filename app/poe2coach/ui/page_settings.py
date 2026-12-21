@@ -296,10 +296,13 @@ class SettingsPage(ttk.Frame):
         self.restore_clip = tk.BooleanVar(value=s.restore_clipboard)
         self.trade_lookup = tk.BooleanVar(value=s.trade_lookup)
         self.follow = tk.BooleanVar(value=s.follow_mouse)
+        self.passive_read = tk.BooleanVar(value=s.passive_read)
         tk.Frame(tab_over, height=6, bg=COLORS['bg']).pack()
         for var, text, note in ((self.card, '마우스 옆에 결과 카드 표시', '단축키로 읽은 결과를 작은 카드로'),
                                 (self.diff, '가이드와 다른 노드를 회색 X로', ''),
                                 (self.reward_tags, '보상 목록 줄마다 시세 띄우기', 'F6. 제일 비싼 줄은 금색 테두리'),
+                                (self.passive_read, '패시브 트리 화면 읽기',
+                                 '트리 창을 열고 확대·축소는 그대로 둔 채 F6 한 번. 배율을 바꾸면 잘못 읽어요'),
                                 (self.send_copy, '아이템 복사 키 자동으로 보내기',
                                  'F7은 Ctrl+C, F10은 Ctrl+Alt+C를 한 번 보내요. 끄면 직접 복사한 뒤 키를 눌러요'),
                                 (self.restore_clip, '복사 전 내 클립보드 돌려놓기', '클립보드를 한 번 더 읽어서 기본은 끔'),
@@ -415,7 +418,7 @@ class SettingsPage(ttk.Frame):
         ttk.Label(tab_info, text=f'설정·기록 폴더: {paths.user_dir()}', foreground='#9a978f').pack(anchor='w', pady=(8, 0))
 
         # unsaved-changes tracking (menu order and the admin box apply at once and are not counted)
-        self._tracked = [self.pob, self.secs, self.steps, self.diff, self.card, self.reward_tags, self.send_copy,
+        self._tracked = [self.pob, self.secs, self.steps, self.diff, self.card, self.reward_tags, self.passive_read, self.send_copy,
                          self.restore_clip, self.trade_lookup, self.fkeys_always, self.close_tray, self.min_tray,
                          self.start_tray, self.auto_update, self.update_silently, self.clog, self.clog_maps,
                          self.clog_path, self.clog_name, self.save_caps, self.follow] + list(self.hk.values())
@@ -580,6 +583,7 @@ class SettingsPage(ttk.Frame):
         s.overlay_seconds = int(self.secs.get())
         s.advice_card = bool(self.card.get())
         s.reward_tags = bool(self.reward_tags.get())
+        s.passive_read = bool(self.passive_read.get())
         s.overlay_steps = max(1, min(8, int(self.steps.get() or 3)))
         s.show_guide_diff = bool(self.diff.get())
         s.send_copy = bool(self.send_copy.get())
