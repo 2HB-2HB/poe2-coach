@@ -33,8 +33,8 @@ BG, PANEL, LINE = '#10141c', '#161c27', '#253043'
 class IconLoader:
     """Downloads row icons one by one on a worker thread (disk cache), hands PhotoImages to the Tk thread."""
 
-    def __init__(self, root, redraw):
-        self.root, self.redraw = root, redraw
+    def __init__(self, root, redraw, on_icons=lambda: None):
+        self.root, self.redraw, self.on_icons = root, redraw, on_icons
         self.imgs, self.want, self.bad = {}, queue.Queue(), set()
         self.ready = queue.Queue()
         self.asked = set()
@@ -93,6 +93,7 @@ class IconLoader:
             got = True
         if got:
             self.redraw()
+            self.on_icons()
         self.root.after(200, self._pump)
 
 
@@ -107,7 +108,9 @@ class MarketBoard(tk.Frame):
         self.loading = False
         self.uniques_loaded = False
         self.shown = []
-        self.icons = IconLoader(self, self._draw_rows)
+        self.icons = IconLoader(self, self._draw_rows, lambda: self._cat_icons())
+        self.tipwin = None
+        self.tip_row = None
 
         # ---- left: categories
         left = tk.Frame(self, bg=PANEL, width=210)
@@ -121,7 +124,8 @@ class MarketBoard(tk.Frame):
         for key, ko, _how in board.CATEGORIES:
             r = tk.Frame(left, bg=PANEL, cursor='hand2', highlightthickness=1, highlightbackground=PANEL)
             r.pack(fill='x', padx=8, pady=1)
-            a = tk.Label(r, text=ko, bg=PANEL, fg=COLORS['fg'], font=FONT_B, anchor='w', padx=8, pady=3)
+            a = tk.Label(r, text=' ' + ko, bg=PANEL, fg=COLORS['fg'], font=FONT_B, anchor='w', padx=6, pady=2,
+                         compound='left')
             a.pack(side='left', fill='x', expand=True)
             b = tk.Label(r, text='', bg=PANEL, fg=COLORS['dim'], font=FONT, padx=8)
             b.pack(side='right')
@@ -147,8 +151,12 @@ class MarketBoard(tk.Frame):
         self.hint.place(x=34, rely=0.5, anchor='w')
         self.entry.bind('<FocusIn>', lambda _e: self.hint.place_forget())
         self.entry.bind('<FocusOut>', lambda _e: self._hint())
-        self.sort = tk.StringVar(value=dict(board.SORTS).get(state.settings.market_sort, board.SORTS[0][1]))
+        self.sort_key = board.OLD_SORTS.get(state.settings.market_sort, state.settings.market_sort)
+        if self.sort_key not in dict(board.SORTS):
+            self.sort_key = board.SORTS[0][0]
+        self.sort = tk.StringVar(value=dict(board.SORTS)[self.sort_key])
         cb = ttk.Combobox(bar, textvariable=self.sort, values=[s for _, s in board.SORTS], state='readonly', width=14)
+        self.sort_box = cb
         cb.pack(side='left', padx=6)
         cb.bind('<<ComboboxSelected>>', lambda _e: self._sort_changed())
         self.pick_btn = tk.Label(bar, text='☑ 체크한 것만', bg=COLORS['button'], fg=COLORS['fg'], padx=10, pady=5,
@@ -183,6 +191,8 @@ class MarketBoard(tk.Frame):
             w.bind('<Button-4>', lambda _e: self._scroll(-3))
             w.bind('<Button-5>', lambda _e: self._scroll(3))
         self.cv.bind('<Button-1>', self._click)
+        self.cv.bind('<Motion>', self._hover)
+        self.cv.bind('<Leave>', lambda _e: self.after(80, self._leave_check))
         self.trade_box = None
         self.bind('<Map>', lambda _e: self.refresh(), add='+')
         self.after(HOUR_MS, self._hourly)
@@ -217,6 +227,7 @@ class MarketBoard(tk.Frame):
             self.when.configure(text=f'{lg} · {board.when_text(self.at)}' +
                                 (f' · 못 받은 분류: {", ".join(got["failed"])}' if got['failed'] else ''))
             self._counts()
+            self._cat_icons()
             self._refilter()
 
         def fail(msg):
@@ -242,6 +253,28 @@ class MarketBoard(tk.Frame):
                 b.configure(text=f'{c.get(key, 0)}개')
         self._mark_cat()
 
+    def _cat_icons(self):
+        """A real item icon per category: the most traded item of it (user 2026-12-21 '메뉴도')."""
+        best = {}
+        for r in self.rows:
+            if r.get('image') and (r['cat'] not in best or (r.get('stock') or 0) > (best[r['cat']].get('stock') or 0)):
+                best[r['cat']] = r
+        pick = dict(best)
+        if best:
+            pick['all'] = next((r for r in self.rows if r['en'] == 'Divine Orb'), None) or max(
+                best.values(), key=lambda r: r.get('stock') or 0)
+        tablets = [r for r in self.rows if r['cat'] == 'unique' and 'Tablet' in (r.get('base') or '')]
+        if tablets:
+            pick['tablets'] = tablets[0]
+        for key, (_r, a, _b) in self.cat_rows.items():
+            row = pick.get(key)
+            img = self.icons.get(row.get('image'), 24) if row else None
+            if img is not None:
+                a.configure(image=img)
+                a.image = img
+            elif key == 'fav':
+                a.configure(text=' ★ 즐겨찾기')
+
     def _mark_cat(self):
         for key, (r, a, b) in self.cat_rows.items():
             on = key == self.cat
@@ -264,12 +297,32 @@ class MarketBoard(tk.Frame):
         self._refilter()
 
     def _sort_key(self):
-        return {v: k for k, v in board.SORTS}.get(self.sort.get(), 'stock')
+        return self.sort_key
 
     def _sort_changed(self):
-        self.state.settings.market_sort = self._sort_key()
+        self.sort_key = {v: k for k, v in board.SORTS}.get(self.sort.get(), 'stock:desc')
+        self._sort_saved()
+
+    def _sort_saved(self):
+        self.sort.set(dict(board.SORTS).get(self.sort_key, self.sort.get()))
+        self.state.settings.market_sort = self.sort_key
         self.state.settings.save()
+        self._draw_head()
         self._refilter()
+
+    def sort_by(self, col):
+        """Header click: same column again flips the direction (names start A-Z, numbers high first)."""
+        cur, _, way = self.sort_key.partition(':')
+        if cur == col:
+            way = 'asc' if way == 'desc' else 'desc'
+        else:
+            way = 'asc' if col == 'name' else 'desc'
+        self.sort_key = f'{col}:{way}'
+        self._sort_saved()
+
+    def _change(self, r, kind):
+        lg = getattr(self, 'lg', '')
+        return (board.day_change(self.hist, lg, r) if kind == 'day' else board.month_change(self.hist, lg, r))[0]
 
     def _toggle_only(self):
         self.only_picked = not self.only_picked
@@ -287,7 +340,7 @@ class MarketBoard(tk.Frame):
         elif self.focus_get() is not self.entry:
             self._hint()
         self.shown = board.view(self.rows, self.cat, self.q.get(), self._sort_key(), self.state.settings.market_favs,
-                                self.picked, self.only_picked)
+                                self.picked, self.only_picked, change=self._change)
         self.cv.yview_moveto(0)
         self._draw_rows()
 
@@ -362,18 +415,29 @@ class MarketBoard(tk.Frame):
         c = self._cols()
         h = self.head
         h.delete('all')
+        col, _, way = self.sort_key.partition(':')
+        arrow = ' ▼' if way == 'desc' else ' ▲'
+
+        def head(x, y, text, key, anchor='center', dim=False):
+            on = key == col
+            t = h.create_text(x, y, text=text + (arrow if on else ''), anchor=anchor, font=FONT_B if not dim else FONT,
+                              fill=COLORS['gold'] if on else (COLORS['dim'] if dim else COLORS['fg']))
+            h.tag_bind(t, '<Button-1>', lambda _e, k=key: self.sort_by(k))
+            h.tag_bind(t, '<Enter>', lambda _e: h.configure(cursor='hand2'))
+            h.tag_bind(t, '<Leave>', lambda _e: h.configure(cursor=''))
+
         h.create_text(c['star'], 27, text='☆', fill=COLORS['dim'], font=FONT_B)
-        h.create_text(c['name'], 27, text='아이템', fill=COLORS['fg'], font=FONT_B, anchor='w')
-        h.create_text(c['ex'], 27, text='엑잘 가격', fill=COLORS['fg'], font=FONT_B, anchor='e')
-        h.create_text(c['dv'], 27, text='디바인 가격', fill=COLORS['fg'], font=FONT_B, anchor='e')
+        head(c['name'], 27, '아이템', 'name', 'w')
+        head(c['ex'], 27, '엑잘 가격', 'price', 'e')
+        head(c['dv'], 27, '디바인 가격', 'price', 'e')
         left = c['month'] if c['month_on'] else c['week']
-        h.create_text((left + c['day']) // 2, 14, text='시세 흐름 · 각 기간 전 대비', fill=COLORS['fg'], font=FONT_B)
+        h.create_text((left + c['day']) // 2, 14, text='시세 흐름 · 각 기간 전 대비 (눌러서 정렬)', fill=COLORS['fg'],
+                      font=FONT_B)
         h.create_line(left - 40, 25, c['day'] + 40, 25, fill=LINE)
         for k, t in (('month', '한 달 전'), ('week', '일주일 전'), ('day', '하루 전')):
             if k != 'month' or c['month_on']:
-                h.create_text(c[k], 40, text=t, fill=COLORS['dim'], font=FONT)
-        stock = '매물 수' if self.cat == 'unique' else '거래량 (하루)'
-        h.create_text(c['stock'], 27, text=stock, fill=COLORS['fg'], font=FONT_B, anchor='e')
+                head(c[k], 40, t, k, dim=True)
+        head(c['stock'], 27, '매물 수' if self.cat == 'unique' else '거래량 (하루)', 'stock', 'e')
 
     def _yview(self, *a):
         self.cv.yview(*a)
@@ -466,6 +530,95 @@ class MarketBoard(tk.Frame):
             arrow = '▲' if pct >= 0 else '▼'
             cv.create_text(x, mid + 14, text=f'{arrow} {abs(pct):.1f}%', fill=col, font=(FONT[0], FONT[1] - 1),
                            tags='row')
+
+    def _row_at(self, e):
+        i = int(self.cv.canvasy(e.y) // ROW_H)
+        c = self._cols()
+        if 0 <= i < len(self.shown) and e.x >= c['icon'] - 24:
+            return i
+        return None
+
+    def _hover(self, e):
+        i = self._row_at(e)
+        if i is None:
+            self._tip_hide()
+            return
+        if self.tip_row != i:
+            self._tip_hide()
+            self.tip_row = i
+            self._tip_job = self.after(350, lambda: self._tip_show(i))
+        elif self.tipwin is not None:
+            self._tip_place(e.x_root, e.y_root)
+
+    def _leave_check(self):
+        """Hide only when the mouse really left the table (a card popping up next to it is not leaving)."""
+        try:
+            under = self.winfo_containing(self.winfo_pointerx(), self.winfo_pointery())
+        except (tk.TclError, KeyError):
+            under = None
+        if under is not self.cv:
+            self._tip_hide()
+
+    def _tip_hide(self):
+        job = getattr(self, '_tip_job', None)
+        if job:
+            self.after_cancel(job)
+            self._tip_job = None
+        if self.tipwin is not None:
+            self.tipwin.destroy()
+            self.tipwin = None
+        self.tip_row = None
+
+    def _tip_place(self, x, y):
+        w = self.tipwin
+        w.update_idletasks()
+        sw, sh = w.winfo_screenwidth(), w.winfo_screenheight()
+        tw, th = w.winfo_reqwidth(), w.winfo_reqheight()
+        nx = x + 18 if x + 18 + tw < sw else x - tw - 18
+        ny = min(max(0, y + 12), max(0, sh - th - 8))
+        w.geometry(f'+{nx}+{ny}')
+
+    def _tip_show(self, i):
+        self._tip_job = None
+        if i >= len(self.shown) or self.tip_row != i:
+            return
+        d = board.card(self.shown[i])
+        w = tk.Toplevel(self)
+        w.overrideredirect(True)
+        w.attributes('-topmost', True)
+        outer = tk.Frame(w, bg='#3a4a66', padx=1, pady=1)
+        outer.pack()
+        f = tk.Frame(outer, bg='#121a29', padx=14, pady=10)
+        f.pack()
+        top = tk.Frame(f, bg='#121a29')
+        top.pack(fill='x')
+        img = self.icons.get(d['image'], 52) or self.icons.get(d['image'], 40)
+        if img is not None:
+            tk.Label(top, image=img, bg='#121a29').pack(side='left', padx=(0, 10))
+        nm = tk.Frame(top, bg='#121a29')
+        nm.pack(side='left', anchor='n')
+        tk.Label(nm, text=d['name'], bg='#121a29', fg=COLORS['fg'], font=(FONT_B[0], FONT_B[1] + 3, 'bold'),
+                 anchor='w').pack(anchor='w')
+        tk.Label(nm, text=d['kind'] + (f' · {d["en"]}' if d['en'] != d['name'] else ''), bg='#121a29',
+                 fg=COLORS['dim'], font=FONT, anchor='w').pack(anchor='w')
+        pr = tk.Frame(top, bg='#121a29', padx=12, highlightthickness=0)
+        pr.pack(side='right', anchor='n')
+        tk.Frame(top, bg=LINE, width=1).pack(side='right', fill='y', padx=(12, 0))
+        tk.Label(pr, text=f'{d["ex"]} 엑잘', bg='#121a29', fg=COLORS['fg'], font=FONT_B, anchor='e').pack(anchor='e')
+        tk.Label(pr, text=f'{d["dv"]} 디바인', bg='#121a29', fg=COLORS['fg'], font=FONT_B, anchor='e').pack(anchor='e')
+        if d['stock']:
+            tk.Label(pr, text=d['stock'], bg='#121a29', fg=COLORS['dim'], font=FONT, anchor='e').pack(anchor='e')
+        for title, body in (('효과', '\n'.join(d['effect'])), ('사용 방법', d['use'])):
+            if not body:
+                continue
+            tk.Frame(f, bg=LINE, height=1).pack(fill='x', pady=(8, 6))
+            tk.Label(f, text=title, bg='#121a29', fg=COLORS['dim'], font=FONT, anchor='w').pack(anchor='w')
+            tk.Label(f, text=body, bg='#121a29', fg=COLORS['fg'], font=FONT, anchor='w', justify='left',
+                     wraplength=430).pack(anchor='w', padx=(8, 0), pady=(2, 0))
+        tk.Frame(f, bg=LINE, height=1).pack(fill='x', pady=(8, 4))
+        tk.Label(f, text=d['note'], bg='#121a29', fg='#7d8799', font=(FONT[0], FONT[1] - 1), anchor='w').pack(anchor='w')
+        self.tipwin = w
+        self._tip_place(self.winfo_pointerx(), self.winfo_pointery())
 
     def _click(self, e):
         for item in self.cv.find_overlapping(e.x - 1, self.cv.canvasy(e.y) - 1, e.x + 1, self.cv.canvasy(e.y) + 1):

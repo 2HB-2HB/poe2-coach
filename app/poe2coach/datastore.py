@@ -69,6 +69,11 @@ def en_to_ko_names():
     out_bases = poe2db_bases()
     for en, ko in out_bases.items():
         out.setdefault(en, ko)
+    try:                                   # official Korean item names (Exiled-Exchange-2 data, MIT): currency,
+        for en, ko in load('ko_ee2_names.json')['names'].items():   # omens, runes, uniques the old data lacks
+            out.setdefault(en, ko)
+    except (OSError, KeyError):
+        pass
     return out
 
 

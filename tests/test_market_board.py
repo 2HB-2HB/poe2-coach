@@ -40,8 +40,15 @@ class Model(unittest.TestCase):
 
     def test_view_search_sort_favs_picked(self):
         rows = board.exchange_rows(EXCHANGE, 'currency', 'not-vaal') + board.exchange_rows(EXCHANGE, 'temple', 'vaal')
-        self.assertEqual([r['id'] for r in board.view(rows, sort='price_hi')][0], 'divine')
-        self.assertEqual([r['id'] for r in board.view(rows, sort='stock')][0], 'exalted')
+        self.assertEqual([r['id'] for r in board.view(rows, sort='price_hi')][0], 'divine')     # old setting
+        self.assertEqual([r['id'] for r in board.view(rows, sort='price:asc')][0], 'exalted')
+        self.assertEqual([r['id'] for r in board.view(rows, sort='stock:desc')][0], 'exalted')
+        self.assertEqual([r['id'] for r in board.view(rows, sort='stock:asc')][0], 'vaal-infuser')
+        self.assertEqual([r['id'] for r in board.view(rows, sort='week:desc')][:2], ['divine', 'exalted'])
+        self.assertEqual([r['id'] for r in board.view(rows, sort='week:asc')][-1], 'vaal-infuser')  # no value: last
+        ch = {'divine': 5.0, 'exalted': -2.0}
+        self.assertEqual([r['id'] for r in board.view(rows, sort='day:asc', change=lambda r, k: ch.get(r['id']))],
+                         ['exalted', 'divine', 'vaal-infuser'])
         self.assertEqual(len(board.view(rows, query='divine, infuser')), 2)          # several names at once
         self.assertEqual([r['id'] for r in board.view(rows, 'fav', favs=['exalted'])], ['exalted'])
         self.assertEqual(board.view(rows, sort='price_hi', picked=['exalted'])[0]['id'], 'exalted')  # picked on top
@@ -94,6 +101,30 @@ class Model(unittest.TestCase):
         url = board.base_search_url('Irradiated Tablet', 'L', korean=False, normal=False)
         self.assertIn('Irradiated%20Tablet', url)
         self.assertIsNone(board.base_search_url('없는 베이스 이름', 'L'))
+
+
+class HoverCard(unittest.TestCase):
+    def test_exchange_card_uses_korean_game_text(self):
+        row = board.exchange_rows(EXCHANGE, 'currency', 'not-vaal')[1]
+        with mock.patch.object(board, 'tip', return_value={'ko': '엑잘티드 오브', 'kind': '중첩 가능 화폐',
+                                                          'effect': ['희귀 아이템에 새 속성'], 'use': '우클릭'}):
+            c = board.card(row)
+        self.assertEqual((c['kind'], c['effect'], c['use']), ('중첩 가능 화폐', ['희귀 아이템에 새 속성'], '우클릭'))
+        self.assertEqual((c['ex'], c['dv']), ('1', '300.0 : 1'))
+        self.assertIn('거래량', c['stock'])
+
+    def test_unique_card_translates_mods(self):
+        data = {'core': {'primary': 'divine', 'rates': {'exalted': 300.0}},
+                'lines': [{'name': 'Test Unique', 'baseType': 'Dualstring Bow', 'primaryValue': 2.0, 'listingCount': 7,
+                           'explicitModifiers': [{'text': '+(20-30) to maximum Life'}], 'detailsId': 't'}]}
+        c = board.card(board.unique_rows(data)[0])
+        self.assertEqual(c['effect'], ['생명력 최대치 +(20-30)'])
+        self.assertIn('매물 수 7', c['stock'])
+
+    def test_korean_names_cover_market_items(self):
+        from poe2coach import datastore
+        for en in ('Omen of Chance', "Uruk's Smelting", 'Bloodvial of Eldra', 'Horns of Brynden'):
+            self.assertNotEqual(datastore.ko_name(en), en, en)
 
 
 class Storage(unittest.TestCase):

@@ -192,6 +192,20 @@ def note_capture(app, **facts):
             pass
 
 
+# Measured 2026-12-21 (all 12 pages, 96 dpi): widest page 바알 사원 1358 px + left menu 150 + padding,
+# tallest 빌드 1068 px + top/status bars. Scaled by the screen's DPI, clamped to the screen.
+IDEAL_W, IDEAL_H = 1540, 1120
+
+
+def ideal_size(root) -> tuple[int, int]:
+    try:
+        scale = max(1.0, root.winfo_fpixels('1i') / 96.0)
+    except tk.TclError:
+        scale = 1.0
+    sw, sh = root.winfo_screenwidth(), root.winfo_screenheight()
+    return min(int(IDEAL_W * scale), sw - 40), min(int(IDEAL_H * scale), sh - 90)
+
+
 class App:
     def __init__(self, root: tk.Tk):
         self.root = root
@@ -200,8 +214,10 @@ class App:
         self.active_overlay = None
         root.title(f'{APP_NAME} {VERSION}')     # version in the title so it's clear what runs (user 2026-12-20)
         root.after(50, lambda: dark_title_bar(root))
-        root.geometry('1180x820')
-        root.minsize(980, 640)
+        w, h = ideal_size(root)
+        sw, sh = root.winfo_screenwidth(), root.winfo_screenheight()
+        root.geometry(f'{w}x{h}+{max(0, (sw - w) // 2)}+{max(0, (sh - h) // 2 - 20)}')
+        root.minsize(w, h)        # user 2026-12-21: open at the size every page fits, never smaller
         _theme(root)
         self._icons = {}
         try:

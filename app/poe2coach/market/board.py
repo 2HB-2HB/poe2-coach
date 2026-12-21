@@ -46,8 +46,13 @@ CATEGORIES = [
 CAT_KO = {k: ko for k, ko, _ in CATEGORIES}
 UNIQUE_KINDS = ('UniqueWeapons', 'UniqueArmours', 'UniqueAccessories', 'UniqueFlasks', 'UniqueCharms',
                 'UniqueJewels', 'UniqueTablets')
-SORTS = [('stock', '거래량 많은 순'), ('price_hi', '가격 높은 순'), ('price_lo', '가격 낮은 순'),
-         ('up', '일주일 오른 순'), ('down', '일주일 내린 순'), ('name', '이름 순')]
+# sort = 'column:dir'. Column headers in the table toggle the direction (user 2026-12-21).
+SORTS = [('stock:desc', '거래량 많은 순'), ('stock:asc', '거래량 적은 순'), ('price:desc', '가격 높은 순'),
+         ('price:asc', '가격 낮은 순'), ('day:desc', '하루 오른 순'), ('day:asc', '하루 내린 순'),
+         ('week:desc', '일주일 오른 순'), ('week:asc', '일주일 내린 순'), ('month:desc', '한 달 오른 순'),
+         ('month:asc', '한 달 내린 순'), ('name:asc', '이름 순')]
+OLD_SORTS = {'stock': 'stock:desc', 'price_hi': 'price:desc', 'price_lo': 'price:asc', 'up': 'week:desc',
+             'down': 'week:asc', 'name': 'name:asc'}
 SOURCE_NOTE = ('poe.ninja 공개 시세 (공식 거래소 집계를 1시간마다 정리). 1시간에 한 번만 새로 받아요. '
                'GGG와 무관한 개인 도구예요.')
 
@@ -136,7 +141,9 @@ def unique_rows(data: dict) -> list:
                      'week': sp.get('totalChange') if isinstance(sp.get('totalChange'), (int, float)) else None,
                      'spark': [x for x in (sp.get('data') or []) if isinstance(x, (int, float))],
                      'stock': line.get('listingCount'), 'stock_kind': '매물 수',
-                     'corrupted': bool(line.get('corrupted'))})
+                     'corrupted': bool(line.get('corrupted')),
+                     'implicits': [m.get('text', '') for m in line.get('implicitModifiers') or [] if isinstance(m, dict)],
+                     'mods': [m.get('text', '') for m in line.get('explicitModifiers') or [] if isinstance(m, dict)]})
     return rows
 
 
@@ -306,7 +313,10 @@ def search_terms(text: str) -> list:
     return [t.strip().casefold() for t in text.replace('|', ',').split(',') if t.strip()]
 
 
-def view(rows: list, cat='all', query='', sort='stock', favs=(), picked=(), only_picked=False) -> list:
+def view(rows: list, cat='all', query='', sort='stock:desc', favs=(), picked=(), only_picked=False,
+         change=None) -> list:
+    """Rows to show. change(row, 'day'|'month') -> % (from history) for those sorts; rows without a value
+    always go last, whatever the direction."""
     favs, picked = set(favs), set(picked)
     terms = search_terms(query)
     out = []
@@ -320,15 +330,28 @@ def view(rows: list, cat='all', query='', sort='stock', favs=(), picked=(), only
         if terms and not any(t in r['en'].casefold() or t in (r.get('ko') or '').casefold() for t in terms):
             continue
         out.append(r)
+    sort = OLD_SORTS.get(sort, sort)
+    col, _, way = sort.partition(':')
+    desc = way != 'asc'
 
-    def price(r):
-        return in_units(r)[1] or 0.0
+    def value(r):
+        if col == 'price':
+            return in_units(r)[1]
+        if col == 'stock':
+            return r.get('stock')
+        if col == 'week':
+            return r.get('week')
+        if col in ('day', 'month'):
+            return change(r, col) if change else None
+        return None
 
-    keys = {'stock': lambda r: -(r.get('stock') or 0), 'price_hi': lambda r: -price(r),
-            'price_lo': lambda r: price(r), 'up': lambda r: -(r.get('week') if r.get('week') is not None else -1e9),
-            'down': lambda r: (r.get('week') if r.get('week') is not None else 1e9),
-            'name': lambda r: (r.get('ko') or r['en'])}
-    out.sort(key=keys.get(sort, keys['stock']))
+    if col == 'name':
+        out.sort(key=lambda r: (r.get('ko') or r['en']).casefold(), reverse=desc)
+    else:
+        have = [r for r in out if value(r) is not None]
+        none = [r for r in out if value(r) is None]
+        have.sort(key=value, reverse=desc)
+        out = have + none
     out.sort(key=lambda r: r['id'] not in picked)            # picked rows on top, together
     return out
 
@@ -450,3 +473,39 @@ def feed_history(now=None) -> dict | None:
             return json.loads(gzip.decompress(f.read_bytes()))
         except (OSError, ValueError):
             return None
+
+
+_tips = None
+
+
+def tip(en: str) -> dict:
+    """Korean game text for the hover card: {'ko', 'kind', 'effect': [...], 'use'} ({} when unknown)."""
+    global _tips
+    if _tips is None:
+        try:
+            _tips = datastore.load('market_tips.json').get('items') or {}
+        except (OSError, ValueError):
+            _tips = {}
+    return _tips.get(en) or {}
+
+
+def card(row: dict) -> dict:
+    """What the hover card shows for one row (pure, testable)."""
+    from ..craft import moddb
+    t = tip(row['en'])
+    a, b = price_texts(row)
+    st = row.get('stock')
+    lines = {'name': row.get('ko') or t.get('ko') or row['en'], 'en': row['en'],
+             'kind': t.get('kind') or CAT_KO.get(row['cat'], ''), 'ex': a, 'dv': b,
+             'stock': (f'{row.get("stock_kind", "거래량")} {st:,}' if isinstance(st, int) else ''),
+             'effect': list(t.get('effect') or []), 'use': t.get('use') or '', 'image': row.get('image', '')}
+    if row['cat'] == 'unique':
+        base = row.get('base') or ''
+        lines['kind'] = (datastore.ko_name(base) if base else '') or '고유 아이템'
+        lines['effect'] = [moddb.ko_line(x) for x in row.get('implicits') or []] + \
+                          [moddb.ko_line(x) for x in row.get('mods') or []]
+        lines['use'] = ''
+        lines['note'] = '옵션 수치는 범위예요. 실제 아이템은 굴림·타락·소켓에 따라 값이 달라요.'
+    else:
+        lines['note'] = '게임 공통 정보예요. 실제 아이템의 개별 옵션과 다를 수 있어요.'
+    return lines
