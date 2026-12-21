@@ -39,7 +39,18 @@ def en_to_ko_stats():
     for en, ko in extra.items():
         if not en.startswith('_'):
             out.setdefault(en, ko)
+    for ko, en in tablet_stats().items():          # Precursor Tablet lines (poe2db, tools/tablet_mods.py)
+        out.setdefault(en.replace('+#', '#'), ko)
     return out
+
+
+@lru_cache(maxsize=1)
+def tablet_stats() -> dict:
+    """Korean -> English Precursor Tablet mod wording the translation data lacks."""
+    try:
+        return load('ko_tablet_stats.json')
+    except (OSError, ValueError):
+        return {}
 
 
 @lru_cache(maxsize=1)

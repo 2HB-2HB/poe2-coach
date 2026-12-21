@@ -94,7 +94,8 @@ def summarise(listings) -> dict:
         units[c] = units.get(c, 0) + 1
     unit = max(units, key=units.get)
     same = sorted(a for a, c in prices if c == unit)
-    return {'count': len(prices), 'same': len(same), 'low': same[0], 'median': statistics.median(same),
+    return {'count': len(prices), 'same': len(same), 'low': same[0], 'high': same[-1],
+            'median': statistics.median(same),
             'unit': unit, 'mixed': len(units) > 1, 'enough': len(same) >= MIN_SAME}
 
 

@@ -77,7 +77,7 @@ def is_korean(text: str) -> bool:
 def tables():
     names = datastore.ko_names()
     stats = {}
-    for src, dest in {**datastore.ko_stats(), **EXTRA_RULES}.items():
+    for src, dest in {**datastore.tablet_stats(), **datastore.ko_stats(), **EXTRA_RULES}.items():
         stats[clean(src).replace('+#', '#')] = dest
     affix = {}
     pob = datastore.pob_items()

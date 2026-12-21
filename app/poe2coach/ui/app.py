@@ -819,7 +819,8 @@ class App:
                 try:
                     t = trade_api.price_rare(it, prices.ninja_league(league), korean=korean)
                     r = {'value': t.get('median') if t.get('enough') else None, 'unit': t.get('unit', ''),
-                         'source': '거래소 호가', 'league': t.get('league'),
+                         'source': '거래소 호가 (판매자가 부른 값)', 'league': t.get('league'),
+                         'low': t.get('low'), 'high': t.get('high'), 'listings': t.get('same'),
                          'note': '', 'text': None, 'line': trade_api.card_line(t)}
                 except prices.MarketError as exc:
                     r = dict(r, note=f'거래소 확인 못 함: {exc}')
@@ -844,14 +845,23 @@ class App:
             else:
                 row = (r.get('note') or '공개 시세 없음', 'dim')
             if self.card.visible and gen == self._price_gen:
-                self.card.update([row], drop=(PRICE_WAIT,))
+                if getattr(self.card, 'view', None) is not None:   # F7 price window: the value box gets the answer
+                    from ..market import price_view
+                    self.card.set_view(price_view.with_price(self.card.view, r, it))
+                else:
+                    self.card.update([row], drop=(PRICE_WAIT,))
             self.pages['시세'].refresh_runs()
 
         def fail(msg):
             if log:
                 loot_store.add_loot(name, it.rarity, None, '', '', league=league, map_id=map_id)
             if self.card.visible and gen == self._price_gen:
-                self.card.update([(f'시세 못 찾음: {msg[:60]}', 'dim')], drop=(PRICE_WAIT,))
+                if getattr(self.card, 'view', None) is not None:
+                    from ..market import price_view
+                    self.card.set_view(price_view.with_price(self.card.view, {'value': None,
+                                                                              'note': f'시세 못 찾음: {msg[:60]}'}, it))
+                else:
+                    self.card.update([(f'시세 못 찾음: {msg[:60]}', 'dim')], drop=(PRICE_WAIT,))
             self.pages['시세'].refresh_runs()
         run_bg(self.root, work, done, fail, state=self.state, busy='시세 찾는 중...')
 
@@ -868,7 +878,9 @@ class App:
                                      (f'지금까지 {count}칸 · 다 했으면 앱에서 "내 장비를 빌드에 적용"', 'dim')], 4)
                 return
             if ev and ctx and self.state.settings.advice_card:
-                self.card.show(ctx, item_card_rows(ev, bool(self.state.build_xml and ev.slots)))
+                comparing = bool(self.state.build_xml and ev.slots)
+                view, rows = item_view(ev, comparing, self.state.settings.league)
+                self.card.show(ctx, rows, view=view)
                 if self.state.build_xml and ev.slots:
                     page.compare(quiet=True)           # result comes back through card_compare()
             return
@@ -1517,6 +1529,19 @@ def item_card_rows(ev, comparing):
     if ev.craft_note:
         rows.append(('제작: ' + ev.craft_note, 'dim'))
     return rows
+
+
+def item_view(ev, comparing, league):
+    """F7: (price window model, rows under it). The window is the game tooltip again + one value box
+    (market/price_view.py); the rows are what comes later (PoB2 comparison) or a pointer to the app."""
+    from ..market import price_view
+    view = price_view.build(ev, league, item_title(ev.item))
+    rows = []
+    if comparing:
+        rows.append((COMPARE_WAIT, 'dim'))
+    elif ev.slots and ev.item.rarity in ('Rare', 'Magic'):
+        rows.append(('내 빌드와 비교: 앱 아이템 평가 탭 (PoB2)', 'dim'))
+    return view, rows
 
 
 def compare_rows(res, unread=0):

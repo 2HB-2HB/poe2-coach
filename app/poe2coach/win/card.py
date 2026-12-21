@@ -20,6 +20,24 @@ COLORS = {
 }
 FONT = 'Malgun Gothic'
 
+# F7 price window (spec: research/poe-overlay-ii/PoE_Overlay_II_시세창_스펙.md section 4-6)
+VBG, VBAR, VPANEL, VBAND, VLINE, VGOLD = '#141414', '#0d0d0d', '#1b1b1b', '#221d14', '#3a3a3a', '#8a6d3b'
+VC = {'body': '#e6e1d6', 'sub': '#b5ad9e', 'dim': '#8f8a80', 'mod': '#9fb4ff', 'up': '#3ccf4e', 'down': '#e04848',
+      'warn': '#f3c35b'}
+RARITY_COL = {'Rare': '#e8d46a', 'Unique': '#d9823b', 'Magic': '#8f8fff', 'Normal': '#d0d0d0', 'Currency': '#c9b78a',
+              'Gem': '#3fb7a8'}
+TAG_COL = {'prefix': '#e06060', 'suffix': '#6aa0ff', 'roll': '#e0b050', 'dim': '#8f8a80'}
+MOD_COL = {'body': '#9fb4ff', 'blue': '#9fb4ff', 'warn': '#f3c35b', 'gold': '#e6c06a', 'dim': '#8f8a80'}
+REL_COL = {'high': '#3ccf4e', 'mid': '#e6c06a', 'low': '#e08a48'}
+
+
+def _all_children(w):
+    out = []
+    for c in w.winfo_children():
+        out.append(c)
+        out += _all_children(c)
+    return out
+
 
 def layout(ctx_rect, mouse, card_w, card_h, margin):
     """Where to put the card: opposite half from the mouse, near the mouse height, inside the game window."""
@@ -49,6 +67,8 @@ class Card:
         self.shown_at = 0.0
         self.anchor = None          # mouse position when shown
         self.away = 450             # hide when the mouse moves this far (px) from the anchor
+        self.view = None            # F7 price window model (market/price_view.py) or None = plain rows
+        self.icons = None
 
     def _ensure(self):
         if self.win is not None:
@@ -72,33 +92,43 @@ class Card:
         w.bind('<Button-3>', lambda _e: self.hide())
         self.win = w
 
-    def show(self, ctx, rows, seconds=12, sticky=False):
-        """ctx = winapi.game_window() tuple. Returns True when shown."""
+    def show(self, ctx, rows, seconds=12, sticky=False, view=None):
+        """ctx = winapi.game_window() tuple. Returns True when shown. `view` = the F7 price window
+        (market/price_view.py): drawn like the game tooltip + one value box; `rows` then go under it."""
         if not ctx:
             print('[card] not shown: game window not in front', flush=True)
             return False
         self._ensure()
-        self.ctx, self.rows = ctx, list(rows)
-        print(f'[card] show: {len(rows)} rows', flush=True)      # no card text: titles can hold item names (1.0.34 rule)
+        self.ctx, self.rows, self.view = ctx, list(rows), view
+        print(f'[card] show: {len(rows)} rows' + (' + price window' if view else ''), flush=True)  # no card text
         mx, my, left, top, right, bottom = ctx[:6]
         scale = max(0.75, min(2.0, (bottom - top) / 1440))
-        card_w = int(600 * scale)
+        card_w = int((440 if view else 600) * scale)
         pad = int(14 * scale)
         for child in self.body.winfo_children():
             child.destroy()
-        inner = tk.Frame(self.body, bg=BG)
-        inner.pack(fill='both', expand=True, padx=pad, pady=int(pad * 0.8))
+        if view:
+            self.body.configure(bg=VBG)
+            inner = self._draw_view(view, scale, card_w)
+        else:
+            self.body.configure(bg=BG)
+            inner = tk.Frame(self.body, bg=BG)
+            inner.pack(fill='both', expand=True, padx=pad, pady=int(pad * 0.8))
+        bg = VBG if view else BG
         for text, style in self.rows:
             if style == 'sep':
                 tk.Frame(inner, bg=BORDER, height=max(1, int(scale))).pack(fill='x', pady=int(6 * scale))
                 continue
-            size = 25 if style == 'title' else (17 if style == 'dim' else 20)
+            size = (25 if style == 'title' else (17 if style == 'dim' else 20)) * (0.8 if view else 1)
             weight = 'bold' if style in ('title', 'good', 'bad', 'gold') else 'normal'
-            tk.Label(inner, text=text, bg=BG, fg=COLORS.get(style, COLORS['body']), anchor='w', justify='left',
-                     font=(FONT, -int(size * scale), weight), wraplength=card_w - 2 * pad - 4).pack(fill='x')
-        tk.Label(inner, text='클릭하거나 마우스를 멀리 옮기면 닫혀요', bg=BG, fg=COLORS['dim'], anchor='e',
-                 font=(FONT, -int(14 * scale))).pack(fill='x', pady=(int(4 * scale), 0))
-        for child in [self.body, inner] + inner.winfo_children():
+            tk.Label(inner, text=text, bg=bg, fg=COLORS.get(style, COLORS['body']), anchor='w', justify='left',
+                     font=(FONT, -int(size * scale), weight), wraplength=card_w - 2 * pad - 4).pack(
+                fill='x', padx=int(10 * scale) if view else 0)
+        tk.Label(inner, text=('✕ · 클릭 · 같은 자리 F7 = 닫기' if view else '클릭하거나 마우스를 멀리 옮기면 닫혀요'),
+                 bg=bg, fg=COLORS['dim'], anchor='e',
+                 font=(FONT, -int(14 * scale * (0.85 if view else 1)))).pack(fill='x', pady=(int(4 * scale), 0),
+                                                                             padx=int(10 * scale) if view else 0)
+        for child in [self.body] + _all_children(self.body):
             child.bind('<Button-1>', lambda _e: self.hide())
             child.bind('<Button-3>', lambda _e: self.hide())
         self.win.update_idletasks()
@@ -151,9 +181,136 @@ class Card:
         """Add rows (e.g. the PoB2 comparison) to the card if it is still up. `drop` = texts of "working on it"
         rows that this answer replaces (they must not stay on the card: home test 1.0.52)."""
         if self.visible and self.ctx:
+            view = getattr(self, 'view', None)
             rows = [r for r in self.rows if r[0] not in drop]
-            rows[1:1] = list(extra_rows)
-            self.show(self.ctx, rows, seconds)
+            at = 0 if view else 1
+            rows[at:at] = list(extra_rows)
+            self.show(self.ctx, rows, seconds, view=view)
+
+    def set_view(self, view, seconds=12):
+        """Redraw the price window with a new model (the price arrived), keeping the rows under it."""
+        if self.visible and self.ctx and getattr(self, 'view', None) is not None:
+            self.show(self.ctx, self.rows, seconds, view=view)
+
+    # ------------------------------------------------------------ F7 price window
+    def _icon(self, en_name, size):
+        try:
+            if self.icons is None:
+                from ..ui.game_icons import Icons
+                self.icons = Icons(self.root)
+            return self.icons.currency(en_name, size)
+        except Exception:
+            return None
+
+    def _draw_view(self, v, scale, card_w):
+        """Game-tooltip-like header + one value box + raise/lower lists (ideas from PoE Overlay II, own drawing)."""
+        f = lambda n, w='normal': (FONT, -max(9, int(n * scale)), w)          # noqa: E731
+        px = int(10 * scale)
+        root = tk.Frame(self.body, bg=VBG)
+        root.pack(fill='both', expand=True)
+        # title bar
+        bar = tk.Frame(root, bg=VBAR)
+        bar.pack(fill='x')
+        tk.Label(bar, text='⚖', bg=VBAR, fg=VC['dim'], font=f(15)).pack(side='left', padx=(px, 4))
+        tk.Label(bar, text=v.get('bar', '시세'), bg=VBAR, fg=VC['sub'], font=f(13)).pack(side='left')
+        tk.Label(bar, text='✕', bg=VBAR, fg=VC['dim'], font=f(15, 'bold')).pack(side='right', padx=px)
+        # header = the tooltip again
+        head = tk.Frame(root, bg=VPANEL, highlightthickness=1, highlightbackground=VLINE)
+        head.pack(fill='x', padx=px, pady=(px, 0))
+        col = RARITY_COL.get(v.get('rarity'), VC['body'])
+        tk.Frame(head, bg=VGOLD, height=max(1, int(2 * scale))).pack(fill='x')
+        tk.Label(head, text=v.get('name', ''), bg=VBAND, fg=col, font=f(20, 'bold'),
+                 wraplength=card_w - 4 * px).pack(fill='x', ipady=int(4 * scale))
+        if v.get('base'):
+            tk.Label(head, text=v['base'], bg=VBAND, fg=col, font=f(16)).pack(fill='x')
+        tk.Frame(head, bg=VGOLD, height=max(1, int(2 * scale))).pack(fill='x')
+        for line in v.get('info', []):
+            tk.Label(head, text=line, bg=VPANEL, fg=VC['sub'], font=f(14)).pack(fill='x')
+        mods = v.get('mods', [])
+        if mods:
+            tk.Frame(head, bg=VLINE, height=1).pack(fill='x', pady=int(4 * scale), padx=px)
+            grid = tk.Frame(head, bg=VPANEL)
+            grid.pack(fill='x', padx=int(6 * scale), pady=(0, int(6 * scale)))
+            grid.columnconfigure(1, weight=1)
+            for i, (tag, tstyle, text, style, _en) in enumerate(mods):
+                tk.Label(grid, text=tag, bg=VPANEL, fg=TAG_COL.get(tstyle, VC['dim']), font=f(13, 'bold'),
+                         width=4, anchor='w').grid(row=i, column=0, sticky='nw')
+                tk.Label(grid, text=text, bg=VPANEL, fg=MOD_COL.get(style, VC['mod']), font=f(14), anchor='center',
+                         justify='center', wraplength=card_w - 9 * px).grid(row=i, column=1, sticky='ew')
+        # value box
+        box = tk.Frame(root, bg=VPANEL, highlightthickness=1, highlightbackground=VLINE)
+        box.pack(fill='x', padx=px, pady=(px, 0))
+        tk.Label(box, text='예상 가치', bg=VPANEL, fg=VC['sub'], font=f(13, 'bold')).pack(pady=(int(4 * scale), 0))
+        val = v.get('value') or {}
+        if val.get('kind') == 'price':
+            row = tk.Frame(box, bg=VPANEL)
+            row.pack(pady=(0, 0))
+            tk.Label(row, text=val['big'], bg=VPANEL, fg='#ffffff', font=f(28, 'bold')).pack(side='left')
+            img = self._icon(val.get('unit_name'), int(30 * scale)) if val.get('unit_name') else None
+            if img is not None:
+                lb = tk.Label(row, image=img, bg=VPANEL)
+                lb.image = img
+                lb.pack(side='left', padx=(4, 0))
+            else:
+                tk.Label(row, text=' ' + val.get('unit_ko', ''), bg=VPANEL, fg=VC['sub'], font=f(16)).pack(side='left')
+            if val.get('spark') and len(val['spark']) >= 2:
+                self._spark(row, val['spark'], val.get('change'), scale).pack(side='left', padx=(int(10 * scale), 0))
+            if val.get('change') is not None:
+                ch = val['change']
+                tk.Label(row, text=f'{ch:+.1f}%', bg=VPANEL, fg=VC['up'] if ch >= 0 else VC['down'],
+                         font=f(13, 'bold')).pack(side='left', padx=(4, 0))
+            sub = val.get('sub', '')
+            if val.get('change') is not None:
+                sub += ('  ·  ' if sub else '') + '7일 변화'
+            rel = val.get('rel')
+            tk.Label(box, text=sub, bg=VPANEL, fg=REL_COL.get(rel, VC['sub']), font=f(13),
+                     wraplength=card_w - 4 * px).pack(pady=(0, int(2 * scale)))
+            if val.get('source'):
+                tk.Label(box, text=val['source'], bg=VPANEL, fg=VC['dim'], font=f(12)).pack(pady=(0, int(4 * scale)))
+        else:
+            style = val.get('style') or 'dim'
+            tk.Label(box, text=val.get('text', ''), bg=VPANEL, fg=COLORS.get(style, VC['body']), font=f(17, 'bold'),
+                     wraplength=card_w - 4 * px, justify='center').pack(fill='x', padx=px, pady=int(6 * scale))
+        for title, items, colour in (('가치를 올리는 옵션', v.get('raises') or [], VC['up']),
+                                     ('가치에 안 보태는 옵션', v.get('lowers') or [], VC['dim'])):
+            if not items:
+                continue
+            tk.Label(box, text=title, bg=VPANEL, fg=VC['sub'], font=f(13), anchor='w').pack(fill='x', padx=px,
+                                                                                         pady=(int(4 * scale), 0))
+            for text, mark, style in items:
+                r = tk.Frame(box, bg=VPANEL)
+                r.pack(fill='x', padx=px)
+                tk.Label(r, text=mark, bg=VPANEL, fg=colour if style == 'good' else (VC['warn'] if style == 'warn'
+                                                                                    else VC['dim']),
+                         font=f(13, 'bold')).pack(side='right')
+                tk.Label(r, text=text, bg=VPANEL, fg=VC['body'] if colour != VC['dim'] else VC['dim'], font=f(14),
+                         anchor='w', justify='left', wraplength=card_w - 9 * px).pack(side='left', fill='x')
+        if v.get('missing'):
+            tk.Label(box, text='없는 비싼 옵션: ' + v['missing'], bg=VPANEL, fg=VC['dim'], font=f(13), anchor='w',
+                     justify='left', wraplength=card_w - 4 * px).pack(fill='x', padx=px, pady=(int(4 * scale), 0))
+        tk.Frame(box, bg=VPANEL, height=int(6 * scale)).pack()
+        for text, style in v.get('notes', []):
+            tk.Label(root, text=text, bg=VBG, fg=COLORS.get(style, VC['dim']), font=f(13), anchor='w', justify='left',
+                     wraplength=card_w - 2 * px).pack(fill='x', padx=px, pady=(int(4 * scale), 0))
+        if any(t and t != '·' and not t.endswith('%') for t, *_r in v.get('mods', [])):
+            tk.Label(root, text='P = 접두 · S = 접미 · 숫자 = 위에서 몇 번째 단계 (1 = 최고)', bg=VBG, fg=VC['dim'],
+                     font=f(11), anchor='w').pack(fill='x', padx=px, pady=(int(4 * scale), 0))
+        elif any(t.endswith('%') for t, *_r in v.get('mods', [])):
+            tk.Label(root, text='% = 옵션 수치가 범위 안에서 얼마나 높게 붙었나 (100% = 최고)', bg=VBG, fg=VC['dim'],
+                     font=f(11), anchor='w').pack(fill='x', padx=px, pady=(int(4 * scale), 0))
+        tk.Frame(root, bg=VBG, height=int(6 * scale)).pack()
+        return root
+
+    def _spark(self, parent, points, change, scale):
+        w, h = int(70 * scale), int(22 * scale)
+        cv = tk.Canvas(parent, width=w, height=h, bg=VPANEL, highlightthickness=0)
+        lo, hi = min(points), max(points)
+        span = (hi - lo) or 1
+        xy = []
+        for i, p in enumerate(points):
+            xy += [2 + i * (w - 4) / (len(points) - 1), h - 3 - (p - lo) / span * (h - 6)]
+        cv.create_line(*xy, fill=VC['up'] if (change or 0) >= 0 else VC['down'], width=max(1, int(1.5 * scale)))
+        return cv
 
     def hide(self):
         if self._after:

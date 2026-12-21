@@ -46,7 +46,7 @@ class ItemCard(unittest.TestCase):
         c.visible, c.ctx = True, (1, 2)
         c.rows = [('이름', 'title'), (COMPARE_WAIT, 'gold'), (PRICE_WAIT, 'dim'), ('옵션', 'body')]
         shown = []
-        c.show = lambda ctx, rows, seconds=12: shown.append(rows) or setattr(c, 'rows', rows)
+        c.show = lambda ctx, rows, seconds=12, view=None: shown.append(rows) or setattr(c, 'rows', rows)
         c.update([('시세 1 디바인', 'gold')], drop=(PRICE_WAIT,))
         c.update([('교체 추천', 'good')], drop=(COMPARE_WAIT,))
         texts = [r[0] for r in shown[-1]]

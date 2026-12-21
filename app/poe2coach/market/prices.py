@@ -17,6 +17,8 @@ import time
 import urllib.parse
 import urllib.request
 from dataclasses import dataclass
+from functools import lru_cache
+from pathlib import Path
 from datetime import datetime
 
 from ..craft import moddb
@@ -32,6 +34,7 @@ EXILE_KR = {
     'PoB 아틀라스': 'https://exile.kr/poe2/builds/pob-atlas',
 }
 UNIQUE_TYPES = {
+    'Tablet': 'UniqueTablets', 'Tablets': 'UniqueTablets', 'Precursor Tablet': 'UniqueTablets',
     'Bows': 'UniqueWeapons', 'Crossbows': 'UniqueWeapons', 'Wands': 'UniqueWeapons', 'Staves': 'UniqueWeapons',
     'Quarterstaves': 'UniqueWeapons', 'Sceptres': 'UniqueWeapons', 'One Hand Maces': 'UniqueWeapons',
     'Two Hand Maces': 'UniqueWeapons', 'Spears': 'UniqueWeapons', 'Flails': 'UniqueWeapons', 'Daggers': 'UniqueWeapons',
@@ -124,11 +127,16 @@ def exchange(league: str, kind: str = 'Currency') -> dict:
     for i in core.get('items') or []:
         names.setdefault(i.get('id'), i.get('name'))
     out = {}
+    spark = {}
     for row in data.get('lines') or []:
         name = names.get(row.get('id')) or row.get('currencyTypeName') or row.get('name')
         value = row.get('primaryValue') or row.get('chaosEquivalent') or row.get('chaosValue')
         if isinstance(name, str) and isinstance(value, (int, float)):
             out[name] = float(value)
+            sp = row.get('sparkline') or row.get('sparkLine') or {}
+            if isinstance(sp, dict):
+                spark[name] = (sp.get('totalChange'), [x for x in (sp.get('data') or []) if isinstance(x, (int, float))])
+    out['_spark'] = spark                      # 7-day change % and daily points, for the F7 window
     out['_unit'] = core.get('primary') or 'chaos'
     out['_rates'] = dict(core.get('rates') or {})
     return out
@@ -158,8 +166,9 @@ def find_exchange_price(league: str, names) -> dict | None:
             continue
         for n in names:
             if n in table:
+                change, spark = (table.get('_spark') or {}).get(n, (None, []))
                 return {'value': table[n], 'unit': table['_unit'], 'rates': table['_rates'], 'league': lg,
-                        'kind': kind}
+                        'kind': kind, 'change': change, 'spark': spark}
     return None
 
 
@@ -209,6 +218,10 @@ def unique_price(league: str, item: Item):
             return {'name': item.name, 'value': v * to_chaos if to_chaos else None, 'primary': v, 'unit': unit,
                     'text': say_price(v, unit, rates),
                     'listings': row.get('listingCount') or row.get('count'), 'source': f'poe.ninja · {lg}', 'league': lg,
+                    'change': (row.get('sparkLine') or row.get('sparkline') or {}).get('totalChange'),
+                    'spark': [x for x in ((row.get('sparkLine') or row.get('sparkline') or {}).get('data') or [])
+                              if isinstance(x, (int, float))],
+                    'mods': [m.get('text', '') for m in (row.get('explicitModifiers') or []) if isinstance(m, dict)],
                     'checked': datetime.now().strftime('%H:%M')}
     raise MarketError('공개 시세에 이 고유 아이템이 없어요.')
 
@@ -233,7 +246,8 @@ def loot_price(league: str, item: Item):
     if item.rarity == 'Unique':
         r = unique_price(league, item)
         return {'value': r['primary'], 'unit': r['unit'], 'source': r['source'], 'text': r['text'],
-                'league': r.get('league'),
+                'league': r.get('league'), 'listings': r.get('listings'), 'change': r.get('change'),
+                'spark': r.get('spark') or [], 'mods': r.get('mods') or [],
                 'note': f'매물 {r.get("listings") or "?"}개'}
     stackable = (item.item_class or '').lower().startswith(('stackable', 'currency'))
     if item.rarity == 'Currency' or stackable:
@@ -246,17 +260,78 @@ def loot_price(league: str, item: Item):
         if stack > 1:
             note = f'{stack}개 = {say_price(one * stack, unit, hit["rates"])} · ' + note
         return {'value': one * stack, 'unit': unit, 'source': f'poe.ninja · {hit["league"]}', 'note': note,
-                'league': hit['league'],
+                'league': hit['league'], 'one': one, 'stack': stack, 'change': hit.get('change'),
+                'spark': hit.get('spark') or [],
                 'text': say_price(one * stack, unit, hit['rates'])}
     return {'value': None, 'unit': '', 'source': '', 'note': '희귀·마법 장비는 공개 시세가 없어요 (앱의 거래소 버튼으로 비슷한 매물 확인)'}
 
 
 # ------------------------------------------------------------------ trade links
 
+@lru_cache(maxsize=1)
+def trade_stats() -> dict:
+    """Trade site stat ids by wording (data/trade_stats.json from PoB2's TradeSiteStats.lua, tools/trade_stats.py),
+    plus a second index with plural words cut ('modifiers' -> 'modifier'), for items outside our craft mod data."""
+    try:
+        d = json.loads((Path(__file__).resolve().parents[1] / 'data' / 'trade_stats.json').read_text(encoding='utf-8'))
+    except (OSError, ValueError):
+        d = {}
+    for kind in ('explicit', 'implicit', 'pseudo'):
+        table = d.setdefault(kind, {})
+        d['_' + kind] = {_singular(k): v for k, v in table.items()}
+    return d
+
+
+def _singular(key: str) -> str:
+    return ' '.join(w[:-1] if len(w) > 3 and w.endswith('s') and not w.endswith('ss') else w for w in key.split())
+
+
+def trade_stat_id(line: str, kind='explicit'):
+    """Trade id for one mod line by its wording, or None."""
+    from ..textutil import template
+    d = trade_stats()
+    key = template(line).casefold()
+    hit = d.get(kind, {}).get(key) or d.get('_' + kind, {}).get(_singular(key))
+    if not hit and re.search(r'(?<![\d.])1 additional', line):   # "1 additional Shrines" = "an additional Shrine"
+        key = key.replace('# additional', 'an additional')
+        hit = d.get(kind, {}).get(key) or d.get('_' + kind, {}).get(_singular(key))
+    return hit
+
+
+USES = re.compile(r'(\d+)\s+uses?\s+remaining', re.I)
+
+
+def generic_filters(item: Item, keep=0.9, limit=6):
+    """Trade filters for items our craft mod data doesn't know (Precursor Tablets, …): wording -> trade id."""
+    filters = []
+    for m in item.mods:
+        if m.kind not in ('explicit', 'fractured', 'desecrated', 'implicit'):
+            continue
+        u = USES.search(m.text)
+        if u:
+            filters.append({'id': 'pseudo.pseudo_number_of_uses_remaining', 'disabled': False,
+                            'value': {'min': int(u.group(1))}})
+            continue
+        sid = trade_stat_id(m.text, 'implicit' if m.kind == 'implicit' else 'explicit')
+        if not sid:
+            continue
+        f = {'id': sid, 'disabled': False}
+        nums = [float(x) for x in re.findall(r'-?\d+(?:\.\d+)?', m.text)]
+        if nums:
+            value = sum(nums) / len(nums) if len(nums) == 2 else nums[0]
+            f['value'] = {'min': round(value * keep, 1)}
+        filters.append(f)
+        if len(filters) >= limit:
+            break
+    return filters
+
+
 def stat_filters(item: Item, keep=0.9, limit=6):
     """Official trade filters for the item's explicit mods (mods we can map to a trade id)."""
     filters = []
-    if not item.base or not moddb.base(item.base):
+    if item.base and not moddb.base(item.base):
+        return generic_filters(item, keep, limit)
+    if not item.base:
         return filters
     for m in item.mods:
         if m.kind not in ('explicit', 'implicit', 'fractured', 'desecrated'):
@@ -282,7 +357,7 @@ def trade_query(item: Item, keep=0.9):
         query['type'] = item.base
     elif item.base:
         query['type'] = item.base
-    if item.item_level and item.rarity != 'Unique':
+    if item.item_level and item.rarity != 'Unique' and item.base and moddb.base(item.base):
         query['filters'] = {'misc_filters': {'filters': {'ilvl': {'min': max(1, item.item_level - 5)}}}}
     return {'query': query, 'sort': {'price': 'asc'}}
 
