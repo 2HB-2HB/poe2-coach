@@ -96,7 +96,12 @@ class TreeWindow:
         saved = my_tree_store.load_plan(self.key)
         self.plan = tplan.connected(tree, self.cls, saved) if saved else set(self.real)
         self.mode = tk.StringVar(value='plan')
-        self.show = tk.StringVar(value='both')      # both = my tree + what the guide still needs
+        # default = the build's plan only: the tree read with F6 is not exact yet (user 2026-12-21 "패시브 트리 계획만
+        # 보이게", "냉정하게 지금 정확하게 읽질 못해"); the player's choice is kept (settings.tree_show)
+        want = getattr(getattr(state, 'settings', None), 'tree_show', 'guide')
+        if want not in ('both', 'mine', 'guide') or (want == 'guide' and not self.guide):
+            want = 'both'
+        self.show = tk.StringVar(value=want)      # both = my tree + what the guide still needs
         self.embedded = parent is not None
         if self.embedded:
             self.win = tk.Frame(parent, bg=BG)
@@ -185,9 +190,9 @@ class TreeWindow:
         ttk.Label(side, text='보여줄 트리:', font=FONT_B).pack(anchor='w', pady=(6, 0))
         sv = ttk.Frame(side)
         sv.pack(fill='x')
-        for val, txt in (('both', '겹쳐 보기'), ('mine', '내 트리'), ('guide', '불러온 빌드')):
+        for val, txt in (('guide', '빌드 계획만'), ('both', '겹쳐 보기'), ('mine', 'F6로 읽은 내 트리')):
             ttk.Radiobutton(sv, text=txt, value=val, variable=self.show,
-                            command=self.recolor).pack(side='left', padx=(0, 8))
+                            command=self._show_changed).pack(side='left', padx=(0, 8))
         ttk.Label(side, text='클릭하면:', font=FONT_B).pack(anchor='w', pady=(6, 0))
         ttk.Radiobutton(side, text='노드 찍기 (길까지 · 다시 누르면 빼기)', value='plan',
                         variable=self.mode).pack(anchor='w')
@@ -585,6 +590,13 @@ class TreeWindow:
             c.addtag_withtag('lit', self.edges[key])
         self._lit = lit
 
+    def _show_changed(self):
+        st = getattr(self.state, 'settings', None)
+        if st is not None and getattr(st, 'tree_show', None) != self.show.get():
+            st.tree_show = self.show.get()
+            st.save()
+        self.recolor()
+
     def recolor(self):
         if self.show.get() == 'guide':
             self._recolor_guide()
@@ -909,7 +921,7 @@ class TreeWindow:
         if self.show.get() == 'guide':
             # only the imported build is on screen: a click must not change a plan you can't see (review 1.0.47)
             self.show_details(k)
-            self.hover_var.set('"불러온 빌드" 보기에서는 정보만 보여요. 찍으려면 "겹쳐 보기"나 "내 트리"로 바꿔 주세요.')
+            self.hover_var.set('"빌드 계획만" 보기에서는 정보만 보여요. 직접 찍으려면 "겹쳐 보기"나 "F6로 읽은 내 트리"로 바꿔 주세요.')
             return
         if self.mode.get() == 'view':
             self.show_details(k)
