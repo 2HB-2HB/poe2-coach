@@ -480,7 +480,7 @@ class MarketBoard(tk.Frame):
                 base_ko = datastore.en_to_ko_names().get(u['base'], u['base'])
                 row(f, u.get('image'), u.get('ko') or u['en'], f'{u["en"]} · {base_ko}',
                     board.unique_search_url(u['en'], u['base'], lg, kr),
-                    price=f'{a} 엑잘' if ':' in b else f'{b} 디바인 ({a} 엑잘)')
+                    price=f'{b} 디바인 · {a} 엑잘')
         elif self.uniques_loaded:
             tk.Label(f, text='고유 서판 시세가 없어요.', bg=BG, fg=COLORS['dim'], font=FONT).pack(anchor='w', padx=10)
         else:

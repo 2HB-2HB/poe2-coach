@@ -37,8 +37,11 @@ class Model(unittest.TestCase):
 
     def test_prices_in_exalted_and_divine(self):
         rows = {r['en']: r for r in board.exchange_rows(EXCHANGE, 'currency', 'not-vaal')}
-        self.assertEqual(board.price_texts(rows['Divine Orb']), ('300.0', '1'))
-        self.assertEqual(board.price_texts(rows['Exalted Orb']), ('1', '300.0 : 1'))   # cheap: N per divine
+        self.assertEqual(board.price_texts(rows['Divine Orb']), ('300.0', '1.00'))
+        self.assertEqual(board.price_texts(rows['Exalted Orb']), ('1', '0.003'))           # 0.xxx divine
+        self.assertEqual(board.dv_text(0.2345), '0.234')
+        self.assertEqual(board.dv_text(0.00004), '0.001 미만')
+        self.assertEqual(board.dv_text(7.126), '7.13')
 
     def test_view_search_sort_favs_picked(self):
         rows = board.exchange_rows(EXCHANGE, 'currency', 'not-vaal') + board.exchange_rows(EXCHANGE, 'temple', 'vaal')
@@ -140,7 +143,7 @@ class HoverCard(unittest.TestCase):
                                                           'effect': ['희귀 아이템에 새 속성'], 'use': '우클릭'}):
             c = board.card(row)
         self.assertEqual((c['kind'], c['effect'], c['use']), ('중첩 가능 화폐', ['희귀 아이템에 새 속성'], '우클릭'))
-        self.assertEqual((c['ex'], c['dv']), ('1', '300.0 : 1'))
+        self.assertEqual((c['ex'], c['dv']), ('1', '0.003'))
         self.assertIn('거래량', c['stock'])
 
     def test_unique_card_translates_mods(self):

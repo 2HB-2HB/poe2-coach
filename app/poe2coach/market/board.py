@@ -162,16 +162,23 @@ def in_units(row) -> tuple:
 
 
 def price_texts(row) -> tuple[str, str]:
-    """Exalted column, divine column. Cheaper than one divine: '13.6 : 1' (that many for one divine)."""
+    """Exalted column, divine column. The divine column is always a count of divines, 2 decimals, 0.xxx when
+    cheaper than one divine (under 0.001 says so - the exalted column has the exact value). User 2026-12-21."""
     ex, dv = in_units(row)
     a = num(ex) if ex is not None else '—'
+    return a, dv_text(dv)
+
+
+def dv_text(dv) -> str:
     if dv is None:
-        b = '—'
-    elif dv >= 1:
-        b = num(dv)
-    else:
-        b = f'{num(1 / dv)} : 1'
-    return a, b
+        return '—'
+    if dv >= 1000:
+        return f'{dv:,.0f}'
+    if dv >= 1:
+        return f'{dv:,.2f}'
+    if dv >= 0.001:
+        return f'{dv:.3f}'                       # 0.xxx divine (user's own words)
+    return '0.001 미만'
 
 
 def num(x: float) -> str:
