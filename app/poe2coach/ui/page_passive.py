@@ -97,6 +97,7 @@ class PassivePage(ttk.Frame):
         state.on_build(self.load_saved)
         state.on_build(self._build_switched)
         self.tree_tab.bind('<Map>', lambda _e: self.after(30, self._tree_tab_shown))   # drawn when first seen
+        self.after(5000, self._prewarm_when_idle)
 
     # ------------------------------------------------------------ my real tree, kept across restarts
     def cls(self):
@@ -179,6 +180,32 @@ class PassivePage(ttk.Frame):
         self.sub.select(self.tree_tab)
         self._tree_tab_shown(ask=True)
 
+    def _prewarm_when_idle(self, tries=0):
+        if self.state.build is None and tries < 12:      # the saved build is still being read: wait a bit
+            self.after(2500, lambda: self._prewarm_when_idle(tries + 1))
+            return
+        self.after_idle(self.prewarm_tree)
+
+    def prewarm_tree(self):
+        """Draw the tree in its (hidden) tab a few seconds after start, so opening it shows it at once, where
+        it was left (user 2026-12-21)."""
+        if self.tree_view is not None and self.tree_view.alive() and getattr(self.tree_view, 'cls', None) == self.cls():
+            return
+        if not self.state.build:
+            return
+        t = self._quiet_tree()
+        if not t:
+            return
+        if self.tree_view is not None:
+            self.tree_view.close()
+        from .tree_view import TreeWindow
+        self.tree_hint.pack_forget()
+        try:
+            self.tree_view = TreeWindow(self, self.state, t, parent=self.tree_tab)
+        except Exception as exc:                   # noqa: BLE001 - it is drawn again when the tab opens
+            self.tree_view = None
+            print(f'[app] passive tree not pre-drawn: {str(exc)[:80]}', flush=True)
+
     def _tree_tab_shown(self, ask=False):
         if self.sub.select() != str(self.tree_tab) or not (ask or self.tree_tab.winfo_ismapped()):
             return
@@ -219,6 +246,7 @@ class PassivePage(ttk.Frame):
         if not self.state.build:
             self.tree_hint.pack(anchor='w', padx=8, pady=8)
         self.after(50, self._tree_tab_shown)
+        self.after(1500, lambda: self.tree_view is None and self.prewarm_tree())
 
     def tree(self):
         try:

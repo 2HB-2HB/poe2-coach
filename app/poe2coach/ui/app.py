@@ -321,6 +321,9 @@ class App:
             for cls in classes:
                 self.pages[cls.title] = cls(self.content, self.state)
         self.show(self.nav.order()[0])
+        from . import ui_state
+        self.root.after(150, lambda: ui_state.restore(self))      # back to how it was left
+        self.root.bind_all('<<NotebookTabChanged>>', lambda _e: ui_state.save_soon(self), add='+')
         ttk.Label(bar, textvariable=self.state.status_var, foreground=COLORS['dim']).pack(side='left')
         self.size_btn = tk.Label(bar, text='', bg=COLORS['button'], fg=COLORS['fg'], padx=8, cursor='hand2',
                                  font=(FONT[0], 9))
@@ -417,6 +420,8 @@ class App:
             self.root.after(10, lambda: self.root.state() == 'iconic' and self.hide_to_tray())
 
     def hide_to_tray(self):
+        from . import ui_state
+        ui_state.save(self)
         if not self.tray:
             self.root.iconify()
             return
@@ -517,6 +522,8 @@ class App:
             page.pack(fill='both', expand=True, padx=(10, 6), pady=(6, 4))
             self.current_page = page
         self.nav.select(title)
+        from . import ui_state
+        ui_state.save_soon(self)
         if payload is not None and hasattr(page, 'receive'):
             page.receive(payload)
         return page
@@ -1607,6 +1614,11 @@ class App:
             self.tray.notify('F키가 막힐 수 있어요', '게임이 관리자 권한인 것 같아요. F키가 안 먹으면 코치도 관리자 권한으로 (설정 탭 맨 위 버튼).')
 
     def quit(self):
+        try:
+            from . import ui_state
+            ui_state.save(self)
+        except Exception:                                     # noqa: BLE001
+            pass
         try:
             self._remember_size()
         except Exception:                                     # noqa: BLE001

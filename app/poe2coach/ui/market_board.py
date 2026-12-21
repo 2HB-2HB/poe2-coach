@@ -175,7 +175,7 @@ class MarketBoard(tk.Frame):
         bar = tk.Frame(right, bg=BG)
         bar.pack(fill='x', pady=(8, 4))
         self.q = tk.StringVar()
-        self.q.trace_add('write', lambda *_: self._refilter())
+        self.q.trace_add('write', lambda *_: (self._refilter(), self._state_changed()))
         sb = tk.Frame(bar, bg=COLORS['input'], highlightthickness=1, highlightbackground=LINE)
         sb.pack(side='left', fill='x', expand=True)
         tk.Label(sb, text='🔍', bg=COLORS['input'], fg=COLORS['dim']).pack(side='left', padx=(8, 2))
@@ -401,8 +401,15 @@ class MarketBoard(tk.Frame):
             a.configure(bg=bg, fg=COLORS['gold'] if on else COLORS['fg'])
             b.configure(bg=bg)
 
+    def _state_changed(self):
+        app = getattr(self.state, 'app', None)
+        if app is not None and hasattr(app, 'root'):
+            from . import ui_state
+            ui_state.save_soon(app)
+
     def pick_cat(self, key):
         self.cat = key
+        self._state_changed()
         self._mark_cat()
         self._draw_head()
         if self.rows:
@@ -446,6 +453,7 @@ class MarketBoard(tk.Frame):
 
     def _toggle_only(self):
         self.only_picked = not self.only_picked
+        self._state_changed()
         self.pick_btn.configure(bg=COLORS['gold'] if self.only_picked else COLORS['button'],
                                 fg='#141923' if self.only_picked else COLORS['fg'])
         self._refilter()
@@ -845,6 +853,7 @@ class MarketBoard(tk.Frame):
                 if t.startswith('chk:'):
                     r = self.shown[int(t[4:])]
                     self.picked.symmetric_difference_update({r['id']})
+                    self._state_changed()
                     self._draw_rows()
                     return
 

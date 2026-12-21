@@ -147,7 +147,7 @@ class TreeWindow:
               f'canvas items={len(self.c.find_all())}'
               + (f' (picture unavailable: {traster.IMPORT_ERROR})' if traster.IMPORT_ERROR else ''), flush=True)
         self.c.bind('<Configure>', self._resized, add='+')
-        self.win.after(50, self.show_all)
+        self.win.after(50, self._first_view if self.c.winfo_width() > 300 else self.show_all)
         if self.embedded:                          # drawn before the tab had its size: fit once it has one
             self._fitted = False
 
@@ -155,7 +155,9 @@ class TreeWindow:
                 if e.width > 300 and e.height > 300 and not self._touched:
                     if self._fit_job:
                         self.win.after_cancel(self._fit_job)
-                    self._fit_job = self.win.after(120, self.show_all)   # follows window resizes until you zoom
+                    # first real size: where you left it (saved), then follows window resizes until you zoom
+                    self._fit_job = self.win.after(120, self.show_all if self._fitted else self._first_view)
+                    self._fitted = True
             self._fit_job = None
             self.c.bind('<Configure>', fit, add='+')
 
@@ -387,6 +389,48 @@ class TreeWindow:
         self._render()
         self._apply_art()
 
+    # ------------------------------------------------------------------ how it was left (ui_state)
+    def view(self):
+        """(zoom, world x, world y at the middle of the canvas)."""
+        w, h = max(200, self.c.winfo_width()), max(200, self.c.winfo_height())
+        wx, wy = self.to_world(w / 2, h / 2)
+        return self.scale, wx, wy
+
+    def set_view(self, v):
+        scale, wx, wy = v
+        c = self.c
+        w, h = max(200, c.winfo_width()), max(200, c.winfo_height())
+        self.zoom(max(0.02, min(2.0, scale)) / self.scale, 0, 0)
+        bx, by = self._origin()
+        c.move('all', w / 2 - (bx + wx * self.scale), h / 2 - (by + wy * self.scale))
+        self._touched = True
+        self._render()
+        self._apply_art()
+
+    def _keep_view_soon(self):
+        if getattr(self, '_keep_job', None):
+            self.win.after_cancel(self._keep_job)
+        self._keep_job = self.win.after(800, self._keep_view)
+
+    def _keep_view(self):
+        self._keep_job = None
+        if not self.alive() or not self._touched or self.c.winfo_width() < 300:
+            return
+        from . import ui_state
+        ui_state.set_tree_view(self.state.settings, self.key, self.view())
+        app = getattr(self.state, 'app', None)
+        if app is not None and hasattr(app, 'root'):
+            ui_state.save_soon(app)
+
+    def _first_view(self):
+        """The first real size: the place you left it, else the whole tree."""
+        from . import ui_state
+        v = ui_state.tree_view(getattr(self.state, 'settings', None), self.key)
+        if v and len(v) == 3:
+            self.set_view(v)
+        else:
+            self.show_all()
+
     def center_on_start(self):
         """Fit the area around my tree (or the class start) in the window."""
         t, c = self.t, self.c
@@ -498,6 +542,8 @@ class TreeWindow:
         self._settle_job = None
         if not self.alive():
             return
+        if self._touched:
+            self._keep_view_soon()
         before = self._width_key
         self._widths()
         if self.raster and (before != self._width_key or self.raster.fast or not self.raster.covers()):
@@ -810,6 +856,7 @@ class TreeWindow:
     def _release(self, e):
         d, self._drag = self._drag, None
         if d and d[4]:
+            self._keep_view_soon()
             return
         k = self._node_at(e.x, e.y)
         if k is None or k == self.start:

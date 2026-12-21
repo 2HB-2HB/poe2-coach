@@ -135,6 +135,7 @@ class Settings:
     client_log: bool = True             # read the game's Client.txt (read only; user turned it on by default 2026-12-20)
     window_ratio: int = 0               # 0 = 1280x800 (user 2026-12-21), else % of the screen, 100 = maximised
     window_v: int = 0                   # 2 = one size list (1.5.6)
+    ui_state: dict = field(default_factory=dict)    # how every screen was left (ui/ui_state.py)
     window_res: str = ''                # chosen window size '1440x900' (letters grow with it); '' = auto
     window_geom: str = ''               # last window size/place 'WxH+X+Y' (user drags it; kept across restarts)
     ui_zoom: int = 100                  # old (1.4.8-1.5.5) letter size, no longer used
