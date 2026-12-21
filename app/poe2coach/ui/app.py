@@ -1111,7 +1111,8 @@ class App:
                     whole = self._whole_text(shot, ctx, lang)
             except Exception as exc:
                 print(f'[read] OCR failed: {str(exc).splitlines()[0][:120]}', flush=True)
-                self._ocr_broken = True
+                # which failure: only a missing language gets the "install OCR" card (review bfcd7f9)
+                self._ocr_broken = 'language' if isinstance(exc, winapi.OcrLanguageMissing) else 'script'
                 text = ''
             return shot, text, whole
 
@@ -1184,8 +1185,16 @@ class App:
     def _after_marking_check(self, ctx, tree, shot, text, card, pp):
         if pp.reader is not None and pp.reader.use_shot(shot):
             return                                 # "read my tree" was waiting for this press's picture
-        if getattr(self, '_ocr_broken', False) and not text:
+        broken = getattr(self, '_ocr_broken', False)
+        if broken and not text:
             self._ocr_broken = False
+            if broken != 'language':
+                self.state.status('글자 인식(OCR) 중 코치 쪽 오류가 났어요. Windows 설정 문제는 아니에요 (log.txt에 남김).')
+                if card:
+                    self.card.show(ctx, [('화면 글자를 못 읽었어요', 'title'),
+                                         ('코치의 글자 인식(OCR) 중 오류가 났어요. Windows 설정 문제는 아니에요.', 'body'),
+                                         ('log.txt에 남겼으니 알려 주세요. 아이템은 F7·F10(복사)이라 상관없어요.', 'dim')], 12)
+                return
             self.state.status('Windows 한국어 글자 인식(OCR)이 없어서 화면 글자를 못 읽었어요.')
             if card:
                 self.card.show(ctx, [('화면 글자를 못 읽었어요', 'title'),

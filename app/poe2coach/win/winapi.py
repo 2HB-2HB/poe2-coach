@@ -671,16 +671,28 @@ def _ocr_box(shot, box, language, zoom, boxes):
     if res.returncode:
         err = res.stderr.decode('utf-8', 'replace')
         print('[read] ocr script failed: ' + ' '.join(err.split())[:300], flush=True)   # script error, no screen text
-        raise RuntimeError(ocr_error_text(err))
+        raise (OcrLanguageMissing if ocr_language_missing(err) else OcrScriptError)(ocr_error_text(err))
     out = res.stdout.decode('utf-8-sig', 'replace').strip()
     if boxes:
         return parse_ocr_boxes(out, box, zoom)
     return out
 
 
+class OcrLanguageMissing(RuntimeError):
+    """Windows has no OCR for the chosen language (the player can install it)."""
+
+
+class OcrScriptError(RuntimeError):
+    """The coach's OCR script failed for another reason (a coach bug, not a Windows setting)."""
+
+
+def ocr_language_missing(err: str) -> bool:
+    return 'language unavailable' in err or 'OCR language' in err
+
+
 def ocr_error_text(err: str) -> str:
     """What to tell the player when ocr.ps1 failed: only a missing language really is theirs to fix."""
-    if 'language unavailable' in err or 'OCR language' in err:
+    if ocr_language_missing(err):
         return ('Windows에 이 언어의 글자 인식(OCR)이 없어요. 설정 > 시간 및 언어 > 언어 및 지역 > 한국어 ⋯ > '
                 '언어 옵션 > 광학 문자 인식 → 다운로드 후 다시 해 보세요.')
     return ('글자 인식(OCR) 중에 코치 쪽 오류가 났어요. Windows 설정 문제는 아니에요. log.txt에 남겼으니 '

@@ -88,5 +88,13 @@ class Ocr(unittest.TestCase):
         self.assertNotIn('다운로드', msg)
 
 
+    def test_kinds(self):
+        self.assertTrue(winapi.ocr_language_missing('Windows OCR language unavailable.'))
+        self.assertFalse(winapi.ocr_language_missing('cannot convert OcrWord to Int32'))
+        self.assertTrue(issubclass(winapi.OcrLanguageMissing, RuntimeError))
+        src = (ROOT / 'app' / 'poe2coach' / 'ui' / 'app.py').read_text(encoding='utf-8')
+        self.assertIn("isinstance(exc, winapi.OcrLanguageMissing)", src)   # F6 keeps which failure it was
+
+
 if __name__ == '__main__':
     unittest.main()
