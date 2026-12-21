@@ -192,18 +192,28 @@ def note_capture(app, **facts):
             pass
 
 
-# Measured 2026-12-21 (all 12 pages, 96 dpi): widest page 바알 사원 1358 px + left menu 150 + padding,
-# tallest 빌드 1068 px + top/status bars. Scaled by the screen's DPI, clamped to the screen.
-IDEAL_W, IDEAL_H = 1540, 1120
+RATIOS = (50, 60, 70, 80, 90, 100)          # window size presets, % of the screen (100 = maximised)
+ZOOMS = (80, 90, 100, 110, 120, 130)          # letters/UI size presets, % of the automatic size
 
 
-def ideal_size(root) -> tuple[int, int]:
+def ui_scale(root, zoom=100) -> float:
+    """Letters and UI size. Automatic = like a 1920x1080 screen at 100 %: Windows' 125 % / 150 % scaling on a
+    1080p screen no longer blows the app up (user 2026-12-21 on 1920x1080), a 1440p screen may go a bit larger
+    when Windows says so. Then the player's own zoom (80-130 %)."""
     try:
-        scale = max(1.0, root.winfo_fpixels('1i') / 96.0)
+        dpi = root.winfo_fpixels('1i') / 96.0
     except tk.TclError:
-        scale = 1.0
+        dpi = 1.0
+    auto = max(0.85, min(dpi, root.winfo_screenheight() / 1080.0))
+    return auto * max(50, min(200, zoom or 100)) / 100.0
+
+
+def window_size(root, ratio=70) -> tuple[int, int]:
+    """Window = ratio % of the screen (checked 2026-12-21: every page fits at 1344x756 = 70 % of 1080p at
+    automatic size). Never bigger than the screen."""
     sw, sh = root.winfo_screenwidth(), root.winfo_screenheight()
-    return min(int(IDEAL_W * scale), sw - 40), min(int(IDEAL_H * scale), sh - 90)
+    r = max(40, min(100, ratio or 70)) / 100.0
+    return min(int(sw * r), sw), min(int(sh * r), sh - 40)
 
 
 class App:
@@ -214,10 +224,9 @@ class App:
         self.active_overlay = None
         root.title(f'{APP_NAME} {VERSION}')     # version in the title so it's clear what runs (user 2026-12-20)
         root.after(50, lambda: dark_title_bar(root))
-        w, h = ideal_size(root)
-        sw, sh = root.winfo_screenwidth(), root.winfo_screenheight()
-        root.geometry(f'{w}x{h}+{max(0, (sw - w) // 2)}+{max(0, (sh - h) // 2 - 20)}')
-        root.minsize(w, h)        # user 2026-12-21: open at the size every page fits, never smaller
+        st = self.state.settings
+        root.tk.call('tk', 'scaling', ui_scale(root, st.ui_zoom) * 96 / 72)   # before any widget is made
+        self.apply_window_ratio(st.window_ratio, first=True)
         _theme(root)
         self._icons = {}
         try:
@@ -267,6 +276,11 @@ class App:
                 self.pages[cls.title] = cls(self.content, self.state)
         self.show(self.nav.order()[0])
         ttk.Label(bar, textvariable=self.state.status_var, foreground=COLORS['dim']).pack(side='left')
+        self.size_btn = tk.Label(bar, text='', bg=COLORS['button'], fg=COLORS['fg'], padx=8, cursor='hand2',
+                                 font=(FONT[0], 9))
+        self.size_btn.pack(side='right', padx=(6, 0))
+        self.size_btn.bind('<Button-1>', lambda _e: self._size_menu())
+        self._size_text()
         self.hk_label = ttk.Label(bar, text='', foreground=COLORS['dim'])
         self.hk_label.pack(side='right')
         from .updater import ask_pending
@@ -416,9 +430,11 @@ class App:
         if not self.hotkeys.start():
             self.hk_label.configure(text='단축키는 Windows에서만 동작해요')
             return []
-        txt = '단축키(게임에서): ' + ' · '.join(f'{k} {w}' for k, w in hotkey_sheet(self.state.settings))
+        main = [(k, w) for k, w in hotkey_sheet(self.state.settings)
+                if k in [self.state.settings.hotkeys.get(n) for n in ('smart', 'item', 'craft', 'toggle')]]
+        txt = '단축키: ' + ' · '.join(f'{k} {w}' for k, w in main) + ' (전체: 설정)'
         if not self.state.settings.fkeys_always and not getattr(self, '_game_seen', False):
-            txt = '게임 창을 아직 못 찾았어요 (F키는 게임이 앞에 있을 때 켜져요) · ' + txt
+            txt = '게임 창 못 찾음 · ' + txt
         self._hk_text = txt
         if self.hotkeys.failed:
             txt = '등록 실패한 단축키: ' + ', '.join(self.hotkeys.failed) + ' (다른 프로그램이 사용 중, 설정에서 바꾸세요)'
@@ -486,7 +502,7 @@ class App:
                     self._game_seen = True
                     self.state.status('게임 창 감지됨: F키를 게임 안에서 쓸 수 있어요.')
                     if not self.hotkeys.failed:
-                        self.hk_label.configure(text=getattr(self, '_hk_text', '').split(' · ', 1)[-1])
+                        self.hk_label.configure(text=getattr(self, '_hk_text', '').replace('게임 창 못 찾음 · ', '', 1))
                 self.hotkeys.set_game_front(front)
                 if self.hotkeys.failed and not getattr(self, '_fail_shown', False):
                     self._fail_shown = True                # a bare F-key another program holds: say so on screen
@@ -1392,6 +1408,74 @@ class App:
             self.hide_to_tray()
             return
         self.quit()
+
+    def apply_window_ratio(self, ratio, first=False):
+        """Window = ratio % of the screen, centred; it can't be made smaller than that (100 = maximised)."""
+        root = self.root
+        ratio = int(ratio or 70)
+        if ratio >= 100:
+            root.minsize(*window_size(root, 70))
+            try:
+                root.state('zoomed')
+            except tk.TclError:
+                root.attributes('-zoomed', True)
+            return
+        if not first:
+            try:
+                root.state('normal')
+            except tk.TclError:
+                pass
+        w, h = window_size(root, ratio)
+        sw, sh = root.winfo_screenwidth(), root.winfo_screenheight()
+        root.minsize(1, 1)
+        root.geometry(f'{w}x{h}+{max(0, (sw - w) // 2)}+{max(0, (sh - h) // 2 - 20)}')
+        root.minsize(w, h)
+
+    def set_window_ratio(self, ratio):
+        self.state.settings.window_ratio = int(ratio)
+        self.state.settings.save()
+        self.apply_window_ratio(ratio)
+        self._size_text()
+
+    def set_ui_zoom(self, zoom):
+        """Letter size changes need a fresh start (Tk sizes every widget once); offered right away."""
+        st = self.state.settings
+        if int(zoom) == int(st.ui_zoom or 100):
+            return
+        st.ui_zoom = int(zoom)
+        st.save()
+        self._size_text()
+        from .. import update
+        here = update.install_root()
+        if here and messagebox.askyesno(APP_NAME, f'글씨·화면 크기를 {zoom}%로 바꿨어요. 지금 다시 켜서 적용할까요?',
+                                        parent=self.root):
+            if self.hotkeys:
+                self.hotkeys.stop()
+            update.restart(here)
+            self.quit()
+        else:
+            self.state.status(f'글씨·화면 크기 {zoom}%: 다음에 켤 때 적용돼요.')
+
+    def _size_text(self):
+        st = self.state.settings
+        r = int(st.window_ratio or 70)
+        self.size_btn.configure(text=f'⤢ 창 {"최대" if r >= 100 else str(r) + "%"} · 글씨 {int(st.ui_zoom or 100)}%')
+
+    def _size_menu(self):
+        m = tk.Menu(self.root, tearoff=0, bg=COLORS['panel'], fg=COLORS['fg'], activebackground=COLORS['button_hi'],
+                    activeforeground=COLORS['gold'])
+        st = self.state.settings
+        m.add_command(label='창 크기 (화면 대비)', state='disabled')
+        for r in RATIOS:
+            mark = '● ' if int(st.window_ratio or 70) == r else '   '
+            m.add_command(label=f'{mark}{"최대화" if r >= 100 else str(r) + "%"}', command=lambda r=r: self.set_window_ratio(r))
+        m.add_separator()
+        m.add_command(label='글씨·화면 크기 (다시 켜면 적용)', state='disabled')
+        for z in ZOOMS:
+            mark = '● ' if int(st.ui_zoom or 100) == z else '   '
+            m.add_command(label=f'{mark}{z}%', command=lambda z=z: self.set_ui_zoom(z))
+        x, y = self.size_btn.winfo_rootx(), self.size_btn.winfo_rooty()
+        m.tk_popup(x, y - 10 - 26 * (len(RATIOS) + len(ZOOMS) + 3))
 
     def relaunch_as_admin(self):
         """Start the coach again as administrator (UAC prompt), then close this one."""
