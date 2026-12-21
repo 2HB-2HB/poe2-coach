@@ -79,6 +79,32 @@ if IS_WIN:
     kernel.GetCurrentThreadId.restype = w.DWORD
 
 
+def on_a_monitor(x, y, width, height=0) -> bool:
+    """Is the top of a window at x, y (w x h, desktop pixels) on some monitor, the main one or another?
+    (A window left on the right-hand monitor comes back there; one on an unplugged monitor does not.)"""
+    if not IS_WIN:
+        return -50 < x and -10 < y
+    try:
+        pt = w.POINT(int(x + min(width, 400) // 2), int(y + 12))      # the title bar: where the player grabs it
+        user.MonitorFromPoint.restype = w.HMONITOR
+        user.MonitorFromPoint.argtypes = [w.POINT, w.DWORD]
+        return bool(user.MonitorFromPoint(pt, 0))                  # MONITOR_DEFAULTTONULL
+    except (AttributeError, OSError):
+        return False
+
+
+def window_dpi(hwnd) -> int:
+    """DPI of the monitor a window is on (96 = 100 %), 0 when unknown."""
+    if not IS_WIN or not hwnd:
+        return 0
+    try:
+        user.GetDpiForWindow.restype = w.UINT
+        user.GetDpiForWindow.argtypes = [w.HWND]
+        return int(user.GetDpiForWindow(hwnd))
+    except (AttributeError, OSError):
+        return 0
+
+
 def set_dpi_aware():
     if not IS_WIN:
         return

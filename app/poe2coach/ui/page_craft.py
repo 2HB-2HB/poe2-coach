@@ -14,7 +14,7 @@ from .. import paths
 from ..craft import coach, moddb, recipes as R
 from ..items import reader
 from ..datastore import ko_name as _ko_name
-from .common import TextBox, button, FONT, FONT_BIG, FONT_B, COLORS, FlowFrame
+from .common import px, TextBox, button, FONT, FONT_BIG, FONT_B, COLORS, FlowFrame
 from .game_icons import Icons
 
 PRESETS = [('생명력+저항', ('life', 'res')), ('이동 속도', ('move',)), ('물리 무기', ('phys', 'aspd')),
@@ -115,7 +115,7 @@ class CraftPage(ttk.Frame):
         mid.bind('<Configure>', self._first_sash, add='+')
 
         hint = ttk.Label(left, text='옵션을 한 번 클릭하면 ☑ 체크/해제돼요. 체크한 옵션을 기준으로 코치가 안내해요.',
-                  foreground=COLORS['dim'], wraplength=520)
+                  foreground=COLORS['dim'], wraplength=px(520))
         hint.pack(anchor='w', fill='x')
         hint.bind('<Configure>', lambda e: hint.configure(wraplength=max(200, e.width - 8)))
         pr = FlowFrame(left)                               # wraps on a narrow window (buttons were cut)
@@ -260,7 +260,7 @@ class CraftPage(ttk.Frame):
             lk.pack(side='left', padx=(16, 0))
             lk.bind('<Button-1>', lambda _e, c=cmd: c())
         self.start_msg = tk.Label(st, text='', bg=COLORS['panel'], fg=COLORS['warn'], anchor='w', justify='left',
-                                  wraplength=520)
+                                  wraplength=px(520))
         self.start_msg.pack(fill='x', pady=(10, 0))
         self.start_inp = TextBox(st, height=4, readonly=False)
         self.start_read = button(st, '아이템 읽기', lambda: self._read_from(self.start_inp.get()))

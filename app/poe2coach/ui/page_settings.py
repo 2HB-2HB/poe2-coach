@@ -8,7 +8,7 @@ import sys
 
 from .. import VERSION, paths
 from ..win import winapi
-from .common import TextBox, button, DEFAULT_HOTKEYS, FONT, FONT_B, COLORS, fit_scroll, scroll_wheel
+from .common import px, TextBox, button, DEFAULT_HOTKEYS, FONT, FONT_B, COLORS, fit_scroll, scroll_wheel
 
 HOTKEY_KO = {'smart': '★ 화면 읽기 (알아서: 노드·화살표·레벨·보상 목록)', 'item': '★ 아이템 시세·평가',
              'craft': '★ 아이템 제작 코치', 'toggle': '★ 닫기 / 화살표 다시 보기',
@@ -125,11 +125,11 @@ class Toggle(tk.Frame):
         left = tk.Frame(self, bg=COLORS['bg'])
         left.pack(side='left', fill='x', expand=True)
         name = tk.Label(left, text=text, bg=COLORS['bg'], fg=COLORS['fg'], font=FONT, anchor='w', justify='left',
-                        wraplength=640, cursor='hand2')
+                        wraplength=px(640), cursor='hand2')
         name.pack(fill='x')
         if note:
             tk.Label(left, text=note, bg=COLORS['bg'], fg='#a3acba', font=(FONT[0], FONT[1] - 1), anchor='w',
-                     justify='left', wraplength=640).pack(fill='x')
+                     justify='left', wraplength=px(640)).pack(fill='x')
         for w in (self.sw, name, self.state_lab):
             w.bind('<Button-1>', lambda _e: self.flip())
         for key in ('<space>', '<Return>'):
@@ -237,30 +237,34 @@ class SettingsPage(ttk.Frame):
         # ---------------------------------------------------------------- 단축키
         ttk.Label(tab_keys, text='키 칸을 누르고 원하는 키를 누르면 바뀌어요 (Esc: 취소). F1~F12는 혼자, 글자·숫자는 '
                                  'Ctrl/Alt/Shift와 같이 (예: Ctrl+Alt+K). 저장하면 바로 적용돼요.',
-                  foreground='#9a978f', wraplength=900).pack(anchor='w')
+                  foreground='#9a978f', wraplength=px(900)).pack(anchor='w')
         self.hk = {}
         main = ttk.Frame(tab_keys)
         main.pack(fill='x', pady=(6, 0))
         adv = ttk.Frame(tab_keys)
+        rows = {}
         for k in DEFAULT_HOTKEYS:
             v = tk.StringVar(value=s.hotkeys.get(k, DEFAULT_HOTKEYS[k]))
             self.hk[k] = v
-            row = ttk.Frame(main if k in MAIN_KEYS else adv)
-            row.pack(fill='x', pady=2)
-            ttk.Label(row, text=HOTKEY_KO[k], width=34, font=FONT_B if k in MAIN_KEYS else None).pack(side='left')
-            kb = tk.Label(row, textvariable=v, width=14, bg=COLORS['input'], fg=COLORS['gold'], font=FONT_B,
+            # one grid per list: the name column is as wide as its longest name (a fixed width in characters cut
+            # the long Korean names under the key box, home check 2026-12-21)
+            box = main if k in MAIN_KEYS else adv
+            i = rows[box] = rows.get(box, -1) + 1
+            ttk.Label(box, text=HOTKEY_KO[k], font=FONT_B if k in MAIN_KEYS else None).grid(
+                row=i, column=0, sticky='w', padx=(0, 10), pady=2)
+            kb = tk.Label(box, textvariable=v, width=14, bg=COLORS['input'], fg=COLORS['gold'], font=FONT_B,
                           relief='flat', cursor='hand2', takefocus=0, highlightthickness=1,
                           highlightbackground=COLORS['line'], highlightcolor=COLORS['line'])
-            kb.pack(side='left')
+            kb.grid(row=i, column=1, sticky='w', pady=2)
             for ev in ('<Button-1>', '<Return>', '<space>'):
                 kb.bind(ev, lambda _e, v=v, k=k: self.capture(v, k))
-            ttk.Label(row, text=' ← 눌러서 바꾸기', foreground='#9a978f').pack(side='left')
-            x = ttk.Button(row, text='비우기', command=lambda v=v: v.set(''))
+            ttk.Label(box, text=' ← 눌러서 바꾸기', foreground='#9a978f').grid(row=i, column=2, sticky='w')
+            x = ttk.Button(box, text='비우기', command=lambda v=v: v.set(''))
             if k not in MAIN_KEYS:
-                x.pack(side='left', padx=6)
+                x.grid(row=i, column=3, sticky='w', padx=6)
             self.hk_status = getattr(self, 'hk_status', {})
-            st = ttk.Label(row, text='', foreground=COLORS['warn'])
-            st.pack(side='left', padx=6)
+            st = ttk.Label(box, text='', foreground=COLORS['warn'])
+            st.grid(row=i, column=4, sticky='w', padx=6)
             self.hk_status[k] = st
         self.adv_shown = tk.BooleanVar(value=any(s.hotkeys.get(k) for k in DEFAULT_HOTKEYS if k not in MAIN_KEYS))
         self.adv_head = tk.Label(tab_keys, text='', bg=COLORS['bg'], fg=COLORS['fg'], font=FONT_B, cursor='hand2',

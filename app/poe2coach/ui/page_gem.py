@@ -10,7 +10,7 @@ from tkinter import ttk, messagebox
 
 from .. import datastore
 from ..build import pob_code, gem_fit
-from .common import TextBox, button, run_bg, fmt, signed_pct, FONT_B, COLORS
+from .common import px, TextBox, button, run_bg, fmt, signed_pct, FONT_B, COLORS
 
 from .gem_board import SkillBoard, ko, both, parts
 from .game_icons import Icons
@@ -53,7 +53,7 @@ class GemPage(ttk.Frame):
         ttk.Label(self, text='게임 스킬 창처럼: 스킬 칸 아무 데나 누르면 그 스킬, 보조 젬 칸을 누르면 그 칸을 골라요. 오른쪽 후보를 두 번 '
                              '클릭하면 끼우고, 끼운 보조 젬을 마우스 오른쪽 버튼으로 누르면 빠져요. '
                              '끼우거나 빼면 PoB2로 바로 다시 계산해요. "빌드에 적용"을 누르기 전에는 원래 빌드 그대로예요.',
-                  wraplength=1000, foreground=COLORS['dim']).pack(anchor='w')
+                  wraplength=px(1000), foreground=COLORS['dim']).pack(anchor='w')
         body = ttk.Panedwindow(self, orient='horizontal')
         body.pack(fill='both', expand=True, pady=6)
 
@@ -70,12 +70,12 @@ class GemPage(ttk.Frame):
         self.apply_bar = bb
         button(bb, '빌드에 적용', self.apply).pack(side='left')
         button(bb, '원래대로', self.reset).pack(side='left', padx=4)
-        self.hint = ttk.Label(left, text='', foreground=COLORS['dim'], wraplength=560, justify='left')
+        self.hint = ttk.Label(left, text='', foreground=COLORS['dim'], wraplength=px(560), justify='left')
         self.hint.pack(anchor='w', fill='x', pady=(4, 0))
 
         right = ttk.Frame(body)
         body.add(right, weight=2)
-        self.sel_lbl = ttk.Label(right, text='왼쪽에서 보조 젬 칸을 고르세요.', font=FONT_B, wraplength=420)
+        self.sel_lbl = ttk.Label(right, text='왼쪽에서 보조 젬 칸을 고르세요.', font=FONT_B, wraplength=px(420))
         self.sel_lbl.pack(anchor='w')
         sr = ttk.Frame(right)
         sr.pack(fill='x', pady=2)
@@ -95,7 +95,7 @@ class GemPage(ttk.Frame):
         lf = ttk.Frame(right)
         lf.pack(fill='both', expand=True)
         self.lb = ttk.Treeview(lf, show='tree', selectmode='extended', height=12, style='Gem.Treeview')
-        ttk.Style(self).configure('Gem.Treeview', rowheight=30)
+        ttk.Style(self).configure('Gem.Treeview', rowheight=px(30))
         lsb = ttk.Scrollbar(lf, orient='vertical', command=self.lb.yview)
         self.lb.configure(yscrollcommand=lsb.set)
         self.lb.pack(side='left', fill='both', expand=True)

@@ -7,7 +7,7 @@ import re
 import tkinter as tk
 
 from .. import datastore
-from .common import FONT, COLORS
+from .common import px, FONT, COLORS
 from .game_icons import Icons
 
 # slot -> (x0, y0, x1, y1) in inventory cells, like the game's equipment window (weapons 2x4, helmet / gloves /
@@ -114,7 +114,7 @@ class ItemTip:
             if last is not None and (kind == '') != (last == ''):
                 tk.Frame(box, bg='#2a2f38', height=1).pack(fill='x', pady=3)
             tk.Label(box, text=text, bg='#10141b', fg=self.KIND_COL.get(kind, '#e6e9ee'), font=(FONT[0], 10),
-                     justify='center', wraplength=360).pack(fill='x')
+                     justify='center', wraplength=px(360)).pack(fill='x')
             last = kind
         if not rows:
             tk.Label(box, text='(옵션 정보 없음)', bg='#10141b', fg=COLORS['dim'], font=(FONT[0], 9)).pack(fill='x')

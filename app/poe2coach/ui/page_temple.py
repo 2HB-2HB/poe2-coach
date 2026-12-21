@@ -9,7 +9,7 @@ from tkinter import messagebox, ttk
 
 from .. import temple as T
 from ..paths import DATA
-from .common import COLORS, FONT, FONT_B, FlowFrame, button, side_panel, fit_scroll
+from .common import px, COLORS, FONT, FONT_B, FlowFrame, button, side_panel, fit_scroll
 
 H = 26                    # half diagonal of one diamond cell (px) before the window is measured
 ERASE = '__erase__'
@@ -37,7 +37,7 @@ class TemplePage(ttk.Frame):
         ttk.Label(self, text='바알 사원(앗지리의 사원) 배치 도우미: 지금 사원 모습을 칸에 찍어 넣고, 받은 방 카드를 '
                              '오른쪽에 고르면 "이 카드 → 이 칸"을 추천해요. 규칙과 점수는 커뮤니티 규칙 기반 추정이고, '
                              '방 수치는 게임 데이터 기준이지만 게임에서 확인 전이에요.',
-                  wraplength=1100).pack(anchor='w')
+                  wraplength=px(1100)).pack(anchor='w')
         top = FlowFrame(self)
         top.pack(fill='x', pady=6)
         ttk.Label(top, text='목표').pack(side='left')
@@ -66,14 +66,14 @@ class TemplePage(ttk.Frame):
         body = ttk.Frame(self)
         body.pack(fill='both', expand=True)
         # ---- left: room palette
-        left = ttk.Frame(body, width=236)
+        left = ttk.Frame(body, width=px(236))
         left.pack(side='left', fill='y')
         left.pack_propagate(False)
-        ttk.Label(left, text='놓을 방 (클릭 = 고르기, 마우스 올리면 설명)', font=FONT_B, wraplength=230
+        ttk.Label(left, text='놓을 방 (클릭 = 고르기, 마우스 올리면 설명)', font=FONT_B, wraplength=px(230)
                   ).pack(anchor='w')
         pal = tk.Frame(left, bg=COLORS['panel'])
         pal.pack(fill='both', expand=True, pady=4)
-        pcv = tk.Canvas(pal, bg=COLORS['panel'], highlightthickness=0, width=216)
+        pcv = tk.Canvas(pal, bg=COLORS['panel'], highlightthickness=0, width=px(216))
         psb = ttk.Scrollbar(pal, orient='vertical', command=pcv.yview)
         pcv.configure(yscrollcommand=psb.set)
         psb.pack(side='right', fill='y')
@@ -117,7 +117,7 @@ class TemplePage(ttk.Frame):
         self.info.pack(fill='x', pady=4)
         ttk.Label(mid, text='왼쪽 클릭 = 고른 방 놓기 · 오른쪽 클릭 = 지우기/등급 정하기/현관·석실 옮기기 · '
                             '초록 테두리 = 놓을 수 있는 칸 · 금색 번호 = 추천 순서',
-                  foreground=COLORS['dim'], wraplength=600).pack(anchor='w')
+                  foreground=COLORS['dim'], wraplength=px(600)).pack(anchor='w')
         ttk.Label(mid, text='게임 화면에서 읽기: 사원 콘솔 스크린샷을 받으면 붙일 예정 (지금은 직접 찍어 넣기)',
                   foreground=COLORS['dim']).pack(anchor='w', pady=(4, 0))
         # the hand: the cards really got (icon + name + ✕), and one picker to add the next one (max 6)
@@ -169,7 +169,7 @@ class TemplePage(ttk.Frame):
         img = self.room_icon(t, 1)
         name = T.kr(t).replace('테라포밍 연구: ', '테라포밍 ')
         # two per row with the whole name (three cut long names short)
-        lab = tk.Label(grid, text=name, image=img or '', compound='top', wraplength=96,
+        lab = tk.Label(grid, text=name, image=img or '', compound='top', wraplength=px(96),
                        width=98 if img else 12, height=96 if img else 4, bg=COLORS['panel'], fg=COLORS['fg'],
                        font=(FONT[0], 8), cursor='hand2', bd=1, relief='flat', highlightthickness=2,
                        highlightbackground=COLORS['panel'])
@@ -467,7 +467,7 @@ class TemplePage(ttk.Frame):
                             compound='left', anchor='w', bg=COLORS['panel'], fg=COLORS['gold'], font=FONT_B)
             head.image = img
             head.pack(fill='x')
-            note = tk.Label(f, text='  ' + ' · '.join(rec['notes']), anchor='w', justify='left', wraplength=300,
+            note = tk.Label(f, text='  ' + ' · '.join(rec['notes']), anchor='w', justify='left', wraplength=px(300),
                             bg=COLORS['panel'], fg=COLORS['fg'], font=FONT)
             note.pack(fill='x')
             b = button(f, '이 칸에 놓기', lambda r=rec: self.place_rec(r))

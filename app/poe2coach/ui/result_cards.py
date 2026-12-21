@@ -5,7 +5,7 @@ from __future__ import annotations
 import tkinter as tk
 from tkinter import ttk
 
-from .common import COLORS, FONT, FONT_B
+from .common import px, COLORS, FONT, FONT_B
 
 STYLE = {'good': '#7fe0a0', 'bad': '#ff8a80', 'warn': '#f0c060', 'dim': '#a3acba', 'body': '#e6e9ee',
          'gold': '#e8b64c', 'blue': '#8fb3ff', 'bold': '#e6e9ee'}
@@ -92,7 +92,7 @@ class ResultCards(ttk.Frame):
     def line(self, body, text, style='body', big=False):
         font = (FONT[0], FONT[1] + 3, 'bold') if big else (FONT_B if style == 'bold' else FONT)
         lab = tk.Label(body, text=text, bg=CARD_BG, fg=STYLE.get(style, STYLE['body']), font=font, anchor='w',
-                       justify='left', wraplength=900)
+                       justify='left', wraplength=px(900))
         lab.pack(fill='x', pady=1)
         return lab
 

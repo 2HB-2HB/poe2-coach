@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import tkinter as tk
 
-from .common import COLORS, FONT, FONT_B
+from .common import COLORS, FONT, FONT_B, px
 
 SEL_BG = '#2b2a24'
 
@@ -19,6 +19,7 @@ class Nav(tk.Frame):
         (user ask: change the menu order). Pages move inside their own group.
         group_order = saved group order (names), closed = folded group names; on_view(dict) after a group moves,
         folds or the whole menu folds (user ask 2026-12-19: groups movable too, folds kept after a restart)."""
+        self.WIDE, self.NARROW = px(type(self).WIDE), px(type(self).NARROW)
         super().__init__(parent, bg=COLORS['panel'], width=self.WIDE)
         self.pack_propagate(False)
         self.on_pick, self.hint, self.on_order, self.on_view = on_pick, hint, on_order, on_view

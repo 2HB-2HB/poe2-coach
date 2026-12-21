@@ -8,7 +8,7 @@ from tkinter import ttk
 
 from .. import datastore
 from ..build import gem_fit
-from .common import FONT, FONT_B, COLORS
+from .common import FONT, FONT_B, COLORS, px
 from .game_icons import Icons
 from .gem_tip import GemTip
 
@@ -39,6 +39,7 @@ class SkillBoard(ttk.Frame):
         self.rows = []              # (y0, y1, group number): a click anywhere in a skill's box picks that skill
         self.groups, self.main, self.sel = [], None, (None, None)
         self.cv = tk.Canvas(self, bg=COLORS['bg'], highlightthickness=0)
+        self.cv.snap_y = self._snap_y        # a restored scroll starts at a skill box's top
         sb = ttk.Scrollbar(self, orient='vertical', command=self.cv.yview)
         self.cv.configure(yscrollcommand=sb.set)
         self.cv.pack(side='left', fill='both', expand=True)
@@ -58,6 +59,10 @@ class SkillBoard(ttk.Frame):
     def set(self, groups, main=None, sel=(None, None)):
         self.groups, self.main, self.sel = list(groups or []), main, sel
         self.draw()
+
+    def _snap_y(self, top):
+        tops = [0] + [y0 - px(6) for y0, _y1, _gi in self.rows]
+        return min(tops, key=lambda t: abs(t - top))
 
     def group(self, gi):
         return next((g for g in self.groups if g.index == gi), None)
@@ -96,7 +101,7 @@ class SkillBoard(ttk.Frame):
     def _on_gem(self, e):
         """Over the skill gem picture itself (not just anywhere in its box)."""
         y = self.cv.canvasy(e.y)
-        return e.x < 70 and any(y0 <= y <= y0 + 56 for y0, _y1, _gi in self.rows)
+        return e.x < px(70) and any(y0 <= y <= y0 + px(56) for y0, _y1, _gi in self.rows)
 
     def gem_at(self, hit):
         g = self.group(hit[0])
@@ -118,21 +123,23 @@ class SkillBoard(ttk.Frame):
             c.configure(scrollregion=(0, 0, 400, 100))
             return
         main = self.main
-        y = 10
-        width = max(260, c.winfo_width())
+        s = px                      # drawn at the 1280x800 size, grown with the window size like the letters
+        ROW_H = s(118)
+        y = s(10)
+        width = max(s(260), c.winfo_width())
         for g in groups:
             act, sups = parts(g)
             data = gem_fit.gem_data(act.gem_id, act.name) if act else None
             dark, light = GEM_COL[gem_fit.colour(data)]
             chosen_row = self.sel[0] == g.index
-            box = c.create_rectangle(6, y, width - 8, y + ROW_H - 8, fill=COLORS['panel'],
+            box = c.create_rectangle(s(6), y, width - s(8), y + ROW_H - s(8), fill=COLORS['panel'],
                                      outline=COLORS['gold'] if chosen_row else COLORS['line'],
                                      width=2 if chosen_row else 1)
             # skill gem: the game's skill icon in a gem-coloured frame (hexagon when there is no art)
-            cx, cy, r = 42, y + 30, 20
-            pic = self.icons.gem(act.name, 40, dim=not act.enabled) if act else None
+            cx, cy, r = s(42), y + s(30), s(20)
+            pic = self.icons.gem(act.name, s(40), dim=not act.enabled) if act else None
             if pic is not None:
-                it = c.create_rectangle(cx - 23, cy - 23, cx + 23, cy + 23, fill='#0c0f14', outline=light, width=2)
+                it = c.create_rectangle(cx - s(23), cy - s(23), cx + s(23), cy + s(23), fill='#0c0f14', outline=light, width=2)
                 c.create_image(cx, cy, image=pic)
             else:
                 pts = [cx - r, cy, cx - r / 2, cy - r * 0.87, cx + r / 2, cy - r * 0.87, cx + r, cy, cx + r / 2,
@@ -141,14 +148,14 @@ class SkillBoard(ttk.Frame):
             self.hits[it] = (g.index, 0)
             name = both(act.name) if act else g.title
             off = '' if act is None or act.enabled else '  (꺼짐)'
-            c.create_text(72, y + 20, anchor='w', text=name + off, fill=COLORS['fg'], font=FONT_B)
+            c.create_text(s(72), y + s(20), anchor='w', text=name + off, fill=COLORS['fg'], font=FONT_B)
             lv = f'레벨 {act.level}' + (f' · 품질 {act.quality}' if act and act.quality else '') if act else ''
-            c.create_text(72, y + 38, anchor='w', text=lv + ('   ★ 주 스킬' if g.index == main else ''),
+            c.create_text(s(72), y + s(38), anchor='w', text=lv + ('   ★ 주 스킬' if g.index == main else ''),
                           fill=COLORS['dim'], font=FONT)
             # support sockets under it
-            sx = 72
+            sx = s(72)
             for si in range(1, gem_fit.MAX_SUPPORTS + 1):
-                x0, y0 = sx + (si - 1) * 36, y + 52
+                x0, y0 = sx + (si - 1) * s(36), y + s(52)
                 sup = sups[si - 1] if si <= len(sups) else None
                 picked = self.sel == (g.index, si)
                 if sup is not None:
@@ -157,24 +164,24 @@ class SkillBoard(ttk.Frame):
                     fill, line = (d2, l2) if sup.enabled else ('#3a3f48', l2)
                 else:
                     fill, line = COLORS['input'], '#4a5568'
-                it = c.create_oval(x0, y0, x0 + 26, y0 + 26, fill=fill, outline=COLORS['gold'] if picked else line,
+                it = c.create_oval(x0, y0, x0 + s(26), y0 + s(26), fill=fill, outline=COLORS['gold'] if picked else line,
                                    width=3 if picked else 2)
                 self.hits[it] = (g.index, si)
-                pic = self.icons.gem(sup.name, 22, dim=not sup.enabled, round_=True) if sup is not None else None
+                pic = self.icons.gem(sup.name, s(22), dim=not sup.enabled, round_=True) if sup is not None else None
                 if pic is not None:
-                    self.hits[c.create_image(x0 + 13, y0 + 13, image=pic)] = (g.index, si)
+                    self.hits[c.create_image(x0 + s(13), y0 + s(13), image=pic)] = (g.index, si)
                 if sup is None:
-                    t = c.create_text(x0 + 13, y0 + 13, text='+', fill='#6b7689', font=FONT_B)
+                    t = c.create_text(x0 + s(13), y0 + s(13), text='+', fill='#6b7689', font=FONT_B)
                     self.hits[t] = (g.index, si)
                 if si > 1:
-                    c.create_line(x0 - 10, y0 + 13, x0, y0 + 13, fill='#4a5568', width=2)
-            bottom = y + ROW_H - 8
+                    c.create_line(x0 - s(10), y0 + s(13), x0, y0 + s(13), fill='#4a5568', width=2)
+            bottom = y + ROW_H - s(8)
             if sups:
                 names = ', '.join(ko(s.name) for s in sups)
-                t = c.create_text(sx, y + 81, anchor='nw', text=names, fill=COLORS['dim'], font=(FONT[0], 9),
-                                  width=max(80, width - sx - 16))
-                bottom = max(bottom, c.bbox(t)[3] + 8)       # narrow window: names wrap, the box grows with them
-            c.coords(box, 6, y, width - 8, bottom)
+                t = c.create_text(sx, y + s(81), anchor='nw', text=names, fill=COLORS['dim'], font=(FONT[0], 9),
+                                  width=max(s(80), width - sx - s(16)))
+                bottom = max(bottom, c.bbox(t)[3] + s(8))       # narrow window: names wrap, the box grows with them
+            c.coords(box, s(6), y, width - s(8), bottom)
             self.rows.append((y, bottom, g.index))
-            y = bottom + 8
-        c.configure(scrollregion=(0, 0, width, y + 10))
+            y = bottom + s(8)
+        c.configure(scrollregion=(0, 0, width, y + s(10)))

@@ -12,7 +12,7 @@ from tkinter import ttk
 
 from .. import datastore
 from ..craft import coach, moddb, sim
-from .common import TextBox, button, FONT, FONT_B, COLORS, FlowFrame
+from .common import px, TextBox, button, FONT, FONT_B, COLORS, FlowFrame
 
 RARITY_KO = {'Normal': '일반', 'Magic': '마법', 'Rare': '희귀'}
 RARITY_TAG = {'Normal': 'dim', 'Magic': 'blue', 'Rare': 'gold'}
@@ -162,14 +162,14 @@ class SimWindow:
         button(ur, '↶ 되돌리기', self.back).pack(side='left', padx=4)
         button(ur, '처음부터', self.new_item).pack(side='left')
 
-        self.coach = ttk.Label(f, text='', foreground=COLORS['gold'], wraplength=520, justify='left')
+        self.coach = ttk.Label(f, text='', foreground=COLORS['gold'], wraplength=px(520), justify='left')
         self.coach.pack(anchor='w', fill='x', pady=(6, 2))
         ttk.Label(f, text='쓴 것 · 기록' if self.embedded else '③ 지금 아이템', font=FONT_B).pack(anchor='w', pady=(4, 0))
         self.box = TextBox(f, height=8 if self.embedded else 14)
         self.box.pack(fill='both', expand=True)
         ttk.Label(f, text='연습용이에요. 옵션 확률은 코치와 같은 값(poe2db, 없으면 추정)으로 굴려요. '
                           '훼손·분열·제련의 징표는 아직 시뮬레이션하지 않아요. 원하는 옵션은 제작 코치 화면 왼쪽에서 고르세요.',
-                  foreground=COLORS['dim'], wraplength=520, justify='left').pack(anchor='w', pady=(4, 0))
+                  foreground=COLORS['dim'], wraplength=px(520), justify='left').pack(anchor='w', pady=(4, 0))
         self.fill_bases()
         self.show()
 

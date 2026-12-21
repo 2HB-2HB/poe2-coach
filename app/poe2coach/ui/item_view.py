@@ -10,7 +10,7 @@ import re
 import tkinter as tk
 
 from .. import datastore
-from .common import COLORS, FONT
+from .common import px, COLORS, FONT
 
 BG = '#0b0d11'
 RARITY = {   # name colour, header band, frame line
@@ -101,7 +101,7 @@ class ItemView(tk.Frame):
     # ------------------------------------------------------------------ drawing
     def _line(self, parent, text, fg, font=None, pady=0):
         tk.Label(parent, text=text, bg=BG, fg=fg, font=font or (FONT[0], 10), justify='center',
-                 wraplength=420).pack(fill='x', pady=pady)
+                 wraplength=px(420)).pack(fill='x', pady=pady)
 
     def _weapon_top(self, body, item):
         """Weapons: damage per hit, crit chance and attacks per second at the top, like the game tooltip."""

@@ -115,11 +115,12 @@ class BuildPage(ttk.Frame):
         self.saved = ttk.Combobox(brow, width=44, state='readonly')
         self.saved.pack(side='left', padx=4)
         self.saved.bind('<<ComboboxSelected>>', lambda _e: self.open_saved())
-        mb = ttk.Menubutton(brow, text='⋯', width=3)
-        menu = tk.Menu(mb, tearoff=0)
+        menu = tk.Menu(brow, tearoff=0)
         menu.add_command(label='이름 바꾸기', command=self.rename_saved)
         menu.add_command(label='목록에서 지우기', command=self.delete_saved)
-        mb['menu'] = menu
+        # a plain button that opens the menu: same height as the boxes beside it (a Menubutton was taller)
+        mb = ttk.Button(brow, text='⋯', width=3, style='Tool.TButton')
+        mb.configure(command=lambda: menu.tk_popup(mb.winfo_rootx(), mb.winfo_rooty() + mb.winfo_height()))
         mb.pack(side='left')
         ttk.Label(brow, text='   내 캐릭터 레벨').pack(side='left')
         self.char_level = tk.IntVar(value=state.settings.char_level or 0)
@@ -197,7 +198,9 @@ class BuildPage(ttk.Frame):
         self.item_box = TextBox(eq, height=6)
         self.item_box.pack(fill='x')
         eng = ttk.LabelFrame(self, text='PoB2 계산 엔진', padding=6)
-        eng.pack(fill='x')
+        # packed at the bottom before the big skills/gear area: a short window squeezes that area, not this line
+        # (it showed as a black band at 1280x800, home check 2026-12-21)
+        eng.pack(fill='x', side='bottom', before=vis)
         self.engine_var = tk.StringVar(value='확인 전')
         ttk.Label(eng, textvariable=self.engine_var).pack(side='left')
         button(eng, '엔진 확인', self.check_engine).pack(side='right')
@@ -210,7 +213,9 @@ class BuildPage(ttk.Frame):
         its = builds_store.items()
         self.saved_ids = [i['id'] for i in its]
         kind = {'code': 'PoB 코드', 'files': '빌드 파일'}
-        self.saved['values'] = [f'{i["name"]}  ({kind.get(i["kind"], "")})' for i in its]
+        # kind first, long names cut: the kind used to be cut off as "(빌…" (home check 2026-12-21)
+        self.saved['values'] = [f'[{kind.get(i["kind"], "빌드")}] ' + (i['name'] if len(i['name']) <= 40 else
+                                                                      i['name'][:39] + '…') for i in its]
         if self.current_id in self.saved_ids:
             self.saved.current(self.saved_ids.index(self.current_id))
         else:

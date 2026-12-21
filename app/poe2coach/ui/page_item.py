@@ -7,7 +7,7 @@ from tkinter import ttk, messagebox
 
 from .. import evaluate, gear_store
 from ..build import pob_code
-from .common import COLORS, FONT_B, TextBox, button, run_bg, fmt, FlowFrame
+from .common import px, COLORS, FONT_B, TextBox, button, run_bg, fmt, FlowFrame
 from .game_icons import Icons
 from .paperdoll import Paperdoll
 from .result_cards import ResultCards
@@ -104,7 +104,7 @@ class ItemPage(ttk.Frame):
                   activebackground='#f0c869', relief='flat', font=FONT_B, padx=16, pady=6,
                   cursor='hand2').pack(anchor='w')
         self.start_msg = tk.Label(self.start, text='', bg=COLORS['panel'], fg=COLORS['warn'], anchor='w', justify='left',
-                                  wraplength=420)
+                                  wraplength=px(420))
         self.start_msg.pack(fill='x', pady=(8, 0))
         # what to do with the item: shown once an item has been read (UI review: result first, input tools later)
         row2 = FlowFrame(rc)
@@ -130,7 +130,7 @@ class ItemPage(ttk.Frame):
         ttk.Checkbutton(gr, text='내 장비 쓰기', variable=self.use_gear, command=self._use_gear_toggled).pack(side='left',
                                                                                                          padx=6)
         self.gear_var = tk.StringVar(value='')
-        ttk.Label(gr, textvariable=self.gear_var, foreground='#9a978f', wraplength=700).pack(side='left', padx=8)
+        ttk.Label(gr, textvariable=self.gear_var, foreground='#9a978f', wraplength=px(700)).pack(side='left', padx=8)
         self.round = set()
         self.out = ResultCards(rc)                             # cards, not one long text box (user 2026-12-19)
         self.out.pack(fill='both', expand=True, pady=6)

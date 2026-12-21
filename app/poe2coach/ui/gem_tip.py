@@ -6,7 +6,7 @@ import re
 import tkinter as tk
 
 from .. import datastore
-from .common import FONT
+from .common import px, FONT
 
 BG, EDGE = '#0d0f13', '#5a4a2c'
 COL = {'name': '#e8d7a8', 'type': '#b5a37a', 'prop': '#c8c8c8', 'req': '#9a9a9a', 'desc': '#d7c49a',
@@ -71,7 +71,7 @@ class GemTip:
 
         def line(text, kind, bold=False, pad=0, anchor='w'):
             tk.Label(box, text=text, bg=BG, fg=COL[kind], justify='left' if anchor == 'w' else 'center',
-                     wraplength=380, font=(FONT[0], 10 if kind != 'name' else 12, 'bold' if bold else 'normal'),
+                     wraplength=px(380), font=(FONT[0], 10 if kind != 'name' else 12, 'bold' if bold else 'normal'),
                      anchor=anchor).pack(fill='x', anchor=anchor, pady=(pad, 0))
 
         line(tip.get('ko') or name, 'name', bold=True, anchor='center')

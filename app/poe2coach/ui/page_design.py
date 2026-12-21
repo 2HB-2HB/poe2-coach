@@ -7,7 +7,7 @@ import webbrowser
 from tkinter import ttk, messagebox
 
 from .. import design as D
-from .common import TextBox, button, run_bg, FONT_B
+from .common import px, TextBox, button, run_bg, FONT_B
 
 KIND_KO = {'button': '버튼', 'always': '항상 켜짐', 'off': '안 씀'}
 
@@ -24,7 +24,7 @@ class DesignPage(ttk.Frame):
         self.rows = []
         ttk.Label(self, text='지금 불러온 빌드를 파밍 목표와 "버튼 기준"으로 검사해요: 일반 몹은 주 스킬 하나(1버튼)로, '
                              '정예는 최대 2버튼, 보스는 최대 4버튼 안에 잡히는지. 장비는 예산 안에서 살지 만들지 같이 봐요.',
-                  wraplength=1000).pack(anchor='w')
+                  wraplength=px(1000)).pack(anchor='w')
         top = ttk.Frame(self)
         top.pack(fill='x', pady=6)
         self.vars = {}

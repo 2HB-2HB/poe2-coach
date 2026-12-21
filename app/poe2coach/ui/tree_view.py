@@ -11,7 +11,7 @@ from .. import my_tree_store
 from ..passive import planner as tplan
 from . import tree_art as tart
 from . import tree_raster as traster
-from .common import TextBox, button, run_bg, side_panel, FONT, FONT_B, place_tip, pointer_left, tree_search_box, tree_note, next_hit
+from .common import px, TextBox, button, run_bg, side_panel, FONT, FONT_B, place_tip, pointer_left, tree_search_box, tree_note, next_hit
 
 BG = '#141820'
 C_REAL = '#f2cf5b'        # taken in game (and still in the plan): bright yellow like the website
@@ -169,7 +169,7 @@ class TreeWindow:
         self.c = tk.Canvas(self.win, bg=BG, highlightthickness=0)
         self.c.pack(side='left', fill='both', expand=True)
         self.src_var = tk.StringVar()
-        ttk.Label(side, textvariable=self.src_var, wraplength=290, foreground='#aab6c5').pack(anchor='w', pady=(2, 6))
+        ttk.Label(side, textvariable=self.src_var, wraplength=px(290), foreground='#aab6c5').pack(anchor='w', pady=(2, 6))
         self.colour_off = tk.BooleanVar(value=False)
         ttk.Checkbutton(side, text='안 찍은 노드도 색으로 (힘·민첩·지능)', variable=self.colour_off,
                         command=self.recolor).pack(anchor='w', pady=(0, 4))
@@ -196,7 +196,7 @@ class TreeWindow:
                         variable=self.mode).pack(anchor='w')
         self.count_var = tk.StringVar()
         ttk.Label(side, textvariable=self.count_var, font=FONT_B, foreground=C_REAL,
-                  wraplength=290).pack(anchor='w', pady=(6, 2))
+                  wraplength=px(290)).pack(anchor='w', pady=(6, 2))
         v = ttk.Frame(side)
         v.pack(fill='x', pady=2)
         button(v, '전체', self.show_all).pack(side='left')
@@ -224,7 +224,7 @@ class TreeWindow:
         self.order_lb.bind('<Double-1>', lambda _e: self.goto_order())
         self.order_keys = []
         self.order_var = tk.StringVar()
-        ttk.Label(side, textvariable=self.order_var, wraplength=290, foreground='#8e9aab').pack(anchor='w')
+        ttk.Label(side, textvariable=self.order_var, wraplength=px(290), foreground='#8e9aab').pack(anchor='w')
         ttk.Label(side, text='추천 (두 번 클릭 = 계획에 넣기)', font=FONT_B).pack(anchor='w', pady=(8, 0))
         self.rank_lb = tk.Listbox(side, height=5)
         self.rank_lb.pack(fill='x')
@@ -254,7 +254,7 @@ class TreeWindow:
         self.tip_kind = tk.Label(tb, bg='#10141b', fg='#8e9aab', font=FONT, anchor='w', justify='left')
         self.tip_kind.pack(fill='x')
         self.tip_body = tk.Label(tb, bg='#10141b', fg='#e8edf3', font=FONT, anchor='w', justify='left',
-                                 wraplength=380)
+                                 wraplength=px(380))
         self.tip_body.pack(fill='x', pady=(4, 0))
         c.bind('<MouseWheel>', lambda e: self._user_zoom(1.15 if e.delta > 0 else 1 / 1.15, e.x, e.y))
         c.bind('<Button-4>', lambda e: self._user_zoom(1.15, e.x, e.y))
@@ -889,9 +889,9 @@ class TreeWindow:
         x.pack(side='right')
         x.bind('<Button-1>', lambda _e, kk=k: self.toggle_pin(kk))
         tk.Label(inner, text=kind, bg='#10141b', fg='#8e9aab', font=FONT, anchor='w', justify='left',
-                 wraplength=340).pack(fill='x')
+                 wraplength=px(340)).pack(fill='x')
         tk.Label(inner, text='\n'.join(stats) or '(효과 정보 없음)', bg='#10141b', fg='#e8edf3', font=FONT,
-                 anchor='w', justify='left', wraplength=340).pack(fill='x', pady=(3, 0))
+                 anchor='w', justify='left', wraplength=px(340)).pack(fill='x', pady=(3, 0))
         x0, y0, x1, y1 = self._box(k)
         self.pins[k] = self.c.create_window(x1 + 6, (y0 + y1) / 2, window=box, anchor='w')
         self._hide_tip(force=True)

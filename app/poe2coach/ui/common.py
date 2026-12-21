@@ -16,6 +16,15 @@ from .. import paths
 FONT = ('Malgun Gothic', 10)
 FONT_B = ('Malgun Gothic', 10, 'bold')
 FONT_BIG = ('Malgun Gothic', 13, 'bold')
+# how much the window size grows the UI (1280x800 = 1.0). Letters grow through tk scaling; numbers given in plain
+# pixels (row heights, panel widths, drawn tables) go through px() so they grow with them (set by App at start)
+UI = {'scale': 1.0}
+
+
+def px(n) -> int:
+    return int(round(n * UI['scale']))
+
+
 COLORS = {'bg': '#141923', 'panel': '#1b2230', 'fg': '#e8e6e3', 'dim': '#a7b0bf', 'gold': '#e8b64c',
           'good': '#6fd08c', 'bad': '#ef6b6b', 'warn': '#f0c060', 'blue': '#7fb8ff', 'input': '#1f2738',
           'line': '#303b4e', 'button': '#263042', 'button_hi': '#33405a'}
@@ -408,6 +417,7 @@ def scroll_wheel(cv, e):
 def side_panel(parent, width=320, title=''):
     """A right-hand panel that scrolls when the window is short and folds away (▶) to give the room back.
     Returns (outer, inner): pack `outer`, put widgets in `inner`."""
+    width = px(width)
     outer = ttk.Frame(parent, width=width)
     bar = ttk.Frame(outer)
     bar.pack(fill='x')
@@ -564,7 +574,7 @@ def tree_note(win, canvas, var):
     """Short message line under the search box (found / not found / why a click did nothing). Hidden while
     empty: no standing how-to hint (user 2026-12-20)."""
     lab = tk.Label(win, textvariable=var, bg='#1e2530', fg='#e8edf3', font=FONT, anchor='w', justify='left',
-                   wraplength=700, padx=6, pady=2)
+                   wraplength=px(700), padx=6, pady=2)
 
     def show(*_a):
         text = var.get()

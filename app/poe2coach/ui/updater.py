@@ -7,7 +7,7 @@ import traceback
 from tkinter import ttk
 
 from .. import VERSION, update
-from .common import COLORS, FONT_B, TextBox, button
+from .common import px, COLORS, FONT_B, TextBox, button
 
 
 CHECK_EVERY_MIN = 15          # while the coach runs (often hidden in the tray): look for a new release this often
@@ -250,7 +250,7 @@ def ask(app, offer, auto=False):
 
     if not here or not method:
         tk.Label(frm, text='설치된 앱이 아니라서(소스 실행) 자동 업데이트는 못 해요. 페이지를 열어 받아 주세요.',
-                 bg=bg, fg=COLORS['warn'], wraplength=480).pack(anchor='w', pady=4)
+                 bg=bg, fg=COLORS['warn'], wraplength=px(480)).pack(anchor='w', pady=4)
         import webbrowser
         button(buttons, '릴리스 페이지 열기', lambda: webbrowser.open(offer.page)).pack(side='left')
         button(buttons, '닫기', later).pack(side='left', padx=4)

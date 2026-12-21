@@ -10,7 +10,7 @@ from tkinter import ttk, messagebox, simpledialog
 
 from ..passive import atlas
 from ..win import overlay as ov
-from .common import TextBox, button, FONT_B
+from .common import px, TextBox, button, FONT_B
 
 
 class AtlasPage(ttk.Frame):
@@ -33,7 +33,7 @@ class AtlasPage(ttk.Frame):
         self.tree_tab.bind('<Map>', lambda _e: self.after(30, self._make_tree))       # drawn when first seen
         ttk.Label(g, text='게임에서 아틀라스 트리를 열고 "새 경로 기록"을 누르세요. 기준 노드 A·B를 찍고, 찍을 노드를 '
                              '순서대로 누르면 저장돼요. 다음부터는 A·B만 다시 찍으면 화살표가 나와요.',
-                  wraplength=900).pack(anchor='w')
+                  wraplength=px(900)).pack(anchor='w')
         r = ttk.Frame(g)
         r.pack(fill='x', pady=6)
         button(r, '새 경로 기록', self.record).pack(side='left')
@@ -66,7 +66,7 @@ class AtlasPage(ttk.Frame):
             self.tree_view = AtlasTreeView(self.tree_tab, self.state)
         except Exception as exc:                    # data missing etc.: the rest of the tab still works
             print(f'[app] atlas tree not drawn: {str(exc)[:120]}', flush=True)
-            ttk.Label(self.tree_tab, text=f'아틀라스 트리를 그리지 못했어요: {exc}', wraplength=900).pack(anchor='w')
+            ttk.Label(self.tree_tab, text=f'아틀라스 트리를 그리지 못했어요: {exc}', wraplength=px(900)).pack(anchor='w')
 
     def open_progress(self):
         ProgressWindow(self, self.state)
@@ -160,7 +160,7 @@ class ProgressWindow:
         f.pack(fill='both', expand=True)
         ttk.Label(f, text='엔드게임 목표를 직접 체크하고, 실제로 받은 포인트를 받을 때마다 한 줄씩 남겨요. '
                           '앱이 화면을 보고 자동으로 체크하거나 적립하지 않아요. 반복 보상(중재자 처치 등)은 클리어마다 따로 기록.',
-                  wraplength=940).pack(anchor='w')
+                  wraplength=px(940)).pack(anchor='w')
         r = ttk.Frame(f)
         r.pack(fill='x', pady=6)
         ttk.Label(r, text='리그').pack(side='left')

@@ -8,7 +8,7 @@ from tkinter import ttk, messagebox
 from .. import evaluate
 from ..market import prices
 from .market_board import MarketBoard
-from .common import COLORS, TextBox, button, run_bg, fmt, FONT_B
+from .common import px, COLORS, TextBox, button, run_bg, fmt, FONT_B
 
 
 class MarketPage(ttk.Frame):
@@ -51,10 +51,10 @@ class MarketPage(ttk.Frame):
                   cursor='hand2').pack(side='left')
         self.trade_btn = button(row, '공식 거래소에서 비슷한 매물 보기 (브라우저)', self.trade)
         self.item_lab = tk.Label(card, text='', bg=COLORS['panel'], fg=COLORS['gold'], font=FONT_B, anchor='w',
-                                 justify='left', wraplength=900)
+                                 justify='left', wraplength=px(900))
         self.item_lab.pack(fill='x', pady=(10, 0))
         self.item_opts = tk.Label(card, text='', bg=COLORS['panel'], fg=COLORS['dim'], anchor='w', justify='left',
-                                  wraplength=900)
+                                  wraplength=px(900))
         self.item_opts.pack(fill='x')
         self._fold_link(card, '직접 입력 (아이템 글·본 가격 여러 개)', '_manual_box', bg=COLORS['panel'])
         it = ttk.Frame(card)
@@ -76,7 +76,7 @@ class MarketPage(ttk.Frame):
         mp_head.pack(fill='x', pady=(10, 0))
         self._fold_link(mp_head, '맵 수익 기록', '_map_box')
         self.run_var = tk.StringVar(value='')
-        ttk.Label(mp_head, textvariable=self.run_var, foreground='#e8b64c', wraplength=900).pack(side='left', padx=10)
+        ttk.Label(mp_head, textvariable=self.run_var, foreground='#e8b64c', wraplength=px(900)).pack(side='left', padx=10)
         mp = ttk.Frame(tools, padding=(12, 4, 0, 0))
         self._map_box = mp
         mr = ttk.Frame(mp)

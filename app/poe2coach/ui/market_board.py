@@ -19,19 +19,23 @@ from tkinter import font as tkfont
 
 from .. import datastore, paths
 from ..market import board, prices
-from .common import COLORS, FONT, FONT_B, run_bg
+from .common import UI, px, COLORS, FONT, FONT_B, run_bg
 
 try:
     from PIL import Image, ImageTk
 except ImportError:                                  # icons are optional
     Image = ImageTk = None
 
-ROW_H = 58
+ROW_H = 58          # at the 1280x800 size; row_h() is the real height for the chosen window size
 UP, DOWN = '#ff6b81', '#5fa8ff'
 BG, PANEL, LINE = '#10141c', '#161c27', '#253043'
 
 
 _fonts = {}
+
+
+def row_h() -> int:
+    return px(ROW_H)
 
 
 def fit_text(text, font, width):
@@ -146,11 +150,11 @@ class MarketBoard(tk.Frame):
         self.tip_row = None
 
         # ---- left: categories
-        left = tk.Frame(self, bg=PANEL, width=210)
+        left = tk.Frame(self, bg=PANEL, width=px(210))
         left.pack(side='left', fill='y')
         left.pack_propagate(False)
         self.left = left
-        self.bind('<Configure>', lambda e: e.widget is self and left.configure(width=210 if e.width >= 980 else 160),
+        self.bind('<Configure>', lambda e: e.widget is self and left.configure(width=px(210) if e.width >= px(980) else px(160)),
                   add='+')
         hd = tk.Frame(left, bg=PANEL)
         hd.pack(fill='x', padx=12, pady=(10, 4))
@@ -207,17 +211,17 @@ class MarketBoard(tk.Frame):
         info = tk.Frame(right, bg=BG)
         info.pack(fill='x')
         self.when = tk.Label(info, text='', bg=BG, fg=COLORS['dim'], font=FONT, anchor='w', justify='left',
-                             wraplength=600)          # many failed categories wrap instead of being cut
+                             wraplength=px(600))          # many failed categories wrap instead of being cut
         self.when.pack(side='left')
         note = tk.Label(right, text=board.SOURCE_NOTE, bg=BG, fg='#8d96a5', font=(FONT[0], FONT[1] - 1),
-                        anchor='w', justify='left', wraplength=600)
+                        anchor='w', justify='left', wraplength=px(600))
         note.pack(fill='x')
         right.bind('<Configure>', lambda e: e.widget is right and (
             note.configure(wraplength=max(200, e.width - 10)), self.when.configure(wraplength=max(200, e.width - 10))),
             add='+')
 
         # header
-        self.head = tk.Canvas(right, height=54, width=200, bg=PANEL, highlightthickness=0)
+        self.head = tk.Canvas(right, height=px(54), width=200, bg=PANEL, highlightthickness=0)
         self.head.pack(fill='x', pady=(6, 0))
         body = tk.Frame(right, bg=BG)
         body.pack(fill='both', expand=True)
@@ -227,6 +231,7 @@ class MarketBoard(tk.Frame):
         self.cv = tk.Canvas(body, bg=BG, highlightthickness=0, width=200, height=200)
         self.cv.pack(side='left', fill='both', expand=True)
         self.cv.configure(yscrollcommand=self._yset)
+        self.cv.snap_y = lambda top: round(top / row_h()) * row_h()       # restored scroll starts on a row
         self.cv.bind('<Configure>', lambda _e: (self._draw_head(), self._draw_rows()))
         for w in (self.cv,):
             w.bind('<MouseWheel>', self._wheel)
@@ -268,7 +273,7 @@ class MarketBoard(tk.Frame):
             top = sorted(self.rows, key=lambda r: -(r.get('stock') or 0))[:80]
             for r in board.view(self.rows, self.cat, '', self._sort_key(), self.state.settings.market_favs,
                                 self.picked, False)[:30] + top:
-                self.icons.get(r.get('image'), 40)
+                self.icons.get(r.get('image'), px(40))
 
         run_bg(self, work, done, lambda _m: None)
 
@@ -386,7 +391,7 @@ class MarketBoard(tk.Frame):
             pick['tablets'] = tablets[0]
         for key, (_r, a, _b) in self.cat_rows.items():
             row = pick.get(key)
-            img = self.icons.get(row.get('image'), 24) if row else None
+            img = self.icons.get(row.get('image'), px(24)) if row else None
             if img is not None:
                 a.configure(image=img)
                 a.image = img
@@ -483,9 +488,9 @@ class MarketBoard(tk.Frame):
         self.trade_box = self.cv.create_window(0, 0, window=f, anchor='nw')
         self.tablet_icons = []
         if not hasattr(self, '_blank'):
-            self._blank = tk.PhotoImage(master=self, width=40, height=40)
+            self._blank = tk.PhotoImage(master=self, width=px(40), height=px(40))
         tk.Label(f, text='서판은 옵션이 제각각이라 교환소 시세가 없어요. 종류별로 공식 거래소에서 싼 순서로 찾아요 (옵션 조건 없음).',
-                 bg=BG, fg=COLORS['dim'], font=FONT, anchor='w', justify='left', wraplength=760
+                 bg=BG, fg=COLORS['dim'], font=FONT, anchor='w', justify='left', wraplength=px(760)
                  ).pack(fill='x', padx=10, pady=(8, 6))
         lg, kr = self.league(), self.state.settings.korean_trade
 
@@ -544,7 +549,7 @@ class MarketBoard(tk.Frame):
     def _tablet_icons(self):
         for lab, url in getattr(self, 'tablet_icons', []):
             try:
-                img = self.icons.get(url, 40)
+                img = self.icons.get(url, px(40))
                 if img is not None and lab.cget('image') == str(self._blank):
                     lab.configure(image=img)
             except tk.TclError:
@@ -563,7 +568,7 @@ class MarketBoard(tk.Frame):
                  font=FONT_B).pack(anchor='w')
         tk.Label(f, text=('옵션 붙은 서판·장비는 게임에서 아이템에 마우스를 올리고 F7을 누르면 비슷한 매물을 찾아요. '
                           '여기서는 이름으로 바로 검색해요 (브라우저).'),
-                 bg=PANEL, fg=COLORS['dim'], font=FONT, wraplength=700, justify='left').pack(anchor='w', pady=(4, 10))
+                 bg=PANEL, fg=COLORS['dim'], font=FONT, wraplength=px(700), justify='left').pack(anchor='w', pady=(4, 10))
         row = tk.Frame(f, bg=PANEL)
         row.pack(anchor='w')
         tk.Label(row, text='이름 (한글/영어):', bg=PANEL, fg=COLORS['fg'], font=FONT).pack(side='left')
@@ -606,8 +611,10 @@ class MarketBoard(tk.Frame):
     # ------------------------------------------------------------ drawing
     def _cols(self):
         """Columns measured from the right edge, so a narrow window keeps every number visible: the month
-        column goes first, then the week column, and the spacing tightens (1.4.9: 50 % window on 1080p)."""
-        w = max(420, self.cv.winfo_width())
+        column goes first, then the week column, and the spacing tightens (1.4.9: 50 % window on 1080p).
+        Laid out at the 1280x800 size, then grown with the window size (px) like the letters."""
+        real = max(px(420), self.cv.winfo_width())
+        w = real / UI['scale']
         tight = w < 800
         c = {'star': 22, 'chk': 52, 'icon': 92, 'name': 122, 'w': w}
         x = w - 14
@@ -623,6 +630,8 @@ class MarketBoard(tk.Frame):
         c['dv'] = x - 6
         c['ex'] = x - (92 if tight else 110)
         c['name_w'] = max(60, c['ex'] - 84 - c['name'])
+        c = {k: (px(v) if isinstance(v, (int, float)) and not isinstance(v, bool) else v) for k, v in c.items()}
+        c['w'] = real
         return c
 
     def _draw_head(self):
@@ -640,19 +649,19 @@ class MarketBoard(tk.Frame):
             h.tag_bind(t, '<Enter>', lambda _e: h.configure(cursor='hand2'))
             h.tag_bind(t, '<Leave>', lambda _e: h.configure(cursor=''))
 
-        h.create_text(c['star'], 27, text='☆', fill=COLORS['dim'], font=FONT_B)
-        head(c['name'], 27, '아이템', 'name', 'w')
-        head(c['ex'], 27, '엑잘 가격', 'price', 'e')
-        head(c['dv'], 27, '디바인 가격', 'price', 'e')
+        h.create_text(c['star'], px(27), text='☆', fill=COLORS['dim'], font=FONT_B)
+        head(c['name'], px(27), '아이템', 'name', 'w')
+        head(c['ex'], px(27), '엑잘 가격', 'price', 'e')
+        head(c['dv'], px(27), '디바인 가격', 'price', 'e')
         left = c['month'] if c['month_on'] else c['week'] if c['week_on'] else c['day']
-        h.create_text((left + c['day']) // 2, 14, text='시세 흐름 · 각 기간 전 대비 (눌러서 정렬)' if c['month_on'] else '시세 흐름 (눌러서 정렬)'
+        h.create_text((left + c['day']) // 2, px(14), text='시세 흐름 · 각 기간 전 대비 (눌러서 정렬)' if c['month_on'] else '시세 흐름 (눌러서 정렬)'
                       if c['week_on'] else '시세 흐름', fill=COLORS['fg'],
                       font=FONT_B)
-        h.create_line(left - 40, 25, c['day'] + 40, 25, fill=LINE)
+        h.create_line(left - px(40), px(25), c['day'] + px(40), px(25), fill=LINE)
         for k, t in (('month', '한 달 전'), ('week', '일주일 전'), ('day', '하루 전')):
             if c.get(k + '_on', True):
-                head(c[k], 40, t, k, dim=True)
-        head(c['stock'], 27, '매물 수' if self.cat == 'unique' else '거래량 (하루)', 'stock', 'e')
+                head(c[k], px(40), t, k, dim=True)
+        head(c['stock'], px(27), '매물 수' if self.cat == 'unique' else '거래량 (하루)', 'stock', 'e')
 
     def _yview(self, *a):
         self.cv.yview(*a)
@@ -674,11 +683,12 @@ class MarketBoard(tk.Frame):
         cv = self.cv
         cv.delete('row')
         c = self._cols()
+        ROW_H = row_h()
         total = len(self.shown) * ROW_H
         cv.configure(scrollregion=(0, 0, c['w'], max(total, 1)), yscrollincrement=ROW_H // 3)
         if not self.shown:
             txt = '시세 받는 중...' if self.loading else ('검색에 맞는 아이템이 없어요.' if self.rows else '')
-            cv.create_text(c['w'] // 2, 60, text=txt, fill=COLORS['dim'], font=FONT, tags='row')
+            cv.create_text(c['w'] // 2, px(60), text=txt, fill=COLORS['dim'], font=FONT, tags='row')
             return
         top = cv.canvasy(0)
         first = max(0, int(top // ROW_H) - 1)
@@ -696,19 +706,20 @@ class MarketBoard(tk.Frame):
             cv.create_text(c['star'], mid, text='★' if r['id'] in favs else '☆',
                            fill=COLORS['gold'] if r['id'] in favs else COLORS['dim'], font=(FONT[0], 14),
                            tags=('row', f'star:{i}'))
-            cv.create_rectangle(c['chk'] - 8, mid - 8, c['chk'] + 8, mid + 8, outline=COLORS['dim'],
+            k8 = px(8)
+            cv.create_rectangle(c['chk'] - k8, mid - k8, c['chk'] + k8, mid + k8, outline=COLORS['dim'],
                                 fill=COLORS['gold'] if picked else '', tags=('row', f'chk:{i}'))
-            img = self.icons.get(r.get('image'), 40)
+            img = self.icons.get(r.get('image'), px(40))
             if img is not None:
                 cv.create_image(c['icon'], mid, image=img, tags='row')
             ko = r.get('ko') or r['en']
-            cv.create_text(c['name'], mid - 9, text=fit_text(ko + (' (타락)' if r.get('corrupted') else ''), FONT_B,
+            cv.create_text(c['name'], mid - px(9), text=fit_text(ko + (' (타락)' if r.get('corrupted') else ''), FONT_B,
                                                              c['name_w']),
                            fill=COLORS['fg'], font=FONT_B, anchor='w', tags='row')
             sub = r['en'] if r.get('ko') else ''
             if r.get('base'):
                 sub = f'{sub} · {r["base"]}' if sub else r['base']
-            cv.create_text(c['name'], mid + 11, text=fit_text(sub, (FONT[0], FONT[1] - 1), c['name_w']), fill=COLORS['dim'], font=(FONT[0], FONT[1] - 1),
+            cv.create_text(c['name'], mid + px(11), text=fit_text(sub, (FONT[0], FONT[1] - 1), c['name_w']), fill=COLORS['dim'], font=(FONT[0], FONT[1] - 1),
                            anchor='w', tags='row')
             a, b = board.price_texts(r)
             ex, dv = board.in_units(r)
@@ -738,21 +749,21 @@ class MarketBoard(tk.Frame):
         if len(pts) >= 2:
             lo, hi = min(pts), max(pts)
             span = (hi - lo) or 1
-            w, h = 64, 18
+            w, h = px(64), px(18)
             xy = []
             for k, p in enumerate(pts):
-                xy += [x - w // 2 + k * w / (len(pts) - 1), mid - 4 - (p - lo) / span * h]
+                xy += [x - w // 2 + k * w / (len(pts) - 1), mid - px(4) - (p - lo) / span * h]
             cv.create_line(*xy, fill=col, width=1.6, tags='row')
             cv.create_oval(xy[-2] - 2.5, xy[-1] - 2.5, xy[-2] + 2.5, xy[-1] + 2.5, fill=col, outline='', tags='row')
         if pct is not None:
             arrow = '▲' if pct >= 0 else '▼'
-            cv.create_text(x, mid + 14, text=f'{arrow} {"+" if pct >= 0 else "−"}{abs(pct):.1f}%', fill=col, font=FONT_B,
+            cv.create_text(x, mid + px(14), text=f'{arrow} {"+" if pct >= 0 else "−"}{abs(pct):.1f}%', fill=col, font=FONT_B,
                            tags='row')
 
     def _row_at(self, e):
-        i = int(self.cv.canvasy(e.y) // ROW_H)
+        i = int(self.cv.canvasy(e.y) // row_h())
         c = self._cols()
-        if 0 <= i < len(self.shown) and e.x >= c['icon'] - 24:
+        if 0 <= i < len(self.shown) and e.x >= c['icon'] - px(24):
             return i
         return None
 
@@ -810,7 +821,7 @@ class MarketBoard(tk.Frame):
         f.pack()
         top = tk.Frame(f, bg='#121a29')
         top.pack(fill='x')
-        img = self.icons.get(d['image'], 52) or self.icons.get(d['image'], 40)
+        img = self.icons.get(d['image'], px(52)) or self.icons.get(d['image'], px(40))
         if img is not None:
             tk.Label(top, image=img, bg='#121a29').pack(side='left', padx=(0, 10))
         nm = tk.Frame(top, bg='#121a29')
@@ -832,7 +843,7 @@ class MarketBoard(tk.Frame):
             tk.Frame(f, bg=LINE, height=1).pack(fill='x', pady=(8, 6))
             tk.Label(f, text=title, bg='#121a29', fg=COLORS['dim'], font=FONT, anchor='w').pack(anchor='w')
             tk.Label(f, text=body, bg='#121a29', fg=COLORS['fg'], font=FONT, anchor='w', justify='left',
-                     wraplength=430).pack(anchor='w', padx=(8, 0), pady=(2, 0))
+                     wraplength=px(430)).pack(anchor='w', padx=(8, 0), pady=(2, 0))
         tk.Frame(f, bg=LINE, height=1).pack(fill='x', pady=(8, 4))
         tk.Label(f, text=d['note'], bg='#121a29', fg='#7d8799', font=(FONT[0], FONT[1] - 1), anchor='w').pack(anchor='w')
         self.tipwin = w

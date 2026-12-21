@@ -8,7 +8,7 @@ from ..build import planner
 from .. import paths, my_tree_store
 from ..passive import planner as tplan
 from ..win import overlay as ov
-from .common import TextBox, button, run_bg, fmt, signed_pct, FONT_B
+from .common import px, TextBox, button, run_bg, fmt, signed_pct, FONT_B
 
 
 def stat_text(s):
@@ -38,11 +38,11 @@ class PassivePage(ttk.Frame):
         self.sub.add(self.tree_tab, text='🌳 패시브 트리')
         self.sub.add(g, text='길 안내 · 게임 위 화살표')
         self.tree_hint = ttk.Label(self.tree_tab, text='빌드 탭에서 빌드를 불러오면 여기에 패시브 트리가 그림으로 떠요.',
-                                   wraplength=900)
+                                   wraplength=px(900))
         self.tree_hint.pack(anchor='w', padx=8, pady=8)
         self.sub.bind('<<NotebookTabChanged>>', lambda _e: self._tree_tab_shown())
         ttk.Label(g, text='가고 싶은 특출/핵심 노드를 한글이나 영어로 찾아 목표에 넣으면, 지금 빌드에서 이어지는 '
-                             '다음 노드 순서를 알려 주고 게임 화면 위에 화살표로 보여 줘요.', wraplength=900).pack(anchor='w')
+                             '다음 노드 순서를 알려 주고 게임 화면 위에 화살표로 보여 줘요.', wraplength=px(900)).pack(anchor='w')
         r = ttk.Frame(g)
         r.pack(fill='x', pady=4)
         ttk.Label(r, text='노드 검색:').pack(side='left')
@@ -80,7 +80,7 @@ class PassivePage(ttk.Frame):
         button(lf, '읽은 트리를 내 빌드에 적용', self.apply_read_tree).pack(fill='x', pady=2)
         button(lf, '읽은 것 지우기', self.clear_read_tree).pack(fill='x', pady=2)
         self.saved_var = tk.StringVar(value='')
-        ttk.Label(lf, textvariable=self.saved_var, wraplength=260, foreground='#8a8a8a').pack(anchor='w', pady=(4, 0))
+        ttk.Label(lf, textvariable=self.saved_var, wraplength=px(260), foreground='#8a8a8a').pack(anchor='w', pady=(4, 0))
         self.read_nodes = set()
         self.read_fit = None
         self.reader = None

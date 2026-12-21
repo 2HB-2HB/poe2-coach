@@ -147,10 +147,30 @@ def _restore_scroll(app, scroll):
             w = app.root.nametowidget(path)
             if _scrolls(w) and abs(w.yview()[0] - y) > 0.001:
                 w.yview_moveto(y)
+                _snap(w)
                 if board is not None and w is board.cv:
                     board._draw_rows()               # the market table draws only the rows in view
         except (KeyError, tk.TclError):
             pass
+
+
+def _snap(w):
+    """Lists drawn on a canvas open at the top of a row, not halfway through one (home check 2026-12-21): the
+    canvas can carry snap_y(top) -> the row top to show."""
+    snap = getattr(w, 'snap_y', None)
+    if snap is None:
+        return
+    try:
+        region = [float(v) for v in str(w.cget('scrollregion')).split()]
+        total = region[3] - region[1] if len(region) == 4 else 0
+        if total <= 0:
+            return
+        top = w.canvasy(0)
+        want = max(0.0, float(snap(top)))
+        if abs(want - top) >= 1:
+            w.yview_moveto(want / total)
+    except (tk.TclError, ValueError, TypeError):
+        pass
 
 
 def tree_view(settings, key):

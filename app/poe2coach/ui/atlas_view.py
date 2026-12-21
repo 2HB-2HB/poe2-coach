@@ -10,7 +10,7 @@ from .. import paths
 from ..passive import atlas_tree as A
 from ..passive import atlas_recs as R
 from . import tree_art as tart
-from .common import TextBox, button, side_panel, FONT, FONT_B, place_tip, pointer_left, tree_search_box, tree_note, next_hit
+from .common import px, TextBox, button, side_panel, FONT, FONT_B, place_tip, pointer_left, tree_search_box, tree_note, next_hit
 
 BG = '#11141b'
 C_ON = '#ddb475'
@@ -52,7 +52,7 @@ class AtlasTreeView:
         self.c = tk.Canvas(self.win, bg=BG, highlightthickness=0)
         self.c.pack(side='left', fill='both', expand=True)
         ttk.Label(side, text='노드를 누르면 길까지 같이 찍혀요 (다시 누르면 빼기). 계획은 리그별로 저장돼요. '
-                             '마우스를 올리면 효과·잠금 조건이 보여요.', wraplength=280,
+                             '마우스를 올리면 효과·잠금 조건이 보여요.', wraplength=px(280),
                   foreground='#aab6c5').pack(anchor='w', pady=(2, 6))
         rec = ttk.LabelFrame(side, text=' 추천 트리 불러오기 ')
         rec.pack(fill='x', pady=(0, 6))
@@ -103,7 +103,7 @@ class AtlasTreeView:
         self.tip_kind = tk.Label(tb, bg='#10141b', fg='#8e9aab', font=FONT, anchor='w', justify='left')
         self.tip_kind.pack(fill='x')
         self.tip_body = tk.Label(tb, bg='#10141b', fg='#e8edf3', font=FONT, anchor='w', justify='left',
-                                 wraplength=380)
+                                 wraplength=px(380))
         self.tip_body.pack(fill='x', pady=(4, 0))
         root = self.c.winfo_toplevel()
         self.art = getattr(root, '_atlas_art', None)

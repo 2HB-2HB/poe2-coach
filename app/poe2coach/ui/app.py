@@ -9,7 +9,7 @@ from tkinter import ttk, messagebox
 
 from .. import APP_NAME, VERSION, paths
 from ..win import winapi
-from .common import AppState, COLORS, FONT, pump_results, run_bg, hotkey_for, hotkey_sheet, fmt
+from .common import UI, px, AppState, COLORS, FONT, pump_results, run_bg, hotkey_for, hotkey_sheet, fmt
 from .page_build import BuildPage
 from .page_guide import GuidePage
 from .page_item import ItemPage
@@ -61,22 +61,23 @@ def _theme(root):
                  bordercolor=line, lightcolor=panel, darkcolor=panel, troughcolor=bg, focuscolor=COLORS['gold'])
     st.configure('TFrame', background=bg)
     st.configure('TNotebook', background=bg, borderwidth=0, bordercolor=line, lightcolor=bg, darkcolor=bg)
-    st.configure('TNotebook.Tab', background=panel, foreground=COLORS['dim'], padding=(14, 6), bordercolor=line,
+    st.configure('TNotebook.Tab', background=panel, foreground=COLORS['dim'], padding=(px(14), px(6)), bordercolor=line,
                  lightcolor=panel, darkcolor=panel)
     st.map('TNotebook.Tab', background=[('selected', '#2b2a24')], foreground=[('selected', COLORS['gold'])],
            lightcolor=[('selected', '#2b2a24')], focuscolor=[('selected', '#2b2a24'), ('!selected', panel)])
     st.configure('Sub.TNotebook', background=bg, borderwidth=0, lightcolor=bg, darkcolor=bg)
-    st.configure('Sub.TNotebook.Tab', background=bg, foreground=COLORS['dim'], padding=(9, 4), bordercolor=bg,
+    st.configure('Sub.TNotebook.Tab', background=bg, foreground=COLORS['dim'], padding=(px(9), px(4)), bordercolor=bg,
                  lightcolor=bg, darkcolor=bg)
     st.map('Sub.TNotebook.Tab', background=[('selected', panel)], foreground=[('selected', COLORS['gold'])],
            bordercolor=[('selected', line)])
-    st.configure('TButton', background=btn, foreground=fg, padding=(8, 4), bordercolor=line, lightcolor=btn,
+    st.configure('TButton', background=btn, foreground=fg, padding=(px(8), px(4)), bordercolor=line, lightcolor=btn,
                  darkcolor=btn, focuscolor=btn)
+    st.configure('Tool.TButton', padding=(px(4), 0))      # small button beside a box: same height as the box
     st.map('TButton', background=[('active', btn_hi), ('pressed', btn_hi)], lightcolor=[('active', btn_hi)],
            darkcolor=[('active', btn_hi)], bordercolor=[('focus', COLORS['gold'])])
     st.configure('TLabelframe', background=bg, bordercolor=line, lightcolor=bg, darkcolor=bg)
     st.configure('TLabelframe.Label', background=bg, foreground=COLORS['gold'])
-    st.configure('Treeview', background=inp, fieldbackground=inp, foreground=fg, rowheight=22, bordercolor=line)
+    st.configure('Treeview', background=inp, fieldbackground=inp, foreground=fg, rowheight=px(22), bordercolor=line)
     st.configure('Treeview.Heading', background=panel, foreground=fg, bordercolor=line, lightcolor=panel,
                  darkcolor=panel)
     # clam paints a hovered heading near-white (the blank heading in the user's screenshot): keep it dark
@@ -270,7 +271,8 @@ class App:
             st.window_res, st.window_geom, st.window_ratio, st.window_v = '', '', 0, 2
             st.save()
         self.size = size_of(root, st)
-        root.tk.call('tk', 'scaling', ui_scale(root, self.size) * 96 / 72)   # before any widget is made
+        UI['scale'] = ui_scale(root, self.size)
+        root.tk.call('tk', 'scaling', UI['scale'] * 96 / 72)   # before any widget is made
         self.apply_window_ratio(st.window_ratio, first=True)
         print(f'[app] window size {size_text(self.size)} (letters x{size_scale(self.size):.2f})', flush=True)
         _theme(root)
@@ -494,7 +496,11 @@ class App:
         return list(self.hotkeys.failed)
 
     def _icon(self, name):
-        p = paths.PACKAGE / 'assets' / f'{name}-18.png'
+        want = px(18)                         # menu icons grow with the window size (18 / 24 / 32 px drawn)
+        size = min((18, 24, 32), key=lambda n: (abs(n - want), n))
+        p = paths.PACKAGE / 'assets' / f'{name}-{size}.png'
+        if not p.is_file():
+            p = paths.PACKAGE / 'assets' / f'{name}-18.png'
         try:
             if p.is_file():
                 self._icons[name] = tk.PhotoImage(file=str(p))
@@ -1473,6 +1479,12 @@ class App:
         if first and ratio < 100:
             g = parse_geom(self.state.settings.window_geom)
             sw, sh = root.winfo_screenwidth(), root.winfo_screenheight()
+            if g and sys.platform == 'win32' and winapi.on_a_monitor(g[2], g[3], g[0], g[1]):
+                # back where the player left it, also on a second monitor (home check 2026-12-21: it always came
+                # back on the main monitor because the place was held to the main screen's size)
+                root.geometry(f'{max(g[0], mw)}x{max(g[1], mh)}+{g[2]}+{g[3]}')
+                print(f'[app] window back at {g[2]},{g[3]} ({g[0]}x{g[1]})', flush=True)
+                return
             if g and g[0] <= sw and g[1] <= sh and -50 < g[2] < sw - 100 and -10 < g[3] < sh - 100:
                 w, h = max(g[0], mw), max(g[1], mh)
                 x, y = min(g[2], max(0, sw - w)), min(g[3], max(0, sh - h - 40))
@@ -1544,10 +1556,44 @@ class App:
     def _on_resize(self, e):
         if e.widget is not self.root:
             return
+        if self._dpi_changed():
+            return
         self._size_text()
         if getattr(self, '_geom_job', None):
             self.root.after_cancel(self._geom_job)
         self._geom_job = self.root.after(1000, self._remember_size)
+
+    def _frame_hwnd(self):
+        try:
+            return int(self.root.wm_frame(), 16)
+        except (tk.TclError, ValueError):
+            return 0
+
+    def _dpi_changed(self) -> bool:
+        """Windows: the monitor's 배율 changed (or the window went to a monitor with another 배율). Windows then
+        blows the window up (1280x800 -> ~1600x1000) while the coach keeps its pixel layout, leaving empty space
+        (home check 2026-12-21). The chosen size is in screen pixels, so put the window back to the size it had."""
+        if sys.platform != 'win32':
+            return False
+        dpi = winapi.window_dpi(self._frame_hwnd())
+        if not dpi:
+            return False
+        old = getattr(self, '_dpi', 0)
+        self._dpi = dpi
+        try:
+            normal = self.root.state() == 'normal'
+            wh = (self.root.winfo_width(), self.root.winfo_height())
+        except tk.TclError:
+            return False
+        if not old or old == dpi or not normal:
+            if normal:
+                self._good_wh = wh
+            return False
+        good = getattr(self, '_good_wh', None)
+        print(f'[app] monitor 배율 {old * 100 // 96}% -> {dpi * 100 // 96}%: window kept at {good}', flush=True)
+        if good and good != wh:
+            self.root.after(120, lambda: self.root.geometry(f'{good[0]}x{good[1]}'))
+        return True
 
     def _remember_size(self):
         """Keep the size/place the player left the window at; maximised is remembered as maximised."""
