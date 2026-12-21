@@ -28,8 +28,10 @@ C_OFF_JEWEL = '#3d5a6e'
 C_OFF_ATTR = '#3b4656'
 C_GUIDE_HI = '#5fbf72'    # guide path still to take (overlay view)
 # 갈래길 (branches of the take order, user 2026-12-20): one colour each, neighbours in the order never alike
-BRANCH_COLOURS = ('#ff7eb6', '#c6e94b', '#4fd1ff', '#ff9f43', '#b48cff', '#38e0a0', '#ff6b6b', '#5b8cff',
-                  '#f78fe0', '#9be15d', '#ffb86b', '#6fe7ff')
+BRANCH_NEAR = 1500                # tree units: branches closer than this try not to share a colour
+# 11 clearly different hues (the old 12 had look-alike pairs: two pinks, two cyans, two greens, two oranges)
+BRANCH_COLOURS = ('#ff7eb6', '#c6e94b', '#4fd1ff', '#ff9f43', '#b48cff', '#38e0a0', '#ff4d4d', '#5b7cff',
+                  '#e040fb', '#dfe6ee', '#c08552')
 
 
 def node_radius(n):
@@ -997,14 +999,14 @@ class TreeWindow:
             print(f'[tree] take order failed: {str(exc)[:80]}', flush=True)
             seq = []
         try:
-            seq = porder.outward(self.t, self.cls, seq)     # numbers rise outward along every drawn line
+            # only what's drawn: refunded guide nodes dropped, parent = the neighbour taken just before (review
+            # 2026-12-21: a notable looked reached from a path numbered after it)
+            have = set() if self.from_build else set(self.real) - set(self.guide)
+            seq, self.parent = porder.final_order(self.t, self.cls, seq, self.guide, have)
         except Exception as exc:
-            print(f'[tree] outward order failed: {str(exc)[:80]}', flush=True)
-        self.order = {k: (i, st) for i, (k, st) in enumerate(seq, 1)}
-        try:
-            self.parent = porder.parents(self.t, self.cls, [k for k, _s in seq])
-        except Exception:
+            print(f'[tree] final order failed: {str(exc)[:80]}', flush=True)
             self.parent = {}
+        self.order = {k: (i, st) for i, (k, st) in enumerate(seq, 1)}
         try:
             self.branches = porder.branches(self.t, self.cls, seq)
         except Exception as exc:
@@ -1013,6 +1015,11 @@ class TreeWindow:
         # branches the guide refunds later (nothing of them in the current stage) get no number
         self.branches = [b for b in self.branches if any(k in self.guide for k in b['nodes'])]
         self.branch_of = {k: i for i, b in enumerate(self.branches) for k in b['nodes']}
+        # one number series on screen (review 2026-12-21): zoomed in, a node reads "갈래-순서" like 2-3
+        self.step_of = {}
+        for b in self.branches:
+            for j, k in enumerate([k for k in b['nodes'] if k in self.guide], 1):
+                self.step_of[k] = j
         self.branch_cols = self._pick_branch_colours()
 
     def _branch_colour(self, k):
@@ -1036,10 +1043,22 @@ class TreeWindow:
                 j = self.branch_of.get(m)
                 if j is not None and j != i:
                     touch[i].add(j)
+        # branches drawn close to each other (not touching) also avoid sharing a colour where possible (user's
+        # zoomed screenshot 2026-12-21: two pink branches side by side read as one)
+        pts = [[(self.t.nodes[k].x, self.t.nodes[k].y) for k in b['nodes'] if k in self.t.nodes] for b in self.branches]
+        near = [set() for _ in self.branches]
+        d2 = BRANCH_NEAR ** 2
+        for i in range(len(pts)):
+            for j in range(i):
+                if any((ax - bx) ** 2 + (ay - by) ** 2 < d2 for ax, ay in pts[i] for bx, by in pts[j]):
+                    near[i].add(j)
         cols = []
         for i in range(len(self.branches)):
             used = {cols[j] for j in touch[i] if j < i} | set(cols[max(0, i - 4):i])
-            cols.append(next((c for c in range(n) if c not in used), i % n))
+            close = {cols[j] for j in near[i]}
+            free = [c for c in range(n) if c not in used]
+            best = [c for c in free if c not in close] or free
+            cols.append(min(best, key=lambda c: (cols.count(c), c)) if best else i % n)
         return cols
 
     def _edge_branch_colour(self, a, b):
@@ -1072,6 +1091,8 @@ class TreeWindow:
         c = self.c
         c.delete('branchnum')
         if not self.show_branches.get() or self.show.get() == 'mine' or not self.branches:
+            return
+        if self.order_items:                  # zoomed in: the node badges read 2-3, no second number series
             return
         size = max(9, min(14, int(9 + 20 * self.scale)))
         r = size * 1.05
@@ -1148,21 +1169,29 @@ class TreeWindow:
         for k in want:
             x0, y0, x1, y1 = self._box(k)
             x, y = x1, y0
-            num = str(self.order[k][0])
+            num = self._badge_text(k)
             if k in self.order_items:
                 bg, tx = self.order_items[k]
-                r = size * (0.6 + 0.3 * len(num))
+                r = size * (0.55 + 0.3 * len(num))
                 c.coords(bg, x - r, y - size * 0.8, x + r, y + size * 0.8)
                 c.coords(tx, x, y)
-                c.itemconfigure(tx, font=(FONT[0], size, 'bold'))
+                c.itemconfigure(tx, font=(FONT[0], size, 'bold'), text=num)
                 c.itemconfigure(bg, outline=self._branch_colour(k) or C_GUIDE_HI)
             else:
-                r = size * (0.6 + 0.3 * len(num))
+                r = size * (0.55 + 0.3 * len(num))
                 bg = c.create_oval(x - r, y - size * 0.8, x + r, y + size * 0.8, fill='#10141b',
                                    outline=self._branch_colour(k) or C_GUIDE_HI, width=2, tags=('ordernum',))
                 tx = c.create_text(x, y, text=num, fill='#f4f0dc', font=(FONT[0], size, 'bold'), tags=('ordernum',))
                 self.order_items[k] = (bg, tx)
         c.tag_raise('ordernum')
+
+    def _by_branch_labels(self):
+        return bool(self.branches) and bool(getattr(self, 'show_branches', None)) and self.show_branches.get()
+
+    def _badge_text(self, k):
+        if self._by_branch_labels() and k in self.branch_of and k in self.step_of:
+            return f'{self.branch_of[k] + 1}-{self.step_of[k]}'
+        return str(self.order[k][0])
 
     def center_on(self, k):
         if k not in self.items:

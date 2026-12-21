@@ -176,3 +176,48 @@ def outward(tree, cls, seq) -> list[tuple[str, int]]:
         if k not in placed and k in par:
             place(k, st)
     return out
+
+
+def final_order(tree, cls, seq, keep, have=()) -> tuple[list, dict]:
+    """The order as the user will SEE it (user 2026-12-21: "여전히 빌드순서가 이상해"): only the nodes that end up in
+    the build (`keep`; nodes a guide stage takes and a later stage refunds are dropped, so a node can't look reached
+    through something that isn't drawn). Each node is placed once it touches the placed set (start + nodes before
+    it), keeping the given order otherwise. Its parent = the most recently placed neighbour, so along every drawn
+    parent link the number goes up by construction. `have` = nodes already taken that get no number (my real
+    tree outside the build): they count as placed from the start. -> ([(node, stage)], {node: parent})."""
+    start = tree.start_of(cls)
+    keep = set(keep)
+    stage_of = {}
+    wait = []
+    for k, st in seq:
+        if k in keep and k not in stage_of:
+            stage_of[k] = st
+            wait.append(k)
+    placed = {start: 0}
+    for k in have:
+        placed.setdefault(k, 0)
+    out, par = [], {}
+    pending = []
+
+    def take(k):
+        near = [m for m in tree.adj.get(k, ()) if m in placed]
+        if not near:
+            return False
+        par[k] = max(near, key=lambda m: placed[m])
+        placed[k] = len(placed)
+        out.append((k, stage_of[k]))
+        return True
+
+    for k in wait:
+        if not take(k):
+            pending.append(k)
+            continue
+        moved = True
+        while moved and pending:                    # anything that was waiting for this node goes right after it
+            moved = False
+            for j, w in enumerate(pending):
+                if take(w):
+                    del pending[j]
+                    moved = True
+                    break
+    return out, par

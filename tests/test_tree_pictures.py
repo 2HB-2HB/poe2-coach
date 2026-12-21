@@ -169,6 +169,23 @@ class Pictures(unittest.TestCase):
             self.assertTrue(w._branches_todo())
             w._branch_marks()
             self.assertTrue(w.c.find_withtag('branchnum'))
+            # every drawn node: its parent is drawn (or the start), touches it and has a lower number (2026-12-21)
+            for k in w.guide:
+                if k not in w.order:
+                    continue
+                p = w.parent[k]
+                self.assertIn(p, t.adj[k])
+                self.assertTrue(p == w.start or w.order[p][0] < w.order[k][0], k)
+                if k in w.step_of and w.branch_of.get(p) == w.branch_of[k]:
+                    self.assertLess(w.step_of[p], w.step_of[k])
+            # one number series: zoomed in the badges read "갈래-순서" and the circles go away
+            k = next(k for k in w.guide if k in w.step_of)
+            self.assertEqual(w._badge_text(k), f'{w.branch_of[k] + 1}-{w.step_of[k]}')
+            w.zoom(0.3 / w.scale, 0, 0)
+            w.center_on(k)
+            w._apply_art()
+            if w.order_items:
+                self.assertFalse(w.c.find_withtag('branchnum'))
             w.close()
 
     def test_tk_arc_angles_to_pillow(self):

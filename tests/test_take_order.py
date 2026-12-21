@@ -94,6 +94,38 @@ class GuideFileOrder(unittest.TestCase):
         self.assertEqual(set(k for k, _ in seq), set(path))
 
 
+class FinalOrder(unittest.TestCase):
+    """User 2026-12-21 ("여전히 빌드순서가 이상해"): numbers only on what's drawn; a node reached through a node a later
+    stage refunds is renumbered along what stays, so every drawn parent link counts up."""
+
+    def test_refunded_path_renumbered(self):
+        from test_overlay_align import load_tree
+        from poe2coach.passive import order
+        t = load_tree()
+        if t is None:
+            raise unittest.SkipTest('no tree file')
+        start = t.start_of('Ranger')
+        seen, q = [start], [start]
+        while q and len(seen) < 61:
+            n = q.pop(0)
+            for m in sorted(t.adj.get(n, ())):
+                if m not in seen and m not in t.starts.values():
+                    seen.append(m)
+                    q.append(m)
+        path = seen[1:61]
+        keep = set(path[::3]) | set(path[:5]) | set(path[20:60])      # some nodes refunded later
+        seq, par = order.final_order(t, 'Ranger', [(k, 1) for k in path], keep)
+        num = {k: i for i, (k, _s) in enumerate(seq, 1)}
+        self.assertTrue(set(num) <= keep)
+        for k in num:
+            p = par[k]
+            self.assertIn(p, t.adj[k])
+            self.assertTrue(p == start or num[p] < num[k], k)
+        # already-taken nodes outside the build count as placed but get no number
+        seq2, _par2 = order.final_order(t, 'Ranger', [(k, 1) for k in path[10:]], set(path[10:]), have=set(path[:10]))
+        self.assertEqual({k for k, _s in seq2}, set(path[10:]))
+
+
 class Outward(unittest.TestCase):
     """User 2026-12-20: a node's number is never below the node it hangs off (its path parent from the start)."""
 
