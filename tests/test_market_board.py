@@ -217,8 +217,8 @@ class WindowSize(unittest.TestCase):
     def test_16_9_and_ratio(self):
         from poe2coach.ui.app import window_size
         root = mock.Mock(winfo_screenwidth=lambda: 1920, winfo_screenheight=lambda: 1080)
-        self.assertEqual(window_size(root, 70), (1344, 756))
-        self.assertEqual(window_size(root, 50), (960, 540))
+        self.assertEqual(window_size(root, 0), (1280, 800))      # default = the smallest size
+        self.assertEqual(window_size(root, 70), (1344, 800))     # never under 1280x800
+        self.assertEqual(window_size(root, 50), (1280, 800))
         wide = mock.Mock(winfo_screenwidth=lambda: 3440, winfo_screenheight=lambda: 1440)
-        w, h = window_size(wide, 70)
-        self.assertEqual((w, h), (1790, 1007))          # ultrawide: not a long flat window
+        self.assertEqual(window_size(wide, 70), (1790, 1007))    # ultrawide: not a long flat window

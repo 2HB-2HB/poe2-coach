@@ -480,7 +480,8 @@ class MarketBoard(tk.Frame):
         head(c['ex'], 27, '엑잘 가격', 'price', 'e')
         head(c['dv'], 27, '디바인 가격', 'price', 'e')
         left = c['month'] if c['month_on'] else c['week'] if c['week_on'] else c['day']
-        h.create_text((left + c['day']) // 2, 14, text='시세 흐름 · 각 기간 전 대비 (눌러서 정렬)' if c['week_on'] else '시세 흐름', fill=COLORS['fg'],
+        h.create_text((left + c['day']) // 2, 14, text='시세 흐름 · 각 기간 전 대비 (눌러서 정렬)' if c['month_on'] else '시세 흐름 (눌러서 정렬)'
+                      if c['week_on'] else '시세 흐름', fill=COLORS['fg'],
                       font=FONT_B)
         h.create_line(left - 40, 25, c['day'] + 40, 25, fill=LINE)
         for k, t in (('month', '한 달 전'), ('week', '일주일 전'), ('day', '하루 전')):

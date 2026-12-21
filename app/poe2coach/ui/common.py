@@ -132,7 +132,8 @@ class Settings:
     wheel_samples: list = field(default_factory=list)   # learned per-notch zoom estimates (from F6 realigns)
     save_captures: bool = True          # keep each F6 picture + what was read (user_dir/captures, newest 20)
     client_log: bool = True             # read the game's Client.txt (read only; user turned it on by default 2026-12-20)
-    window_ratio: int = 70              # window = this % of the screen (user 2026-12-21: 1080p -> 70%)
+    window_ratio: int = 0               # 0 = 1280x800 (user 2026-12-21), else % of the screen, 100 = maximised
+    window_v: int = 0                   # 1 = moved to the 1280x800 default (1.5.1)
     window_geom: str = ''               # last window size/place 'WxH+X+Y' (user drags it; kept across restarts)
     ui_zoom: int = 100                  # letters/UI size in % of the automatic size (restart to apply)
     market_favs: list = field(default_factory=list)   # 시세표 starred item ids

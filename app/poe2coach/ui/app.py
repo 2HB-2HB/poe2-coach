@@ -193,7 +193,7 @@ def note_capture(app, **facts):
             pass
 
 
-RATIOS = (50, 60, 70, 80, 90, 100)          # window size presets, % of the screen (100 = maximised)
+RATIOS = (0, 70, 80, 90, 100)       # window presets: 0 = 1280x800 (user's choice), else % of the screen, 100 = maximised
 ZOOMS = (80, 90, 100, 110, 120, 130)          # letters/UI size presets, % of the automatic size
 
 
@@ -209,18 +209,29 @@ def ui_scale(root, zoom=100) -> float:
     return auto * max(50, min(200, zoom or 100)) / 100.0
 
 
-def window_size(root, ratio=70) -> tuple[int, int]:
-    """Window = ratio % of the screen height, width kept at 16:9 (1344x756 at 70 % of 1080p) so a wide or
-    ultrawide screen doesn't give a long flat window (user 2026-12-21: "가로가 너무 긴느낌"). Never bigger
-    than the screen."""
+MIN_W, MIN_H = 1280, 800    # smallest window = default size (user 2026-12-21 picked 1280x800 after dragging)
+
+
+def min_size(root) -> tuple[int, int]:
+    return min(MIN_W, root.winfo_screenwidth()), min(MIN_H, root.winfo_screenheight() - 40)
+
+
+def ratio_label(r) -> str:
+    r = int(r or 0)
+    return f'기본 {MIN_W}x{MIN_H}' if r <= 0 else '최대화' if r >= 100 else f'{r}%'
+
+
+def window_size(root, ratio=0) -> tuple[int, int]:
+    """0 = 1280x800. Else ratio % of the screen height, width kept at 16:9 so a wide screen doesn't give a long
+    flat window. Never smaller than 1280x800, never bigger than the screen."""
     sw, sh = root.winfo_screenwidth(), root.winfo_screenheight()
-    r = max(40, min(100, ratio or 70)) / 100.0
+    mw, mh = min_size(root)
+    if not ratio or ratio <= 0:
+        return mw, mh
+    r = max(40, min(100, ratio)) / 100.0
     h = min(int(sh * r), sh - 40)
     w = min(int(h * 16 / 9), int(sw * r), sw)
-    return w, h
-
-
-MIN_W, MIN_H = 640, 400     # free drag-resize (user 2026-12-21 wants to show the size they like)
+    return max(w, mw), max(h, mh)
 
 
 def parse_geom(text):
@@ -238,6 +249,11 @@ class App:
         root.after(50, lambda: dark_title_bar(root))
         st = self.state.settings
         root.tk.call('tk', 'scaling', ui_scale(root, st.ui_zoom) * 96 / 72)   # before any widget is made
+        if int(st.window_v or 0) < 1:           # 1.5.1: old 50-70 % presets/default -> 1280x800 default
+            if int(st.window_ratio or 0) <= 70:
+                st.window_ratio = 0
+            st.window_v = 1
+            st.save()
         self.apply_window_ratio(st.window_ratio, first=True)
         _theme(root)
         self._icons = {}
@@ -1423,17 +1439,19 @@ class App:
         self.quit()
 
     def apply_window_ratio(self, ratio, first=False):
-        """Window = ratio % of the screen, centred (100 = maximised). It can be dragged to any size (min 640x400) and
-        the last size is kept across restarts. Windows sometimes keeps the old size when the minimum changes in the same step, so the size
-        is set again a moment later and the result logged (user 2026-12-21: 50 % stayed wide)."""
+        """0 = 1280x800 (default), else ratio % of the screen, centred (100 = maximised). The window can be dragged
+        bigger, never smaller than 1280x800, and the last size/place is kept across restarts."""
         root = self.root
-        ratio = int(ratio or 70)
-        root.minsize(MIN_W, MIN_H)
+        ratio = int(ratio or 0)
+        mw, mh = min_size(root)
+        root.minsize(mw, mh)
         if first and ratio < 100:
             g = parse_geom(self.state.settings.window_geom)
             sw, sh = root.winfo_screenwidth(), root.winfo_screenheight()
-            if g and MIN_W <= g[0] <= sw and MIN_H <= g[1] <= sh and -50 < g[2] < sw - 100 and -10 < g[3] < sh - 100:
-                root.geometry(f'{g[0]}x{g[1]}+{g[2]}+{g[3]}')      # the size the player left it at
+            if g and g[0] <= sw and g[1] <= sh and -50 < g[2] < sw - 100 and -10 < g[3] < sh - 100:
+                w, h = max(g[0], mw), max(g[1], mh)
+                x, y = min(g[2], max(0, sw - w)), min(g[3], max(0, sh - h - 40))
+                root.geometry(f'{w}x{h}+{x}+{y}')      # the size the player left it at
                 return
         if ratio >= 100:
             try:
@@ -1462,7 +1480,7 @@ class App:
                 if (root.winfo_width(), root.winfo_height()) != (w, h):
                     root.geometry(geo)
                 root.update_idletasks()
-                print(f'[app] window {ratio}%: want {w}x{h}, got {root.winfo_width()}x{root.winfo_height()} '
+                print(f'[app] window {ratio_label(ratio)}: want {w}x{h}, got {root.winfo_width()}x{root.winfo_height()} '
                       f'(screen {sw}x{sh})', flush=True)
             except tk.TclError:
                 pass
@@ -1502,8 +1520,7 @@ class App:
         except tk.TclError:
             return
         if w <= 1:
-            r = int(st.window_ratio or 70)
-            txt = '최대' if r >= 100 else f'{r}%'
+            txt = ratio_label(st.window_ratio)
         else:
             txt = f'{w}x{h} ({round(w * 100 / sw)}%·{round(h * 100 / sh)}%)'
         self.size_btn.configure(text=f'⤢ 창 {txt} · 글씨 {int(st.ui_zoom or 100)}%')
@@ -1550,8 +1567,8 @@ class App:
         m.add_separator()
         m.add_command(label='창 크기 (화면 대비)', state='disabled')
         for r in RATIOS:
-            mark = '● ' if int(st.window_ratio or 70) == r else '   '
-            m.add_command(label=f'{mark}{"최대화" if r >= 100 else str(r) + "%"}', command=lambda r=r: self.set_window_ratio(r))
+            mark = '● ' if int(st.window_ratio or 0) == r and not st.window_geom else '   '
+            m.add_command(label=f'{mark}{ratio_label(r)}', command=lambda r=r: self.set_window_ratio(r))
         m.add_separator()
         m.add_command(label='글씨·화면 크기 (다시 켜면 적용)', state='disabled')
         for z in ZOOMS:

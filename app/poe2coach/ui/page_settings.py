@@ -347,12 +347,12 @@ class SettingsPage(ttk.Frame):
         self.clog_note.pack(anchor='w', pady=(2, 0))
         sz = ttk.LabelFrame(tab_gen, text='창 크기·글씨 크기 (아래 상태줄 오른쪽 ⤢ 버튼으로도 바꿔요)', padding=6)
         sz.pack(fill='x', pady=(8, 0))
-        from .app import RATIOS, ZOOMS
+        from .app import RATIOS, ZOOMS, ratio_label
         r1 = ttk.Frame(sz)
         r1.pack(fill='x')
-        ttk.Label(r1, text='창 크기 (화면 대비, 바로 적용):', width=26).pack(side='left')
+        ttk.Label(r1, text='창 크기 (바로 적용, 최소 1280x800):', width=26).pack(side='left')
         for r in RATIOS:
-            ttk.Button(r1, text='최대화' if r >= 100 else f'{r}%', width=7,
+            ttk.Button(r1, text=ratio_label(r),
                        command=lambda r=r: state.app and state.app.set_window_ratio(r)).pack(side='left', padx=2)
         r0 = ttk.Frame(sz)
         r0.pack(fill='x', pady=(4, 0))
