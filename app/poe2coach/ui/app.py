@@ -1565,6 +1565,9 @@ class App:
         if st.window_geom != root.wm_geometry():
             messagebox.showwarning(APP_NAME, '창 크기를 저장하지 못했어요. 최소화나 최대화를 풀고 다시 눌러 주세요.', parent=root)
             return
+        if st.window_ratio >= 100:              # an earlier "keep" was maximised: this normal size wins now
+            st.window_ratio = 0
+            st.save()
         print(f'[app] window kept: {w}x{h} on screen {sw}x{sh}', flush=True)
         messagebox.showinfo(APP_NAME, f'지금 창 크기를 기본으로 저장했어요.\n\n'
                                       f'창: {w} x {h}\n화면: {sw} x {sh}\n'

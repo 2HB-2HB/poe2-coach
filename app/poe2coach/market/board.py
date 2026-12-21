@@ -458,6 +458,30 @@ def base_search_url(text: str, league: str, korean=True, ilvl: int | None = None
     return (prices.TRADE_KR if korean else prices.TRADE) + urllib.parse.quote(league) + '?q=' + urllib.parse.quote(q)
 
 
+def tablet_bases() -> list[dict]:
+    """The Precursor Tablet base types (data/tablet_bases.json from tools/tablet_bases.py, poe2db kr): en, ko,
+    effect, uses, icon (bundled file as a file: URL)."""
+    import json as _json
+    f = paths.PACKAGE / 'data' / 'tablet_bases.json'
+    try:
+        rows = _json.loads(f.read_text(encoding='utf-8'))['tablets']
+    except (OSError, ValueError, KeyError):
+        return []
+    for r in rows:
+        icon = paths.PACKAGE / 'data' / r.get('file', '')
+        r['image'] = icon.as_uri() if r.get('file') and icon.is_file() else r.get('icon', '')
+    return rows
+
+
+def unique_search_url(name: str, base: str, league: str, korean=True) -> str:
+    """Official trade search for one unique by name + base, no mod filters, cheapest first."""
+    import json as _json
+    q = {'query': {'status': {'option': 'online'}, 'name': name, 'type': base,
+                   'stats': [{'type': 'and', 'filters': []}]}, 'sort': {'price': 'asc'}}
+    q = _json.dumps(q, ensure_ascii=False, separators=(',', ':'))
+    return (prices.TRADE_KR if korean else prices.TRADE) + urllib.parse.quote(league) + '?q=' + urllib.parse.quote(q)
+
+
 # ---------------------------------------------------------------- shared history from GitHub
 FEED_URL = 'https://raw.githubusercontent.com/2HB-2HB/poe2-coach/price-data/history.json.gz'
 

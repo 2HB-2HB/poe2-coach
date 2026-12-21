@@ -1,0 +1,69 @@
+{
+ "_source": "poe2db.tw/kr base pages (game text (c) Grinding Gear Games)",
+ "tablets": [
+  {
+   "en": "Irradiated Tablet",
+   "ko": "방사능 노출 서판",
+   "icon": "https://cdn.poe2db.tw/image/Art/2DItems/Currency/PrecursorTablets/PrecursorTabletGeneric.webp",
+   "effect": "지도에 방사능 노출 추가",
+   "uses": 10,
+   "file": "tablet_icons/PrecursorTabletGeneric.webp"
+  },
+  {
+   "en": "Breach Tablet",
+   "ko": "균열 서판",
+   "icon": "https://cdn.poe2db.tw/image/Art/2DItems/Currency/PrecursorTablets/PrecursorTabletBreach.webp",
+   "effect": "지도에 저세상 균열 1개 추가",
+   "uses": 10,
+   "file": "tablet_icons/PrecursorTabletBreach.webp"
+  },
+  {
+   "en": "Delirium Tablet",
+   "ko": "환영 서판",
+   "icon": "https://cdn.poe2db.tw/image/Art/2DItems/Currency/PrecursorTablets/PrecursorTabletDelirium.webp",
+   "effect": "지도에 환영의 거울 1개 추가",
+   "uses": 10,
+   "file": "tablet_icons/PrecursorTabletDelirium.webp"
+  },
+  {
+   "en": "Expedition Tablet",
+   "ko": "탐험 서판",
+   "icon": "https://cdn.poe2db.tw/image/Art/2DItems/Currency/PrecursorTablets/PrecursorTabletExpedition.webp",
+   "effect": "지도에 칼구르 탐험 1개 추가",
+   "uses": 10,
+   "file": "tablet_icons/PrecursorTabletExpedition.webp"
+  },
+  {
+   "en": "Ritual Tablet",
+   "ko": "의식 서판",
+   "icon": "https://cdn.poe2db.tw/image/Art/2DItems/Currency/PrecursorTablets/PrecursorTabletRitual.webp",
+   "effect": "지도에 의식 제단 추가",
+   "uses": 10,
+   "file": "tablet_icons/PrecursorTabletRitual.webp"
+  },
+  {
+   "en": "Abyss Tablet",
+   "ko": "심연 서판",
+   "icon": "https://cdn.poe2db.tw/image/Art/2DItems/Currency/PrecursorTablets/PrecursorTabletAbyss.webp",
+   "effect": "지도에 심연 추가",
+   "uses": 10,
+   "file": "tablet_icons/PrecursorTabletAbyss.webp"
+  },
+  {
+   "en": "Overseer Tablet",
+   "ko": "감독관 서판",
+   "icon": "https://cdn.poe2db.tw/image/Art/2DItems/Currency/PrecursorTablets/PrecursorTabletBoss.webp",
+   "effect": "지도의 지도 보스 강화",
+   "uses": 10,
+   "file": "tablet_icons/PrecursorTabletBoss.webp"
+  },
+  {
+   "en": "Temple Tablet",
+   "ko": "사원 서판",
+   "icon": "https://cdn.poe2db.tw/image/Art/2DItems/Currency/PrecursorTablets/PrecursorTabletIncursion.webp",
+   "effect": "지도에 바알 등대 추가",
+   "uses": 10,
+   "file": "tablet_icons/PrecursorTabletIncursion.webp"
+  }
+ ]
+}

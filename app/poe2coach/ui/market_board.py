@@ -17,7 +17,7 @@ import webbrowser
 from tkinter import ttk
 from tkinter import font as tkfont
 
-from .. import paths
+from .. import datastore, paths
 from ..market import board, prices
 from .common import COLORS, FONT, FONT_B, run_bg
 
@@ -129,7 +129,7 @@ class MarketBoard(tk.Frame):
         self.loading = False
         self.uniques_loaded = False
         self.shown = []
-        self.icons = IconLoader(self, self._draw_rows, lambda: self._cat_icons())
+        self.icons = IconLoader(self, self._draw_rows, lambda: (self._cat_icons(), self._tablet_icons()))
         self.tipwin = None
         self.tip_row = None
 
@@ -209,6 +209,7 @@ class MarketBoard(tk.Frame):
         self.head.pack(fill='x', pady=(6, 0))
         body = tk.Frame(right, bg=BG)
         body.pack(fill='both', expand=True)
+        self.body = body
         self.sbar = ttk.Scrollbar(body, orient='vertical', command=self._yview)
         self.sbar.pack(side='right', fill='y')          # packed first: a narrow window never cuts it off
         self.cv = tk.Canvas(body, bg=BG, highlightthickness=0, width=200, height=200)
@@ -230,22 +231,46 @@ class MarketBoard(tk.Frame):
     def league(self):
         return prices.ninja_league(self.state.settings.league)
 
+    def league_changed(self):
+        """The league was changed in settings: hide the old league's numbers at once and load the new one
+        (its own cache if fresh). A late answer for the old league is dropped (review 2026-12-21 P1)."""
+        if getattr(self, 'lg', '') == self.league():
+            return
+        self._clear_rows()
+        self.refresh()
+
+    def _clear_rows(self):
+        self.rows, self.shown, self.at, self.cats, self.failed = [], [], 0, {}, []
+        self.lg = ''
+        self.uniques_loaded = False
+        self.tipwin and self._tip_hide()
+        self._counts()
+        self._refilter()
+
     def refresh(self, force=False):
-        """Fetch what's older than an hour (or, with force, older than 5 minutes). One request per category."""
-        if self.loading:
+        """Fetch what's older than an hour (or, with force, older than 5 minutes). One request per category.
+        Each answer is checked against the league asked for; another league's answer is never shown."""
+        want = self.league()
+        if self.rows and getattr(self, 'lg', '') != want:
+            self._clear_rows()
+        if self.loading and getattr(self, 'loading_lg', '') == want:
             return
         if not force and self.rows and time.time() - self.at < board.HOUR:
             return
         self.loading = True
-        self.when.configure(text='시세 받는 중...')
-        uniques = self.uniques_loaded or self.cat == 'unique'
+        self.loading_lg = want
+        self._req = getattr(self, '_req', 0) + 1
+        req = self._req
+        self.when.configure(text=f'{want} 시세 받는 중...')
+        uniques = self.uniques_loaded or self.cat in ('unique', 'tablets')
 
         def work():
-            lg = self.league()
-            return lg, board.load(lg, uniques=uniques, force=force), board.feed_history()
+            return want, board.load(want, uniques=uniques, force=force), board.feed_history()
 
         def done(res):
             lg, got, feed = res
+            if req != self._req or lg != self.league():
+                return                                # an older request or another league: drop it
             if feed:
                 board.merge(self.hist, feed)          # the GitHub job's hours while this PC was off
             self.loading = False
@@ -259,10 +284,16 @@ class MarketBoard(tk.Frame):
             self._counts()
             self._cat_icons()
             self._refilter()
+            if self.cat in ('unique', 'tablets') and not self.uniques_loaded:
+                self.after(10, lambda: self.refresh(force=True))   # picked while the first load was running
+            elif self.cat == 'tablets':
+                self._show_tablets()                  # unique tablet prices just arrived
 
         def fail(msg):
+            if req != self._req:
+                return
             self.loading = False
-            self.when.configure(text=f'시세를 못 받았어요: {msg}')
+            self.when.configure(text=f'{want} 시세를 못 받았어요: {msg}')
 
         run_bg(self, work, done, fail)
 
@@ -334,12 +365,12 @@ class MarketBoard(tk.Frame):
         if self.rows:
             self._when()
         how = dict((k, h) for k, _ko, h in board.CATEGORIES).get(key)
+        if key in ('unique', 'tablets') and not self.uniques_loaded and not self.loading:
+            self.refresh(force=True)                  # unique prices (also the unique tablets) load on first use
         if how and how[0] == 'trade':
             self._show_trade(key)
             return
         self._hide_trade()
-        if key == 'unique' and not self.uniques_loaded and not self.loading:
-            self.refresh(force=True)
         self._refilter()
 
     def _sort_key(self):
@@ -391,8 +422,89 @@ class MarketBoard(tk.Frame):
         self._draw_rows()
 
     # ------------------------------------------------------------ trade-only categories
-    def _show_trade(self, key):
+    def _show_tablets(self):
+        """서판: every tablet type by name with what it adds, one button each for the official trade search by
+        type only (mods differ per tablet, so no mod filters). Unique tablets with their poe.ninja price below
+        (user 2026-12-21)."""
         self._hide_trade()
+        self.head.pack_forget()                       # price/volume headers mean nothing for this list
+        f = tk.Frame(self.cv, bg=BG)
+        self.trade_box = self.cv.create_window(0, 0, window=f, anchor='nw')
+        self.tablet_icons = []
+        if not hasattr(self, '_blank'):
+            self._blank = tk.PhotoImage(master=self, width=40, height=40)
+        tk.Label(f, text='서판은 옵션이 제각각이라 교환소 시세가 없어요. 종류별로 공식 거래소에서 싼 순서로 찾아요 (옵션 조건 없음).',
+                 bg=BG, fg=COLORS['dim'], font=FONT, anchor='w', justify='left', wraplength=760
+                 ).pack(fill='x', padx=10, pady=(8, 6))
+        lg, kr = self.league(), self.state.settings.korean_trade
+
+        def row(parent, img_url, title, sub, url, price=''):
+            r = tk.Frame(parent, bg=PANEL, highlightthickness=1, highlightbackground=LINE)
+            r.pack(fill='x', padx=10, pady=2)
+            ic = tk.Label(r, bg=PANEL, image=self._blank)     # an image label: size in pixels, not text lines
+            ic.pack(side='left', padx=(10, 8), pady=6)
+            self.tablet_icons.append((ic, img_url))
+            txt = tk.Frame(r, bg=PANEL)
+            txt.pack(side='left', fill='x', expand=True)
+            tk.Label(txt, text=title, bg=PANEL, fg=COLORS['fg'], font=FONT_B, anchor='w').pack(fill='x')
+            tk.Label(txt, text=sub, bg=PANEL, fg=COLORS['dim'], font=(FONT[0], FONT[1] - 1), anchor='w').pack(fill='x')
+            b = tk.Label(r, text='거래소에서 찾기 ↗', bg=COLORS['button'], fg=COLORS['fg'], font=FONT, padx=10, pady=4,
+                         cursor='hand2')
+            b.pack(side='right', padx=10)
+            b.bind('<Button-1>', lambda _e: url and webbrowser.open(url))
+            if price:
+                tk.Label(r, text=price, bg=PANEL, fg=COLORS['gold'], font=FONT_B).pack(side='right', padx=10)
+
+        for t in board.tablet_bases():
+            sub = f'{t["en"]} · {t["effect"]}' + (f' · {t["uses"]}회 사용' if t.get('uses') else '')
+            row(f, t['image'], t['ko'], sub, board.base_search_url(t['en'], lg, kr, normal=False))
+        tk.Label(f, text='고유 서판 (poe.ninja 시세)', bg=BG, fg=COLORS['gold'], font=FONT_B, anchor='w'
+                 ).pack(fill='x', padx=10, pady=(12, 4))
+        uniq = sorted((r for r in self.rows if r['cat'] == 'unique' and 'Tablet' in (r.get('base') or '')),
+                      key=lambda r: -(board.in_units(r)[1] or 0))
+        if uniq:
+            for u in uniq:
+                a, b = board.price_texts(u)
+                base_ko = datastore.en_to_ko_names().get(u['base'], u['base'])
+                row(f, u.get('image'), u.get('ko') or u['en'], f'{u["en"]} · {base_ko}',
+                    board.unique_search_url(u['en'], u['base'], lg, kr),
+                    price=f'{a} 엑잘' if ':' in b else f'{b} 디바인 ({a} 엑잘)')
+        elif self.uniques_loaded:
+            tk.Label(f, text='고유 서판 시세가 없어요.', bg=BG, fg=COLORS['dim'], font=FONT).pack(anchor='w', padx=10)
+        else:
+            b = tk.Label(f, text='고유 서판 시세 불러오기', bg=COLORS['button'], fg=COLORS['fg'], font=FONT, padx=10,
+                         pady=4, cursor='hand2')
+            b.pack(anchor='w', padx=10)
+            b.bind('<Button-1>', lambda _e: self.refresh(force=True))
+        f.update_idletasks()
+        self.cv.itemconfigure(self.trade_box, width=max(400, self.cv.winfo_width()))
+        self.shown = []
+        self.cv.delete('row')
+        self.cv.configure(scrollregion=(0, 0, 1, f.winfo_reqheight() + 10))
+        def wheel_all(w):
+            w.bind('<MouseWheel>', self._wheel)
+            w.bind('<Button-4>', lambda _e: self._scroll(-3))
+            w.bind('<Button-5>', lambda _e: self._scroll(3))
+            for ch in w.winfo_children():
+                wheel_all(ch)
+        wheel_all(f)
+        self._tablet_icons()
+
+    def _tablet_icons(self):
+        for lab, url in getattr(self, 'tablet_icons', []):
+            try:
+                img = self.icons.get(url, 40)
+                if img is not None and lab.cget('image') == str(self._blank):
+                    lab.configure(image=img)
+            except tk.TclError:
+                pass
+
+    def _show_trade(self, key):
+        if key == 'tablets':
+            self._show_tablets()
+            return
+        self._hide_trade()
+        self.head.pack_forget()
         f = tk.Frame(self.cv, bg=PANEL, padx=20, pady=16)
         self.trade_box = self.cv.create_window(10, 10, window=f, anchor='nw')
         what = '서판' if key == 'tablets' else '일반 베이스'
@@ -432,6 +544,8 @@ class MarketBoard(tk.Frame):
         self.cv.configure(scrollregion=(0, 0, 1, 1))
 
     def _hide_trade(self):
+        if not self.head.winfo_manager():
+            self.head.pack(fill='x', pady=(6, 0), before=self.body)
         if self.trade_box is not None:
             w = self.cv.nametowidget(self.cv.itemcget(self.trade_box, 'window'))
             self.cv.delete(self.trade_box)

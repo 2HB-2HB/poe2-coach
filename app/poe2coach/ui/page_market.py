@@ -263,6 +263,7 @@ class MarketPage(ttk.Frame):
         refresh = getattr(self.state, 'refresh_header', None)
         if refresh:
             refresh()
+        self.board.league_changed()
         self.state.status(f'리그 저장: {chosen}' + (' (자동)' if self.state.settings.league_auto else ''))
 
     def receive(self, item):

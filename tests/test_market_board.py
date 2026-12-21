@@ -3,6 +3,7 @@ import json
 import sys
 import tempfile
 import unittest
+import urllib.parse
 from pathlib import Path
 from unittest import mock
 
@@ -222,3 +223,68 @@ class WindowSize(unittest.TestCase):
         self.assertEqual(window_size(root, 50), (1280, 800))
         wide = mock.Mock(winfo_screenwidth=lambda: 3440, winfo_screenheight=lambda: 1440)
         self.assertEqual(window_size(wide, 70), (1790, 1007))    # ultrawide: not a long flat window
+
+
+class LeagueSwitch(unittest.TestCase):
+    """Review 2026-12-21 P1: after a league change the old league's prices are hidden at once and a late answer
+    for the old league never lands on the new league's table."""
+
+    def setUp(self):
+        import tkinter as tk
+        try:
+            self.root = tk.Tk()
+        except tk.TclError:
+            self.skipTest('no display')
+        self.root.withdraw()
+
+    def tearDown(self):
+        self.root.destroy()
+
+    def test_late_answer_of_old_league_is_dropped(self):
+        from poe2coach.ui import market_board as mb
+        st = mock.Mock()
+        st.settings = mock.Mock(league='A', market_favs=[], market_sort='stock:desc', korean_trade=True)
+        calls = []
+        rows = {lg: [{'id': f'{lg}1', 'en': 'Divine Orb', 'ko': '신성한 오브', 'cat': 'currency', 'stock': 5,
+                      'value': p, 'unit': 'divine', 'image': ''}] for lg, p in (('A', 1.0), ('B', 7.0))}
+        with mock.patch.object(mb, 'run_bg', lambda w, work, done, fail=None: calls.append((work, done))), \
+                mock.patch.object(mb.board, 'load', lambda lg, **k: {'rows': rows[lg], 'at': 1, 'failed': [],
+                                                                     'cats': {}}), \
+                mock.patch.object(mb.board, 'feed_history', lambda: {}), \
+                mock.patch.object(mb.board, 'record'), mock.patch.object(mb.board, 'save_history'), \
+                mock.patch.object(mb.prices, 'ninja_league', lambda lg: lg), \
+                mock.patch.object(mb.board, 'load_history', lambda: {}, create=True):
+            b = mb.MarketBoard(self.root, st)
+            calls.clear()
+            b.refresh()                                   # A asked
+            a_work, a_done = calls[-1]
+            a_res = a_work()
+            st.settings.league = 'B'
+            b.league_changed()                            # B asked while A is still out
+            b_work, b_done = calls[-1]
+            b_done(b_work())
+            self.assertEqual(b.lg, 'B')
+            a_done(a_res)                                 # A answers late
+            self.assertEqual(b.lg, 'B')
+            self.assertEqual([r['id'] for r in b.rows], ['B1'])
+            st.settings.league = 'A'
+            b.league_changed()
+            self.assertEqual(b.rows, [])                  # B's numbers hidden at once while A loads
+
+
+class Tablets(unittest.TestCase):
+    def test_every_tablet_type_listed_with_icon_and_search(self):
+        rows = board.tablet_bases()
+        self.assertEqual(len(rows), 8)
+        for r in rows:
+            self.assertTrue(r['ko'].endswith('서판'), r)
+            self.assertTrue(r['effect'].startswith('지도'), r)
+            self.assertTrue(r['image'].startswith('file:'), r)          # bundled icon, no image host needed
+            url = board.base_search_url(r['en'], 'Standard', korean=True, normal=False)
+            self.assertIn(urllib.parse.quote(r['en']), url)
+            self.assertNotIn('rarity', urllib.parse.unquote(url))       # type only: no rarity/mod filters
+
+    def test_unique_search_by_name_and_base(self):
+        q = urllib.parse.unquote(board.unique_search_url('Wraeclast Besieged', 'Breach Tablet', 'Standard'))
+        self.assertIn('"name":"Wraeclast Besieged"', q)
+        self.assertIn('"type":"Breach Tablet"', q)
