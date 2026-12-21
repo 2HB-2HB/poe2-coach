@@ -1552,7 +1552,19 @@ class App:
         root = self.root
         w, h = root.winfo_width(), root.winfo_height()
         sw, sh = root.winfo_screenwidth(), root.winfo_screenheight()
+        st = self.state.settings
+        if root.state() == 'zoomed' or (sys.platform != 'win32' and root.attributes('-zoomed')):
+            # maximised: no size to keep, so the next start opens maximised too (review 2026-12-21)
+            st.window_ratio, st.window_geom = 100, ''
+            st.save()
+            print(f'[app] window kept: maximised on screen {sw}x{sh}', flush=True)
+            messagebox.showinfo(APP_NAME, '지금은 최대화 상태라 다음에도 최대화로 열려요.\n'
+                                          '원하는 크기가 따로 있으면 최대화를 풀고 끌어서 맞춘 뒤 다시 눌러 주세요.', parent=root)
+            return
         self._remember_size()
+        if st.window_geom != root.wm_geometry():
+            messagebox.showwarning(APP_NAME, '창 크기를 저장하지 못했어요. 최소화나 최대화를 풀고 다시 눌러 주세요.', parent=root)
+            return
         print(f'[app] window kept: {w}x{h} on screen {sw}x{sh}', flush=True)
         messagebox.showinfo(APP_NAME, f'지금 창 크기를 기본으로 저장했어요.\n\n'
                                       f'창: {w} x {h}\n화면: {sw} x {sh}\n'
