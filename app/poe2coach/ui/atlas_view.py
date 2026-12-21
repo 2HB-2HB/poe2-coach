@@ -127,7 +127,15 @@ class AtlasTreeView:
         c.bind('<Button-5>', lambda e: self._user_zoom(1 / 1.15, e.x, e.y))
         self._fitted = False
         c.bind('<Configure>', self._first_fit, add='+')
-        self.win.after(60, self.show_all)
+        def first():
+            if self._fitted:
+                return
+            if c.winfo_width() > 300:
+                self._fitted = True
+                self._first_view()
+            else:
+                self.show_all()                    # no size yet: the first real size brings the saved view
+        self.win.after(60, first)
 
     # ------------------------------------------------------------------ drawing (world units, then scaled)
     def _draw(self):
@@ -221,10 +229,46 @@ class AtlasTreeView:
         until you zoom or drag by hand."""
         if getattr(self, '_touched', False) or e.width <= 300 or e.height <= 300:
             return
+        first = not self._fitted
         self._fitted = True
         if getattr(self, '_fit_job', None):
             self.win.after_cancel(self._fit_job)
-        self._fit_job = self.win.after(120, self.show_all)
+        self._fit_job = self.win.after(120, self._first_view if first else self.show_all)
+
+    # ------------------------------------------------------------------ how it was left (ui_state)
+    def _to_world(self, x, y):
+        sx, sy = self.to_screen(0, 0)
+        return (x - sx) / self.scale, (y - sy) / self.scale
+
+    def _first_view(self):
+        from . import ui_state
+        v = ui_state.tree_view(getattr(self.state, 'settings', None), 'atlas')
+        if not v or len(v) != 3:
+            self.show_all()
+            return
+        c = self.c
+        w, h = max(200, c.winfo_width()), max(200, c.winfo_height())
+        self.zoom(max(0.02, min(3.0, v[0])) / self.scale, 0, 0)
+        sx, sy = self.to_screen(v[1], v[2])
+        c.move('all', w / 2 - sx, h / 2 - sy)
+        self._touched = True
+
+    def _keep_view_soon(self):
+        if getattr(self, '_keep_job', None):
+            self.win.after_cancel(self._keep_job)
+        self._keep_job = self.win.after(800, self._keep_view)
+
+    def _keep_view(self):
+        self._keep_job = None
+        c = self.c
+        if not self.alive() or not getattr(self, '_touched', False) or c.winfo_width() < 300:
+            return
+        wx, wy = self._to_world(c.winfo_width() / 2, c.winfo_height() / 2)
+        from . import ui_state
+        ui_state.set_tree_view(self.state.settings, 'atlas', (self.scale, wx, wy))
+        app = getattr(self.state, 'app', None)
+        if app is not None and hasattr(app, 'root'):
+            ui_state.save_soon(app)
 
     def _fit(self, keys):
         c, t = self.c, self.t
@@ -282,6 +326,8 @@ class AtlasTreeView:
         self._apply_art()
         self._draw_can()
         self._draw_nums()
+        if getattr(self, '_touched', False):
+            self._keep_view_soon()
 
     def _user_zoom(self, f, x, y):
         self._touched = True
@@ -309,6 +355,8 @@ class AtlasTreeView:
 
     def _release(self, e):
         d, self._drag = self._drag, None
+        if d and d[2]:
+            self._keep_view_soon()
         if d and not d[2]:
             k = self._node_at(e.x, e.y)
             if k:

@@ -17,6 +17,32 @@ def _notebooks(w):
     return out
 
 
+def _walk(w):
+    for ch in w.winfo_children():
+        yield ch
+        yield from _walk(ch)
+
+
+def _typed(w) -> bool:
+    """A box you type into (not a read-only pick list, not the settings page: those are saved by its button)."""
+    if 'settingspage' in str(w):
+        return False
+    if isinstance(w, ttk.Combobox):
+        return str(w.cget('state')) != 'readonly'
+    return isinstance(w, (tk.Entry, ttk.Entry, tk.Spinbox, ttk.Spinbox))
+
+
+def _scrolls(w) -> bool:
+    if isinstance(w, (tk.Listbox, ttk.Treeview, tk.Text)):
+        return True
+    if isinstance(w, tk.Canvas):
+        try:
+            return bool(w.cget('scrollregion')) and bool(w.cget('yscrollcommand'))
+        except tk.TclError:
+            return False
+    return False
+
+
 def capture(app) -> dict:
     st = dict(getattr(app.state.settings, 'ui_state', None) or {})
     page = getattr(app, 'current_page', None)
@@ -31,6 +57,20 @@ def capture(app) -> dict:
         except tk.TclError:
             pass
     st['tabs'] = tabs
+    texts, scroll = {}, {}
+    for w in _walk(app.content):
+        try:
+            if _typed(w):
+                v = w.get()
+                if v and len(v) < 500:
+                    texts[str(w)] = v
+            elif _scrolls(w):
+                y = w.yview()[0]
+                if y > 0:
+                    scroll[str(w)] = round(y, 4)
+        except tk.TclError:
+            pass
+    st['texts'], st['scroll'] = texts, scroll
     mp = app.pages.get('시세')
     board = getattr(mp, 'board', None)
     if board is not None:
@@ -71,6 +111,9 @@ def restore(app):
                 nb.select(int(idx))
         except (KeyError, tk.TclError, ValueError):
             pass
+    app.root.after(800, lambda: _restore_texts(app, st.get('texts') or {}))
+    for ms in (2500, 6000):              # lists fill in after their data loads: put the scroll back then
+        app.root.after(ms, lambda: _restore_scroll(app, st.get('scroll') or {}))
     m = st.get('market') or {}
     board = getattr(app.pages.get('시세'), 'board', None)
     if board is not None and m:
@@ -84,6 +127,30 @@ def restore(app):
                 board.pick_cat(m['cat'])
         except Exception as exc:                     # noqa: BLE001
             print(f'[app] market state not restored: {str(exc)[:80]}', flush=True)
+
+
+def _restore_texts(app, texts):
+    for path, v in texts.items():
+        try:
+            w = app.root.nametowidget(path)
+            if _typed(w) and w.get() != v:
+                w.delete(0, 'end')
+                w.insert(0, v)
+        except (KeyError, tk.TclError):
+            pass
+
+
+def _restore_scroll(app, scroll):
+    board = getattr(app.pages.get('시세'), 'board', None)
+    for path, y in scroll.items():
+        try:
+            w = app.root.nametowidget(path)
+            if _scrolls(w) and abs(w.yview()[0] - y) > 0.001:
+                w.yview_moveto(y)
+                if board is not None and w is board.cv:
+                    board._draw_rows()               # the market table draws only the rows in view
+        except (KeyError, tk.TclError):
+            pass
 
 
 def tree_view(settings, key):

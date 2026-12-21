@@ -31,14 +31,30 @@ class Notebooks(unittest.TestCase):
             for t in ('a', 'b', 'c'):
                 nb.add(ttk.Frame(nb), text=t)
             nb.select(2)
+            ent = tk.Entry(content)
+            ent.insert(0, '신성')
+            lb = tk.Listbox(content, height=3)
+            for i in range(50):
+                lb.insert('end', str(i))
+            lb.pack()
+            root.update()
+            lb.yview_moveto(0.5)
             app = mock.Mock(content=content, root=root, pages={}, current_page=None)
             app.state.settings.ui_state = {}
             st = ui_state.capture(app)
             self.assertEqual(st['tabs'][str(nb)], 2)
+            self.assertEqual(st['texts'][str(ent)], '신성')
+            self.assertGreater(st['scroll'][str(lb)], 0.4)
             nb.select(0)
+            ent.delete(0, 'end')
+            lb.yview_moveto(0)
             app.state.settings.ui_state = st
             ui_state.restore(app)
             self.assertEqual(nb.index(nb.select()), 2)
+            ui_state._restore_texts(app, st['texts'])
+            ui_state._restore_scroll(app, st['scroll'])
+            self.assertEqual(ent.get(), '신성')
+            self.assertGreater(lb.yview()[0], 0.4)
         finally:
             root.destroy()
 
