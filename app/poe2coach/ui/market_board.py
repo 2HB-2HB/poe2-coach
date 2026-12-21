@@ -170,7 +170,8 @@ class MarketBoard(tk.Frame):
 
         info = tk.Frame(right, bg=BG)
         info.pack(fill='x')
-        self.when = tk.Label(info, text='', bg=BG, fg=COLORS['dim'], font=FONT, anchor='w')
+        self.when = tk.Label(info, text='', bg=BG, fg=COLORS['dim'], font=FONT, anchor='w', justify='left',
+                             wraplength=900)          # many failed categories wrap instead of being cut
         self.when.pack(side='left')
         tk.Label(right, text=board.SOURCE_NOTE, bg=BG, fg='#6f7887', font=(FONT[0], FONT[1] - 1),
                  anchor='w', justify='left').pack(fill='x')
