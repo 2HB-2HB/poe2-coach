@@ -205,7 +205,7 @@ class BuildPage(ttk.Frame):
         # buttons first, then the text wraps in the room left: a long note squeezed the buttons to ':' (1.6.2 home)
         b1 = button(eng, '엔진 확인', self.check_engine)
         b1.pack(side='right')
-        b2 = button(eng, '공식 최신 버전 받기', self.update_engine)
+        b2 = self.pob_btn = button(eng, '새 버전 확인', self.update_engine)
         b2.pack(side='right', padx=6)
         note = ttk.Label(eng, textvariable=self.engine_var, justify='left')
         note.pack(side='left', fill='x', expand=True)
@@ -861,10 +861,15 @@ class BuildPage(ttk.Frame):
         have = eng.version() if hasattr(eng, 'version') else ''
 
         def show(latest):
+            # the button says what pressing it does now (home 2026-12-21: "받기" kept showing on the newest PoB2)
+            if pob.newer(latest, have):
+                self.pob_btn.configure(text=f'새 버전 받기 ({latest})')
+            elif latest and have:
+                self.pob_btn.configure(text='최신 버전 사용 중 ✓')
             if pob.newer(latest, have):
                 self.engine_var.set(self.engine_var.get().split('  ·  새 PoB2')[0]
-                                    + f'  ·  새 PoB2 {latest} 나옴 → 오른쪽 "공식 최신 버전 받기" (패치 수치 반영)')
-                self.state.status(f'새 PoB2 {latest}가 나왔어요. 빌드 탭에서 "공식 최신 버전 받기"를 누르면 계산에 반영돼요.')
+                                    + f'  ·  새 PoB2 {latest} 나옴 → 오른쪽 "새 버전 받기" (패치 수치 반영)')
+                self.state.status(f'새 PoB2 {latest}가 나왔어요. 빌드 탭에서 "새 버전 받기"를 누르면 계산에 반영돼요.')
 
         today = datetime.date.today().isoformat()
         if st.pob_latest_day == today:
@@ -898,6 +903,7 @@ class BuildPage(ttk.Frame):
             if have and not pob.newer(tag, have):
                 self._pob_busy = False
                 self.engine_var.set(self.engine_var.get().split('  ·  새 PoB2')[0])
+                self.pob_btn.configure(text='최신 버전 사용 중 ✓')
                 messagebox.showinfo('PoB2', f'이미 최신 PoB2 {have}를 쓰고 있어요. 받을 게 없어요.', parent=self)
                 return
             if not messagebox.askyesno('PoB2 받기', f'PoB2 {tag}를 GitHub 공식 저장소(PathOfBuildingCommunity/'
