@@ -678,9 +678,16 @@ class PassivePage(ttk.Frame):
             messagebox.showwarning('내 트리 읽기', '화면을 읽지 못했어요.', parent=self)
             return
         known = set(self.read_nodes)
+        key0 = self.tree_key()
+        self._read_token = token = getattr(self, '_read_token', 0) + 1
+
+        def current():                          # same rule as read_fixed (review c78d6e3)
+            return getattr(self, '_read_token', 0) == token and self.tree_key() == key0 \
+                and getattr(self, '_saved_cls', key0) == key0
         run_bg(self, lambda: snap.read_tree(t, cls, fit_, shot, known=known),
-               lambda res: self._read_finish(cls, shot, res, len(known)),
-               fail=lambda m: messagebox.showwarning('내 트리 읽기', f'트리를 읽지 못했어요: {m}', parent=self),
+               lambda res: self._read_finish(cls, shot, res, len(known)) if current() else None,
+               fail=lambda m: messagebox.showwarning('내 트리 읽기', f'트리를 읽지 못했어요: {m}', parent=self)
+               if current() else None,
                state=self.state, busy='게임 화면에서 트리 읽는 중... (몇 초)')
 
     def _read_finish(self, cls, shot, res, before, whole=False):
