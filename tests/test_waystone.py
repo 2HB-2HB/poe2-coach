@@ -65,6 +65,10 @@ class Check(unittest.TestCase):
         self.assertEqual(W.build_fit(open('/mnt/project-files/builds/djzark-deadeye-98/build.xml').read())
                          if Path('/mnt/project-files/builds/djzark-deadeye-98/build.xml').exists() else True, True)
         self.assertEqual(W.build_fit(b'<Build ascendClassName="Titan"/>'), False)
+        # review 9c47927: an unknown active set id and an unreadable build are never green
+        self.assertEqual(W.build_fit(pob('<Gem nameSpec="Ice Shot"/>', active='9')), False)
+        self.assertEqual(W.build_fit('<PathOfBuilding><Build ascendClassName="Deadeye"/><Skills><Gem nameSpec="Ice Shot"'),
+                         False)
 
     def test_zero_revives(self):
         r = W.check(ws('몬스터 피해 20% 증가').replace('경로석 등급: 15', '경로석 등급: 15\n부활 횟수: 0'))
