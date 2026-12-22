@@ -138,6 +138,7 @@ class PassivePage(ttk.Frame):
         self.plan_goal = None
         self._read_key = None
         self.read_fit = None
+        self._read_token = getattr(self, '_read_token', 0) + 1     # reads still running for the old build: dropped
 
     def _pinned_ok(self):
         """The build changed since the alignment started: don't save that read into the other build's tree."""
@@ -626,6 +627,13 @@ class PassivePage(ttk.Frame):
             return
         self.pin_key()
         before = len(self.read_nodes)
+        key0 = self.tree_key()
+        self._read_token = token = getattr(self, '_read_token', 0) + 1
+
+        def current():
+            # review c78d6e3: a slow read for build A must not land in B's tree after a switch (A->B->A included)
+            return getattr(self, '_read_token', 0) == token and self.tree_key() == key0 \
+                and getattr(self, '_saved_cls', key0) == key0
 
         def work():
             f = snap.locate_fixed(t, shot)
@@ -638,6 +646,9 @@ class PassivePage(ttk.Frame):
         def done(res):
             print(f'[read] F6 fixed zoom: {"found " + str(len(res[0])) + " nodes" if res else "tree not found"}',
                   flush=True)
+            if not current():
+                print('[read] F6 fixed zoom: build or read changed meanwhile -> not saved', flush=True)
+                return
             if not res or len(res[0]) < min_nodes:
                 on_fail()
                 return
@@ -645,7 +656,7 @@ class PassivePage(ttk.Frame):
                 self.marking = False
                 self.marks = []
             self._read_finish(cls, shot, res, before, whole=True)
-        run_bg(self, work, done, fail=lambda m: on_fail(), state=self.state,
+        run_bg(self, work, done, fail=lambda m: on_fail() if current() else None, state=self.state,
                busy='게임 화면에서 트리 읽는 중... (몇 초)')
 
     def _reader_wait(self):

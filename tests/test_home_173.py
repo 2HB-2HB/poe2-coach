@@ -60,5 +60,48 @@ class KakaoTrade(unittest.TestCase):
         self.assertIn('%ED%8C%8C', prices.trade_url(it, 'L', korean=True))
 
 
+class StaleTreeRead(unittest.TestCase):
+    """Review c78d6e3: a slow F6 read for build A never lands in B's tree (switch, A->B->A, newer read)."""
+
+    def _run(self, change):
+        import threading, time
+        from poe2coach.ui import page_passive, common
+        from poe2coach.passive import snap
+        saved, fails, slow = [], [], threading.Event()
+        pg = types.SimpleNamespace(key='A', read_nodes=set(), state=types.SimpleNamespace(status=lambda m: None),
+                                   marking=False, marks=[])
+        pg.tree = lambda: object()
+        pg._read_class = lambda: 'Ranger'
+        pg.tree_key = lambda: pg.key
+        pg._saved_cls = 'A'
+        pg.pin_key = lambda: None
+        pg._read_finish = lambda *a, **k: saved.append(pg.key)
+        o1, o2 = snap.locate_fixed, snap.read_tree
+        try:
+            snap.locate_fixed = lambda t, shot: (slow.wait(2), 'fit')[1]
+            snap.read_tree = lambda *a, **k: (set(range(30)), 'fit')
+            page_passive.PassivePage.read_fixed(pg, ('shot',), lambda: fails.append(1))
+            change(pg)
+            slow.set()
+            time.sleep(0.3)
+            common.pump_results()
+        finally:
+            snap.locate_fixed, snap.read_tree = o1, o2
+        return saved
+
+    def test_switch_drops_the_old_read(self):
+        def switch(pg):
+            pg.key = pg._saved_cls = 'B'
+        self.assertEqual(self._run(switch), [])
+
+    def test_a_b_a_drops_it_too(self):
+        def aba(pg):
+            pg._read_token += 1                 # the switch to B ended the read session; back on A now
+        self.assertEqual(self._run(aba), [])
+
+    def test_same_build_still_saves(self):
+        self.assertEqual(self._run(lambda pg: None), ['A'])
+
+
 if __name__ == '__main__':
     unittest.main()
