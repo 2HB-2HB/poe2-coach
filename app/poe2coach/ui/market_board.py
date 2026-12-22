@@ -267,13 +267,16 @@ class MarketBoard(tk.Frame):
         want = self.league()
 
         def work():
-            return board.load(want, uniques=False, cached_only=True)
+            # saved unique prices too (home 1.7.8: 고유 아이템 sat on "시세 받는 중" until the network answered,
+            # because only the exchange tabs were read from disk at start)
+            return board.load(want, uniques=True, cached_only=True)
 
         def done(got):
             if self.rows or self.loading or want != self.league() or not got.get('rows'):
                 return
             self.rows, self.at, self.lg = got['rows'], got['at'], want
             self.cats = got.get('cats') or {}
+            self.uniques_loaded = bool((self.cats.get('unique') or {}).get('at'))
             self.failed = []
             self._when()
             self._counts()
@@ -331,6 +334,7 @@ class MarketBoard(tk.Frame):
             if feed:
                 board.merge(self.hist, feed)          # the GitHub job's hours while this PC was off
             self.loading = False
+            self.fail_msg = ''
             self.uniques_loaded = self.uniques_loaded or uniques
             self.rows, self.at, self.lg = got['rows'], got['at'], lg
             self.cats = got.get('cats') or {}
@@ -350,7 +354,9 @@ class MarketBoard(tk.Frame):
             if req != self._req:
                 return
             self.loading = False
-            self.when.configure(text=f'{want} 시세를 못 받았어요: {msg}')
+            self.fail_msg = msg
+            self.when.configure(text=f'{want} 시세를 못 받았어요: {msg} — "⟳ 새로 받기"를 누르면 다시 받아요.')
+            self._draw_rows()
 
         run_bg(self, work, done, fail)
 
@@ -760,7 +766,15 @@ class MarketBoard(tk.Frame):
         total = len(self.shown) * ROW_H
         cv.configure(scrollregion=(0, 0, c['w'], max(total, 1)), yscrollincrement=ROW_H // 3)
         if not self.shown:
-            txt = '시세 받는 중...' if self.loading else ('검색에 맞는 아이템이 없어요.' if self.rows else '')
+            if self.loading:
+                txt = ('고유 아이템 시세를 처음 받는 중이에요 (10~20초). 다음부터는 저장된 시세가 바로 나와요.'
+                       if self.cat in ('unique', 'tablets') else '시세 받는 중...')
+            elif self.rows:
+                txt = '검색에 맞는 아이템이 없어요.'
+            elif getattr(self, 'fail_msg', ''):
+                txt = f'시세를 못 받았어요: {self.fail_msg}\n오른쪽 위 "⟳ 새로 받기"를 누르면 다시 받아요.'
+            else:
+                txt = ''
             cv.create_text(c['w'] // 2, px(60), text=txt, fill=COLORS['dim'], font=FONT, tags='row')
             return
         top = cv.canvasy(0)

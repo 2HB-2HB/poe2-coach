@@ -1,0 +1,3181 @@
+{
+"Hayoxi's Soul Core of Heatproofing": {
+"type": "SoulCore",
+"lines": {
+"helmet": [
+"+40% of Armour also applies to Cold Damage"
+]
+}
+},
+"Zalatl's Soul Core of Insulation": {
+"type": "SoulCore",
+"lines": {
+"boots": [
+"+40% of Armour also applies to Lightning Damage"
+]
+}
+},
+"Topotante's Soul Core of Dampening": {
+"type": "SoulCore",
+"lines": {
+"gloves": [
+"+40% of Armour also applies to Fire Damage"
+]
+}
+},
+"Atmohua's Soul Core of Retreat": {
+"type": "SoulCore",
+"lines": {
+"body armour": [
+"40% increased Energy Shield from Equipped Focus"
+],
+"focus": [
+"30% increased Energy Shield from Equipped Body Armour"
+]
+}
+},
+"Quipolatl's Soul Core of Flow": {
+"type": "SoulCore",
+"lines": {
+"helmet": [
+"8% increased Skill Effect Duration",
+"8% increased Cooldown Recovery Rate"
+]
+}
+},
+"Tzamoto's Soul Core of Ferocity": {
+"type": "SoulCore",
+"lines": {
+"helmet": [
+"+4 to Maximum Rage"
+]
+}
+},
+"Uromoti's Soul Core of Attenuation": {
+"type": "SoulCore",
+"lines": {
+"boots": [
+"20% increased Curse Duration",
+"20% increased Poison Duration"
+]
+}
+},
+"Opiloti's Soul Core of Assault": {
+"type": "SoulCore",
+"lines": {
+"weapon": [
+"50% chance when you gain a Frenzy Charge to gain an additional Frenzy Charge"
+],
+"wand": [
+"50% chance when you gain a Frenzy Charge to gain an additional Frenzy Charge"
+],
+"staff": [
+"50% chance when you gain a Frenzy Charge to gain an additional Frenzy Charge"
+]
+}
+},
+"Guatelitzi's Soul Core of Endurance": {
+"type": "SoulCore",
+"lines": {
+"weapon": [
+"50% chance when you gain an Endurance Charge to gain an additional Endurance Charge"
+],
+"wand": [
+"50% chance when you gain an Endurance Charge to gain an additional Endurance Charge"
+],
+"staff": [
+"50% chance when you gain an Endurance Charge to gain an additional Endurance Charge"
+]
+}
+},
+"Xopec's Soul Core of Power": {
+"type": "SoulCore",
+"lines": {
+"weapon": [
+"50% chance when you gain a Power Charge to gain an additional Power Charge"
+],
+"wand": [
+"50% chance when you gain a Power Charge to gain an additional Power Charge"
+],
+"staff": [
+"50% chance when you gain a Power Charge to gain an additional Power Charge"
+]
+}
+},
+"Estazunti's Soul Core of Convalescence": {
+"type": "SoulCore",
+"lines": {
+"boots": [
+"15% increased speed of Recoup Effects"
+],
+"helmet": [
+"10% of Damage taken Recouped as Life"
+]
+}
+},
+"Tacati's Soul Core of Affliction": {
+"type": "SoulCore",
+"lines": {
+"helmet": [
+"Enemies you Curse have -5% to Chaos Resistance"
+]
+}
+},
+"Cholotl's Soul Core of War": {
+"type": "SoulCore",
+"lines": {
+"bow": [
+"Projectiles have 20% chance to Chain an additional time from terrain"
+]
+}
+},
+"Citaqualotl's Soul Core of Foulness": {
+"type": "SoulCore",
+"lines": {
+"weapon": [
+"Adds 19 to 29 Chaos damage"
+]
+}
+},
+"Xipocado's Soul Core of Dominion": {
+"type": "SoulCore",
+"lines": {
+"wand": [
+"Minions deal 40% increased Damage with Command Skills"
+],
+"staff": [
+"Minions deal 40% increased Damage with Command Skills"
+],
+"sceptre": [
+"Minions deal 40% increased Damage with Command Skills"
+]
+}
+},
+"Jiquani's Soul Core of Automation": {
+"type": "SoulCore",
+"lines": {
+"weapon": [
+"+1 to Level of all Totem Skill Gems"
+],
+"caster": [
+"+1 to Level of all Totem Skill Gems"
+]
+}
+},
+"Jiquani's Soul Core of Malediction": {
+"type": "SoulCore",
+"lines": {
+"weapon": [
+"+1 to Level of all Curse Skills"
+],
+"caster": [
+"+1 to Level of all Curse Skills"
+]
+}
+},
+"Jiquani's Soul Core of Targeting": {
+"type": "SoulCore",
+"lines": {
+"weapon": [
+"+1 to Level of all Mark Skills"
+],
+"caster": [
+"+1 to Level of all Mark Skills"
+]
+}
+},
+"Jiquani's Soul Core of Rallying": {
+"type": "SoulCore",
+"lines": {
+"weapon": [
+"+1 to Level of all Warcry Skill Gems"
+],
+"caster": [
+"+1 to Level of all Warcry Skill Gems"
+]
+}
+},
+"Jiquani's Soul Core of Radiance": {
+"type": "SoulCore",
+"lines": {
+"weapon": [
+"+1 to Level of all Herald Skill Gems"
+],
+"caster": [
+"+1 to Level of all Herald Skill Gems"
+]
+}
+},
+"Jiquani's Soul Core of Severing": {
+"type": "SoulCore",
+"lines": {
+"weapon": [
+"+1 to Level of all Strike Skill Gems"
+],
+"caster": [
+"+1 to Level of all Strike Skill Gems"
+]
+}
+},
+"Jiquani's Soul Core of Rippling": {
+"type": "SoulCore",
+"lines": {
+"weapon": [
+"+1 to Level of all Nova Skill Gems"
+],
+"caster": [
+"+1 to Level of all Nova Skill Gems"
+]
+}
+},
+"Jiquani's Soul Core of Quaking": {
+"type": "SoulCore",
+"lines": {
+"weapon": [
+"+1 to Level of all Slam Skill Gems"
+],
+"caster": [
+"+1 to Level of all Slam Skill Gems"
+]
+}
+},
+"Jiquani's Soul Core of Munitions": {
+"type": "SoulCore",
+"lines": {
+"weapon": [
+"+1 to Level of all Grenade Skill Gems"
+],
+"caster": [
+"+1 to Level of all Grenade Skill Gems"
+]
+}
+},
+"Jiquani's Soul Core of Snares": {
+"type": "SoulCore",
+"lines": {
+"weapon": [
+"+1 to Level of all Hazard Skill Gems"
+],
+"caster": [
+"+1 to Level of all Hazard Skill Gems"
+]
+}
+},
+"Jiquani's Soul Core of Abundance": {
+"type": "SoulCore",
+"lines": {
+"weapon": [
+"+1 to Level of all Plant Skill Gems"
+],
+"caster": [
+"+1 to Level of all Plant Skill Gems"
+]
+}
+},
+"Jiquani's Soul Core of Squalls": {
+"type": "SoulCore",
+"lines": {
+"weapon": [
+"+1 to Level of all Wind Skill Gems"
+],
+"caster": [
+"+1 to Level of all Wind Skill Gems"
+]
+}
+},
+"Jiquani's Soul Core of Thundering": {
+"type": "SoulCore",
+"lines": {
+"weapon": [
+"+1 to Level of all Storm Skill Gems"
+],
+"caster": [
+"+1 to Level of all Storm Skill Gems"
+]
+}
+},
+"Atziri's Soul Core of Devotion": {
+"type": "SoulCore",
+"lines": {
+"helmet": [
+"1% increased Spirit for each Corrupted Item Equipped",
+"Corrupting will always result in change"
+]
+}
+},
+"Atziri's Soul Core of Vitality": {
+"type": "SoulCore",
+"lines": {
+"body armour": [
+"1% increased Maximum Life for each Corrupted Item Equipped",
+"Corrupting will always result in change"
+]
+}
+},
+"Atziri's Soul Core of Alacrity": {
+"type": "SoulCore",
+"lines": {
+"gloves": [
+"1% increased Skill Speed for each Corrupted Item Equipped",
+"Corrupting will always result in change"
+]
+}
+},
+"Atziri's Soul Core of Inoculation": {
+"type": "SoulCore",
+"lines": {
+"boots": [
+"+2% to Chaos Resistance for each Corrupted Item Equipped",
+"Corrupting will always result in change"
+]
+}
+},
+"Soul Core of Vizoma": {
+"type": "SoulCore",
+"lines": {
+"weapon": [
+"+150 to Accuracy Rating"
+],
+"wand": [
+"20% increased Critical Hit Chance for Spells"
+],
+"staff": [
+"20% increased Critical Hit Chance for Spells"
+]
+}
+},
+"Soul Core of Tacati": {
+"type": "SoulCore",
+"lines": {
+"weapon": [
+"25% increased Magnitude of Poison you inflict"
+],
+"armour": [
+"+13% to Chaos Resistance"
+]
+}
+},
+"Soul Core of Opiloti": {
+"type": "SoulCore",
+"lines": {
+"weapon": [
+"40% increased Magnitude of Bleeding you inflict"
+],
+"helmet": [
+"25% increased Pin Duration"
+]
+}
+},
+"Soul Core of Jiquani": {
+"type": "SoulCore",
+"lines": {
+"weapon": [
+"Recover 5% of maximum Life on Kill"
+],
+"body armour": [
+"5% increased maximum Life"
+]
+}
+},
+"Soul Core of Zalatl": {
+"type": "SoulCore",
+"lines": {
+"weapon": [
+"Recover 4% of maximum Mana on Kill"
+],
+"helmet": [
+"5% increased maximum Mana"
+]
+}
+},
+"Soul Core of Citaqualotl": {
+"type": "SoulCore",
+"lines": {
+"weapon": [
+"40% increased Elemental Damage with Attacks"
+],
+"armour": [
+"+6% to all Elemental Resistances"
+]
+}
+},
+"Soul Core of Puhuarte": {
+"type": "SoulCore",
+"lines": {
+"weapon": [
+"40% increased Ignite Magnitude"
+],
+"gloves": [
+"+2% to Maximum Fire Resistance"
+]
+}
+},
+"Soul Core of Tzamoto": {
+"type": "SoulCore",
+"lines": {
+"weapon": [
+"60% increased Freeze Buildup"
+],
+"helmet": [
+"+2% to Maximum Cold Resistance"
+]
+}
+},
+"Soul Core of Xopec": {
+"type": "SoulCore",
+"lines": {
+"weapon": [
+"25% increased Magnitude of Shock you inflict"
+],
+"boots": [
+"+2% to Maximum Lightning Resistance"
+]
+}
+},
+"Soul Core of Azcapa": {
+"type": "SoulCore",
+"lines": {
+"weapon": [
+"+15 to Spirit"
+],
+"gloves": [
+"10% increased Quantity of Gold Dropped by Slain Enemies"
+]
+}
+},
+"Soul Core of Topotante": {
+"type": "SoulCore",
+"lines": {
+"weapon": [
+"Attacks with this Weapon Penetrate 25% Elemental Resistances"
+],
+"boots": [
+"25% reduced Effect of Non-Damaging Ailments on you"
+]
+}
+},
+"Soul Core of Quipolatl": {
+"type": "SoulCore",
+"lines": {
+"weapon": [
+"5% increased Attack Speed"
+],
+"boots": [
+"15% reduced Slowing Potency of Debuffs on You"
+]
+}
+},
+"Soul Core of Ticaba": {
+"type": "SoulCore",
+"lines": {
+"weapon": [
+"+5% to Critical Damage Bonus"
+],
+"body armour": [
+"Hits against you have 50% reduced Critical Damage Bonus"
+],
+"targe": [
+"Hits against you have 50% reduced Critical Damage Bonus"
+],
+"buckler": [
+"Hits against you have 50% reduced Critical Damage Bonus"
+],
+"crest shield": [
+"Hits against you have 50% reduced Critical Damage Bonus"
+],
+"tower shield": [
+"Hits against you have 50% reduced Critical Damage Bonus"
+]
+}
+},
+"Soul Core of Atmohua": {
+"type": "SoulCore",
+"lines": {
+"weapon": [
+"Convert 40% of Requirements to Strength"
+],
+"armour": [
+"Convert 40% of Requirements to Strength"
+]
+}
+},
+"Soul Core of Cholotl": {
+"type": "SoulCore",
+"lines": {
+"weapon": [
+"Convert 40% of Requirements to Dexterity"
+],
+"armour": [
+"Convert 40% of Requirements to Dexterity"
+]
+}
+},
+"Soul Core of Zantipi": {
+"type": "SoulCore",
+"lines": {
+"weapon": [
+"Convert 40% of Requirements to Intelligence"
+],
+"armour": [
+"Convert 40% of Requirements to Intelligence"
+]
+}
+},
+"Guatelitzi's Thesis": {
+"type": "SoulCore",
+"lines": {
+"helmet": [
+"Gain Armour equal to 35% of Life Lost from Hits in the past 8 seconds"
+],
+"body armour": [
+"10% of Physical Damage prevented Recouped as Life"
+],
+"boots": [
+"Lose 5% of maximum Life per second while Sprinting",
+"25% increased Movement Speed while Sprinting"
+]
+}
+},
+"Citaqualotl's Thesis": {
+"type": "SoulCore",
+"lines": {
+"body armour": [
+"You Recoup 50% of Damage taken by your Offerings as Life"
+],
+"gloves": [
+"One of your Persistent Minions revives when an Offering expires"
+],
+"boots": [
+"Sacrifice 10% of maximum Life to gain that much Guard when you Dodge Roll"
+]
+}
+},
+"Jiquani's Thesis": {
+"type": "SoulCore",
+"lines": {
+"helmet": [
+"+1 to maximum Mana per 3 Item Armour on Equipped Helmet"
+],
+"gloves": [
+"Energy Shield Recharge starts after spending a total of",
+" 2000 Mana, no more than once every 2 seconds"
+],
+"boots": [
+"Increases and Reductions to Movement Speed also",
+" apply to Energy Shield Recharge Rate"
+]
+}
+},
+"Quipolatl's Thesis": {
+"type": "SoulCore",
+"lines": {
+"helmet": [
+"A random Skill that requires Glory generates 50% of its maximum Glory when your Marks Activate"
+],
+"gloves": [
+"Your Energy Shield Recharge starts when your Minions are Revived by the timer"
+],
+"body armour": [
+"+75% of Armour also applies to Chaos Damage while on full Energy Shield"
+]
+}
+},
+"Amanamu's Gaze": {
+"type": "AbyssalEye",
+"lines": {
+"helmet": [
+"Remove a Damaging Ailment when you use a Command Skill"
+],
+"body armour": [
+"+2 to Armour per 1 Spirit"
+],
+"boots": [
+"1% increased Movement Speed per 15 Spirit, up to a maximum of 40%",
+"Other Modifiers to Movement Speed except for Sprinting do not apply"
+]
+}
+},
+"Kurgal's Gaze": {
+"type": "AbyssalEye",
+"lines": {
+"helmet": [
+"Increases and Reductions to Life Regeneration Rate also apply to Mana Regeneration Rate"
+],
+"gloves": [
+"40% increased effect of Arcane Surge on you"
+],
+"boots": [
+"15% increased Mana Cost Efficiency if you haven't Dodge Rolled Recently"
+]
+}
+},
+"Tecrod's Gaze": {
+"type": "AbyssalEye",
+"lines": {
+"body armour": [
+"Regenerate 1.5% of maximum Life per second"
+],
+"gloves": [
+"25% increased Life Cost Efficiency"
+],
+"boots": [
+"10% increased Movement Speed when on Low Life"
+]
+}
+},
+"Ulaman's Gaze": {
+"type": "AbyssalEye",
+"lines": {
+"helmet": [
+"+1 to Accuracy Rating per 1 Item Evasion Rating on Equipped Helmet"
+],
+"gloves": [
+"Critical Hit chance is Lucky against Parried enemies"
+],
+"body armour": [
+"Prevent +3% of Damage from Deflected Hits"
+]
+}
+},
+"Desert Rune": {
+"type": "Rune",
+"lines": {
+"weapon": [
+"Adds 7 to 11 Fire Damage"
+],
+"wand": [
+"Gain 14% of Damage as Extra Fire Damage"
+],
+"staff": [
+"Gain 14% of Damage as Extra Fire Damage"
+],
+"armour": [
+"+14% to Fire Resistance"
+]
+}
+},
+"Glacial Rune": {
+"type": "Rune",
+"lines": {
+"weapon": [
+"Adds 6 to 10 Cold Damage"
+],
+"wand": [
+"Gain 14% of Damage as Extra Cold Damage"
+],
+"staff": [
+"Gain 14% of Damage as Extra Cold Damage"
+],
+"armour": [
+"+14% to Cold Resistance"
+]
+}
+},
+"Storm Rune": {
+"type": "Rune",
+"lines": {
+"weapon": [
+"Adds 1 to 20 Lightning Damage"
+],
+"wand": [
+"Gain 14% of Damage as Extra Lightning Damage"
+],
+"staff": [
+"Gain 14% of Damage as Extra Lightning Damage"
+],
+"armour": [
+"+14% to Lightning Resistance"
+]
+}
+},
+"Iron Rune": {
+"type": "Rune",
+"lines": {
+"weapon": [
+"16% increased Physical Damage"
+],
+"wand": [
+"40% increased Spell Damage"
+],
+"staff": [
+"40% increased Spell Damage"
+],
+"armour": [
+"16% increased Armour, Evasion and Energy Shield"
+]
+}
+},
+"Body Rune": {
+"type": "Rune",
+"lines": {
+"weapon": [
+"Leeches 6% of Physical Damage as Life"
+],
+"wand": [
+"+45 to maximum Energy Shield"
+],
+"staff": [
+"+45 to maximum Energy Shield"
+],
+"armour": [
+"+60 to maximum Life"
+]
+}
+},
+"Mind Rune": {
+"type": "Rune",
+"lines": {
+"weapon": [
+"Leeches 6% of Physical Damage as Mana"
+],
+"wand": [
+"+60 to maximum Mana"
+],
+"staff": [
+"+60 to maximum Mana"
+],
+"armour": [
+"+30 to maximum Mana"
+]
+}
+},
+"Rebirth Rune": {
+"type": "Rune",
+"lines": {
+"weapon": [
+"Gain 25 Life per enemy killed"
+],
+"wand": [
+"8% increased Energy Shield Recharge Rate"
+],
+"staff": [
+"8% increased Energy Shield Recharge Rate"
+],
+"armour": [
+"Regenerate 0.4% of maximum Life per second"
+]
+}
+},
+"Inspiration Rune": {
+"type": "Rune",
+"lines": {
+"weapon": [
+"Gain 20 Mana per enemy killed"
+],
+"wand": [
+"25% increased Mana Regeneration Rate"
+],
+"staff": [
+"25% increased Mana Regeneration Rate"
+],
+"armour": [
+"15% increased Mana Regeneration Rate"
+]
+}
+},
+"Stone Rune": {
+"type": "Rune",
+"lines": {
+"weapon": [
+"Causes 30% increased Stun Buildup"
+],
+"wand": [
+"Add 12% of maximum Energy Shield to your Stun Threshold"
+],
+"staff": [
+"Add 12% of maximum Energy Shield to your Stun Threshold"
+],
+"armour": [
+"+80 to Stun and Ailment Threshold"
+]
+}
+},
+"Vision Rune": {
+"type": "Rune",
+"lines": {
+"weapon": [
+"+90 to Accuracy Rating"
+],
+"wand": [
+"20% increased Critical Hit Chance for Spells"
+],
+"staff": [
+"20% increased Critical Hit Chance for Spells"
+],
+"armour": [
+"12% increased Life and Mana Recovery from Flasks"
+]
+}
+},
+"Lesser Desert Rune": {
+"type": "Rune",
+"lines": {
+"weapon": [
+"Adds 4 to 6 Fire Damage"
+],
+"wand": [
+"Gain 12% of Damage as Extra Fire Damage"
+],
+"staff": [
+"Gain 12% of Damage as Extra Fire Damage"
+],
+"armour": [
+"+10% to Fire Resistance"
+]
+}
+},
+"Lesser Glacial Rune": {
+"type": "Rune",
+"lines": {
+"weapon": [
+"Adds 3 to 5 Cold Damage"
+],
+"wand": [
+"Gain 12% of Damage as Extra Cold Damage"
+],
+"staff": [
+"Gain 12% of Damage as Extra Cold Damage"
+],
+"armour": [
+"+10% to Cold Resistance"
+]
+}
+},
+"Lesser Storm Rune": {
+"type": "Rune",
+"lines": {
+"weapon": [
+"Adds 1 to 10 Lightning Damage"
+],
+"wand": [
+"Gain 12% of Damage as Extra Lightning Damage"
+],
+"staff": [
+"Gain 12% of Damage as Extra Lightning Damage"
+],
+"armour": [
+"+10% to Lightning Resistance"
+]
+}
+},
+"Lesser Iron Rune": {
+"type": "Rune",
+"lines": {
+"weapon": [
+"14% increased Physical Damage"
+],
+"wand": [
+"25% increased Spell Damage"
+],
+"staff": [
+"25% increased Spell Damage"
+],
+"armour": [
+"14% increased Armour, Evasion and Energy Shield"
+]
+}
+},
+"Lesser Body Rune": {
+"type": "Rune",
+"lines": {
+"weapon": [
+"Leeches 5% of Physical Damage as Life"
+],
+"wand": [
+"+30 to maximum Energy Shield"
+],
+"staff": [
+"+30 to maximum Energy Shield"
+],
+"armour": [
+"+30 to maximum Life"
+]
+}
+},
+"Lesser Mind Rune": {
+"type": "Rune",
+"lines": {
+"weapon": [
+"Leeches 5% of Physical Damage as Mana"
+],
+"wand": [
+"+45 to maximum Mana"
+],
+"staff": [
+"+45 to maximum Mana"
+],
+"armour": [
+"+20 to maximum Mana"
+]
+}
+},
+"Lesser Rebirth Rune": {
+"type": "Rune",
+"lines": {
+"weapon": [
+"Gain 15 Life per enemy killed"
+],
+"wand": [
+"6% increased Energy Shield Recharge Rate"
+],
+"staff": [
+"6% increased Energy Shield Recharge Rate"
+],
+"armour": [
+"Regenerate 0.35% of maximum Life per second"
+]
+}
+},
+"Lesser Inspiration Rune": {
+"type": "Rune",
+"lines": {
+"weapon": [
+"Gain 10 Mana per enemy killed"
+],
+"wand": [
+"20% increased Mana Regeneration Rate"
+],
+"staff": [
+"20% increased Mana Regeneration Rate"
+],
+"armour": [
+"12% increased Mana Regeneration Rate"
+]
+}
+},
+"Lesser Stone Rune": {
+"type": "Rune",
+"lines": {
+"weapon": [
+"Causes 20% increased Stun Buildup"
+],
+"wand": [
+"Add 10% of maximum Energy Shield to your Stun Threshold"
+],
+"staff": [
+"Add 10% of maximum Energy Shield to your Stun Threshold"
+],
+"armour": [
+"+50 to Stun and Ailment Threshold"
+]
+}
+},
+"Lesser Vision Rune": {
+"type": "Rune",
+"lines": {
+"weapon": [
+"+60 to Accuracy Rating"
+],
+"wand": [
+"16% increased Critical Hit Chance for Spells"
+],
+"staff": [
+"16% increased Critical Hit Chance for Spells"
+],
+"armour": [
+"8% increased Life and Mana Recovery from Flasks"
+]
+}
+},
+"Greater Desert Rune": {
+"type": "Rune",
+"lines": {
+"weapon": [
+"Adds 13 to 16 Fire Damage"
+],
+"wand": [
+"Gain 16% of Damage as Extra Fire Damage"
+],
+"staff": [
+"Gain 16% of Damage as Extra Fire Damage"
+],
+"armour": [
+"+18% to Fire Resistance"
+]
+}
+},
+"Greater Glacial Rune": {
+"type": "Rune",
+"lines": {
+"weapon": [
+"Adds 9 to 15 Cold Damage"
+],
+"wand": [
+"Gain 16% of Damage as Extra Cold Damage"
+],
+"staff": [
+"Gain 16% of Damage as Extra Cold Damage"
+],
+"armour": [
+"+18% to Cold Resistance"
+]
+}
+},
+"Greater Storm Rune": {
+"type": "Rune",
+"lines": {
+"weapon": [
+"Adds 1 to 30 Lightning Damage"
+],
+"wand": [
+"Gain 16% of Damage as Extra Lightning Damage"
+],
+"staff": [
+"Gain 16% of Damage as Extra Lightning Damage"
+],
+"armour": [
+"+18% to Lightning Resistance"
+]
+}
+},
+"Greater Iron Rune": {
+"type": "Rune",
+"lines": {
+"weapon": [
+"18% increased Physical Damage"
+],
+"wand": [
+"50% increased Spell Damage"
+],
+"staff": [
+"50% increased Spell Damage"
+],
+"armour": [
+"18% increased Armour, Evasion and Energy Shield"
+]
+}
+},
+"Greater Body Rune": {
+"type": "Rune",
+"lines": {
+"weapon": [
+"Leeches 7% of Physical Damage as Life"
+],
+"wand": [
+"+60 to maximum Energy Shield"
+],
+"staff": [
+"+60 to maximum Energy Shield"
+],
+"armour": [
+"+75 to maximum Life"
+]
+}
+},
+"Greater Mind Rune": {
+"type": "Rune",
+"lines": {
+"weapon": [
+"Leeches 7% of Physical Damage as Mana"
+],
+"wand": [
+"+75 to maximum Mana"
+],
+"staff": [
+"+75 to maximum Mana"
+],
+"armour": [
+"+40 to maximum Mana"
+]
+}
+},
+"Greater Rebirth Rune": {
+"type": "Rune",
+"lines": {
+"weapon": [
+"Gain 35 Life per enemy killed"
+],
+"wand": [
+"10% increased Energy Shield Recharge Rate"
+],
+"staff": [
+"10% increased Energy Shield Recharge Rate"
+],
+"armour": [
+"Regenerate 0.45% of maximum Life per second"
+]
+}
+},
+"Greater Inspiration Rune": {
+"type": "Rune",
+"lines": {
+"weapon": [
+"Gain 30 Mana per enemy killed"
+],
+"wand": [
+"30% increased Mana Regeneration Rate"
+],
+"staff": [
+"30% increased Mana Regeneration Rate"
+],
+"armour": [
+"18% increased Mana Regeneration Rate"
+]
+}
+},
+"Greater Stone Rune": {
+"type": "Rune",
+"lines": {
+"weapon": [
+"Causes 40% increased Stun Buildup"
+],
+"wand": [
+"Add 14% of maximum Energy Shield to your Stun Threshold"
+],
+"staff": [
+"Add 14% of maximum Energy Shield to your Stun Threshold"
+],
+"armour": [
+"+110 to Stun and Ailment Threshold"
+]
+}
+},
+"Greater Vision Rune": {
+"type": "Rune",
+"lines": {
+"weapon": [
+"+120 to Accuracy Rating"
+],
+"wand": [
+"24% increased Critical Hit Chance for Spells"
+],
+"staff": [
+"24% increased Critical Hit Chance for Spells"
+],
+"armour": [
+"16% increased Life and Mana Recovery from Flasks"
+]
+}
+},
+"Perfect Desert Rune": {
+"type": "Rune",
+"lines": {
+"weapon": [
+"Adds 17 to 20 Fire Damage"
+],
+"wand": [
+"Gain 18% of Damage as Extra Fire Damage"
+],
+"staff": [
+"Gain 18% of Damage as Extra Fire Damage"
+],
+"armour": [
+"+22% to Fire Resistance"
+]
+}
+},
+"Perfect Glacial Rune": {
+"type": "Rune",
+"lines": {
+"weapon": [
+"Adds 16 to 20 Cold Damage"
+],
+"wand": [
+"Gain 18% of Damage as Extra Cold Damage"
+],
+"staff": [
+"Gain 18% of Damage as Extra Cold Damage"
+],
+"armour": [
+"+22% to Cold Resistance"
+]
+}
+},
+"Perfect Storm Rune": {
+"type": "Rune",
+"lines": {
+"weapon": [
+"Adds 1 to 40 Lightning Damage"
+],
+"wand": [
+"Gain 18% of Damage as Extra Lightning Damage"
+],
+"staff": [
+"Gain 18% of Damage as Extra Lightning Damage"
+],
+"armour": [
+"+22% to Lightning Resistance"
+]
+}
+},
+"Perfect Iron Rune": {
+"type": "Rune",
+"lines": {
+"weapon": [
+"20% increased Physical Damage"
+],
+"wand": [
+"60% increased Spell Damage"
+],
+"staff": [
+"60% increased Spell Damage"
+],
+"armour": [
+"20% increased Armour, Evasion and Energy Shield"
+]
+}
+},
+"Perfect Body Rune": {
+"type": "Rune",
+"lines": {
+"weapon": [
+"Leeches 8% of Physical Damage as Life"
+],
+"wand": [
+"+75 to maximum Energy Shield"
+],
+"staff": [
+"+75 to maximum Energy Shield"
+],
+"armour": [
+"+90 to maximum Life"
+]
+}
+},
+"Perfect Mind Rune": {
+"type": "Rune",
+"lines": {
+"weapon": [
+"Leeches 8% of Physical Damage as Mana"
+],
+"wand": [
+"+90 to maximum Mana"
+],
+"staff": [
+"+90 to maximum Mana"
+],
+"armour": [
+"+50 to maximum Mana"
+]
+}
+},
+"Perfect Rebirth Rune": {
+"type": "Rune",
+"lines": {
+"weapon": [
+"Gain 45 Life per enemy killed"
+],
+"wand": [
+"12% increased Energy Shield Recharge Rate"
+],
+"staff": [
+"12% increased Energy Shield Recharge Rate"
+],
+"armour": [
+"Regenerate 0.5% of maximum Life per second"
+]
+}
+},
+"Perfect Inspiration Rune": {
+"type": "Rune",
+"lines": {
+"weapon": [
+"Gain 40 Mana per enemy killed"
+],
+"wand": [
+"35% increased Mana Regeneration Rate"
+],
+"staff": [
+"35% increased Mana Regeneration Rate"
+],
+"armour": [
+"21% increased Mana Regeneration Rate"
+]
+}
+},
+"Perfect Stone Rune": {
+"type": "Rune",
+"lines": {
+"weapon": [
+"Causes 50% increased Stun Buildup"
+],
+"wand": [
+"Add 16% of maximum Energy Shield to your Stun Threshold"
+],
+"staff": [
+"Add 16% of maximum Energy Shield to your Stun Threshold"
+],
+"armour": [
+"+140 to Stun and Ailment Threshold"
+]
+}
+},
+"Perfect Vision Rune": {
+"type": "Rune",
+"lines": {
+"weapon": [
+"+150 to Accuracy Rating"
+],
+"wand": [
+"28% increased Critical Hit Chance for Spells"
+],
+"staff": [
+"28% increased Critical Hit Chance for Spells"
+],
+"armour": [
+"20% increased Life and Mana Recovery from Flasks"
+]
+}
+},
+"Lesser Robust Rune": {
+"type": "Rune",
+"lines": {
+"weapon": [
+"+6 to Strength"
+],
+"armour": [
+"+6 to Strength"
+],
+"caster": [
+"+6 to Strength"
+]
+}
+},
+"Robust Rune": {
+"type": "Rune",
+"lines": {
+"weapon": [
+"+9 to Strength"
+],
+"armour": [
+"+9 to Strength"
+],
+"caster": [
+"+9 to Strength"
+]
+}
+},
+"Greater Robust Rune": {
+"type": "Rune",
+"lines": {
+"weapon": [
+"+12 to Strength"
+],
+"armour": [
+"+12 to Strength"
+],
+"caster": [
+"+12 to Strength"
+]
+}
+},
+"Perfect Robust Rune": {
+"type": "Rune",
+"lines": {
+"weapon": [
+"+15 to Strength"
+],
+"armour": [
+"+15 to Strength"
+],
+"caster": [
+"+15 to Strength"
+]
+}
+},
+"Lesser Adept Rune": {
+"type": "Rune",
+"lines": {
+"weapon": [
+"+6 to Dexterity"
+],
+"armour": [
+"+6 to Dexterity"
+],
+"caster": [
+"+6 to Dexterity"
+]
+}
+},
+"Adept Rune": {
+"type": "Rune",
+"lines": {
+"weapon": [
+"+9 to Dexterity"
+],
+"armour": [
+"+9 to Dexterity"
+],
+"caster": [
+"+9 to Dexterity"
+]
+}
+},
+"Greater Adept Rune": {
+"type": "Rune",
+"lines": {
+"weapon": [
+"+12 to Dexterity"
+],
+"armour": [
+"+12 to Dexterity"
+],
+"caster": [
+"+12 to Dexterity"
+]
+}
+},
+"Perfect Adept Rune": {
+"type": "Rune",
+"lines": {
+"weapon": [
+"+15 to Dexterity"
+],
+"armour": [
+"+15 to Dexterity"
+],
+"caster": [
+"+15 to Dexterity"
+]
+}
+},
+"Lesser Resolve Rune": {
+"type": "Rune",
+"lines": {
+"weapon": [
+"+6 to Intelligence"
+],
+"armour": [
+"+6 to Intelligence"
+],
+"caster": [
+"+6 to Intelligence"
+]
+}
+},
+"Resolve Rune": {
+"type": "Rune",
+"lines": {
+"weapon": [
+"+9 to Intelligence"
+],
+"armour": [
+"+9 to Intelligence"
+],
+"caster": [
+"+9 to Intelligence"
+]
+}
+},
+"Greater Resolve Rune": {
+"type": "Rune",
+"lines": {
+"weapon": [
+"+12 to Intelligence"
+],
+"armour": [
+"+12 to Intelligence"
+],
+"caster": [
+"+12 to Intelligence"
+]
+}
+},
+"Perfect Resolve Rune": {
+"type": "Rune",
+"lines": {
+"weapon": [
+"+15 to Intelligence"
+],
+"armour": [
+"+15 to Intelligence"
+],
+"caster": [
+"+15 to Intelligence"
+]
+}
+},
+"Lesser Tempered Rune": {
+"type": "Rune",
+"lines": {
+"weapon": [
+"Adds 3 to 4 Physical Damage"
+],
+"armour": [
+"6 to 9 Physical Thorns damage"
+]
+}
+},
+"Tempered Rune": {
+"type": "Rune",
+"lines": {
+"weapon": [
+"Adds 6 to 9 Physical Damage"
+],
+"armour": [
+"14 to 21 Physical Thorns damage"
+]
+}
+},
+"Greater Tempered Rune": {
+"type": "Rune",
+"lines": {
+"weapon": [
+"Adds 9 to 12 Physical Damage"
+],
+"armour": [
+"31 to 52 Physical Thorns damage"
+]
+}
+},
+"Greater Rune of Leadership": {
+"type": "Rune",
+"lines": {
+"weapon": [
+"Minions Gain 10% of their Physical Damage as Extra Lightning Damage"
+],
+"armour": [
+"Minions take 10% of Physical Damage as Lightning Damage"
+]
+}
+},
+"Greater Rune of Tithing": {
+"type": "Rune",
+"lines": {
+"weapon": [
+"Meta Skills gain 10% increased Energy"
+],
+"armour": [
+"1 to 100 Lightning Thorns damage"
+]
+}
+},
+"Greater Rune of Alacrity": {
+"type": "Rune",
+"lines": {
+"weapon": [
+"8% increased Skill Speed"
+],
+"armour": [
+"Debuffs on you expire 8% faster"
+]
+}
+},
+"Greater Rune of Nobility": {
+"type": "Rune",
+"lines": {
+"weapon": [
+"Attacks with this Weapon have 10% chance to inflict Exposure"
+],
+"armour": [
+"10% reduced effect of Shock on you"
+]
+}
+},
+"Hedgewitch Assandra's Rune of Wisdom": {
+"type": "Rune",
+"lines": {
+"wand": [
+"+1 to Level of all Spell Skills"
+],
+"staff": [
+"+1 to Level of all Spell Skills"
+]
+}
+},
+"Saqawal's Rune of the Sky": {
+"type": "Rune",
+"lines": {
+"weapon": [
+"Gain 5% of Damage as Extra Damage of all Elements"
+],
+"wand": [
+"Gain 7% of Damage as Extra Damage of all Elements"
+],
+"staff": [
+"Gain 7% of Damage as Extra Damage of all Elements"
+]
+}
+},
+"Fenumus' Rune of Agony": {
+"type": "Rune",
+"lines": {
+"weapon": [
+"Gain 13% of Damage as Extra Chaos Damage"
+],
+"wand": [
+"Gain 13% of Damage as Extra Chaos Damage"
+],
+"staff": [
+"Gain 13% of Damage as Extra Chaos Damage"
+]
+}
+},
+"Farrul's Rune of Grace": {
+"type": "Rune",
+"lines": {
+"boots": [
+"8% increased Deflection Rating while moving"
+]
+}
+},
+"Farrul's Rune of the Chase": {
+"type": "Rune",
+"lines": {
+"boots": [
+"5% increased Movement Speed"
+]
+}
+},
+"Craiceann's Rune of Warding": {
+"type": "Rune",
+"lines": {
+"body armour": [
+"50% reduced effect of Curses on you"
+]
+}
+},
+"Saqawal's Rune of Memory": {
+"type": "Rune",
+"lines": {
+"helmet": [
+"2% increased Experience gain"
+]
+}
+},
+"Saqawal's Rune of Erosion": {
+"type": "Rune",
+"lines": {
+"helmet": [
+"25% increased Exposure Effect"
+]
+}
+},
+"Farrul's Rune of the Hunt": {
+"type": "Rune",
+"lines": {
+"weapon": [
+"50% increased Attack Damage against Rare or Unique Enemies"
+]
+}
+},
+"Craiceann's Rune of Recovery": {
+"type": "Rune",
+"lines": {
+"body armour": [
+"30% increased Energy Shield Recharge Rate"
+]
+}
+},
+"Courtesan Mannan's Rune of Cruelty": {
+"type": "Rune",
+"lines": {
+"gloves": [
+"20% increased Magnitude of Damaging Ailments you inflict"
+]
+}
+},
+"Thane Grannell's Rune of Mastery": {
+"type": "Rune",
+"lines": {
+"gloves": [
+"30% increased Magnitude of Non-Damaging Ailments you inflict"
+]
+}
+},
+"Fenumus' Rune of Spinning": {
+"type": "Rune",
+"lines": {
+"gloves": [
+"8% increased Cast Speed"
+]
+}
+},
+"Countess Seske's Rune of Archery": {
+"type": "Rune",
+"lines": {
+"bow": [
+"Bow Attacks fire an additional Arrow"
+]
+}
+},
+"Thane Girt's Rune of Wildness": {
+"type": "Rune",
+"lines": {
+"wand": [
+"25% chance for Spell Skills to fire 2 additional Projectiles"
+],
+"staff": [
+"25% chance for Spell Skills to fire 2 additional Projectiles"
+]
+}
+},
+"Fenumus' Rune of Draining": {
+"type": "Rune",
+"lines": {
+"gloves": [
+"20% increased Withered Magnitude"
+]
+}
+},
+"Thane Myrk's Rune of Summer": {
+"type": "Rune",
+"lines": {
+"weapon": [
+"Adds 23 to 34 Fire Damage to Attacks against Ignited Enemies"
+]
+}
+},
+"Lady Hestra's Rune of Winter": {
+"type": "Rune",
+"lines": {
+"weapon": [
+"Adds 19 to 28 Cold Damage against Chilled Enemies"
+]
+}
+},
+"Thane Leld's Rune of Spring": {
+"type": "Rune",
+"lines": {
+"weapon": [
+"Adds 1 to 60 Lightning Damage against Shocked Enemies"
+]
+}
+},
+"The Greatwolf's Rune of Claws": {
+"type": "Rune",
+"lines": {
+"gloves": [
+"Adds 5 to 12 Physical Damage to Attacks"
+]
+}
+},
+"The Greatwolf's Rune of Willpower": {
+"type": "Rune",
+"lines": {
+"body armour": [
+"15% of Damage is taken from Mana before Life"
+]
+}
+},
+"Masterwork Rune": {
+"type": "Rune",
+"lines": {
+"weapon": [
+"Upgrades a socketed Rune"
+],
+"armour": [
+"Upgrades a socketed Rune"
+],
+"caster": [
+"Upgrades a socketed Rune"
+]
+}
+},
+"Lesser Ward Rune": {
+"type": "Rune",
+"lines": {
+"armour": [
+"+15 to maximum Runic Ward"
+]
+}
+},
+"Ward Rune": {
+"type": "Rune",
+"lines": {
+"armour": [
+"+20 to maximum Runic Ward"
+]
+}
+},
+"Greater Ward Rune": {
+"type": "Rune",
+"lines": {
+"armour": [
+"+25 to maximum Runic Ward"
+]
+}
+},
+"Perfect Ward Rune": {
+"type": "Rune",
+"lines": {
+"armour": [
+"+30 to maximum Runic Ward"
+]
+}
+},
+"Lesser Charging Rune": {
+"type": "Rune",
+"lines": {
+"armour": [
+"8% increased Runic Ward Regeneration Rate"
+]
+}
+},
+"Charging Rune": {
+"type": "Rune",
+"lines": {
+"armour": [
+"12% increased Runic Ward Regeneration Rate"
+]
+}
+},
+"Greater Charging Rune": {
+"type": "Rune",
+"lines": {
+"armour": [
+"16% increased Runic Ward Regeneration Rate"
+]
+}
+},
+"Perfect Charging Rune": {
+"type": "Rune",
+"lines": {
+"armour": [
+"20% increased Runic Ward Regeneration Rate"
+]
+}
+},
+"Warding Rune of Reinforcement": {
+"type": "Rune",
+"lines": {
+"armour": [
+"20% increased Runic Ward"
+]
+}
+},
+"Warding Rune of Protection": {
+"type": "Rune",
+"lines": {
+"armour": [
+"Every 4 seconds, gain Guard equal to 20% of maximum Runic Ward for 2 seconds"
+]
+}
+},
+"Warding Rune of Disintegration": {
+"type": "Rune",
+"lines": {
+"weapon": [
+"Attacks Break Armour equal to 15% of maximum Runic Ward"
+]
+}
+},
+"Warding Rune of Desperation": {
+"type": "Rune",
+"lines": {
+"wand": [
+"Spell damage Penetrates 25% of enemy Elemental Resistances while on Low Runic Ward"
+],
+"staff": [
+"Spell damage Penetrates 25% of enemy Elemental Resistances while on Low Runic Ward"
+]
+}
+},
+"Warding Rune of Symbiosis": {
+"type": "Rune",
+"lines": {
+"boots": [
+"1% increased Energy Shield Recharge Rate per 30 maximum Runic Ward"
+]
+}
+},
+"Warding Rune of Courage": {
+"type": "Rune",
+"lines": {
+"helmet": [
+"25% increased Armour and Evasion Rating while on Low Runic Ward"
+]
+}
+},
+"Warding Rune of Stability": {
+"type": "Rune",
+"lines": {
+"targe": [
+"+4 to Stun Threshold per 10 maximum Runic Ward"
+],
+"buckler": [
+"+4 to Stun Threshold per 10 maximum Runic Ward"
+],
+"crest shield": [
+"+4 to Stun Threshold per 10 maximum Runic Ward"
+],
+"tower shield": [
+"+4 to Stun Threshold per 10 maximum Runic Ward"
+]
+}
+},
+"Warding Rune of Glancing": {
+"type": "Rune",
+"lines": {
+"body armour": [
+"+3 to Deflection Rating per 10 maximum Runic Ward"
+]
+}
+},
+"Warding Rune of Heart": {
+"type": "Rune",
+"lines": {
+"body armour": [
+"Gain 5% of maximum Life as Extra maximum Runic Ward"
+]
+}
+},
+"Warding Rune of Nourishment": {
+"type": "Rune",
+"lines": {
+"armour": [
+"15% Life Recovery from Flasks also applies to Runic Ward"
+]
+}
+},
+"Warding Rune of Annihilation": {
+"type": "Rune",
+"lines": {
+"weapon": [
+"Attacks spend 5% of your maximum Runic Ward if possible to gain that much added Physical damage"
+]
+}
+},
+"Warding Rune of Armature": {
+"type": "Rune",
+"lines": {
+"weapon": [
+"Gain maximum Runic Ward equal to 15% of this Weapon's maximum damage"
+]
+}
+},
+"Warding Rune of Obsession": {
+"type": "Rune",
+"lines": {
+"wand": [
+"All damage taken bypasses Runic Ward",
+"Runic Ward Regeneration Rate is doubled"
+]
+}
+},
+"Warding Rune of Equinox": {
+"type": "Rune",
+"lines": {
+"caster": [
+"60% less Mana Regeneration Rate",
+"Mana Recovery from Regeneration is also applied to Runic Ward"
+]
+}
+},
+"Warding Rune of Salvaging": {
+"type": "Rune",
+"lines": {
+"sceptre": [
+"Recover 3% of maximum Runic Ward when one of your Reviving Minions is Killed"
+]
+}
+},
+"Warding Rune of Bodyguards": {
+"type": "Rune",
+"lines": {
+"sceptre": [
+"Minions in your Presence have Onslaught while you are on Low Runic Ward"
+]
+}
+},
+"Warding Rune of Hollowing": {
+"type": "Rune",
+"lines": {
+"caster": [
+"Gain 15% of maximum Life as Extra maximum Runic Ward",
+"15% less maximum Life"
+]
+}
+},
+"Passion of Aldur": {
+"type": "Rune",
+"lines": {
+"weapon": [
+"Transforms all Cold and Lightning modifiers on the item into equivalent Fire modifiers"
+],
+"caster": [
+"Transforms all Cold and Lightning modifiers on the item into equivalent Fire modifiers"
+]
+}
+},
+"Breath of Aldur": {
+"type": "Rune",
+"lines": {
+"weapon": [
+"When socketed, transforms all Fire and Lightning modifiers to equivalent Cold modifiers"
+],
+"caster": [
+"When socketed, transforms all Fire and Lightning modifiers to equivalent Cold modifiers"
+]
+}
+},
+"Ire of Aldur": {
+"type": "Rune",
+"lines": {
+"weapon": [
+"Transforms all Fire and Cold modifiers on the item into equivalent Lightning modifiers"
+],
+"caster": [
+"Transforms all Fire and Cold modifiers on the item into equivalent Lightning modifiers"
+]
+}
+},
+"Betrayal of Aldur": {
+"type": "Rune",
+"lines": {
+"weapon": [
+"Transforms all Fire, Cold and Lightning modifiers on the item into equivalent Chaos modifiers"
+],
+"caster": [
+"Transforms all Fire, Cold and Lightning modifiers on the item into equivalent Chaos modifiers"
+]
+}
+},
+"Ancient Rune of Splinters": {
+"type": "Rune",
+"lines": {
+"bow": [
+"Bow Attacks have +50% Surpassing chance to fire an additional Projectile"
+]
+}
+},
+"Ancient Rune of Dueling": {
+"type": "Rune",
+"lines": {
+"buckler": [
+"30% increased Parried Debuff Magnitude"
+],
+"targe": [
+"30% increased Parried Debuff Magnitude"
+]
+}
+},
+"Ancient Rune of the Titan": {
+"type": "Rune",
+"lines": {
+"two hand mace": [
+"10% Surpassing chance for Slam Skills you use yourself to cause an Aftershock"
+]
+}
+},
+"Ancient Rune of Shattering": {
+"type": "Rune",
+"lines": {
+"one hand mace": [
+"40% increased effect of Fully Broken Armour"
+]
+}
+},
+"Ancient Rune of Prowess": {
+"type": "Rune",
+"lines": {
+"spear": [
+"30% chance when you gain a Charge to gain an additional Charge"
+]
+}
+},
+"Ancient Rune of Control": {
+"type": "Rune",
+"lines": {
+"quarterstaff": [
+"50% increased Immobilisation Buildup"
+]
+}
+},
+"Ancient Rune of Discovery": {
+"type": "Rune",
+"lines": {
+"staff": [
+"30% chance to create an additional Remnant"
+]
+}
+},
+"Ancient Rune of Decay": {
+"type": "Rune",
+"lines": {
+"wand": [
+"25% increased Withered Magnitude"
+]
+}
+},
+"Ancient Rune of Witchcraft": {
+"type": "Rune",
+"lines": {
+"focus": [
+"40% increased Area of Effect of Curses"
+]
+}
+},
+"Ancient Rune of the Horde": {
+"type": "Rune",
+"lines": {
+"sceptre": [
+"Minions have 8% increased Attack and Cast Speed"
+]
+}
+},
+"Ancient Rune of Animosity": {
+"type": "Rune",
+"lines": {
+"talisman": [
+"Gain 2 Druidic Prowess when you Heavy Stun a Rare or Unique Enemy"
+]
+}
+},
+"Ancient Rune of Detonation": {
+"type": "Rune",
+"lines": {
+"crossbow": [
+"Grenades have 10% chance to activate a second time"
+]
+}
+},
+"Ancient Rune of Retaliation": {
+"type": "Rune",
+"lines": {
+"targe": [
+"8% increased Attack Speed if you have Blocked Recently"
+],
+"buckler": [
+"8% increased Attack Speed if you have Blocked Recently"
+],
+"crest shield": [
+"8% increased Attack Speed if you have Blocked Recently"
+],
+"tower shield": [
+"8% increased Attack Speed if you have Blocked Recently"
+]
+}
+},
+"Rune of Vitality": {
+"type": "Rune",
+"lines": {
+"weapon": [
+"+80 to maximum Life"
+],
+"caster": [
+"+80 to maximum Life"
+],
+"targe": [
+"Recover 15 Life when you Block"
+],
+"buckler": [
+"Recover 15 Life when you Block"
+],
+"crest shield": [
+"Recover 15 Life when you Block"
+],
+"tower shield": [
+"Recover 15 Life when you Block"
+]
+}
+},
+"Rune of the Hunt": {
+"type": "Rune",
+"lines": {
+"boots": [
+"8% increased Movement Speed while Sprinting"
+],
+"sceptre": [
+"Companions deal 30% increased Damage"
+]
+}
+},
+"Rune of Liberation": {
+"type": "Rune",
+"lines": {
+"weapon": [
+"+1 Charm Slot"
+],
+"caster": [
+"+1 Charm Slot"
+],
+"boots": [
+"+0.3 metres to Dodge Roll distance"
+]
+}
+},
+"Rune of Culmination": {
+"type": "Rune",
+"lines": {
+"gloves": [
+"50% chance to build an additional Combo on Hit"
+],
+"one hand mace": [
+"Rolls only the minimum or maximum Damage value for Physical Damage"
+],
+"quarterstaff": [
+"Rolls only the minimum or maximum Damage value for Physical Damage"
+]
+}
+},
+"Rune of Renown": {
+"type": "Rune",
+"lines": {
+"gloves": [
+"50% increased Glory generation"
+],
+"caster": [
+"Archon recovery period expires 30% faster"
+]
+}
+},
+"Rune of Accumulation": {
+"type": "Rune",
+"lines": {
+"gloves": [
+"Gain 3 Life per Enemy Hit with Attacks",
+"Gain 1 Mana per Enemy Hit with Attacks"
+],
+"crossbow": [
+"On Hitting an enemy, gains maximum added Cold damage equal to the enemy's Power for 20 seconds, up to a total of 32"
+],
+"bow": [
+"On Hitting an enemy, gains maximum added Cold damage equal to the enemy's Power for 20 seconds, up to a total of 32"
+],
+"spear": [
+"On Hitting an enemy, gains maximum added Cold damage equal to the enemy's Power for 20 seconds, up to a total of 32"
+]
+}
+},
+"Rune of Foundations": {
+"type": "Rune",
+"lines": {
+"body armour": [
+"+30 to Armour",
+"+30 to Evasion Rating",
+"+10 to maximum Energy Shield"
+]
+}
+},
+"Rune of the Prism": {
+"type": "Rune",
+"lines": {
+"body armour": [
+"-10% to all Maximum Elemental Resistances",
+"+20% to all Elemental Resistances"
+]
+}
+},
+"Rune of the Blossom": {
+"type": "Rune",
+"lines": {
+"body armour": [
+"+50 to Spirit",
+"-1 to Spirit per 2 Levels"
+]
+}
+},
+"Rune of Consistency": {
+"type": "Rune",
+"lines": {
+"helmet": [
+"200% increased Critical Hit Chance",
+"You have no Critical Damage Bonus"
+],
+"caster": [
+"50% increased Spell Damage while your Companion is in your Presence"
+]
+}
+},
+"Rune of Reach": {
+"type": "Rune",
+"lines": {
+"helmet": [
+"Remnants you create have 15% increased effect"
+],
+"wand": [
+"Remnants you create have 25% reduced effect",
+"Remnants can be collected from 50% further away"
+],
+"staff": [
+"Remnants you create have 25% reduced effect",
+"Remnants can be collected from 50% further away"
+]
+}
+},
+"Rune of Vital Flame": {
+"type": "Rune",
+"lines": {
+"one hand mace": [
+"Adds 13 to 16 Fire Damage",
+"15% of Skill Mana Costs Converted to Life Costs"
+],
+"two hand mace": [
+"Adds 13 to 16 Fire Damage",
+"15% of Skill Mana Costs Converted to Life Costs"
+],
+"talisman": [
+"Adds 13 to 16 Fire Damage",
+"15% of Skill Mana Costs Converted to Life Costs"
+]
+}
+},
+"Rune of Confrontation": {
+"type": "Rune",
+"lines": {
+"quarterstaff": [
+"Gain 4 Rage on Melee Hit",
+"-10 to Maximum Rage"
+],
+"spear": [
+"Gain 4 Rage on Melee Hit",
+"-10 to Maximum Rage"
+]
+}
+},
+"Ancient Rune of Extraction": {
+"type": "Rune",
+"lines": {
+"dagger": [
+"30% Surpassing chance to extract an additional Impale"
+]
+}
+},
+"Ancient Rune of Blades": {
+"type": "Rune",
+"lines": {
+"sword": [
+"20% reduced Movement Speed Penalty while Readied"
+]
+}
+},
+"Ancient Rune of Mechanism": {
+"type": "Rune",
+"lines": {
+"trap": [
+"Traps have 15% Surpassing Chance to Rearm"
+]
+}
+},
+"Serle's Triumph": {
+"type": "Rune",
+"lines": {
+"weapon": [
+"+1 Suffix Modifier allowed"
+],
+"armour": [
+"+1 Suffix Modifier allowed"
+],
+"caster": [
+"+1 Suffix Modifier allowed"
+]
+}
+},
+"Cadigan's Epiphany": {
+"type": "Rune",
+"lines": {
+"gloves": [
+"Destroys all Augment Sockets on the item to create a Jewel Socket"
+]
+}
+},
+"Astrid's Creativity": {
+"type": "Rune",
+"lines": {
+"weapon": [
+"Can have 1 additional Crafted Modifier"
+],
+"armour": [
+"Can have 1 additional Crafted Modifier"
+],
+"caster": [
+"Can have 1 additional Crafted Modifier"
+]
+}
+},
+"Uhtred's Sidereus": {
+"type": "Rune",
+"lines": {
+"boots": [
+"Can roll Chronomancy modifiers"
+]
+}
+},
+"Kolr's Hunt": {
+"type": "Rune",
+"lines": {
+"gloves": [
+"Can roll Marksman modifiers"
+]
+}
+},
+"Vorana's Carnage": {
+"type": "Rune",
+"lines": {
+"helmet": [
+"Can roll Berserking modifiers"
+]
+}
+},
+"Thrud's Might": {
+"type": "Rune",
+"lines": {
+"weapon": [
+"Can roll Destruction modifiers"
+],
+"caster": [
+"Can roll Destruction modifiers"
+]
+}
+},
+"Medved's Tending": {
+"type": "Rune",
+"lines": {
+"body armour": [
+"Can roll Soul modifiers"
+]
+}
+},
+"Katla's Gloom": {
+"type": "Rune",
+"lines": {
+"gloves": [
+"Can roll Decay modifiers"
+]
+}
+},
+"Aldur's Legacy": {
+"type": "Rune",
+"lines": {
+"weapon": [
+"When socketed into a Unique Kalguuran or Ezomyte item, destroys the item to create a Rune imbued with that item's power"
+],
+"armour": [
+"When socketed into a Unique Kalguuran or Ezomyte item, destroys the item to create a Rune imbued with that item's power"
+],
+"caster": [
+"When socketed into a Unique Kalguuran or Ezomyte item, destroys the item to create a Rune imbued with that item's power"
+]
+}
+},
+"Legacy of Bramblejack": {
+"type": "Rune",
+"lines": {
+"body armour": [
+"250% of Melee Physical Damage taken reflected to Attacker"
+]
+}
+},
+"Legacy of Blackbraid": {
+"type": "Rune",
+"lines": {
+"body armour": [
+"+50% of Armour also applies to Elemental Damage"
+]
+}
+},
+"Legacy of Edyrn's Tusks": {
+"type": "Rune",
+"lines": {
+"body armour": [
+"120 to 160 Physical Thorns damage"
+]
+}
+},
+"Legacy of Kingsguard": {
+"type": "Rune",
+"lines": {
+"body armour": [
+"Recover 5% of maximum Life for each Endurance Charge consumed"
+]
+}
+},
+"Legacy of Bristleboar": {
+"type": "Rune",
+"lines": {
+"body armour": [
+"Every Rage also grants 1 Life Regeneration per second",
+"Gain 5 Rage when Hit by an Enemy"
+]
+}
+},
+"Legacy of Foxshade": {
+"type": "Rune",
+"lines": {
+"body armour": [
+"10% increased Movement Speed when on Full Life",
+"100% increased Evasion Rating when on Full Life"
+]
+}
+},
+"Legacy of Ashrend": {
+"type": "Rune",
+"lines": {
+"body armour": [
+"Cannot be Ignited",
+"-10 Physical Damage taken from Attack Hits"
+]
+}
+},
+"Legacy of Briskwrap": {
+"type": "Rune",
+"lines": {
+"body armour": [
+"Gain Deflection Rating equal to 30% of Evasion Rating"
+]
+}
+},
+"Legacy of The Unleashed": {
+"type": "Rune",
+"lines": {
+"body armour": [
+"20% of Damage taken from Hits bypasses Energy Shield if Energy Shield is below half"
+]
+}
+},
+"Legacy of Horns of Brynden": {
+"type": "Rune",
+"lines": {
+"helmet": [
+"Gain 1 Rage on Melee Hit",
+"Every Rage also grants 1% increased Armour"
+]
+}
+},
+"Legacy of Wings of Caelyn": {
+"type": "Rune",
+"lines": {
+"helmet": [
+"Gain 1 Rage on Melee Hit",
+"Every Rage also grants 1% increased Stun Threshold"
+]
+}
+},
+"Legacy of Ezomyte Peak": {
+"type": "Rune",
+"lines": {
+"helmet": [
+"15% increased Area of Effect",
+"Unwavering Stance"
+]
+}
+},
+"Legacy of Deidbell": {
+"type": "Rune",
+"lines": {
+"helmet": [
+"Warcries Explode Corpses dealing 10% of their Life as Physical Damage"
+]
+}
+},
+"Legacy of Elevore": {
+"type": "Rune",
+"lines": {
+"helmet": [
+"Use a Random Charm when you Deflect a Hit"
+]
+}
+},
+"Legacy of Starkonja's Head": {
+"type": "Rune",
+"lines": {
+"helmet": [
+"100% increased Global Evasion Rating when on Low Life",
+"5% of Damage from Hits is taken from your Damageable Companion's Life before you"
+]
+}
+},
+"Legacy of Crown of Thorns": {
+"type": "Rune",
+"lines": {
+"helmet": [
+"Pain Attunement"
+]
+}
+},
+"Legacy of Greymake": {
+"type": "Rune",
+"lines": {
+"helmet": [
+"+50 to all Attributes"
+]
+}
+},
+"Legacy of Erian's Cobble": {
+"type": "Rune",
+"lines": {
+"helmet": [
+"+30 to Accuracy Rating",
+"+10 to maximum Life",
+"+10 to maximum Mana",
+"10% increased Rarity of Items found",
+"10% increased Critical Hit Chance",
+"+5 to all Attributes",
+"+5% to all Elemental Resistances",
+"3 Life Regeneration per second"
+]
+}
+},
+"Legacy of The Smiling Knight": {
+"type": "Rune",
+"lines": {
+"helmet": [
+"50% chance to Aggravate Bleeding on targets you Critically Hit with Attacks"
+]
+}
+},
+"Legacy of The Vile Knight": {
+"type": "Rune",
+"lines": {
+"helmet": [
+"Deal 4% increased Damage with Hits to Rare or Unique Enemies for each second they've ever been in your Presence, up to a maximum of 200%"
+]
+}
+},
+"Legacy of Northpaw": {
+"type": "Rune",
+"lines": {
+"gloves": [
+"Base Critical Hit Chance for Attacks with Weapons is 7%"
+]
+}
+},
+"Legacy of Candlemaker": {
+"type": "Rune",
+"lines": {
+"gloves": [
+"40% increased Fire Damage",
+"Flammability Magnitude is doubled"
+]
+}
+},
+"Legacy of Deathblow": {
+"type": "Rune",
+"lines": {
+"gloves": [
+"Culling Strike"
+]
+}
+},
+"Legacy of Legionstride": {
+"type": "Rune",
+"lines": {
+"boots": [
+"+10% to Block chance"
+]
+}
+},
+"Legacy of Trampletoe": {
+"type": "Rune",
+"lines": {
+"boots": [
+"Deal 10% of Overkill damage to enemies within 2 metres of the enemy killed"
+]
+}
+},
+"Legacy of Briarpatch": {
+"type": "Rune",
+"lines": {
+"boots": [
+"+15% to Thorns Critical Hit Chance"
+]
+}
+},
+"Legacy of Bushwhack": {
+"type": "Rune",
+"lines": {
+"boots": [
+"Physical Damage is Pinning"
+]
+}
+},
+"Legacy of Wanderlust": {
+"type": "Rune",
+"lines": {
+"boots": [
+"66% reduced Slowing Potency of Debuffs on You"
+]
+}
+},
+"Legacy of The Knight-errant": {
+"type": "Rune",
+"lines": {
+"boots": [
+"Iron Reflexes"
+]
+}
+},
+"Legacy of Obern's Bastion": {
+"type": "Rune",
+"lines": {
+"boots": [
+"200% increased Stun Recovery"
+]
+}
+},
+"Legacy of Dionadair": {
+"type": "Rune",
+"lines": {
+"targe": [
+"Stun Threshold is Doubled while Blocking"
+],
+"buckler": [
+"Stun Threshold is Doubled while Blocking"
+],
+"crest shield": [
+"Stun Threshold is Doubled while Blocking"
+],
+"tower shield": [
+"Stun Threshold is Doubled while Blocking"
+]
+}
+},
+"Legacy of Wulfsbane": {
+"type": "Rune",
+"lines": {
+"targe": [
+"Intimidate Enemies on Block for 8 seconds"
+],
+"buckler": [
+"Intimidate Enemies on Block for 8 seconds"
+],
+"crest shield": [
+"Intimidate Enemies on Block for 8 seconds"
+],
+"tower shield": [
+"Intimidate Enemies on Block for 8 seconds"
+]
+}
+},
+"Legacy of Chernobog's Pillar": {
+"type": "Rune",
+"lines": {
+"targe": [
+"Gain 1% of damage as Fire damage per 2% Chance to Block"
+],
+"buckler": [
+"Gain 1% of damage as Fire damage per 2% Chance to Block"
+],
+"crest shield": [
+"Gain 1% of damage as Fire damage per 2% Chance to Block"
+],
+"tower shield": [
+"Gain 1% of damage as Fire damage per 2% Chance to Block"
+]
+}
+},
+"Legacy of Alkem Eira": {
+"type": "Rune",
+"lines": {
+"targe": [
+"30% of damage Blocked is Recouped as Mana"
+],
+"buckler": [
+"30% of damage Blocked is Recouped as Mana"
+],
+"crest shield": [
+"30% of damage Blocked is Recouped as Mana"
+],
+"tower shield": [
+"30% of damage Blocked is Recouped as Mana"
+]
+}
+},
+"Legacy of Oaksworn": {
+"type": "Rune",
+"lines": {
+"targe": [
+"50% increased Life Regeneration rate"
+],
+"buckler": [
+"50% increased Life Regeneration rate"
+],
+"crest shield": [
+"50% increased Life Regeneration rate"
+],
+"tower shield": [
+"50% increased Life Regeneration rate"
+]
+}
+},
+"Legacy of Dunkelhalt": {
+"type": "Rune",
+"lines": {
+"buckler": [
+"50% increased Parried Debuff Magnitude"
+]
+}
+},
+"Legacy of Rondel de Ezo": {
+"type": "Rune",
+"lines": {
+"buckler": [
+"Curse Enemies with Enfeeble on Block"
+]
+}
+},
+"Legacy of Brynhand's Mark": {
+"type": "Rune",
+"lines": {
+"one hand mace": [
+"Causes Double Stun Buildup"
+]
+}
+},
+"Legacy of Trenchtimbre": {
+"type": "Rune",
+"lines": {
+"one hand mace": [
+"Increases and Reductions to Minion Attack Speed also affect you"
+]
+}
+},
+"Legacy of Mjolner": {
+"type": "Rune",
+"lines": {
+"one hand mace": [
+"+200 Intelligence Requirement",
+"+3 to Level of all Lightning Skills"
+]
+}
+},
+"Legacy of Twisted Empyrean": {
+"type": "Rune",
+"lines": {
+"two hand mace": [
+"Attacks with this Weapon have Added Cold Damage equal to 6% to 10% of maximum Mana"
+]
+}
+},
+"Legacy of Hoghunt": {
+"type": "Rune",
+"lines": {
+"two hand mace": [
+"+3% to Critical Hit Chance",
+"Maim on Critical Hit"
+]
+}
+},
+"Legacy of Hrimnor's Hymn": {
+"type": "Rune",
+"lines": {
+"two hand mace": [
+"40% Surpassing chance for Slam Skills you use yourself to cause an Aftershock"
+]
+}
+},
+"Legacy of Brain Rattler": {
+"type": "Rune",
+"lines": {
+"two hand mace": [
+"All damage with this Weapon causes Electrocution buildup"
+]
+}
+},
+"Legacy of Lifesprig": {
+"type": "Rune",
+"lines": {
+"wand": [
+"After spending 200 mana your next Plant skill will be Overgrown"
+]
+}
+},
+"Legacy of Duality": {
+"type": "Rune",
+"lines": {
+"quarterstaff": [
+"Gain 250 Guard for 0.5 seconds per Combo expended when using Skills"
+]
+}
+},
+"Legacy of Tyranny's Grip": {
+"type": "Rune",
+"lines": {
+"spear": [
+"Strikes deal Splash Damage"
+]
+}
+},
+"Legacy of The Sentry": {
+"type": "Rune",
+"lines": {
+"quarterstaff": [
+"Adds 23 to 34 Fire damage to Attacks",
+"100% increased Flammability Magnitude"
+]
+}
+},
+"Legacy of Adonia's Ego": {
+"type": "Rune",
+"lines": {
+"wand": [
+"+1 to Maximum Power Charges"
+]
+}
+},
+"Legacy of Cursecarver": {
+"type": "Rune",
+"lines": {
+"wand": [
+"+3 to Level of all Curse Skills"
+]
+}
+},
+"Legacy of Dusk Vigil": {
+"type": "Rune",
+"lines": {
+"staff": [
+"Gain 30% of Physical Damage as Extra Fire Damage"
+]
+}
+},
+"Legacy of The Blood Thorn": {
+"type": "Rune",
+"lines": {
+"quarterstaff": [
+"Adds 10 to 17 Physical Damage"
+]
+}
+},
+"Legacy of Quill Rain": {
+"type": "Rune",
+"lines": {
+"bow": [
+"50% increased Attack Speed",
+"20% less Attack Damage"
+]
+}
+},
+"Legacy of Ironbound": {
+"type": "Rune",
+"lines": {
+"bow": [
+"Hits with this weapon have 1 to 3 Added Physical Damage per 1% Block Chance"
+]
+}
+},
+"Legacy of Amor Mandragora": {
+"type": "Rune",
+"lines": {
+"talisman": [
+"Gain 1 Druidic Prowess for every 20 total Rage spent"
+]
+}
+},
+"Legacy of Spiteful Floret": {
+"type": "Rune",
+"lines": {
+"talisman": [
+"Every 5 Rage also grants 5% of Damage taken Recouped as Life"
+]
+}
+},
+"Legacy of Svalinn": {
+"type": "Rune",
+"lines": {
+"targe": [
+"Chance to Block Damage is Lucky",
+"You take 20% of damage from Blocked Hits"
+],
+"buckler": [
+"Chance to Block Damage is Lucky",
+"You take 20% of damage from Blocked Hits"
+],
+"crest shield": [
+"Chance to Block Damage is Lucky",
+"You take 20% of damage from Blocked Hits"
+],
+"tower shield": [
+"Chance to Block Damage is Lucky",
+"You take 20% of damage from Blocked Hits"
+]
+}
+},
+"Legacy of Keeper of the Arc": {
+"type": "Rune",
+"lines": {
+"helmet": [
+"Runic Influx"
+]
+}
+},
+"Legacy of Olrovasara": {
+"type": "Rune",
+"lines": {
+"one hand mace": [
+"On Hitting an enemy, gains maximum added Lightning damage equal to",
+"the enemy's Power for 20 seconds, up to a total of 120"
+]
+}
+},
+"Legacy of Eyes of the Runefather": {
+"type": "Rune",
+"lines": {
+"targe": [
+"Off-hand Hits inflict Runefather's Challenge"
+],
+"buckler": [
+"Off-hand Hits inflict Runefather's Challenge"
+],
+"crest shield": [
+"Off-hand Hits inflict Runefather's Challenge"
+],
+"tower shield": [
+"Off-hand Hits inflict Runefather's Challenge"
+]
+}
+},
+"Legacy of Serle's Grit": {
+"type": "Rune",
+"lines": {
+"one hand mace": [
+"Maximum Quality is 40%"
+]
+}
+},
+"Legacy of Runeseeker's Call": {
+"type": "Rune",
+"lines": {
+"wand": [
+"65% increased effect of Socketed Runes"
+]
+}
+},
+"Legacy of Facebreaker": {
+"type": "Rune",
+"lines": {
+"gloves": [
+"+1 to Armour per Strength"
+]
+}
+},
+"Legacy of Winter's Bite": {
+"type": "Rune",
+"lines": {
+"dagger": [
+"Treat Cold Damage as though it was Physical for determining Impale Magnitude"
+]
+}
+},
+"Legacy of Shiversting": {
+"type": "Rune",
+"lines": {
+"two hand sword": [
+"Cannot be Frozen"
+]
+}
+},
+"Legacy of Greentusk": {
+"type": "Rune",
+"lines": {
+"one hand sword": [
+"Parried Debuff lasts for an additional +1 second"
+]
+}
+},
+"Legacy of Bluetongue": {
+"type": "Rune",
+"lines": {
+"one hand sword": [
+"75% increased Damage while on Low Mana"
+]
+}
+},
+"Legacy of Redbeak": {
+"type": "Rune",
+"lines": {
+"one hand sword": [
+"75% increased Damage while on Low Life"
+]
+}
+},
+"Legacy of Aegis Aurora": {
+"type": "Rune",
+"lines": {
+"targe": [
+"+5% Chance to Block"
+],
+"buckler": [
+"+5% Chance to Block"
+],
+"crest shield": [
+"+5% Chance to Block"
+],
+"tower shield": [
+"+5% Chance to Block"
+]
+}
+},
+"Legacy of The Fallen Formation": {
+"type": "Rune",
+"lines": {
+"body armour": [
+"Allies in your Presence Regenerate Life equal to 2% of your maximum Life per second",
+"Allies in your Presence Regenerate Mana equal to 2% of your maximum Mana per second"
+]
+}
+},
+"Legacy of Seske's Spoon": {
+"type": "Rune",
+"lines": {
+"dagger": [
+"Hits Daze enemies that are on full life"
+]
+}
+},
+"Legacy of Ervig's Cane": {
+"type": "Rune",
+"lines": {
+"staff": [
+"Enemies you Heavy Stun are permanently Crushed"
+]
+}
+},
+"Legacy of Gatecrasher": {
+"type": "Rune",
+"lines": {
+"crossbow": [
+"Physical Damage from Hits also Contributes to Shock Chance"
+]
+}
+},
+"Emergent Vigour": {
+"type": "Rune",
+"lines": {
+"helmet": [
+"+1 to maximum Life per 8 Armour on Equipped Helmet"
+],
+"body armour": [
+"Gain Maximum Energy Shield equal to 50% of total",
+"Strength Requirements of Equipped Armour Items"
+],
+"boots": [
+"Hits against you have no Critical Damage Bonus while on Consecrated Ground"
+]
+}
+},
+"Emergent Possibility": {
+"type": "Rune",
+"lines": {
+"body armour": [
+"15% of Chaos Damage from Hits taken as Damage of a random Element"
+],
+"gloves": [
+"Gain 1% of Damage as Extra Damage of a random Element per",
+"Rune Socketed in Equipped Items"
+],
+"boots": [
+"50% increased Runic Ward Regeneration Rate while Sprinting"
+]
+}
+},
+"Emergent Protection": {
+"type": "Rune",
+"lines": {
+"helmet": [
+"Gain 1 Endurance Charge on reaching Low Life, only once every 2 seconds"
+],
+"gloves": [
+"Banners also grant 2% of Life Regenerated per second to affected targets"
+],
+"boots": [
+"When you stop Sprinting, gain Guard equal to 4% of maximum Life per second spent Sprinting, up to a maximum of 20%, for 4 seconds"
+]
+}
+},
+"Emergent Instinct": {
+"type": "Rune",
+"lines": {
+"helmet": [
+"Targets that are Blinded, Maimed, and Bleeding cannot Evade your Hits"
+],
+"gloves": [
+"Regenerate 5% of maximum Life per Second if you have used a Command Skill Recently"
+],
+"body armour": [
+"Thorns Damage is Lucky against targets with Fully Broken Armour"
+]
+}
+}
+}

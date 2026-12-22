@@ -133,6 +133,46 @@ class ItemTip:
         w.geometry(f'+{nx}+{ny}')
 
 
+def doll_sockets(it) -> list:
+    """Socket contents for a picture: from a read copy (it.sockets) or PoB text ('Sockets: S S', 'Rune: X')."""
+    got = getattr(it, 'sockets', None)
+    if got is not None:
+        return list(got)
+    text = getattr(it, 'text', '') or ''
+    m = re.search(r'^Sockets:\s*(.*)$', text, re.M)
+    n = len(m.group(1).split()) if m else 0
+    names = [x.strip() for x in re.findall(r'^Rune:\s*(.+)$', text, re.M)]
+    n = n or len(names)
+    return (names + [None] * n)[:n]
+
+
+def draw_sockets(canvas, icons, cx, cy, socks, size, vertical=False, tags=()):
+    """Socket circles over an item picture, like the game: empty = dark ring, filled = the rune's picture
+    (a light-blue gem shape when the rune is not known). Centred on (cx, cy). Returns the items drawn."""
+    out = []
+    if not socks:
+        return out
+    gap = size + max(2, size // 5)
+    n = len(socks)
+    for i, name in enumerate(socks):
+        off = (i - (n - 1) / 2) * gap
+        x, y = (cx, cy + off) if vertical else (cx + off, cy)
+        r = size / 2
+        out.append(canvas.create_oval(x - r, y - r, x + r, y + r, fill='#0b0e14', outline='#8a7a55', width=2,
+                                      tags=tags))
+        if name is None:
+            out.append(canvas.create_oval(x - r / 2.4, y - r / 2.4, x + r / 2.4, y + r / 2.4, outline='#3c4456',
+                                          tags=tags))
+            continue
+        img = icons.rune(name, int(size - 2)) if name and hasattr(icons, 'rune') else None
+        if img is not None:
+            out.append(canvas.create_image(x, y, image=img, tags=tags))
+        else:
+            out.append(canvas.create_polygon(x, y - r * 0.6, x + r * 0.6, y, x, y + r * 0.6, x - r * 0.6, y,
+                                             fill='#9fd4ff', outline='#d8f0ff', tags=tags))
+    return out
+
+
 class Paperdoll(tk.Canvas):
     def __init__(self, parent, on_pick=None, on_remove=None, remove_text='{slot} 빼고 다시 계산', hover_tip=True,
                  **kw):
@@ -238,6 +278,12 @@ class Paperdoll(tk.Canvas):
             pic = self.icons.item(it.text, (int(X1 - X0 - 6), int(Y1 - Y0 - 6))) if it is not None else None
             if pic is not None:
                 self.hits[self.create_image((X0 + X1) / 2, (Y0 + Y1) / 2, image=pic)] = slot
+            if it is not None:                                       # sockets and what sits in them
+                socks = doll_sockets(it)
+                sz = max(10, min(22, int(min(X1 - X0, Y1 - Y0) / 3.2)))
+                tall = (Y1 - Y0) > (X1 - X0) * 1.4
+                for d in draw_sockets(self, self.icons, (X0 + X1) / 2, (Y0 + Y1) / 2, socks, sz, vertical=tall):
+                    self.hits[d] = slot
             elif it is not None and (X1 - X0) >= 56:              # no art for it: its name, as before
                 _r, name = item_name(it.text)
                 self.hits[self.create_text((X0 + X1) / 2, (Y0 + Y1) / 2, text=name, fill=col,

@@ -97,6 +97,18 @@ def currency_meta() -> dict:
     return _cur
 
 
+_sheets = {}
+
+
+def sheet_meta(name: str) -> dict:
+    if name not in _sheets:
+        try:
+            _sheets[name] = json.loads((DIR / f'{name}.json').read_text(encoding='utf-8'))
+        except (OSError, ValueError):
+            _sheets[name] = {'size': 48, 'at': {}}
+    return _sheets[name]
+
+
 _tips = None
 
 
@@ -193,6 +205,14 @@ class Icons:
             if img is not None:
                 return img
         return self.item(f'Rarity: Normal\n{base}', box) if base else None
+
+    def rune(self, en_name, size=24, dim=False):
+        """Rune / soul core pictures from runes.png (tools/rune_data.py)."""
+        m = sheet_meta('runes')
+        xy = m['at'].get(en_name or '')
+        if not xy:
+            return None
+        return self._cut('runes.png', (xy[0], xy[1], m['size'], m['size']), (size, size), dim)
 
     def tip(self, en_name, size=40, dim=False):
         """팁 tab pictures (liquid emotions, reward items) from tips.png."""

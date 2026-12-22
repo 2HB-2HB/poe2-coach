@@ -52,6 +52,8 @@ class _DollItem:
             head.append(item.name)
         head.append(item.base or '?')
         self.text = '\n'.join(head + [m.text for m in item.mods])
+        from ..items import sockets
+        self.sockets = sockets.socketed(item)          # what is in each socket (rune name / '' / None)
 
 
 class ItemPage(ttk.Frame):

@@ -92,7 +92,7 @@ class ItemView(tk.Frame):
                              width=self.PIC_W + 16, height=self.PIC_H + 16)
         self.slot.pack(side='left', anchor='n')
         self.slot.pack_propagate(False)
-        self.pic = tk.Label(self.slot, bg='#141922')
+        self.pic = tk.Canvas(self.slot, bg='#141922', highlightthickness=0, width=self.PIC_W, height=self.PIC_H)
         self.pic.place(relx=0.5, rely=0.5, anchor='center')
         self.tip = tk.Frame(self, bg='#3a4352', padx=1, pady=1)
         self.tip.pack(side='left', anchor='n', padx=(12, 0), fill='x', expand=True)
@@ -137,6 +137,20 @@ class ItemView(tk.Frame):
         self._last_dps = (item.base, d.total)
         self._line(body, text, '#e8d9a8', (FONT[0], 10, 'bold'), pady=(4, 0))
 
+    def _picture(self, img, text, fg, socks=()):
+        """The big item picture with its sockets (empty rings / the socketed runes) on top, like the game."""
+        c = self.pic
+        c.delete('all')
+        cx, cy = self.PIC_W / 2, self.PIC_H / 2
+        if img is not None:
+            c.create_image(cx, cy, image=img)
+        elif text:
+            c.create_text(cx, cy, text=text, fill=fg, font=(FONT[0], 10), width=self.PIC_W - 10, justify='center')
+        self.pic_image = img
+        if socks:
+            from .paperdoll import draw_sockets
+            draw_sockets(c, self.icons, cx, cy, list(socks), 30, vertical=len(socks) > 1 and self.PIC_H > self.PIC_W)
+
     def _sep(self, parent, col):
         tk.Frame(parent, bg=col, height=1).pack(fill='x', padx=20, pady=5)
 
@@ -146,7 +160,7 @@ class ItemView(tk.Frame):
         for w in self.tip.winfo_children():
             w.destroy()
         if item is None:
-            self.pic.configure(image='', text='아이템\n없음', fg=DIM, font=(FONT[0], 10))
+            self._picture(None, '아이템\n없음', DIM)
             self.slot.configure(highlightbackground='#3a4352')
             box = tk.Frame(self.tip, bg=BG, padx=16, pady=12)
             box.pack(fill='both', expand=True)
@@ -154,8 +168,8 @@ class ItemView(tk.Frame):
             return
         name_col, band, frame = RARITY.get(item.rarity, RARITY['Normal'])
         img = self.icons.item_big(item.base, (self.PIC_W, self.PIC_H)) if item.base else None
-        self.pic.configure(image=img or '', text='' if img else datastore.ko_name(item.base), fg=name_col)
-        self.pic.image = img
+        from ..items import sockets
+        self._picture(img, '' if img else datastore.ko_name(item.base), name_col, sockets.socketed(item))
         self.slot.configure(highlightbackground=frame)
         self.tip.configure(bg=frame)
         head = tk.Frame(self.tip, bg=band, pady=6)
@@ -189,6 +203,9 @@ class ItemView(tk.Frame):
             full = min(len(runes), n) if socks else len(runes)
             self._line(body, f'홈 {n}개  ' + '◆' * full + '◇' * max(0, n - full)
                        + (f'  · 룬 {len(runes)}개 박힘' if runes else '  · 비어 있음'), RUNE_COL, (FONT[0], 9))
+            names = [datastore.ko_name(x) for x in sockets.socketed(item) if x]
+            if names:
+                self._line(body, '박힌 것: ' + ', '.join(names), RUNE_COL, (FONT[0], 9))
             for t in runes:
                 self._line(body, '룬: ' + t, RUNE_COL)
         if lines:

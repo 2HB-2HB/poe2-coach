@@ -94,6 +94,9 @@ class ResultCards(ttk.Frame):
         lab = tk.Label(body, text=text, bg=CARD_BG, fg=STYLE.get(style, STYLE['body']), font=font, anchor='w',
                        justify='left', wraplength=px(900))
         lab.pack(fill='x', pady=1)
+        # wrap at the card's real width (home 1.7.8: the verdict line was cut off at the right on 1280x800)
+        lab.bind('<Configure>', lambda e: e.width > 40 and abs(int(str(lab.cget('wraplength')) or 0) - (e.width - 6)) > 4
+                 and lab.configure(wraplength=e.width - 6))
         return lab
 
     def bar(self, body, name, before, after, pct, good_up=True):
