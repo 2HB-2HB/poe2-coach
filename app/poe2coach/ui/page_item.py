@@ -415,8 +415,14 @@ class ItemPage(ttk.Frame):
 
         self.state.status('PoB2로 비교 중...')
         g = gear_store.load() if getattr(getattr(self.state, 'settings', None), 'use_my_gear', False) else {}
-        mine = slot in g
-        run_bg(self, lambda: dict(evaluate.compare(eng, xml, item, slot), mine=mine), lambda res: finish(self._compared, res, '완료'),
+        mine_name = (g.get(slot) or {}).get('name') or None
+
+        def work():
+            r = evaluate.compare(eng, xml, item, slot)
+            # "my gear" only when the item the build actually holds in that slot IS the registered one (review
+            # 551a463): registered but not applied / failed to apply / removed -> the build's item, said so
+            return dict(r, mine=evaluate.holds_registered(r, mine_name))
+        run_bg(self, work, lambda res: finish(self._compared, res, '완료'),
                lambda m: finish(self._compare_fail, m, '오류'))
 
     def _compare_fail(self, msg):

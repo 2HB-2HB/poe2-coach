@@ -211,6 +211,13 @@ def _first_line(text):
 RES_CAP = 75
 
 
+def holds_registered(res: dict, registered_name) -> bool:
+    """The compared slot holds the player's registered item (not just "something is registered": review 551a463)."""
+    if not registered_name or not isinstance(res, dict):
+        return False
+    return res.get('current_name') == (datastore.ko_name(registered_name) or registered_name)
+
+
 def swap_verdict(res: dict, unread: int = 0) -> dict:
     # res['mine'] False = the slot holds the reference build's item, not one the player registered
     """One answer for "should I wear it" (item tab card and in-game card; review 2026-12-19):

@@ -40,5 +40,11 @@ class SwapVerdict(unittest.TestCase):
         self.assertIn('참고 빌드', evaluate.swap_verdict(dict(res(5.0, 0.0), mine=False))['short'])
 
 
+    def test_registered_only_when_the_build_holds_it(self):
+        self.assertTrue(evaluate.holds_registered({'current_name': '혼란 유발의 장악'}, '혼란 유발의 장악'))
+        self.assertFalse(evaluate.holds_registered({'current_name': '준비된 화살통'}, '경악의 첨탑'))   # not applied
+        self.assertFalse(evaluate.holds_registered({'current_name': '준비된 화살통'}, None))          # removed
+
+
 if __name__ == '__main__':
     unittest.main()
