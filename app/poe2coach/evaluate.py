@@ -124,6 +124,53 @@ def quick_verdict(ev: Evaluation) -> str:
     return ''
 
 
+def three_uses(ev: Evaluation, swap: dict | None = None, has_build: bool = False, slot_ok: bool = True) -> list:
+    """The item's three possible uses, each on its own line (issue #1 "다음 개선": 장착 / 제작 / 판매 가치를 따로):
+    [(label, text, style)]. swap = swap_verdict(...) after the PoB2 compare; no guess is made before it."""
+    it = ev.item
+    out = []
+    # 장착: only the PoB2 compare can say
+    if not slot_ok:
+        out.append(('장착', '장비 칸에 끼는 아이템이 아니에요', 'dim'))
+    elif swap:
+        out.append(('장착', swap.get('short') or swap.get('text', ''), swap.get('style', 'gold')))
+    elif not has_build:
+        out.append(('장착', '빌드가 없어서 판단 못 해요 (빌드 탭에서 불러오기)', 'dim'))
+    else:
+        out.append(('장착', '아직 계산 전: 아래 "장착 비교 (PoB2)"를 누르세요', 'dim'))
+    # 제작: open slots / corruption / rarity
+    if 'Corrupted' in it.flags:
+        out.append(('제작', '타락해서 더 못 바꿔요', 'bad'))
+    elif it.rarity == 'Unique':
+        out.append(('제작', '고유 아이템은 제작 대상이 아니에요', 'dim'))
+    elif it.rarity in ('Normal', 'Magic'):
+        out.append(('제작', '제작 시작 재료 후보 (제작 코치로 보내기)', 'gold'))
+    elif it.rarity == 'Rare' and it.base:
+        try:
+            state = coach.analyze(it, [])
+            free = state.free('prefix') + state.free('suffix')
+        except Exception:                                   # noqa: BLE001 - unknown base
+            free = None
+        if free is None:
+            out.append(('제작', '빈 칸을 알아보지 못했어요', 'dim'))
+        elif free:
+            out.append(('제작', f'빈 칸 {free}개: 더 붙일 수 있어요 (제작 코치에서 확률 보기)', 'good'))
+        else:
+            out.append(('제작', '빈 칸 없음: 바꾸려면 지우기부터 (비싸요)', 'warn'))
+    else:
+        out.append(('제작', '판단 못 해요', 'dim'))
+    # 판매: money mods for this slot (not a price)
+    if it.rarity == 'Unique':
+        out.append(('판매', '시세 버튼으로 가격 확인', 'gold'))
+    elif ev.value:
+        out.append(('판매', ev.value['verdict'], ev.value['style']))
+    elif it.rarity in ('Normal', 'Magic'):
+        out.append(('판매', '베이스·아이템 레벨이 좋을 때만 값이 나가요', 'dim'))
+    else:
+        out.append(('판매', '이 부위 값나가는 옵션 정보가 없어요', 'dim'))
+    return out
+
+
 def trade_link(item: Item, league: str, korean=False) -> str:
     return prices.trade_url(item, league, korean=korean)
 

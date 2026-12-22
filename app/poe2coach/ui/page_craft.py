@@ -1150,8 +1150,9 @@ class CraftPage(ttk.Frame):
         a = getattr(page, 'last_short', None) or {}
         if r:
             tier = page._tier()
-            o.line(f'단계별 계획 · 제작법: {r["slot_kr"]} {r["archetype"]} ({R.tier_label(r, tier)}, '
-                   f'{R.tier_cost(r, tier)})', 'bold', 'gold')
+            extra = ', '.join(x for x in (R.tier_label(r, tier), R.tier_cost(r, tier)) if x)   # no "(x, )"
+            o.line(f'단계별 계획 · 제작법: {r["slot_kr"]} {r["archetype"]}' + (f' ({extra})' if extra else ''),
+                   'bold', 'gold')
             now = getattr(page, 'recipe_now', -1)
             rt = plan.recipe_route if plan is not None else {}
             failed = rt.get('check') is False

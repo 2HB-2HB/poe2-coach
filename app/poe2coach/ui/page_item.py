@@ -341,12 +341,11 @@ class ItemPage(ttk.Frame):
         accent = {'good': COLORS['good'], 'bad': COLORS['bad'], 'warn': COLORS['warn']}.get(verdict_style, COLORS['gold'])
         b = o.card('verdict', '결론', accent)
         o.line(b, ev.verdict, 'bold', big=True)
-        if ev.value:
-            o.line(b, ev.value['verdict'], ev.value['style'])
-        if ev.craft_note:
-            o.line(b, '제작 관점: ' + ev.craft_note, 'dim')
+        if ev.craft_note:                  # the sale verdict is the 판매 line of the card below (no repeat)
+            o.line(b, ev.craft_note, 'dim')
         if not slot_in:
             o.line(b, '장비 칸에 끼는 아이템이 아니라서 아이템 창에는 안 들어가요 (평가만 해요).', 'dim')
+        self._uses_card(ev, None, slot_in)
         if it.flags:
             o.line(b, '상태: ' + ', '.join(sorted(it.flags)), 'warn')
         c = o.card('compare', '지금 장비와 비교 (PoB2)', '#5a6478')
@@ -403,10 +402,22 @@ class ItemPage(ttk.Frame):
         c = self.out.card('compare', '지금 장비와 비교 (PoB2)', COLORS['bad'])
         self.out.line(c, 'PoB2 비교 실패: ' + msg, 'bad')
 
+    def _uses_card(self, ev, swap, slot_in=None):
+        """장착 / 제작 / 판매 each on its own line (issue #1); 장착 fills in after the PoB2 compare."""
+        if slot_in is None:
+            slot_in = bool(ev.slots)
+        o = self.out
+        u = o.card('uses', '쓸모 세 가지 · 장착 · 제작 · 판매', '#5a6478')
+        for label, text, style in evaluate.three_uses(ev, swap, has_build=bool(self.state.build_xml),
+                                                       slot_ok=bool(slot_in)):
+            o.line(u, f'{label}: {text}', style)
+
     def _compared(self, res):
         o = self.out
         unread = len(self.ev.unknown) if self.ev else 0
         v = evaluate.swap_verdict(res, unread)
+        if self.ev:
+            self._uses_card(self.ev, v)
         verdict, style = v['text'], v['style']
         accent = {'good': COLORS['good'], 'bad': COLORS['bad'], 'warn': COLORS['warn']}.get(style, '#5a6478')
         c = o.card('compare', f'지금 장비와 비교 (PoB2) · {res["slot_ko"]} · 지금: {res["current_name"]}', accent)
