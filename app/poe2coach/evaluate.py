@@ -145,13 +145,22 @@ def three_uses(ev: Evaluation, swap: dict | None = None, has_build: bool = False
         out.append(('제작', '고유 아이템은 제작 대상이 아니에요', 'dim'))
     elif it.rarity in ('Normal', 'Magic'):
         out.append(('제작', '제작 시작 재료 후보 (제작 코치로 보내기)', 'gold'))
+    elif it.flags & {'Mirrored', 'Unmodifiable'}:
+        out.append(('제작', '복제됐거나 수정할 수 없어서 못 바꿔요', 'bad'))
+    elif 'Unidentified' in it.flags:
+        out.append(('제작', '미확인 아이템: 먼저 감정하세요', 'warn'))
     elif it.rarity == 'Rare' and it.base:
+        # open slots only when the craft reader is sure of every line (review 10d9919): an unknown base, a line with
+        # no prefix/suffix or an untranslated line means the count could be wrong, so say why instead.
         try:
             state = coach.analyze(it, [])
-            free = state.free('prefix') + state.free('suffix')
+            doubt = [p for p in state.problems if '아이템 레벨' not in p]
+            free = None if doubt else state.free('prefix') + state.free('suffix')
         except Exception:                                   # noqa: BLE001 - unknown base
-            free = None
-        if free is None:
+            doubt, free = [], None
+        if doubt:
+            out.append(('제작', '빈 칸 확인 불가: ' + doubt[0], 'dim'))
+        elif free is None:
             out.append(('제작', '빈 칸을 알아보지 못했어요', 'dim'))
         elif free:
             out.append(('제작', f'빈 칸 {free}개: 더 붙일 수 있어요 (제작 코치에서 확률 보기)', 'good'))

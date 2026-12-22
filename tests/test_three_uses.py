@@ -35,5 +35,58 @@ class ThreeUses(unittest.TestCase):
             self.assertEqual(evaluate.three_uses(ev)[1][2], 'bad')
 
 
+    def test_blocked_items_say_why(self):
+        for line, flag, word in (('Mirrored', 'Mirrored', '복제'), ('Unidentified', 'Unidentified', '감정')):
+            ev = evaluate.read(QUIVER.replace('18% increased Attack Speed\n', '18% increased Attack Speed\n--------\n' + line + '\n'))
+            self.assertIn(flag, ev.item.flags)              # the parser read the flag first
+            self.assertIn(word, evaluate.three_uses(ev)[1][1])
+
+    def test_unsure_lines_hide_the_open_slot_count(self):
+        plain = '\n'.join(ln for ln in QUIVER.split('\n') if not ln.startswith('{'))   # normal Ctrl+C copy
+        self.assertIn('빈 칸', evaluate.three_uses(evaluate.read(plain))[1][1])
+        ev = evaluate.read(plain + 'Zzz unknown line 12\n')
+        self.assertTrue(ev.item.unknown_lines or any(m.affix is None for m in ev.item.explicit))
+        line = evaluate.three_uses(ev)[1][1]
+        self.assertIn('확인 불가', line)
+        self.assertNotIn('빈 칸 1', line)
+        self.assertIn('빈 칸', evaluate.three_uses(evaluate.read(QUIVER))[1][1])   # normal rare still shows it
+        self.assertNotIn('확인 불가', evaluate.three_uses(evaluate.read(QUIVER))[1][1])
+
+
+class StaleCompare(unittest.TestCase):
+    """Review 10d9919: an old PoB2 answer must not overwrite the card of a newer item / build / slot."""
+
+    def test_only_the_latest_request_lands(self):
+        import threading, time
+        from poe2coach.ui import page_item, common
+        calls, slow = [], threading.Event()
+
+        class FakeItem:
+            pass
+
+        class Page:
+            _slot_key = lambda self: 'Weapon 2'
+            _compared = lambda self, r: calls.append(('done', r))
+            _compare_fail = lambda self, m: calls.append(('fail', m))
+
+        pg = Page()
+        pg.state = type('S', (), {'build_xml': 'x', 'status': lambda self, w: None, 'engine': lambda self: None})()
+        a, b = FakeItem(), FakeItem()
+        orig = evaluate.compare
+        try:
+            evaluate.compare = lambda eng, xml, item, slot: (slow.wait(2) if item is a else None) or item
+            pg.ev = type('E', (), {'item': a})()
+            page_item.ItemPage.compare(pg, quiet=True)
+            pg.ev = type('E', (), {'item': b})()
+            page_item.ItemPage.compare(pg, quiet=True)
+            time.sleep(0.3)
+            slow.set()
+            time.sleep(0.3)
+            common.pump_results()
+        finally:
+            evaluate.compare = orig
+        self.assertEqual(calls, [('done', b)])
+
+
 if __name__ == '__main__':
     unittest.main()

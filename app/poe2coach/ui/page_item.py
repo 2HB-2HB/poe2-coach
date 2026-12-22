@@ -393,8 +393,22 @@ class ItemPage(ttk.Frame):
                 return
             raise
         item, xml = self.ev.item, self.state.build_xml
-        run_bg(self, lambda: evaluate.compare(eng, xml, item, slot), self._compared,
-               lambda m: self._compare_fail(m), state=self.state, busy='PoB2로 비교 중...')
+        req = object()
+        self._compare_req = req
+
+        def current():
+            # review 10d9919: a slow answer for item A must not land on item B's card, or after a build/slot change
+            return (getattr(self, '_compare_req', None) is req and self.ev is not None and self.ev.item is item
+                    and self.state.build_xml is xml and self._slot_key() == slot)
+
+        def finish(fn, arg, word):
+            if current():                       # a stale answer leaves the newer request's "비교 중" alone too
+                self.state.status(word)
+                fn(arg)
+
+        self.state.status('PoB2로 비교 중...')
+        run_bg(self, lambda: evaluate.compare(eng, xml, item, slot), lambda res: finish(self._compared, res, '완료'),
+               lambda m: finish(self._compare_fail, m, '오류'))
 
     def _compare_fail(self, msg):
         if self.state.app and hasattr(self.state.app, 'card_compare'):
