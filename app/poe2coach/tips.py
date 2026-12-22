@@ -143,3 +143,84 @@ def campaign_fixes(areas: dict, quests: list):
                 entry['kind'] = 'choice'
                 a['rewards'].append(entry)
     quests[:] = [q for q in quests if q.get('act') != 'Act 7']
+
+
+# ------------------------------------------------------------------ pictures for the act map
+ELEMENT = (('화염', '#e0603a'), ('냉기', '#58b4e8'), ('번개', '#f2cf3a'), ('카오스', '#b06ad8'))
+
+
+def reward_look(r: dict) -> dict:
+    """How a campaign reward is drawn: {'item': picture name or None, 'color', 'glyph', 'short', 'choice': n}.
+    Game pictures where the reward IS an item (book of specialisation, barya, ultimatum, charm); a coloured badge
+    for stats (resistance colour by element, spirit, life, mana)."""
+    text = r.get('reward_kr', '')
+    kind = r.get('kind')
+    opts = (r.get('choice') or {}).get('options') or []
+    look = {'item': None, 'color': '#8a93a6', 'glyph': '', 'short': text.split(' (')[0].split(', 그리고')[0],
+            'choice': len(opts)}
+    num = re.search(r'[+-]?\d+%?', text)
+    if kind == 'passive':
+        look.update(item='Book of Specialisation', color='#e8b64c', short='패시브 ' + (num.group(0) if num else ''))
+    elif kind == 'ascend':
+        look.update(item='Djinn Barya' if '바리야' in text else 'Inscribed Ultimatum', color='#c8a2ff',
+                    short='전직 시련 열쇠')
+    elif kind == 'charm':
+        look.update(item='Thawing Charm', color='#7fd1a8', short='호신부 슬롯 +1')
+    elif kind == 'res':
+        cols = [c for w, c in ELEMENT if w in text or any(w in o for o in opts)]
+        look.update(color=cols[0] if len(cols) == 1 else '#e8b64c', glyph='저항' if not num else num.group(0),
+                    colors=cols)
+        if opts:
+            look['short'] = '능력치 또는 저항'
+    elif kind == 'spirit':
+        look.update(color='#9d7bff', glyph=num.group(0) if num else '', short=text)
+    elif kind == 'life' or '생명력' in text and kind not in ('other',):
+        look.update(color='#e05555', glyph=num.group(0) if num else '', short=text)
+    elif kind == 'unlock':
+        look.update(color='#9aa4b5', glyph='⚒', short=text.replace(' 사용 가능', ''))
+    elif '마나' in text:
+        look.update(color='#4f8fe8', glyph=num.group(0) if num else '', short=text)
+    if opts and kind == 'other':
+        look.update(color='#e8b64c', glyph='◇', short=f'{len(opts)}개 중 하나 선택')
+    return look
+
+
+def act_path(act: dict) -> list:
+    """Zones of one act in story order (campaign data order), each with its rewards from the tips data:
+    [(area id, zone name, [reward, ...])]. Towns and side areas without rewards are kept as small stops so the
+    path reads like the act's quest map."""
+    from . import campaign
+    want = {}
+    for r in act.get('rewards', []):
+        want.setdefault(r.get('area'), []).append(r)
+    n = act.get('act')
+    out, seen = [], set()
+    for k, a in campaign.data().get('areas', {}).items():
+        if a.get('act') != n or a.get('interlude') or a.get('town') or k.startswith('Expedition'):
+            continue
+        out.append((k, a.get('kr') or a.get('en', ''), want.get(k, [])))
+        seen.add(k)
+    for k, rs in want.items():                     # a reward zone the zone list lacks (endgame town) goes last
+        if k not in seen:
+            out.append((k, rs[0].get('zone_kr', ''), rs))
+    return out
+
+
+def act_totals(act: dict) -> list:
+    """Short summary chips for an act: [('패시브', '+6', colour), ...]."""
+    tot = {}
+    for r in act.get('rewards', []):
+        k = r.get('kind')
+        m = re.search(r'\+(\d+)', r.get('reward_kr', ''))
+        if k == 'passive' and m:
+            tot['패시브'] = tot.get('패시브', 0) + int(m.group(1))
+        elif k == 'spirit' and m:
+            tot['정신력'] = tot.get('정신력', 0) + int(m.group(1))
+        elif k == 'res':
+            tot['저항'] = tot.get('저항', 0) + 1
+        elif k == 'ascend':
+            tot['전직 열쇠'] = tot.get('전직 열쇠', 0) + 1
+        elif (r.get('choice') or {}).get('options'):
+            tot['고르기'] = tot.get('고르기', 0) + 1
+    col = {'패시브': '#e8b64c', '정신력': '#9d7bff', '저항': '#58b4e8', '전직 열쇠': '#c8a2ff', '고르기': '#7fd1a8'}
+    return [(k, (f'+{v}' if k in ('패시브', '정신력') else f'{v}개'), col[k]) for k, v in tot.items()]

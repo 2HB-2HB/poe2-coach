@@ -6,6 +6,7 @@ weight list that the base has decides the weight (0 = cannot roll).
 """
 from __future__ import annotations
 
+import itertools
 import re
 from dataclasses import dataclass
 from functools import lru_cache
@@ -236,23 +237,103 @@ def ko_line(line: str) -> str:
     line = re.sub(r'^(\{[^}]*\})+', '', line).strip()        # PoB tags: {variant:1}, {unscalable}
     line = plain(line)
     if '\n' in line:                              # one mod on two lines (poe.ninja uniques)
-        whole = ko_line(line.replace('\n', ' '))
-        if whole != line.replace('\n', ' '):
+        flat = line.replace('\n', ' ')
+        whole = ko_line(flat)
+        if whole != flat:
             return whole
+        slashed = line.replace('\n', ' / ')      # game data keeps some multi-line mods as 'a / b / c'
+        whole = ko_line(slashed)
+        if whole != slashed:
+            return whole.replace(' / ', '\n')
         return '\n'.join(ko_line(x) for x in line.split('\n'))
+    found = _TOKEN.findall(line)
     key = template(line)
-    ko = datastore.en_to_ko_stats().get(key) or datastore.en_to_ko_stats_folded().get(key.casefold())
+    ko = _lookup(key)
+    if not ko and '-#' in key:
+        # '-(12-6)% to ...' (a negative range, home 1.7.6 Atziri's Step): the game text is the '#% to ...' line with
+        # the signed value in it, the same as '-10% to ...'
+        ko = _lookup(key.replace('-#', '#', 1))
+    if not ko and 1 < len(found) <= 3:
+        # a number that is part of the game sentence ('... while you have at least 200 Dexterity'): try keys
+        # with some numbers kept as written
+        for keep in itertools.product((False, True), repeat=len(found)):
+            if not any(keep) or all(keep):
+                continue
+            it = iter(keep)
+            k = _TOKEN.sub(lambda m: m.group(0).lstrip('+') if next(it) else '#', line)
+            ko = _lookup(clean(k).replace('+#', '#'))
+            if ko:
+                found = [f for f, kp in zip(found, keep) if not kp]
+                break
     if not ko:
-        ko = _unique_lines().get(key)              # poe2db unique pages, English/Korean paired (tools/poe2db_unique_lines.py)
-    if not ko:
+        out = _composed(line)
+        if out:
+            return out
         return _poe2db_lines().get(line, line)
-    found = re.findall(r'[+-]?\(-?[\d.]+-[\d.]+\)|[+-]?[\d.]+', line)
     if re.search(r'#\d', ko):                      # positional ('#2' = second number of the English line)
         out = re.sub(r'#(\d)', lambda m: found[int(m.group(1)) - 1] if int(m.group(1)) <= len(found) else '#', ko)
     else:
         vals = iter(found)
         out = re.sub('#', lambda _: next(vals, '#'), ko)
+    out = out.replace('—', '-').replace('–', '-')
     return line if '#' in out else out             # numbers did not fit: the English line, never a broken one
+
+
+_TOKEN = re.compile(r'[+-]?\(-?[\d.]+-[\d.]+\)|[+-]?[\d.]+')
+
+
+def _lookup(key: str):
+    return (datastore.en_to_ko_stats().get(key) or datastore.en_to_ko_stats_folded().get(key.casefold())
+            or _unique_lines().get(key))       # poe2db unique pages, English/Korean paired (tools/poe2db_unique_lines.py)
+
+
+_HANGUL = re.compile('[가-힣]')
+_LEVEL_ALL = re.compile(r'^([+-]?(?:\(-?[\d.]+-[\d.]+\)|[\d.]+)) to Level of all (.+) Skills$')
+_RADIUS = re.compile(r'^(Small|Notable) Passive Skills in Radius also grant (.+)$')
+_RADIUS_KO = {'Small': '반경 내 소형 패시브 스킬이 {}도 부여', 'Notable': '반경 내 주요 패시브 스킬이 {}도 부여'}
+
+
+_FROM_NOTHING = re.compile(r'^Passives in Radius of (.+) can be Allocated without being connected to your tree$')
+_BECOMES = re.compile(r'^One Conquered Notable Passive Skill becomes (.+)$')
+_NAMES = None
+
+
+def _passive_name_ko(name: str):
+    """Korean name of a keystone / notable a unique names (poe2db Korean page titles, data/unique_names_ko.json)."""
+    global _NAMES
+    if _NAMES is None:
+        try:
+            _NAMES = datastore.load('unique_names_ko.json')
+        except (OSError, ValueError):
+            _NAMES = {}
+    return _NAMES.get(name)
+
+
+def _composed(line: str):
+    """Lines built from a game sentence pattern + a part the game data has in Korean (no new words):
+    '+1 to Level of all Barrage Skills' = the game's '모든 X 스킬 레벨 #' with the gem's Korean name (Prism of Belief);
+    'Small Passive Skills in Radius also grant <mod>' = the game's '반경 내 소형 패시브 스킬이 <mod>도 부여'."""
+    m = _LEVEL_ALL.match(line)
+    if m:
+        ko = datastore.ko_name(m.group(2))
+        if ko and _HANGUL.search(ko):
+            return f'모든 {ko} 스킬 레벨 {m.group(1)}'
+        return None
+    ko = _passive_name_ko(line.strip())            # a line that is just a keystone's name (Flesh Crucible)
+    if ko:
+        return ko
+    m = _FROM_NOTHING.match(line)
+    if m and _passive_name_ko(m.group(1)):          # the game's '반경 # 내 ...' sentence with the keystone's name
+        return f'반경 {_passive_name_ko(m.group(1))} 내 패시브 스킬이 트리와 연결되지 않아도 할당 가능'
+    m = _BECOMES.match(line)
+    if m and _passive_name_ko(m.group(1)):
+        return f'점거된 주요 패시브 스킬 하나가 {_passive_name_ko(m.group(1))}(으)로 변경'
+    m = _RADIUS.match(line)
+    if m:
+        inner = ko_line(m.group(2))
+        if inner != m.group(2) and not re.search(r'[A-Za-z]{3,}', inner):
+            return _RADIUS_KO[m.group(1)].format(inner)
+    return None
 
 
 _UNIQUE = None

@@ -39,6 +39,16 @@ def get(lang: str, name: str) -> str:
         return r.read().decode('utf-8', 'replace')
 
 
+def blocks(page: str) -> list:
+    """Whole mods (a mod the page breaks over two lines stays one), for pages whose line counts differ."""
+    out = []
+    for m in MOD.finditer(page):
+        t = clean(html.unescape(re.sub(r'<[^>]+>', '', re.sub(r'<br\s*/?>', ' ', m.group(1)))))
+        if t:
+            out.append(t)
+    return out
+
+
 def lines(page: str) -> list:
     out = []
     for m in MOD.finditer(page):
@@ -60,7 +70,9 @@ def bullets(page: str) -> list:
 
 
 def ko_template(en: str, ko: str) -> str | None:
-    """Korean line with #1, #2 ... where the English line's 1st, 2nd ... number goes; None if numbers differ."""
+    """Korean line with #1, #2 ... where the English line's 1st, 2nd ... number goes; None if an English number has
+    no place. A number only the Korean text has stays as it is (the game's '최근 4초 이내' for 'Recently',
+    '1초마다' for 'per second')."""
     en_t = TOKEN.findall(en)
     used = set()
 
@@ -70,11 +82,8 @@ def ko_template(en: str, ko: str) -> str | None:
             if i not in used and e.lstrip('+') == tok.lstrip('+'):
                 used.add(i)
                 return f'#{i + 1}'
-        raise KeyError(tok)
-    try:
-        t = TOKEN.sub(pos, ko)
-    except KeyError:
-        return None
+        return tok
+    t = TOKEN.sub(pos, ko)
     return t if len(used) == len(en_t) else None
 
 
@@ -97,11 +106,15 @@ def main(names_file):
                 if re.search('[가-힣]', ko) and not TOKEN.search(en):
                     data.setdefault(template(en), ko)
                     paired += 1
-        if not us or len(us) != len(kr):
+        pairs = list(zip(us, kr)) if us and len(us) == len(kr) else []
+        cu, ck = blocks(pu), blocks(pk)
+        if cu and len(cu) == len(ck):
+            pairs += list(zip(cu, ck))                 # whole mods too: ninja joins a broken line back up
+        if not pairs:
             print('no pair', name, len(us), len(kr))
             skipped += 1
             continue
-        for en, ko in zip(us, kr):
+        for en, ko in pairs:
             kt = ko_template(en, ko)
             if kt and re.search('[가-힣]', kt):
                 data.setdefault(template(en), kt)

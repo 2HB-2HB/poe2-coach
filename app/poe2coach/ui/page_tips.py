@@ -1,4 +1,5 @@
-"""팁 탭: 막별 꼭 챙길 영구 보상, 전직 포인트, 목걸이 주입(환영 액체 감정) 조합, 각종 팁.
+"""팁 탭: 그림으로 보는 막별 퀘스트 지도(꼭 챙길 영구 보상), 전직 포인트 흐름, 목걸이 주입(액체 감정 3개 → 패시브),
+각종 팁 카드. 긴 설명은 마우스를 올리면 나와요 (user 2026-12-22: "텍스트보다 이미지 도식화").
 
 자료는 앱에 들어 있는 data/tips.json, data/instill.json (2026-12-22 기준). 인터넷은 "시세 다시 계산"을 누를 때만
 poe.ninja에 써요. 게임 화면·클립보드는 읽지 않아요."""
@@ -9,37 +10,105 @@ import webbrowser
 from tkinter import ttk
 
 from .. import tips as T
-from .common import px, FlowFrame, TextBox, button, run_bg
+from .common import COLORS, FONT, FONT_B, FONT_BIG, px, button, run_bg, place_tip, pointer_left
+
+BG = COLORS['bg']
+PANEL = COLORS['panel']
+LINE = COLORS['line']
+SMALL = (FONT[0], FONT[1] - 1)
+ROAD = '#4a3f22'
 
 
-class _Box(TextBox):
-    """TextBox with clickable source links."""
+def _icons(widget):
+    root = widget.winfo_toplevel()
+    ic = getattr(root, '_game_icons', None)
+    if ic is None:
+        from .game_icons import Icons
+        ic = root._game_icons = Icons(root)
+    return ic
 
-    def __init__(self, parent, **kw):
-        super().__init__(parent, **kw)
-        self._n = 0
-        self.text.tag_configure('link', foreground='#6fa8dc', underline=True)
 
-    def link(self, label, url):
-        if not url:
+class _Scroll(tk.Frame):
+    """A canvas that scrolls up and down and redraws itself when its width changes."""
+
+    def __init__(self, parent, draw):
+        super().__init__(parent, bg=BG)
+        self.draw = draw
+        self.c = tk.Canvas(self, bg=BG, highlightthickness=0)
+        sb = ttk.Scrollbar(self, orient='vertical', command=self.c.yview)
+        self.c.configure(yscrollcommand=sb.set)
+        sb.pack(side='right', fill='y')
+        self.c.pack(side='left', fill='both', expand=True)
+        self._lastw = 0
+        self.c.bind('<Configure>', self._resized)
+        for ev in ('<MouseWheel>', '<Button-4>', '<Button-5>'):
+            self.c.bind(ev, self._wheel)
+        self.tip = tk.Frame(self.c, bg='#0f141d', highlightthickness=1, highlightbackground=COLORS['gold'],
+                            padx=10, pady=8)
+        self.c.bind('<Leave>', lambda _e: self.after(60, self._leave))
+
+    def _resized(self, e):
+        if abs(e.width - self._lastw) > 4:
+            self._lastw = e.width
+            self.redraw()
+
+    def redraw(self):
+        self.c.delete('all')
+        self.c._keep = []
+        self.hide_tip()
+        h = self.draw(self.c, max(self.c.winfo_width(), px(600)))
+        self.c.configure(scrollregion=(0, 0, self.c.winfo_width(), max(h, self.c.winfo_height())))
+
+    def _wheel(self, e):
+        bb = self.c.bbox('all')
+        if not bb or bb[3] <= self.c.winfo_height():
             return
-        self._n += 1
-        tag = f'url{self._n}'
-        self.write(label, 'link', tag)
-        self.text.tag_bind(tag, '<Button-1>', lambda _e, u=url: webbrowser.open(u))
-        self.text.tag_bind(tag, '<Enter>', lambda _e: self.text.configure(cursor='hand2'))
-        self.text.tag_bind(tag, '<Leave>', lambda _e: self.text.configure(cursor=''))
+        self.c.yview_scroll(-3 if (getattr(e, 'delta', 0) > 0 or getattr(e, 'num', 0) == 4) else 3, 'units')
 
-    def sources(self, keys):
-        keys = list(dict.fromkeys(k for k in keys or [] if T.source_url(k).startswith('http')))
-        if not keys:
-            return
-        self.write('   출처: ', 'dim')
-        for i, k in enumerate(keys):
-            if i:
-                self.write(' · ', 'dim')
-            self.link(T.source_label(k), T.source_url(k))
-        self.write('\n')
+    # hover card
+    def show_tip(self, e, rows):
+        if getattr(self.tip, '_rows', None) != rows:
+            for w in self.tip.winfo_children():
+                w.destroy()
+            for text, style in rows:
+                if not text:
+                    continue
+                fg = {'gold': COLORS['gold'], 'good': COLORS['good'], 'dim': COLORS['dim'], 'warn': COLORS['warn'],
+                      'blue': COLORS['blue']}.get(style, COLORS['fg'])
+                font = FONT_B if style in ('gold', 'bold') else FONT
+                tk.Label(self.tip, text=text, bg='#0f141d', fg=fg, font=font, justify='left', anchor='w',
+                         wraplength=px(380)).pack(anchor='w', fill='x')
+            self.tip._rows = rows
+            self.tip._at = None
+        place_tip(self.tip, self.c, e.x, e.y)
+
+    def hide_tip(self):
+        self.tip.place_forget()
+        self.tip._at = None
+        self.tip._rows = None
+
+    def _leave(self):
+        if pointer_left(self.c, self.tip):
+            self.hide_tip()
+
+
+def _wrap(c, x, y, text, width, font=FONT, fill=None, anchor='n', justify='center'):
+    return c.create_text(x, y, text=text, width=width, font=font, fill=fill or COLORS['fg'], anchor=anchor,
+                         justify=justify)
+
+
+def _bottom(c, item):
+    bb = c.bbox(item)
+    return bb[3] if bb else 0
+
+
+def _chip(c, x, y, text, col, font=SMALL):
+    """A small framed label; returns its right edge."""
+    t = c.create_text(x + px(8), y, anchor='w', text=text, fill=col, font=font)
+    bb = c.bbox(t)
+    r = c.create_rectangle(x, bb[1] - px(3), bb[2] + px(8), bb[3] + px(3), fill=PANEL, outline=col)
+    c.tag_raise(t, r)
+    return bb[2] + px(8)
 
 
 class TipsPage(ttk.Frame):
@@ -50,93 +119,237 @@ class TipsPage(ttk.Frame):
         super().__init__(parent, padding=10)
         self.state = state
         self.live = None              # {english emotion name: divine, '_ex_per_div': n} after "시세 다시 계산"
-        ttk.Label(self, text='막별로 꼭 챙길 영구 보상, 전직 포인트, 목걸이 주입 조합, 알아 두면 좋은 팁을 모았어요. '
-                             '"확인 필요"는 자료가 하나뿐이라 게임에서 한 번 더 봐야 하는 내용이에요.',
-                  wraplength=px(1000)).pack(anchor='w')
         self.nb = ttk.Notebook(self)
-        self.nb.pack(fill='both', expand=True, pady=(6, 0))
-        self._build_rewards()
-        self._build_ascend()
+        self.nb.pack(fill='both', expand=True)
+        self.acts = _Scroll(self.nb, self._draw_acts)
+        self.nb.add(self.acts, text='막별 퀘스트 지도')
+        self.asc = _Scroll(self.nb, self._draw_ascend)
+        self.nb.add(self.asc, text='전직 포인트 · 엔드게임 보상')
         self._build_instill()
         self._build_tips()
-        state.on_build(lambda *_a: self.render_instill())
+        state.on_build(lambda *_a: self.ins.redraw())
 
-    # ------------------------------------------------------------------ 막별 보상
-    def _build_rewards(self):
-        f = ttk.Frame(self.nb, padding=6)
-        self.nb.add(f, text='막별 꼭 챙길 보상')
-        o = _Box(f, height=30)
-        o.pack(fill='both', expand=True)
+    # ------------------------------------------------------------------ 막별 퀘스트 지도
+    @staticmethod
+    def _done_key(r):
+        return f'{r.get("area")}|{r.get("reward_kr")}'
+
+    def _toggle_done(self, r):
+        done = list(getattr(self.state.settings, 'tips_done', []) or [])
+        k = self._done_key(r)
+        if k in done:
+            done.remove(k)
+        else:
+            done.append(k)
+        self.state.settings.tips_done = done
+        try:
+            self.state.settings.save()
+        except Exception:
+            pass
+        top = self.acts.c.yview()[0]
+        self.acts.redraw()
+        self.acts.c.yview_moveto(top)
+
+    def _reward_icon(self, c, x, y, r, done, tag):
+        """A round badge for one reward: game picture when the reward is an item, a coloured stat badge otherwise."""
+        lk = T.reward_look(r)
+        rad = px(25)
+        col = lk['color'] if not done else '#5c6880'
+        c.create_oval(x - rad - 4, y - rad - 4, x + rad + 4, y + rad + 4, fill=BG, outline='', tags=tag)
+        cols = lk.get('colors') or []
+        c.create_oval(x - rad, y - rad, x + rad, y + rad, outline=col, width=3, fill=PANEL, tags=tag)
+        if len(cols) > 1 and not done:                     # pick-one between elements: the ring in their colours
+            step = 360 / len(cols)
+            for i, cc in enumerate(cols):
+                c.create_arc(x - rad, y - rad, x + rad, y + rad, start=90 + i * step, extent=step, style='arc',
+                             outline=cc, width=4, tags=tag)
+        img = _icons(self).tip(lk['item'], px(40), dim=done) if lk['item'] else None
+        if img is not None:
+            c.create_image(x, y, image=img, tags=tag)
+        else:
+            c.create_text(x, y, text=lk['glyph'] or '★', fill=col, font=FONT_B, tags=tag)
+        if lk['choice']:
+            c.create_rectangle(x + rad - px(12), y - rad - px(8), x + rad + px(18), y - rad + px(10),
+                               fill='#3a3220', outline=COLORS['gold'], tags=tag)
+            c.create_text(x + rad + px(3), y - rad + px(1), text='택1', fill=COLORS['gold'], font=SMALL, tags=tag)
+        if done:
+            c.create_oval(x + rad - px(12), y + rad - px(12), x + rad + px(8), y + rad + px(8), fill=COLORS['good'],
+                          outline='', tags=tag)
+            c.create_text(x + rad - px(2), y + rad - px(2), text='✓', fill='#0f141d', font=FONT_B, tags=tag)
+        return lk
+
+    def _draw_acts(self, c, W):
         cr = T.tips().get('campaign_rewards', {})
+        done = set(getattr(self.state.settings, 'tips_done', []) or [])
+        y = px(10)
+        t = c.create_text(px(14), y, anchor='nw', fill=COLORS['dim'], font=SMALL, width=W - px(30),
+                          text='막마다 지나가는 지역을 길로 이었어요. 큰 동그라미가 꼭 챙길 영구 보상이에요. 마우스를 올리면 할 일이 '
+                               '나오고, 누르면 "챙김" ✓ 표시가 돼요 (다시 누르면 취소). "택1"은 하나만 고르는 보상이에요.')
+        y = _bottom(c, t) + px(14)
         tot = cr.get('totals') or {}
         if tot:
             res = tot.get('res') or {}
-            o.line('캠페인 영구 보상 합계', 'gold', 'big')
-            o.line(f'무기 세트 패시브 포인트 {tot.get("weapon_set_passive", "?")} · 정신력 {tot.get("spirit", "?")} · '
-                   f'화염/냉기/번개 저항 각 {res.get("fire", "?")}% · 생명력 +{tot.get("life_flat", "?")}, '
-                   f'{tot.get("life_pct", "?")}% · 마나 {tot.get("mana_pct", "?")}% · 호신부 슬롯 {tot.get("charm_slots", "?")}')
-            if tot.get('note_kr'):
-                o.line(tot['note_kr'], 'dim')
-            o.line()
+            chips = [('패시브', f'+{tot.get("weapon_set_passive", "?")}', '#e8b64c'),
+                     ('정신력', f'+{tot.get("spirit", "?")}', '#9d7bff'),
+                     ('화염 저항', f'+{res.get("fire", "?")}%', '#e0603a'), ('냉기 저항', f'+{res.get("cold", "?")}%', '#58b4e8'),
+                     ('번개 저항', f'+{res.get("lightning", "?")}%', '#f2cf3a'),
+                     ('생명력', f'+{tot.get("life_flat", "?")}, {tot.get("life_pct", "?")}%', '#e05555'),
+                     ('호신부 슬롯', f'+{tot.get("charm_slots", "?")}', '#7fd1a8')]
+            c.create_text(px(14), y + px(12), anchor='w', text='캠페인 전체 합계', fill=COLORS['gold'], font=FONT_BIG)
+            x = px(170)
+            for name, val, col in chips:
+                if x + px(130) > W:
+                    x, y = px(170), y + px(32)
+                x = _chip(c, x, y + px(12), f'{name} {val}', col, FONT_B) + px(6)
+            y += px(44)
         for act in cr.get('acts', []):
-            o.line(act.get('title') or f'{act.get("act")}장', 'gold', 'big')
-            for r in act.get('rewards', []):
-                o.write(f'• {r.get("zone_kr", "")}', 'bold')
-                o.write(f' — {r.get("do_kr", "")}\n')
-                o.write('   → ', 'dim')
-                o.write(r.get('reward_kr', ''), 'good')
-                c = T.conf_label(r.get('confidence'))
-                if c:
-                    o.write(f'  [{c}]', 'warn')
-                o.write('\n')
-                for opt in (r.get('choice') or {}).get('options') or []:
-                    o.line(f'      ◇ {opt}', 'blue')
-                if r.get('note_kr'):
-                    o.line(f'   ※ {r["note_kr"]}', 'dim')
-                o.sources(r.get('sources'))
-            o.line()
+            y = self._draw_act(c, W, y, act, done) + px(22)
+        return y
 
-    # ------------------------------------------------------------------ 전직 / 엔드게임 영구 보상
-    def _build_ascend(self):
-        f = ttk.Frame(self.nb, padding=6)
-        self.nb.add(f, text='전직 포인트 · 엔드게임 보상')
-        o = _Box(f, height=30)
-        o.pack(fill='both', expand=True)
-        o.line('전직 포인트 8점 모으기', 'gold', 'big')
-        for a in T.tips().get('ascendancy_points', []):
-            o.write(f'• {a.get("points")}점', 'bold')
-            o.write(f'  (레벨 {a.get("level")} 즈음)  ', 'dim')
-            o.write(a.get('how_kr', ''))
-            c = T.conf_label(a.get('confidence'))
-            o.line(f'  [{c}]' if c else '', 'warn')
-        o.line()
-        o.line('엔드게임 탐험 영구 보상', 'gold', 'big')
-        for b in T.tips().get('endgame_permanent', []):
-            o.write(f'• {b.get("kr")}', 'bold')
-            o.line(f'  {b.get("effect_kr", "")}', 'good')
-        o.sources(['db_boon'])
+    def _draw_act(self, c, W, y, act, done):
+        c.create_rectangle(px(8), y, W - px(8), y + px(40), fill='#202a3b', outline='')
+        c.create_rectangle(px(8), y, px(14), y + px(40), fill=COLORS['gold'], outline='')
+        c.create_text(px(26), y + px(20), anchor='w', text=act.get('title') or f'{act.get("act")}장',
+                      fill=COLORS['gold'], font=FONT_BIG)
+        x = px(90)
+        for name, val, col in T.act_totals(act):
+            x = _chip(c, x, y + px(20), f'{name} {val}', col) + px(6)
+        rs_all = act.get('rewards', [])
+        got = sum(1 for r in rs_all if self._done_key(r) in done)
+        c.create_text(W - px(20), y + px(20), anchor='e', text=f'챙김 {got}/{len(rs_all)}',
+                      fill=COLORS['good'] if rs_all and got == len(rs_all) else COLORS['dim'], font=FONT_B)
+        y += px(58)
+        path = T.act_path(act)
+        cols = max(3, int((W - px(40)) // px(140)))
+        dx = (W - px(40)) / cols
+        row_h = px(150)
+        pts = []
+        for i, (area, name, rs) in enumerate(path):
+            row, col = divmod(i, cols)
+            if row % 2:                                    # winding road: every other row runs right to left
+                col = cols - 1 - col
+            pts.append((px(20) + dx * (col + 0.5), y + px(30) + row * row_h, area, name, rs))
+        for (x0, y0, *_a), (x1, y1, *_b) in zip(pts, pts[1:]):
+            if y0 == y1:
+                c.create_line(x0, y0, x1, y1, fill=ROAD, width=px(6), capstyle='round')
+            else:                                          # row change: the road turns down at the edge
+                c.create_line(x0, y0, x0, y1, fill=ROAD, width=px(6), capstyle='round', smooth=True)
+        if pts:                                            # start flag
+            x0, y0 = pts[0][0], pts[0][1]
+            c.create_text(x0 - dx / 2 + px(6), y0 - px(26), anchor='w', text='시작', fill=COLORS['dim'], font=SMALL)
+        bottom = y
+        for x, yy, area, name, rs in pts:
+            if not rs:
+                c.create_oval(x - px(7), yy - px(7), x + px(7), yy + px(7), fill='#3b4558', outline='#5c6880', width=2)
+                bottom = max(bottom, _bottom(c, _wrap(c, x, yy + px(12), name, dx - px(12), SMALL, '#8a93a6')))
+                continue
+            shown = rs[:2]                                 # two rewards in one zone sit side by side
+            for j, r in enumerate(shown):
+                ox = (j - (len(shown) - 1) / 2) * px(60)
+                tag = f'rw_{area}_{j}'
+                lk = self._reward_icon(c, x + ox, yy, r, self._done_key(r) in done, tag)
+                c.tag_bind(tag, '<Motion>', lambda e, r=r: self._act_tip(e, r))
+                c.tag_bind(tag, '<Enter>', lambda e, r=r: (c.configure(cursor='hand2'), self._act_tip(e, r)))
+                c.tag_bind(tag, '<Leave>', lambda _e: (c.configure(cursor=''), self.acts.after(60, self.acts._leave)))
+                c.tag_bind(tag, '<Button-1>', lambda _e, r=r: self._toggle_done(r))
+            all_done = all(self._done_key(r) in done for r in rs)
+            t = _wrap(c, x, yy + px(34), name, dx - px(8), FONT_B, '#8a93a6' if all_done else COLORS['fg'])
+            yb = _bottom(c, t)
+            for r in rs:
+                lk = T.reward_look(r)
+                t = _wrap(c, x, yb + px(1), lk['short'], dx - px(8), SMALL, '#8a93a6' if all_done else lk['color'])
+                yb = _bottom(c, t)
+            bottom = max(bottom, yb)
+        return bottom
+
+    def _act_tip(self, e, r):
+        rows = [(r.get('zone_kr', ''), 'gold'), ('할 일: ' + r.get('do_kr', ''), ''),
+                ('보상: ' + r.get('reward_kr', ''), 'good')]
+        for o in (r.get('choice') or {}).get('options') or []:
+            rows.append(('   ◇ ' + o, 'blue'))
+        if r.get('note_kr'):
+            rows.append(('※ ' + r['note_kr'], 'dim'))
+        conf = T.conf_label(r.get('confidence'))
+        if conf:
+            rows.append((f'[{conf}]', 'warn'))
+        rows.append(('누르면 챙김 표시', 'dim'))
+        self.acts.show_tip(e, rows)
+
+    # ------------------------------------------------------------------ 전직 포인트 흐름 · 엔드게임 보상
+    def _draw_ascend(self, c, W):
+        y = px(14)
+        c.create_text(px(14), y, anchor='nw', text='전직 포인트 8점 모으기', fill=COLORS['gold'], font=FONT_BIG)
+        y += px(40)
+        steps = T.tips().get('ascendancy_points', [])
+        n = max(1, len(steps))
+        gap = px(36)
+        bw = min(px(250), (W - px(30) - (n - 1) * gap) / n)
+        if bw < px(170):                                   # narrow window: two per row
+            n = 2
+            bw = (W - px(30) - gap) / 2
+        bh = px(230)
+        bottom = y
+        for i, s in enumerate(steps):
+            row, col = divmod(i, n)
+            x = px(14) + col * (bw + gap)
+            yy = y + row * (bh + px(24))
+            c.create_rectangle(x, yy, x + bw, yy + bh, fill=PANEL, outline='#c8a2ff', width=2)
+            c.create_text(x + bw / 2, yy + px(28), text=f'{s.get("points")}점', fill='#c8a2ff',
+                          font=(FONT[0], FONT[1] + 10, 'bold'))
+            how = s.get('how_kr', '')
+            items = (['Djinn Barya'] if '바리야' in how else []) + (['Inscribed Ultimatum'] if '결전' in how else [])
+            for j, name in enumerate(items):
+                img = _icons(self).tip(name, px(46))
+                if img is not None:
+                    cx = x + bw / 2 + (j - (len(items) - 1) / 2) * px(84)
+                    c.create_image(cx, yy + px(80), image=img)
+                    if j:
+                        c.create_text(cx - px(42), yy + px(80), text='또는', fill=COLORS['dim'], font=SMALL)
+            c.create_text(x + bw / 2, yy + px(114), text=f'레벨 {s.get("level")} 즈음', fill=COLORS['gold'], font=SMALL)
+            t = _wrap(c, x + bw / 2, yy + px(128), how, bw - px(16), SMALL, '#c4cad6')
+            conf = T.conf_label(s.get('confidence'))
+            if conf:
+                _wrap(c, x + bw / 2, _bottom(c, t) + px(3), f'[{conf}]', bw - px(16), SMALL, COLORS['dim'])
+            if col < n - 1 and i < len(steps) - 1:
+                c.create_line(x + bw + px(5), yy + bh / 2, x + bw + gap - px(5), yy + bh / 2, fill=COLORS['gold'],
+                              width=px(3), arrow='last', arrowshape=(px(10), px(12), px(5)))
+            bottom = max(bottom, yy + bh)
+        y = bottom + px(36)
+        c.create_text(px(14), y, anchor='nw', text='엔드게임 탐험 영구 보상', fill=COLORS['gold'], font=FONT_BIG)
+        y += px(44)
+        boons = T.tips().get('endgame_permanent', [])
+        colors = ['#e05555', '#58b4e8', '#9d7bff', '#e8b64c']
+        glyph = ['생명', '저항', '정신', '패시브']
+        bw = min(px(230), (W - px(30)) / max(1, len(boons)))
+        low = y
+        for i, b in enumerate(boons):
+            x = px(14) + i * bw + bw / 2
+            col = colors[i % len(colors)]
+            c.create_oval(x - px(30), y, x + px(30), y + px(60), fill=PANEL, outline=col, width=3)
+            c.create_text(x, y + px(30), text=glyph[i % len(glyph)], fill=col, font=FONT_B)
+            t = _wrap(c, x, y + px(68), b.get('kr', ''), bw - px(10), FONT_B)
+            low = max(low, _bottom(c, _wrap(c, x, _bottom(c, t) + px(2), b.get('effect_kr', ''), bw - px(10), SMALL,
+                                            COLORS['good'])))
+        return low + px(30)
 
     # ------------------------------------------------------------------ 목걸이 주입
     def _build_instill(self):
-        f = ttk.Frame(self.nb, padding=6)
+        f = tk.Frame(self.nb, bg=BG)
         self.nb.add(f, text='목걸이 주입 (액체 감정)')
-        ttk.Label(f, text='엔드게임에서 열려요(이상한 투영 퀘스트 → 환영 지도 보스 5번 → 시든 버드나무). 감정 3개는 '
-                          '넣는 순서가 중요해요. 트리에서 이미 찍은 패시브는 주입해도 효과가 없어요.',
-                  wraplength=px(1000)).pack(anchor='w')
-        r = FlowFrame(f)
-        r.pack(fill='x', pady=4)
-        ttk.Label(r, text='찾기 (패시브·효과·감정 이름):').pack(side='left')
+        top = tk.Frame(f, bg=BG)
+        top.pack(fill='x', pady=(6, 4))
+        tk.Label(top, text='찾기:', bg=BG, fg=COLORS['fg'], font=FONT).pack(side='left', padx=(4, 4))
         self.q = tk.StringVar()
-        e = ttk.Entry(r, textvariable=self.q, width=24)
-        e.pack(side='left', padx=4)
-        e.bind('<Return>', lambda _e: self.render_instill())
-        button(r, '찾기', self.render_instill).pack(side='left')
-        button(r, '시세 다시 계산 (poe.ninja)', self.refresh_prices).pack(side='left', padx=8)
+        e = tk.Entry(top, textvariable=self.q, width=22, bg=COLORS['input'], fg=COLORS['fg'], relief='flat',
+                     insertbackground=COLORS['fg'], font=FONT)
+        e.pack(side='left', ipady=3)
+        e.bind('<Return>', lambda _e: self.ins.redraw())
+        button(top, '찾기', lambda: self.ins.redraw()).pack(side='left', padx=4)
+        button(top, '시세 다시 계산 (poe.ninja)', self.refresh_prices).pack(side='left', padx=4)
         self.price_info = tk.StringVar(value=f'가격: {T.instill().get("meta", {}).get("fetched", "")} 기준 (저장된 값)')
-        ttk.Label(r, textvariable=self.price_info, foreground='#8a8a8a').pack(side='left')
-        self.io = _Box(f, height=26)
-        self.io.pack(fill='both', expand=True)
-        self.after(300, self.render_instill)
+        tk.Label(top, textvariable=self.price_info, bg=BG, fg=COLORS['dim'], font=SMALL).pack(side='left', padx=6)
+        self.ins = _Scroll(f, self._draw_instill)
+        self.ins.pack(fill='both', expand=True)
 
     def _nodes(self):
         b = getattr(self.state, 'build', None)
@@ -160,50 +373,99 @@ class TipsPage(ttk.Frame):
             return f'약 {ex:,.0f} 엑잘'
         return f'약 {div:.2f} 디바인'
 
-    def _recipe(self, rec, build, mine, why=''):
-        o = self.io
-        o.write(f'• {rec.get("kr")}', 'bold')
-        o.write(f'   {self._cost(rec)}', 'gold')
-        if rec.get('anoint_only'):
-            o.write('  (주입 전용)', 'blue')
-        o.write('\n')
-        o.line('   순서: ' + ' → '.join(f'{i + 1}. {T.emotion_kr(e)}' for i, e in enumerate(rec.get('emotions') or [])))
-        lines = T.effect_lines(rec)
-        for line in lines:
-            o.line(f'   {line}', 'good')
-        if not lines:
-            o.line('   효과: 한국어 설명이 없어요 (게임에서 확인)', 'dim')
-        if why:
-            o.line(f'   {why}', 'dim')
-        note = T.taken_note(rec, build, mine)
-        if note:
-            o.line(f'   ⚠ {note}', 'warn')
+    def _notable_img(self, rec, size):
+        """The passive's own picture in its notable frame (tree art), or None."""
+        try:
+            tree = self.state.get_tree()
+            from . import tree_art as tart
+            root = self.winfo_toplevel()
+            art = getattr(root, '_tree_art', None)
+            if art is None:
+                art = root._tree_art = tart.Art(root)
+            for k in rec.get('tree_ids') or []:
+                n, raw = tree.nodes.get(str(k)), tree.raw.get(str(k)) or {}
+                if n is None:
+                    continue
+                fimg, iimg = art.node(tart.kind_of(n, raw), 'on', raw.get('icon'), size)
+                return art.combo(fimg, iimg)
+        except Exception:
+            return None
+        return None
 
-    def render_instill(self):
-        if not hasattr(self, 'io'):
-            return
-        o = self.io
-        o.clear()
+    def _draw_instill(self, c, W):
         build, mine = self._nodes()
         q = self.q.get().strip()
-        if not q:
-            o.line('얼음 사격 데드아이 추천 (poe.ninja 사용 비율 기준)', 'gold', 'big')
+        y = px(8)
+        t = c.create_text(px(14), y, anchor='nw', width=W - px(30), fill=COLORS['dim'], font=SMALL,
+                          text='엔드게임에서 열려요 (이상한 투영 퀘스트 → 환영 지도 보스 5번 → 시든 버드나무). '
+                               '감정 3개를 1 → 2 → 3 순서대로 넣어야 해요. 트리에 이미 찍은 패시브는 넣어도 효과가 없어요.')
+        y = _bottom(c, t) + px(10)
+        if q:
+            recs = [(r, '') for r in T.search(q, limit=40)]
+            title = f'"{q}" 찾은 조합 {len(recs)}개' + (' (40개까지)' if len(recs) >= 40 else '')
+        else:
+            recs = []
             for p in T.instill().get('deadeye_ice_shot_picks', []):
-                recs = T.by_name(p.get('en')) or [dict(p, tree_ids=[])]
-                why = f'[{T.TIER_KR.get(p.get("tier"), p.get("tier", ""))}] {p.get("why_kr", "")}'
+                found = T.by_name(p.get('en')) or [dict(p, tree_ids=[])]
+                why = f'{T.TIER_KR.get(p.get("tier"), "")} · {p.get("why_kr", "")}'
                 if p.get('usage_pct'):
                     why += f' (사용 {p["usage_pct"]}%)'
-                self._recipe(dict(recs[0], emotions=p.get('emotions') or recs[0].get('emotions')), build, mine, why)
-            o.write('\n')
-            o.sources(['ninja', 'poe2db_le', 'cc_an', 'ol_an'])
-            o.line()
-            o.line(f'전체 조합 {len(T.instill().get("recipes", []))}개: 위 칸에 패시브 이름이나 효과(예: 냉기, 회피)를 '
-                   '넣고 찾기를 눌러요.', 'dim')
-            return
-        found = T.search(q)
-        o.line(f'"{q}" 찾은 조합 {len(found)}개' + (' (60개까지만 보여요)' if len(found) >= 60 else ''), 'gold', 'big')
-        for rec in found:
-            self._recipe(rec, build, mine)
+                recs.append((dict(found[0], emotions=p.get('emotions') or found[0].get('emotions')), why))
+            title = '얼음 사격 데드아이 추천 (poe.ninja 사용 비율 기준)'
+        c.create_text(px(14), y, anchor='nw', text=title, fill=COLORS['gold'], font=FONT_BIG)
+        y += px(36)
+        for rec, why in recs:
+            y = self._recipe_row(c, W, y, rec, why, build, mine) + px(10)
+        if not q:
+            t = c.create_text(px(14), y + px(4), anchor='nw', fill=COLORS['dim'], font=SMALL, width=W - px(30),
+                              text=f'전체 조합 {len(T.instill().get("recipes", []))}개: 위 찾기 칸에 패시브 이름이나 효과(냉기, 회피 ...), '
+                                   '감정 이름을 넣어 보세요.')
+            y = _bottom(c, t) + px(10)
+        return y
+
+    def _recipe_row(self, c, W, y, rec, why, build, mine):
+        x = px(22)
+        ic = _icons(self)
+        for i, em in enumerate(rec.get('emotions') or []):
+            cx = x + px(32)
+            img = ic.tip(em, px(50))
+            if img is not None:
+                c.create_image(cx, y + px(38), image=img)
+            else:
+                c.create_oval(cx - px(20), y + px(18), cx + px(20), y + px(58), outline=COLORS['dim'])
+            c.create_oval(cx - px(32), y + px(8), cx - px(14), y + px(26), fill=COLORS['gold'], outline='')
+            c.create_text(cx - px(23), y + px(17), text=str(i + 1), fill='#0f141d', font=SMALL)
+            c.create_text(cx, y + px(68), text=T.emotion_kr(em), width=px(82), fill=COLORS['dim'], font=SMALL,
+                          anchor='n', justify='center')
+            x += px(74)
+            if i < 2:
+                c.create_text(x + px(4), y + px(38), text='→', fill=COLORS['gold'], font=FONT_BIG)
+                x += px(16)
+        c.create_text(x + px(16), y + px(38), text='⇒', fill=COLORS['gold'], font=(FONT[0], FONT[1] + 8, 'bold'))
+        x += px(40)
+        img = self._notable_img(rec, px(64))
+        if img is not None:
+            c.create_image(x + px(34), y + px(40), image=img)
+            c._keep.append(img)
+        else:
+            c.create_oval(x + px(8), y + px(14), x + px(60), y + px(66), outline=COLORS['gold'], width=2)
+        tx = x + px(80)
+        tw = W - tx - px(24)
+        c.create_text(tx, y + px(10), anchor='nw', text=rec.get('kr', ''), fill=COLORS['fg'], font=FONT_BIG)
+        c.create_text(W - px(20), y + px(12), anchor='ne', text=self._cost(rec), fill=COLORS['gold'], font=FONT_B)
+        lines = T.effect_lines(rec) or ['효과: 한국어 설명이 없어요 (게임에서 확인)']
+        t = c.create_text(tx, y + px(36), anchor='nw', text='\n'.join(lines), width=tw, fill=COLORS['good'], font=SMALL)
+        yb = _bottom(c, t)
+        if why:
+            yb = _bottom(c, c.create_text(tx, yb + px(3), anchor='nw', text=why, width=tw, fill=COLORS['dim'], font=SMALL))
+        note = T.taken_note(rec, build, mine)
+        if note:
+            yb = _bottom(c, c.create_text(tx, yb + px(3), anchor='nw', text='⚠ ' + note, width=tw, fill=COLORS['warn'],
+                                          font=SMALL))
+        bottom = max(y + px(96), yb + px(10))
+        box = c.create_rectangle(px(8), y, W - px(8), bottom, fill=PANEL, outline=LINE)
+        c.tag_lower(box)
+        return bottom
 
     def refresh_prices(self):
         lg = getattr(getattr(self.state, 'settings', None), 'league', '') or 'Standard'
@@ -220,47 +482,79 @@ class TipsPage(ttk.Frame):
         def done(p):
             self.live = p
             self.price_info.set('가격: 방금 poe.ninja에서 받은 시세')
-            self.render_instill()
+            self.ins.redraw()
 
         def fail(msg):
             self.price_info.set(f'시세를 못 받았어요 (저장된 값 사용): {msg}')
         run_bg(self, work, done, fail=fail, state=self.state, busy='poe.ninja에서 액체 감정 시세 받는 중...')
 
-    # ------------------------------------------------------------------ 팁
-    def _build_tips(self):
-        f = ttk.Frame(self.nb, padding=6)
-        self.nb.add(f, text='각종 팁')
-        r = FlowFrame(f)
-        r.pack(fill='x', pady=(0, 4))
-        ttk.Label(r, text='찾기:').pack(side='left')
-        self.tq = tk.StringVar()
-        e = ttk.Entry(r, textvariable=self.tq, width=24)
-        e.pack(side='left', padx=4)
-        e.bind('<Return>', lambda _e: self.render_tips())
-        button(r, '찾기', self.render_tips).pack(side='left')
-        self.to = _Box(f, height=30)
-        self.to.pack(fill='both', expand=True)
-        self.after(300, self.render_tips)
+    # ------------------------------------------------------------------ 팁 카드
+    CAT_COL = {'저항': '#58b4e8', '엔드게임 첫날': '#e8b64c', '죽음과 부활': '#e05555', '경로석': '#7fd1a8',
+               '전직': '#c8a2ff', '패시브': '#e8b64c', '젬': '#6fd08c', '장비와 화폐': '#f0c060',
+               '목걸이 주입': '#9d7bff', '엔드게임 영구 보상': '#e8b64c'}
 
-    def render_tips(self):
-        o = self.to
-        o.clear()
+    def _build_tips(self):
+        f = tk.Frame(self.nb, bg=BG)
+        self.nb.add(f, text='각종 팁')
+        top = tk.Frame(f, bg=BG)
+        top.pack(fill='x', pady=(6, 4))
+        tk.Label(top, text='찾기:', bg=BG, fg=COLORS['fg'], font=FONT).pack(side='left', padx=(4, 4))
+        self.tq = tk.StringVar()
+        e = tk.Entry(top, textvariable=self.tq, width=22, bg=COLORS['input'], fg=COLORS['fg'], relief='flat',
+                     insertbackground=COLORS['fg'], font=FONT)
+        e.pack(side='left', ipady=3)
+        e.bind('<Return>', lambda _e: self.tp.redraw())
+        button(top, '찾기', lambda: self.tp.redraw()).pack(side='left', padx=4)
+        self.tp = _Scroll(f, self._draw_tips)
+        self.tp.pack(fill='both', expand=True)
+
+    def _draw_tips(self, c, W):
         q = self.tq.get().strip().casefold()
-        cat = None
         all_tips = T.tips().get('tips', [])
         order = list(dict.fromkeys(t.get('category') for t in all_tips))
-        for t in sorted(all_tips, key=lambda t: order.index(t.get('category'))):
-            if q and q not in (t.get('title_kr', '') + ' ' + t.get('body_kr', '') + ' ' + t.get('category', '')).casefold():
+        cols = 3 if W >= px(1000) else 2 if W >= px(620) else 1
+        cw = (W - px(16) - (cols - 1) * px(10)) / cols
+        y = px(8)
+        for cat in order:
+            items = [t for t in all_tips if t.get('category') == cat and (not q or q in (
+                t.get('title_kr', '') + ' ' + t.get('body_kr', '') + ' ' + (cat or '')).casefold())]
+            if not items:
                 continue
-            if t.get('category') != cat:
-                cat = t.get('category')
-                o.line()
-                o.line(cat or '', 'gold', 'big')
-            o.write(f'• {t.get("title_kr", "")}', 'bold')
-            o.write(f'  ({T.STAGE_KR.get(t.get("stage"), "")})', 'dim')
-            c = T.conf_label(t.get('confidence'))
-            if c == '확인 필요':
-                o.write(f'  [{c}]', 'warn')
-            o.write('\n')
-            o.line(f'   {t.get("body_kr", "")}')
-            o.sources(t.get('sources'))
+            col = self.CAT_COL.get(cat, COLORS['gold'])
+            c.create_oval(px(10), y + px(3), px(28), y + px(21), fill=col, outline='')
+            c.create_text(px(36), y + px(12), anchor='w', text=cat, fill=col, font=FONT_BIG)
+            y += px(32)
+            row_top, row_bottom = y, y
+            for i, t in enumerate(items):
+                k = i % cols
+                if k == 0 and i:
+                    row_top = row_bottom + px(10)
+                x = px(8) + k * (cw + px(10))
+                row_bottom = max(row_bottom, self._tip_card(c, x, row_top, cw, t, col))
+            y = row_bottom + px(20)
+        return y
+
+    def _tip_card(self, c, x, y, w, t, col):
+        title = c.create_text(x + px(16), y + px(10), anchor='nw', text=t.get('title_kr', ''), width=w - px(28),
+                              fill=COLORS['fg'], font=FONT_B)
+        yb = _bottom(c, title)
+        stage = T.STAGE_KR.get(t.get('stage'), '')
+        unsure = T.conf_label(t.get('confidence')) == '확인 필요'
+        yb = _bottom(c, c.create_text(x + px(16), yb + px(4), anchor='nw', text=stage + ('  · 확인 필요' if unsure else ''),
+                                      fill=COLORS['warn'] if unsure else COLORS['dim'], font=SMALL))
+        yb = _bottom(c, c.create_text(x + px(16), yb + px(6), anchor='nw', text=t.get('body_kr', ''), width=w - px(28),
+                                      fill='#c4cad6', font=SMALL))
+        keys = [k for k in t.get('sources') or [] if T.source_url(k).startswith('http')]
+        if keys:
+            link = c.create_text(x + px(16), yb + px(6), anchor='nw', text=f'출처: {T.source_label(keys[0])} ›',
+                                 fill='#6fa8dc', font=SMALL)
+            c.tag_bind(link, '<Button-1>', lambda _e, u=T.source_url(keys[0]): webbrowser.open(u))
+            c.tag_bind(link, '<Enter>', lambda _e: c.configure(cursor='hand2'))
+            c.tag_bind(link, '<Leave>', lambda _e: c.configure(cursor=''))
+            yb = _bottom(c, link)
+        bottom = yb + px(10)
+        box = c.create_rectangle(x, y, x + w, bottom, fill=PANEL, outline=LINE)
+        stripe = c.create_rectangle(x, y, x + px(5), bottom, fill=col, outline='')
+        c.tag_lower(stripe)
+        c.tag_lower(box)
+        return bottom

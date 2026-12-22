@@ -43,3 +43,23 @@ class Tips(unittest.TestCase):
 
 if __name__ == '__main__':
     unittest.main()
+
+
+class EnglishLeftovers(unittest.TestCase):
+    def test_negative_range(self):
+        from poe2coach.craft import moddb
+        self.assertEqual(moddb.ko_line('-(12-6)% to amount of [Hit|Damage] Prevented by [Deflect|Deflection]'),
+                         '튕겨내기로 방지하는 피해량 -(12-6)%')
+
+    def test_number_in_sentence(self):
+        from poe2coach.craft import moddb
+        self.assertEqual(moddb.ko_line('+(20-21) to [Spirit] while you have at least 200 [Dexterity]'),
+                         '민첩이 200 이상인 상태에서 정신력 +(20-21)')
+
+    def test_composed_only_from_game_parts(self):
+        from poe2coach.craft import moddb
+        self.assertEqual(moddb.ko_line('+1 to Level of all Barrage Skills'), '모든 연발 사격 스킬 레벨 +1')
+        self.assertEqual(moddb.ko_line('+1 to Level of all Nonexistent Thing Skills'),
+                         '+1 to Level of all Nonexistent Thing Skills')      # no Korean name: stays as it was
+        self.assertIn('반경 내 소형 패시브 스킬이', moddb.ko_line(
+            '[SmallPassive|Small Passive] Skills in Radius also grant +(2-4)% to [Resistances|Fire Resistance]'))

@@ -388,14 +388,17 @@ class MarketPage(ttk.Frame):
         names = {v: k for k, v in reward_pick._ko_bases().items()}
         for om in d.get('omens') or []:
             t = om['tier']
-            o.line(f'  {t[:1]}  {names.get(om["en"], om["en"])} ({om["en"]}) · {t[2:]}',
+            from .. import datastore
+            ko = names.get(om['en']) or datastore.ko_name(om['en'])
+            o.line(f'  {t[:1]}  {ko or om["en"]} · {t[2:]}',
                    {'S': 'good', 'A': 'gold'}.get(t[:1], 'dim' if t[:1] == 'D' else None))
         for tip in d.get('ritual_tips') or []:
             o.line('  · ' + tip, 'dim')
         o.line()
-        o.line('원정 유적 룬 (영어 이름 기준)', 'bold')
+        o.line('원정 유적 룬', 'bold')
+        from .. import datastore
         for r in d.get('runes') or []:
-            o.line(f'  {r["tier"]}  {r["en"]}' + (f' · {r["note"]}' if r.get('note') else ''),
+            o.line(f'  {r["tier"]}  {datastore.ko_name(r["en"]) or r["en"]}' + (f' · {r["note"]}' if r.get('note') else ''),
                    'good' if r['tier'] == 'S' else ('bad' if r['tier'] == '피하기' else None))
         for tip in d.get('rune_tips') or []:
             o.line('  · ' + tip, 'dim')

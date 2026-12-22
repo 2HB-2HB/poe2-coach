@@ -97,6 +97,19 @@ def currency_meta() -> dict:
     return _cur
 
 
+_tips = None
+
+
+def tips_meta() -> dict:
+    global _tips
+    if _tips is None:
+        try:
+            _tips = json.loads((DIR / 'tips.json').read_text(encoding='utf-8'))
+        except (OSError, ValueError):
+            _tips = {'size': 64, 'at': {}}
+    return _tips
+
+
 _big = None
 
 
@@ -180,6 +193,14 @@ class Icons:
             if img is not None:
                 return img
         return self.item(f'Rarity: Normal\n{base}', box) if base else None
+
+    def tip(self, en_name, size=40, dim=False):
+        """팁 tab pictures (liquid emotions, reward items) from tips.png."""
+        m = tips_meta()
+        xy = m['at'].get(en_name)
+        if not xy:
+            return None
+        return self._cut('tips.png', (xy[0], xy[1], m['size'], m['size']), (size, size), dim)
 
     def currency(self, en_name, size=32, dim=False):
         m = currency_meta()

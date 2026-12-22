@@ -145,7 +145,7 @@ class MarketBoard(tk.Frame):
         self.loading = False
         self.uniques_loaded = False
         self.shown = []
-        self.icons = IconLoader(self, self._draw_rows, lambda: (self._cat_icons(), self._tablet_icons()))
+        self.icons = IconLoader(self, self._draw_rows, lambda: (self._cat_icons(), self._tablet_icons(), self._slot_icons()))
         self.tipwin = None
         self.tip_row = None
 
@@ -201,9 +201,6 @@ class MarketBoard(tk.Frame):
         cb.bind('<<ComboboxSelected>>', lambda _e: self._sort_changed())
         # slot filter (user 2026-12-22: "아이템은 부위별로 검색"): 투구 / 장갑 / 활 ... from each item's base
         self.slot = tk.StringVar(value=getattr(state.settings, 'market_slot', '') or board.ALL_SLOTS)
-        self.slot_box = ttk.Combobox(bar, textvariable=self.slot, values=[board.ALL_SLOTS], state='readonly', width=9)
-        self.slot_box.pack(side='left', padx=(0, 6))
-        self.slot_box.bind('<<ComboboxSelected>>', lambda _e: self._slot_changed())
         self.pick_btn = tk.Label(bar, text='☑ 체크한 것만', bg=COLORS['button'], fg=COLORS['fg'], padx=10, pady=5,
                                  cursor='hand2', font=FONT)
         self.pick_btn.pack(side='left')
@@ -212,6 +209,13 @@ class MarketBoard(tk.Frame):
                       font=FONT)
         rf.pack(side='left', padx=6)
         rf.bind('<Button-1>', lambda _e: self.refresh(force=True))
+
+        # slot buttons (user 2026-12-22: "드롭다운 말고, 클릭식으로" — 전체 first, then one button per slot)
+        self.slot_row = tk.Frame(right, bg=BG)
+        self.slot_row.pack(fill='x', pady=(0, 4))
+        self.slot_row.bind('<Configure>', lambda e: e.width != getattr(self, '_slot_w', 0) and self._slot_flow(), add='+')
+        self._slot_list = None
+        self._slot_chips = {}
 
         info = tk.Frame(right, bg=BG)
         info.pack(fill='x')
@@ -441,12 +445,63 @@ class MarketBoard(tk.Frame):
         self.state.settings.save()
         self._refilter()
 
+    def pick_slot(self, v):
+        self.slot.set(v)
+        self._slot_changed()
+
     def _slot_values(self):
-        vals = [board.ALL_SLOTS] + board.slots([r for r in self.rows if self.cat in ('all', 'fav') or r['cat'] == self.cat])
+        rows = [r for r in self.rows if self.cat in ('all', 'fav') or r['cat'] == self.cat]
+        vals = [board.ALL_SLOTS] + board.slots(rows)
         cur = self.slot.get()
         if cur not in vals and cur != board.ALL_SLOTS:
             vals.append(cur)                      # a saved pick whose list has not loaded yet stays chosen
-        self.slot_box['values'] = vals
+        if vals != self._slot_list:
+            self._slot_list = vals
+            for w in self.slot_row.winfo_children():
+                w.destroy()
+            self._slot_chips = {}
+            best = {}                             # most traded item of each slot = its picture
+            for r in rows:
+                k = board.slot_of(r)
+                if r.get('image') and (k not in best or (r.get('stock') or 0) > (best[k].get('stock') or 0)):
+                    best[k] = r
+            for v in (vals if len(vals) > 2 or cur != board.ALL_SLOTS else []):
+                b = tk.Label(self.slot_row, text=('전체' if v == board.ALL_SLOTS else v), font=(FONT[0], FONT[1] - 1), padx=6, pady=1,
+                             cursor='hand2', compound='left', highlightthickness=1)
+                row = best.get(v)
+                img = self.icons.get(row.get('image'), px(18)) if row else None
+                if img is not None:
+                    b.configure(image=img)
+                    b.image = img
+                b.bind('<Button-1>', lambda _e, x=v: self.pick_slot(x))
+                self._slot_chips[v] = b
+            self._slot_flow()
+        for v, b in self._slot_chips.items():
+            on = v == cur
+            b.configure(bg='#3a3220' if on else COLORS['button'], fg=COLORS['gold'] if on else COLORS['fg'],
+                        highlightbackground=COLORS['gold'] if on else LINE)
+
+    def _slot_icons(self):
+        if not getattr(self, '_slot_chips', None) or not any(getattr(b, 'image', None) is None for b in self._slot_chips.values()):
+            return
+        self._slot_list = None                    # pictures came in: build the buttons again with them
+        self._slot_values()
+
+    def _slot_flow(self):
+        """Lay the slot buttons out left to right, wrapping on a narrow window."""
+        width = self.slot_row.winfo_width()
+        self._slot_w = width
+        if width <= 1:
+            width = px(800)
+        x = y = line_h = 0
+        for b in self._slot_chips.values():
+            ww, wh = b.winfo_reqwidth(), b.winfo_reqheight()
+            if x and x + ww > width:
+                x, y, line_h = 0, y + line_h + 4, 0
+            b.place(x=x, y=y)
+            x += ww + 4
+            line_h = max(line_h, wh)
+        self.slot_row.configure(height=(y + line_h) if self._slot_chips else 1)
 
     def _sort_changed(self):
         self.sort_key = {v: k for k, v in board.SORTS}.get(self.sort.get(), 'stock:desc')
@@ -530,7 +585,7 @@ class MarketBoard(tk.Frame):
                 tk.Label(r, text=price, bg=PANEL, fg=COLORS['gold'], font=FONT_B).pack(side='right', padx=10)
 
         for t in board.tablet_bases():
-            sub = f'{t["en"]} · {t["effect"]}' + (f' · {t["uses"]}회 사용' if t.get('uses') else '')
+            sub = (t['effect'] if t.get('ko') else f'{t["en"]} · {t["effect"]}') + (f' · {t["uses"]}회 사용' if t.get('uses') else '')
             row(f, t['image'], t['ko'], sub, board.base_search_url(t['en'], lg, kr, normal=False))
         tk.Label(f, text='고유 서판 (poe.ninja 시세)', bg=BG, fg=COLORS['gold'], font=FONT_B, anchor='w'
                  ).pack(fill='x', padx=10, pady=(12, 4))
@@ -540,7 +595,7 @@ class MarketBoard(tk.Frame):
             for u in uniq:
                 a, b = board.price_texts(u)
                 base_ko = datastore.en_to_ko_names().get(u['base'], u['base'])
-                row(f, u.get('image'), u.get('ko') or u['en'], f'{u["en"]} · {base_ko}',
+                row(f, u.get('image'), u.get('ko') or u['en'], (base_ko if u.get('ko') else f'{u["en"]} · {base_ko}'),
                     board.unique_search_url(u['en'], u['base'], lg, kr),
                     price=f'{b} 디바인 · {a} 엑잘')
         elif self.uniques_loaded:
@@ -734,8 +789,8 @@ class MarketBoard(tk.Frame):
             cv.create_text(c['name'], mid - px(9), text=fit_text(ko + (' (타락)' if r.get('corrupted') else ''), FONT_B,
                                                              c['name_w']),
                            fill=COLORS['fg'], font=FONT_B, anchor='w', tags='row')
-            sub = r['en'] if r.get('ko') else ''
-            if r.get('base'):
+            sub = ''                              # no English alias under a Korean name (user: no English on screen;
+            if r.get('base'):                     # English names still find the row in the search box)
                 from .. import datastore
                 bko = datastore.ko_name(r['base']) or r['base']      # base in Korean (user: no English on screen)
                 sub = f'{bko} · {sub}' if sub else bko
@@ -848,7 +903,7 @@ class MarketBoard(tk.Frame):
         nm.pack(side='left', anchor='n')
         tk.Label(nm, text=d['name'], bg='#121a29', fg=COLORS['fg'], font=(FONT_B[0], FONT_B[1] + 3, 'bold'),
                  anchor='w').pack(anchor='w')
-        tk.Label(nm, text=d['kind'] + (f' · {d["en"]}' if d['en'] != d['name'] else ''), bg='#121a29',
+        tk.Label(nm, text=d['kind'], bg='#121a29',
                  fg=COLORS['dim'], font=FONT, anchor='w').pack(anchor='w')
         pr = tk.Frame(top, bg='#121a29', padx=12, highlightthickness=0)
         pr.pack(side='right', anchor='n')

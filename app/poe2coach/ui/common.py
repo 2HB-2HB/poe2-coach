@@ -102,6 +102,7 @@ class Settings:
     korean_trade: bool = True
     trade_profile: str = 'normal'       # price tab "similar listings": loose / normal / strict (prices.PROFILES)
     market_slot: str = ''               # price list: last slot picked (투구, 장갑 ...); '' = all
+    tips_done: list = field(default_factory=list)   # 팁 탭: campaign rewards ticked as taken ('area|reward')
     trade_lookup: bool = True           # F7 on a rare/magic: one trade search + one fetch (asking prices)
     pob_dir: str = ''
     luajit: str = ''
