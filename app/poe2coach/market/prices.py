@@ -299,6 +299,15 @@ def trade_stat_id(line: str, kind='explicit'):
     return hit
 
 
+def min_value(value, keep, nums):
+    """Search minimum for a mod value. Small whole numbers (skill levels, charges: +2) step by 1, so a % of them
+    makes no sense (+2 at 80% = 1.6 still left +1 out, review f8aeea1): loose (< 90%) allows one less, otherwise
+    the same number. Other values: value x keep."""
+    if value <= 5 and all(float(n).is_integer() for n in nums):
+        return max(1, int(value) - 1) if keep < 0.9 and value > 1 else int(value)
+    return round(value * keep, 1)
+
+
 USES = re.compile(r'(\d+)\s+uses?\s+remaining', re.I)
 
 
@@ -320,7 +329,7 @@ def generic_filters(item: Item, keep=0.9, limit=6):
         nums = [float(x) for x in re.findall(r'-?\d+(?:\.\d+)?', m.text)]
         if nums:
             value = sum(nums) / len(nums) if len(nums) == 2 else nums[0]
-            f['value'] = {'min': round(value * keep, 1)}
+            f['value'] = {'min': min_value(value, keep, nums)}
         filters.append(f)
         if len(filters) >= limit:
             break
@@ -371,7 +380,7 @@ def filter_rows(item: Item, keep=0.9, limit=8) -> list:
         f = {'id': ('implicit' if m.kind == 'implicit' else 'explicit') + '.stat_' + mdef.hashes[0], 'disabled': False}
         if nums:
             value = sum(nums) / len(nums) if len(nums) == 2 else nums[0]
-            f['value'] = {'min': round(value * keep, 1)}
+            f['value'] = {'min': min_value(value, keep, nums)}
         out.append((m.text, f))
         if len(out) >= limit:
             break
@@ -395,7 +404,7 @@ def stat_filters(item: Item, keep=0.9, limit=6):
         f = {'id': ('implicit' if m.kind == 'implicit' else 'explicit') + '.stat_' + mdef.hashes[0], 'disabled': False}
         if nums:
             value = sum(nums) / len(nums) if len(nums) == 2 else nums[0]
-            f['value'] = {'min': round(value * keep, 1)}
+            f['value'] = {'min': min_value(value, keep, nums)}
         filters.append(f)
         if len(filters) >= limit:
             break
