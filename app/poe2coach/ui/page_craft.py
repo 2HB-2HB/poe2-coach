@@ -1024,6 +1024,10 @@ class CraftPage(ttk.Frame):
         if st.rarity != 'Rare':
             return 0
         free = st.free('prefix') + st.free('suffix')
+        if (getattr(plan, 'recipe_route', None) or {}).get('check') == 'stop':
+            return 4                # full and not done: the route stops at filling (same as the card and the plan)
+        if free == 0 and not st.desecrated:
+            return 4
         if free <= 1 or st.desecrated:
             return 5
         return 3 if len(st.slots) <= 4 else 4
@@ -1192,12 +1196,29 @@ class CraftPage(ttk.Frame):
             now = getattr(page, 'recipe_now', -1)
             rt = plan.recipe_route if plan is not None else {}
             failed = rt.get('check') is False
+            stop = rt.get('check') == 'stop'
+            st = plan.state if plan is not None else None
+            met = len(st.met()) if st is not None else 0
+            socks = len(str((st.item.properties or {}).get('Sockets') or '').split()) if st is not None else 0
+            t_steps = next((x for x in r['tiers'] if x['tier'] == tier), {}).get('steps', [])
             for sv in R.steps_view(r, tier, None, getattr(page, '_recipe_base', ''), rt.get('free')):
                 i = sv.index - 1
-                mark, tag = ('✔', 'dim') if 0 <= now and i < now else (('▶', 'gold') if i == now else ('○', ''))
+                # an item picked up / bought did not go through the earlier steps: no ✔ for them, and a check
+                # it does not meet says so (home 1.7.3: "생명력 또는 공속" ✔ on gloves without either)
+                if 0 <= now and i < now:
+                    mark, tag = '·', 'dim'
+                    if sv.check and i < len(t_steps) and met < R.check_need(t_steps[i]):
+                        mark, tag = '✖', 'dim'
+                elif i == now:
+                    mark, tag = ('■', 'warn') if stop else ('▶', 'gold')
+                else:
+                    mark, tag = '○', ''
                 if i == now and failed:
                     mark, tag = '✖', 'bad'
-                o.line(f'{mark} {sv.index}. {sv.text}' + ('   ← 지금' if i == now else ''), tag)
+                tail = ('   ← 여기서 멈춤 (더 박지 말고 쓰거나 새 베이스로)' if stop else '   ← 지금') if i == now else ''
+                if socks and any('아티피서' in u or 'Artificer' in u for u in sv.uses) and '소켓' in sv.text:
+                    tail += f'   (이미 홈 {socks}개)'
+                o.line(f'{mark} {sv.index}. {sv.text}' + tail, tag)
                 if i != now:
                     continue
                 if sv.on_success and not failed:

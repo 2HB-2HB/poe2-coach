@@ -84,7 +84,7 @@ class StaleCompare(unittest.TestCase):
         a, b = FakeItem(), FakeItem()
         orig = evaluate.compare
         try:
-            evaluate.compare = lambda eng, xml, item, slot: (slow.wait(2) if item is a else None) or item
+            evaluate.compare = lambda eng, xml, item, slot: (slow.wait(2) if item is a else None) or {'it': item}
             pg.ev = type('E', (), {'item': a})()
             page_item.ItemPage.compare(pg, quiet=True)
             pg.ev = type('E', (), {'item': b})()
@@ -95,7 +95,7 @@ class StaleCompare(unittest.TestCase):
             common.pump_results()
         finally:
             evaluate.compare = orig
-        self.assertEqual(calls, [('done', b)])
+        self.assertEqual([(k, r['it']) for k, r in calls], [('done', b)])
 
     def _run(self, change, fail_a=False):
         import threading, time
@@ -117,7 +117,7 @@ class StaleCompare(unittest.TestCase):
             slow.wait(2)
             if fail_a:
                 raise RuntimeError('old')
-            return item
+            return {'it': item}
         orig = evaluate.compare
         try:
             evaluate.compare = fake

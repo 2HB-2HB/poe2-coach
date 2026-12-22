@@ -33,5 +33,12 @@ class SwapVerdict(unittest.TestCase):
         self.assertIn('보류', evaluate.swap_verdict(res(5.0, 0.0), unread=2)['text'])
 
 
+    def test_reference_build_item_is_named_so(self):
+        r = dict(res(-5.0, -1.0), mine=False)
+        self.assertIn('참고 빌드', evaluate.swap_verdict(r)['short'])
+        self.assertEqual(evaluate.swap_verdict(dict(res(-5.0, -1.0)))['short'], '지금 장비가 더 좋아요')
+        self.assertIn('참고 빌드', evaluate.swap_verdict(dict(res(5.0, 0.0), mine=False))['short'])
+
+
 if __name__ == '__main__':
     unittest.main()

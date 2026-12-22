@@ -21,6 +21,7 @@ RARITY = {   # name colour, header band, frame line
 }
 RARITY_KO = {'Normal': '일반', 'Magic': '마법', 'Rare': '희귀', 'Unique': '고유'}
 MOD_COL = '#9aa8ff'           # explicit mods: blue like the game
+RUNE_COL = '#9fd4ff'          # socketed rune lines (light blue like the game)
 IMPLICIT_COL = '#c7d2ff'
 DIM = '#7d8594'
 HANGUL = re.compile('[가-힣]')
@@ -174,10 +175,22 @@ class ItemView(tk.Frame):
         self._line(body, f'{sub} · {lv}', DIM, (FONT[0], 9))
         dps = self._weapon_top(body, item)
         from ..craft import moddb
-        imp = [m for m in item.mods if m.kind in ('implicit', 'enchant', 'rune')]
+        imp = [m for m in item.mods if m.kind in ('implicit', 'enchant')]
         lines = [moddb.ko_line(m.text) for m in imp]
         if b is not None and b.implicit and (not lines or any(not HANGUL.search(x) for x in lines)):
             lines = [x for x in moddb.ko_implicit(b).split(' / ') if x]
+        # sockets + what the socketed runes give, apart from the base's own lines (home 1.7.3: a rune's cold
+        # resistance looked like a fixed mod and the socket was not shown at all)
+        socks = str((item.properties or {}).get('Sockets') or '').split()
+        runes = [moddb.ko_line(m.text) or m.text for m in item.mods if m.kind == 'rune']
+        if socks or runes:
+            self._sep(body, frame)
+            n = len(socks) or len(runes)
+            full = min(len(runes), n) if socks else len(runes)
+            self._line(body, f'홈 {n}개  ' + '◆' * full + '◇' * max(0, n - full)
+                       + (f'  · 룬 {len(runes)}개 박힘' if runes else '  · 비어 있음'), RUNE_COL, (FONT[0], 9))
+            for t in runes:
+                self._line(body, '룬: ' + t, RUNE_COL)
         if lines:
             self._sep(body, frame)
             for t in lines:

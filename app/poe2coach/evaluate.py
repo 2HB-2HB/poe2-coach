@@ -212,6 +212,7 @@ RES_CAP = 75
 
 
 def swap_verdict(res: dict, unread: int = 0) -> dict:
+    # res['mine'] False = the slot holds the reference build's item, not one the player registered
     """One answer for "should I wear it" (item tab card and in-game card; review 2026-12-19):
     unread lines or an uncalculated DPS / EHP -> hold; a capped elemental resistance dropping under the cap ->
     shown first, never a green "swap"; otherwise the DPS / EHP rule. Returns {text, short, style, dps, ehp, res_drop}."""
@@ -229,6 +230,7 @@ def swap_verdict(res: dict, unread: int = 0) -> dict:
             except (TypeError, ValueError):
                 pass
     out = {'dps': a, 'ehp': b, 'res_drop': drop}
+    mine = res.get('mine', True)
     if unread:
         out.update(text=f'못 읽은 줄 {unread}개가 있어서 교체 추천은 보류해요. Ctrl+Alt+C로 다시 복사해 보세요.',
                    short=f'판단 보류: 못 읽은 줄 {unread}개', style='warn')
@@ -239,9 +241,18 @@ def swap_verdict(res: dict, unread: int = 0) -> dict:
         out.update(text='저항이 상한 아래로 떨어져요: ' + ', '.join(drop) + '. 교체 전에 저항부터 맞추세요.',
                    short='장착 전 저항 확인', style='warn')
     elif a > 1 and b > -3:
-        out.update(text='교체 추천: 화력이 오르고 생존력은 거의 그대로예요.', short='교체 추천', style='good')
+        if mine:
+            out.update(text='교체 추천: 화력이 오르고 생존력은 거의 그대로예요.', short='교체 추천', style='good')
+        else:
+            out.update(text='참고 빌드 장비보다 좋아요: 화력이 오르고 생존력은 거의 그대로예요. (내 장비는 등록 안 됨)',
+                       short='참고 빌드 장비보다 좋아요', style='good')
     elif a < -1 and b < 1:
-        out.update(text='지금 장비가 더 좋아요.', short='지금 장비가 더 좋아요', style='bad')
+        if mine:
+            out.update(text='지금 장비가 더 좋아요.', short='지금 장비가 더 좋아요', style='bad')
+        else:
+            # home 1.7.3: "지금 장비가 더 좋아요" for the quiver the player wears; the other side was the guide's item
+            out.update(text='참고 빌드 장비보다 약해요. 내 장비와 비교하려면 아이템 평가 탭에서 내 장비를 등록하세요.',
+                       short='참고 빌드 장비보다 약해요', style='bad')
     else:
         out.update(text='장단점이 있어요. 저항·생존력을 같이 보고 고르세요.', short='장단점 있음', style='warn')
     return out

@@ -224,10 +224,27 @@ class MarketPage(ttk.Frame):
         rows = prices.filter_rows(it, self._keep())
         old = {t: v.get() for t, v, _f in self.picks}
         self.picks = []
-        for i, (text, f) in enumerate(rows):
-            var = tk.BooleanVar(value=old.get(text, i < 6))
-            ttk.Checkbutton(self.pick_rows, text=evaluate.moddb.ko_line(text) or text,
-                            variable=var, command=self._picks_changed).pack(anchor='w')
+        n_on = 0
+        for text, f in rows:
+            fixed = str(f.get('id', '')).startswith('implicit.')    # the base's own line, not a rolled mod
+            on = old.get(text, (not fixed) and n_on < 6)
+            n_on += bool(on) and not fixed
+            var = tk.BooleanVar(value=on)
+            label = ('[고정] ' if fixed else '') + (evaluate.moddb.ko_line(text) or text)
+            # ✔ / ☐ like the craft list (the theme's box drew ☒ for "on", which read as "left out": home 1.7.3)
+            lb = tk.Label(self.pick_rows, anchor='w', cursor='hand2', bg=COLORS['panel'], font=FONT_B[:1] + (FONT_B[1],))
+
+            def paint(lb=lb, var=var, label=label, fixed=fixed):
+                lb.configure(text=('✔ ' if var.get() else '☐ ') + label,
+                             fg=COLORS['gold'] if var.get() else COLORS['dim'] if fixed else COLORS['fg'])
+
+            def flip(_e=None, var=var, paint=paint):
+                var.set(not var.get())
+                paint()
+                self._picks_changed()
+            lb.bind('<Button-1>', flip)
+            paint()
+            lb.pack(anchor='w', fill='x')
             self.picks.append((text, var, f))
         if rows and not self.pick_box.winfo_manager():
             self.pick_box.pack(fill='x', after=self.item_opts)

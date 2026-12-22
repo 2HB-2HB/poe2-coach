@@ -414,7 +414,9 @@ class ItemPage(ttk.Frame):
                 fn(arg)
 
         self.state.status('PoB2로 비교 중...')
-        run_bg(self, lambda: evaluate.compare(eng, xml, item, slot), lambda res: finish(self._compared, res, '완료'),
+        g = gear_store.load() if getattr(getattr(self.state, 'settings', None), 'use_my_gear', False) else {}
+        mine = slot in g
+        run_bg(self, lambda: dict(evaluate.compare(eng, xml, item, slot), mine=mine), lambda res: finish(self._compared, res, '완료'),
                lambda m: finish(self._compare_fail, m, '오류'))
 
     def _compare_fail(self, msg):
@@ -441,7 +443,8 @@ class ItemPage(ttk.Frame):
             self._uses_card(self.ev, v)
         verdict, style = v['text'], v['style']
         accent = {'good': COLORS['good'], 'bad': COLORS['bad'], 'warn': COLORS['warn']}.get(style, '#5a6478')
-        c = o.card('compare', f'지금 장비와 비교 (PoB2) · {res["slot_ko"]} · 지금: {res["current_name"]}', accent)
+        who = '지금 장비' if res.get('mine', True) else '참고 빌드 장비'
+        c = o.card('compare', f'{who}와 비교 (PoB2) · {res["slot_ko"]} · {who}: {res["current_name"]}', accent)
         if verdict:
             o.line(c, verdict, style if style != 'dim' else 'bold', big=True)
         src = self.state.input_summary()
