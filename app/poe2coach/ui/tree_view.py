@@ -193,8 +193,8 @@ class TreeWindow:
         reading = bool(getattr(getattr(self.state, 'settings', None), 'passive_read', True))
         views = (('guide', '빌드 계획만'), ('both', '겹쳐 보기'), ('mine', 'F6로 읽은 내 트리'))
         for val, txt in (views if reading else views[:2]):   # F6 tree reading off: no "read tree" view
-            ttk.Radiobutton(sv, text=txt, value=val, variable=self.show,
-                            command=self._show_changed).pack(side='left', padx=(0, 8))
+            ttk.Radiobutton(sv, text=txt, value=val, variable=self.show,      # one per line: the third was cut
+                            command=self._show_changed).pack(anchor='w')
         ttk.Label(side, text='클릭하면:', font=FONT_B).pack(anchor='w', pady=(6, 0))
         ttk.Radiobutton(side, text='노드 찍기 (길까지 · 다시 누르면 빼기)', value='plan',
                         variable=self.mode).pack(anchor='w')
@@ -207,19 +207,22 @@ class TreeWindow:
                   wraplength=px(290)).pack(anchor='w', pady=(6, 2))
         v = ttk.Frame(side)
         v.pack(fill='x', pady=2)
-        button(v, '전체', self.show_all).pack(side='left')
-        button(v, '내 트리로', self.center_on_start).pack(side='left', padx=4)
-        button(v, '카드 닫기', self.unpin_all).pack(side='left')
+        for i, (txt, cmd) in enumerate((('전체', self.show_all), ('내 트리로', self.center_on_start),
+                                        ('카드 닫기', self.unpin_all))):   # three equal columns (the last was cut)
+            button(v, txt, cmd, width=0).grid(row=0, column=i, sticky='ew', padx=(0 if i == 0 else 4, 0))
+            v.columnconfigure(i, weight=1, uniform='viewbtn')
         button(side, 'PoB2로 계산: 지금 트리 vs 계획', self.compare).pack(fill='x', pady=2)
         button(side, '다음 노드 추천 (PoB2, 점당 딜)', self.recommend).pack(fill='x', pady=2)
         button(side, '계획을 게임 화살표로', self.to_overlay).pack(fill='x', pady=2)
         button(side, '계획 = 내 트리로 되돌리기', self.reset_plan).pack(fill='x', pady=2)
-        ttk.Label(side, text='내 특출·핵심 노드 (두 번 클릭 = 그 노드로 이동)', font=FONT_B).pack(anchor='w', pady=(8, 0))
+        ttk.Label(side, text='내 특출·핵심 노드 (두 번 클릭 = 그 노드로 이동)', font=FONT_B,
+                  wraplength=px(290)).pack(anchor='w', pady=(8, 0))
         self.mine_lb = tk.Listbox(side, height=6)
         self.mine_lb.pack(fill='x')
         self.mine_lb.bind('<Double-1>', lambda _e: self.goto_mine())
         self.mine_keys = []
-        ttk.Label(side, text='빌드 찍는 순서: 갈래길 (두 번 클릭 = 그 갈래로 이동)', font=FONT_B).pack(anchor='w', pady=(8, 0))
+        ttk.Label(side, text='빌드 찍는 순서: 갈래길 (두 번 클릭 = 그 갈래로 이동)', font=FONT_B,
+                  wraplength=px(290)).pack(anchor='w', pady=(8, 0))
         self.show_order = tk.BooleanVar(value=True)
         ttk.Checkbutton(side, text='확대하면 노드 위에 순서 번호', variable=self.show_order,
                         command=lambda: self._apply_art(force=True)).pack(anchor='w')

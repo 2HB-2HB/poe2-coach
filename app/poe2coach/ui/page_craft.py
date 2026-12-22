@@ -118,11 +118,12 @@ class CraftPage(ttk.Frame):
                   foreground=COLORS['dim'], wraplength=px(520))
         hint.pack(anchor='w', fill='x')
         hint.bind('<Configure>', lambda e: hint.configure(wraplength=max(200, e.width - 8)))
+        self.opt_hint = hint
         pr = FlowFrame(left)                               # wraps on a narrow window (buttons were cut)
         pr.pack(fill='x', pady=2)
         ttk.Label(pr, text='빠른 선택:').pack(side='left')
         for label, kinds in PRESETS:
-            button(pr, label, lambda k=kinds: self.preset(k)).pack(side='left', padx=1)
+            button(pr, label, lambda k=kinds: self.preset(k), style='Chip.TButton', width=0).pack(side='left', padx=1)
         fr = FlowFrame(left)
         fr.pack(fill='x')
         ttk.Label(fr, text='검색:').pack(side='left')
@@ -230,6 +231,8 @@ class CraftPage(ttk.Frame):
         # 단계별 계획 (user 2026-12-19): the recipe's steps + the odds of each missing mod, under the card
         self.plan_box = TextBox(self.bench_right, height=8)
         self.plan_box.pack(fill='both', expand=True, pady=(2, 0))
+        self._short = None
+        self.bind('<Configure>', self._fit_height, add='+')
         self.open_secs = {'아이템 상태'}
         self.out = TextBox(right, height=18)
         self.out.pack(fill='both', expand=True)
@@ -279,6 +282,24 @@ class CraftPage(ttk.Frame):
                 self.bench_right.pack(side='left', fill='both', expand=True, padx=(16, 0), anchor='n')
             if not self.mid.winfo_manager():
                 self.mid.pack(fill='both', expand=True, pady=6)
+
+    def _fit_height(self, e):
+        """A short window (1280x800, the default) left the option list 2 rows high under the work bench: there the
+        step plan gets 3 lines (it scrolls) and the click hint goes, so about 6 more option rows show."""
+        if e.widget is not self:
+            return
+        short = e.height < px(760)
+        if short == self._short:
+            return
+        self._short = short
+        try:
+            self.plan_box.text.configure(height=3 if short else 8)
+            if short:
+                self.opt_hint.pack_forget()
+            elif not self.opt_hint.winfo_manager():
+                self.opt_hint.pack(anchor='w', fill='x', before=self.opt_hint.master.winfo_children()[1])
+        except tk.TclError:
+            pass
 
     def _first_sash(self, e):
         """Give the option list ~58% of the width once (it was squeezed to ~30%, columns cut); the user can drag."""

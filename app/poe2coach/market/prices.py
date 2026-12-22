@@ -10,6 +10,7 @@
 """
 from __future__ import annotations
 
+import dataclasses
 import json
 import re
 import statistics
@@ -340,6 +341,43 @@ def generic_unmapped(item: Item) -> list:
     return out
 
 
+# search profiles for "similar listings" (F7 / price tab): how close the numbers must be
+PROFILES = {'loose': (0.8, '느슨하게 (수치 80% 이상)'), 'normal': (0.9, '보통 (수치 90% 이상)'),
+            'strict': (1.0, '엄격하게 (수치 같거나 이상)')}
+
+
+def filter_rows(item: Item, keep=0.9, limit=8) -> list:
+    """[(mod text, trade filter)] for the mods a search can use, in item order (the price tab lists them with a
+    check box each: "옵션 눌러 거르기")."""
+    out = []
+    if not item.base:
+        return out
+    if not moddb.base(item.base):
+        mods = [m for m in item.mods if m.kind in ('explicit', 'fractured', 'desecrated', 'implicit')]
+        for m in mods:
+            f = generic_filters(dataclasses.replace(item, mods=[m]), keep, 1)
+            if f:
+                out.append((m.text, f[0]))
+            if len(out) >= limit:
+                break
+        return out
+    for m in item.mods:
+        if m.kind not in ('explicit', 'implicit', 'fractured', 'desecrated'):
+            continue
+        mdef, _ = moddb.match_line(item.base, m.text, m.affix, m.affix_name)
+        if not mdef or not mdef.hashes:
+            continue
+        nums = [float(x) for x in re.findall(r'-?\d+(?:\.\d+)?', m.text)]
+        f = {'id': ('implicit' if m.kind == 'implicit' else 'explicit') + '.stat_' + mdef.hashes[0], 'disabled': False}
+        if nums:
+            value = sum(nums) / len(nums) if len(nums) == 2 else nums[0]
+            f['value'] = {'min': round(value * keep, 1)}
+        out.append((m.text, f))
+        if len(out) >= limit:
+            break
+    return out
+
+
 def stat_filters(item: Item, keep=0.9, limit=6):
     """Official trade filters for the item's explicit mods (mods we can map to a trade id)."""
     filters = []
@@ -364,8 +402,11 @@ def stat_filters(item: Item, keep=0.9, limit=6):
     return filters
 
 
-def trade_query(item: Item, keep=0.9):
-    query = {'status': {'option': 'online'}, 'stats': [{'type': 'and', 'filters': stat_filters(item, keep)}]}
+def trade_query(item: Item, keep=0.9, filters=None):
+    """filters = a chosen list (price tab check boxes); None = the default first mods."""
+    if filters is None:
+        filters = stat_filters(item, keep)
+    query = {'status': {'option': 'online'}, 'stats': [{'type': 'and', 'filters': filters}]}
     if item.rarity == 'Unique' and item.name:
         query['name'] = item.name
         query['type'] = item.base
@@ -404,9 +445,9 @@ def target_url(base_name: str, targets, league: str, korean=False):
     return base + urllib.parse.quote(league) + '?q=' + urllib.parse.quote(q)
 
 
-def trade_url(item: Item, league: str, korean=False, keep=0.9):
+def trade_url(item: Item, league: str, korean=False, keep=0.9, filters=None):
     base = TRADE_KR if korean else TRADE
-    q = json.dumps(trade_query(item, keep), ensure_ascii=False, separators=(',', ':'))
+    q = json.dumps(trade_query(item, keep, filters), ensure_ascii=False, separators=(',', ':'))
     return base + urllib.parse.quote(league) + '?q=' + urllib.parse.quote(q)
 
 

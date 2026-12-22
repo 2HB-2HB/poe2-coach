@@ -72,6 +72,7 @@ def _theme(root):
            bordercolor=[('selected', line)])
     st.configure('TButton', background=btn, foreground=fg, padding=(px(8), px(4)), bordercolor=line, lightcolor=btn,
                  darkcolor=btn, focuscolor=btn)
+    st.configure('Chip.TButton', padding=(px(8), px(2)))   # compact quick-pick row (craft presets fit one line)
     st.configure('Tool.TButton', padding=(px(4), 0))      # small button beside a box: same height as the box
     st.map('TButton', background=[('active', btn_hi), ('pressed', btn_hi)], lightcolor=[('active', btn_hi)],
            darkcolor=[('active', btn_hi)], bordercolor=[('focus', COLORS['gold'])])
@@ -903,6 +904,7 @@ class App:
         map_id = loot_store.map_at_press()       # the map this drop belongs to, even if the price comes late
 
         korean = self.state.settings.korean_trade
+        keep = prices.PROFILES.get(getattr(self.state.settings, 'trade_profile', 'normal'), prices.PROFILES['normal'])[0]
         # this press owns its answer: a late price for item A never lands in B's record or on B's card (review 1.2.6)
         self._price_gen = gen = getattr(self, '_price_gen', 0) + 1
 
@@ -912,7 +914,7 @@ class App:
                 # rares have no public price list: ONE trade search + ONE fetch of the cheapest similar listings
                 from ..market import trade_api
                 try:
-                    t = trade_api.price_rare(it, prices.ninja_league(league), korean=korean)
+                    t = trade_api.price_rare(it, prices.ninja_league(league), korean=korean, keep=keep)
                     r = {'value': t.get('median') if t.get('enough') else None, 'unit': t.get('unit', ''),
                          'source': '거래소 호가 (판매자가 부른 값)', 'league': t.get('league'),
                          'low': t.get('low'), 'high': t.get('high'), 'listings': t.get('same'),

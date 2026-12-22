@@ -56,6 +56,18 @@ class MarketPage(ttk.Frame):
         self.item_opts = tk.Label(card, text='', bg=COLORS['panel'], fg=COLORS['dim'], anchor='w', justify='left',
                                   wraplength=px(900))
         self.item_opts.pack(fill='x')
+        # 옵션 눌러 거르기 + 검색 프로필: which mods the "similar listings" search keeps, and how strict the numbers are
+        self.pick_box = tk.Frame(card, bg=COLORS['panel'])
+        prof = tk.Frame(self.pick_box, bg=COLORS['panel'])
+        prof.pack(fill='x', pady=(6, 2))
+        tk.Label(prof, text='검색 기준:', bg=COLORS['panel'], fg=COLORS['fg']).pack(side='left')
+        self.profile = tk.StringVar(value=getattr(state.settings, 'trade_profile', 'normal') or 'normal')
+        for key, (_k, label) in prices.PROFILES.items():
+            ttk.Radiobutton(prof, text=label, value=key, variable=self.profile,
+                            command=self._profile_changed).pack(side='left', padx=(8, 0))
+        self.pick_rows = tk.Frame(self.pick_box, bg=COLORS['panel'])
+        self.pick_rows.pack(fill='x')
+        self.picks = []
         self._fold_link(card, '직접 입력 (아이템 글·본 가격 여러 개)', '_manual_box', bg=COLORS['panel'])
         it = ttk.Frame(card)
         self._manual_box = it
@@ -191,10 +203,46 @@ class MarketPage(ttk.Frame):
         name = ' '.join(x for x in (datastore.ko_name(it.name) if it.name and it.name != it.base else '',
                                     datastore.ko_name(it.base)) if x)
         self.item_lab.configure(text=name, fg=COLORS['gold'])
-        n = len(prices.stat_filters(it))
-        self.item_opts.configure(text=f'비교에 쓸 조건: 베이스 + 옵션 {n}개 (수치는 90% 이상)')
+        self._fill_picks(it)
         if not self.trade_btn.winfo_manager():
             self.trade_btn.pack(side='left', padx=10)
+
+    def _keep(self):
+        return prices.PROFILES.get(self.profile.get(), prices.PROFILES['normal'])[0]
+
+    def _profile_changed(self):
+        self.state.settings.trade_profile = self.profile.get()
+        self.state.settings.save()
+        if self.item is not None and self.item.base:
+            self._fill_picks(self.item)
+
+    def _fill_picks(self, it):
+        """One check box per searchable mod (the first 6 on, like before). Unticking a mod drops it from the
+        "similar listings" search, so a too-narrow search can be widened here instead of on the trade site."""
+        for w in self.pick_rows.winfo_children():
+            w.destroy()
+        rows = prices.filter_rows(it, self._keep())
+        old = {t: v.get() for t, v, _f in self.picks}
+        self.picks = []
+        for i, (text, f) in enumerate(rows):
+            var = tk.BooleanVar(value=old.get(text, i < 6))
+            ttk.Checkbutton(self.pick_rows, text=evaluate.moddb.ko_line(text) or text,
+                            variable=var, command=self._picks_changed).pack(anchor='w')
+            self.picks.append((text, var, f))
+        if rows and not self.pick_box.winfo_manager():
+            self.pick_box.pack(fill='x', after=self.item_opts)
+        elif not rows and self.pick_box.winfo_manager():
+            self.pick_box.pack_forget()
+        self._picks_changed()
+
+    def _chosen_filters(self):
+        return [f for _t, v, f in self.picks if v.get()]
+
+    def _picks_changed(self):
+        n = len(self._chosen_filters())
+        label = prices.PROFILES.get(self.profile.get(), prices.PROFILES['normal'])[1]
+        self.item_opts.configure(text=f'비교에 쓸 조건: 베이스 + 옵션 {n}개 · {label}'
+                                 + (' · 옵션을 눌러 빼거나 넣을 수 있어요' if self.picks else ''))
 
     def map_start(self):
         from .. import loot_store
@@ -291,10 +339,14 @@ class MarketPage(ttk.Frame):
             messagebox.showinfo('시세', '아이템을 먼저 붙여 넣으세요.', parent=self)
             return
         self.save()
-        filters = prices.stat_filters(it)
-        webbrowser.open(prices.trade_url(it, self.state.settings.league, korean=self.state.settings.korean_trade))
+        if it is not self.item or not self.picks:
+            self._fill_picks(it)
+        filters = self._chosen_filters()
+        webbrowser.open(prices.trade_url(it, self.state.settings.league, korean=self.state.settings.korean_trade,
+                                         keep=self._keep(), filters=filters))
+        label = prices.PROFILES.get(self.profile.get(), prices.PROFILES['normal'])[1]
         self.out.clear()
-        self.out.line(f'검색 조건: 베이스 + 옵션 {len(filters)}개 (수치는 90% 이상). 너무 적게 나오면 거래소에서 조건을 하나씩 끄세요.')
+        self.out.line(f'검색 조건: 베이스 + 옵션 {len(filters)}개 · {label}. 너무 적게 나오면 옵션 체크를 하나씩 빼 보세요.')
 
     def load_rates(self):
         self.save()
