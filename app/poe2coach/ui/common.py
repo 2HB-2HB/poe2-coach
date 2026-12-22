@@ -102,7 +102,8 @@ class Settings:
     korean_trade: bool = True
     trade_profile: str = 'normal'       # price tab "similar listings": loose / normal / strict (prices.PROFILES)
     market_slot: str = ''               # price list: last slot picked (투구, 장갑 ...); '' = all
-    tips_done: list = field(default_factory=list)   # 팁 탭: campaign rewards ticked as taken ('area|reward')
+    tips_done: list = field(default_factory=list)   # old (before 1.8.1): ticks of no character; moved only on request
+    tips_done_by: dict = field(default_factory=dict)  # 팁 탭: {build profile id: ['area|reward', ...]} (review 2026-12-22)
     trade_lookup: bool = True           # F7 on a rare/magic: one trade search + one fetch (asking prices)
     pob_dir: str = ''
     luajit: str = ''

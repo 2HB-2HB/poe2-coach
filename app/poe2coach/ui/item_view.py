@@ -169,7 +169,7 @@ class ItemView(tk.Frame):
         name_col, band, frame = RARITY.get(item.rarity, RARITY['Normal'])
         img = self.icons.item_big(item.base, (self.PIC_W, self.PIC_H)) if item.base else None
         from ..items import sockets
-        self._picture(img, '' if img else datastore.ko_name(item.base), name_col, sockets.socketed(item))
+        self._picture(img, '' if img else datastore.ko_name(item.base), name_col, sockets.socket_info(item)['slots'])
         self.slot.configure(highlightbackground=frame)
         self.tip.configure(bg=frame)
         head = tk.Frame(self.tip, bg=band, pady=6)
@@ -195,15 +195,15 @@ class ItemView(tk.Frame):
             lines = [x for x in moddb.ko_implicit(b).split(' / ') if x]
         # sockets + what the socketed runes give, apart from the base's own lines (home 1.7.3: a rune's cold
         # resistance looked like a fixed mod and the socket was not shown at all)
-        socks = str((item.properties or {}).get('Sockets') or '').split()
+        info = sockets.socket_info(item)              # one count for the picture and this text (review 2026-12-23)
         runes = [moddb.ko_line(m.text) or m.text for m in item.mods if m.kind == 'rune']
-        if socks or runes:
+        if info['count'] or runes:
             self._sep(body, frame)
-            n = len(socks) or len(runes)
-            full = min(len(runes), n) if socks else len(runes)
+            n, full = info['count'], info['filled']
             self._line(body, f'홈 {n}개  ' + '◆' * full + '◇' * max(0, n - full)
-                       + (f'  · 룬 {len(runes)}개 박힘' if runes else '  · 비어 있음'), RUNE_COL, (FONT[0], 9))
-            names = [datastore.ko_name(x) for x in sockets.socketed(item) if x]
+                       + (f'  · {full}개 박힘' if full else '  · 비어 있음')
+                       + ('  · 룬 확인 필요' if info['uncertain'] else ''), RUNE_COL, (FONT[0], 9))
+            names = [datastore.ko_name(x) for x in info['slots'] if x]
             if names:
                 self._line(body, '박힌 것: ' + ', '.join(names), RUNE_COL, (FONT[0], 9))
             for t in runes:

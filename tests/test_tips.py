@@ -63,3 +63,13 @@ class EnglishLeftovers(unittest.TestCase):
                          '+1 to Level of all Nonexistent Thing Skills')      # no Korean name: stays as it was
         self.assertIn('반경 내 소형 패시브 스킬이', moddb.ko_line(
             '[SmallPassive|Small Passive] Skills in Radius also grant +(2-4)% to [Resistances|Fire Resistance]'))
+
+
+class InstillRate(unittest.TestCase):
+    def test_live_prices_never_use_bundled_rate(self):
+        from poe2coach import tips as T
+        rec = next(r for r in T.instill()['recipes'] if r.get('emotions'))
+        live = {n: 0.1 for n in rec['emotions']}
+        div, ex = T.recipe_cost(rec, live)
+        self.assertAlmostEqual(div, 0.1 * len(rec['emotions']))
+        self.assertIsNone(ex)

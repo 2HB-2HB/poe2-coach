@@ -77,8 +77,8 @@ def recipe_cost(recipe: dict, prices: dict | None = None):
         if v is None:
             return None, None
         total += float(v)
-    rate = (prices or {}).get('_ex_per_div') if prices else None
-    rate = rate or instill().get('meta', {}).get('ex_per_div') or 0
+    # live prices use only their own rate: an old bundled rate is never mixed in (review 2026-12-22)
+    rate = (prices.get('_ex_per_div') if prices else instill().get('meta', {}).get('ex_per_div')) or 0
     return total, (total * rate if rate else None)
 
 

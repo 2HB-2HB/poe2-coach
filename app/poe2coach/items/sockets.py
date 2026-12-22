@@ -43,14 +43,18 @@ def _norm(s: str) -> str:
 
 @lru_cache(maxsize=64)
 def _index(groups: tuple) -> dict:
-    """line (casefolded) -> rune name for these groups; Rune before Soul Core, earlier group first."""
+    """line (casefolded) -> every rune / soul core name giving it for these groups (most specific group first).
+    Several names for one line (e.g. +150 accuracy: Perfect Vision Rune and Soul Core of Vizoma) stay several:
+    the copy cannot tell them apart, so none is picked (review 2026-12-23)."""
     out = {}
-    order = sorted(runes().items(), key=lambda kv: kv[1].get('type') != 'Rune')
     for g in groups:
-        for name, d in order:
+        for name, d in runes().items():
             for line in (d.get('lines') or {}).get(g, []):
-                out.setdefault(_norm(line), name)
-    return out
+                k = _norm(line)
+                if k in out and out[k][0] != g:
+                    continue                      # a more specific group already explains this line
+                out.setdefault(k, (g, set()))[1].add(name)
+    return {k: names for k, (_g, names) in out.items()}
 
 
 def _scaled(line: str, k: int):
@@ -71,22 +75,35 @@ def socket_count(item) -> int:
     return len(s.split())
 
 
-def socketed(item) -> list:
-    """One entry per socket, left to right: a rune / soul core name, '' for filled but unknown, None for empty."""
+def socket_info(item) -> dict:
+    """What sits in each socket, worked out once for both the picture and the text.
+
+    slots: one entry per socket, left to right: a name only when exactly one rune explains the line in exactly one
+    way, '' for filled but not known (several runes or counts fit), None for empty. filled: sockets taken (the
+    smallest count that fits), uncertain: True when a name or the count could be something else."""
     n = socket_count(item)
     lines = [m.text for m in getattr(item, 'mods', []) if getattr(m, 'kind', '') == 'rune']
     groups = GROUPS.get(getattr(item, 'item_class', '') or '', ('armour', 'weapon', 'caster'))
     idx = _index(tuple(groups))
-    got = []
+    got, uncertain = [], False
     for line in lines:
-        name = idx.get(_norm(line))
-        count = 1
-        if not name:
-            for k in range(2, max(2, n) + 1):
-                s = _scaled(line, k)
-                if s and idx.get(_norm(s)):
-                    name, count = idx[_norm(s)], k
-                    break
-        got += [name or ''] * count
+        ways = []                                     # (count, names) readings of this line
+        if idx.get(_norm(line)):
+            ways.append((1, idx[_norm(line)]))
+        for k in range(2, max(2, n) + 1):
+            sc = _scaled(line, k)
+            if sc and idx.get(_norm(sc)):
+                ways.append((k, idx[_norm(sc)]))
+        if len(ways) == 1 and len(ways[0][1]) == 1:
+            got += [next(iter(ways[0][1]))] * ways[0][0]
+            continue
+        if ways:
+            uncertain = True
+        got += [''] * (min(w[0] for w in ways) if ways else 1)
     n = n or len(got)
-    return (got + [None] * n)[:n]
+    return {'slots': (got + [None] * n)[:n], 'filled': min(len(got), n), 'uncertain': uncertain, 'count': n}
+
+
+def socketed(item) -> list:
+    """One entry per socket, left to right: a rune / soul core name, '' for filled but unknown, None for empty."""
+    return socket_info(item)['slots']

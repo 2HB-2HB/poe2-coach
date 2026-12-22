@@ -5,6 +5,7 @@
 poe.ninja에 써요. 게임 화면·클립보드는 읽지 않아요."""
 from __future__ import annotations
 
+import time
 import tkinter as tk
 import webbrowser
 from tkinter import ttk
@@ -119,6 +120,7 @@ class TipsPage(ttk.Frame):
         super().__init__(parent, padding=10)
         self.state = state
         self.live = None              # {english emotion name: divine, '_ex_per_div': n} after "시세 다시 계산"
+        self.live_from = None         # (league, HH:MM) of those prices
         self.nb = ttk.Notebook(self)
         self.nb.pack(fill='both', expand=True)
         self.acts = _Scroll(self.nb, self._draw_acts)
@@ -127,21 +129,51 @@ class TipsPage(ttk.Frame):
         self.nb.add(self.asc, text='전직 포인트 · 엔드게임 보상')
         self._build_instill()
         self._build_tips()
-        state.on_build(lambda *_a: self.ins.redraw())
+        state.on_build(lambda *_a: (self.ins.redraw(), self.acts.redraw()))
 
     # ------------------------------------------------------------------ 막별 퀘스트 지도
     @staticmethod
     def _done_key(r):
         return f'{r.get("area")}|{r.get("reward_kr")}'
 
+    @staticmethod
+    def _profile():
+        """Whose ticks these are: the saved build profile in use (one per character), never shared between them."""
+        try:
+            from .. import builds_store
+            cur = builds_store.current()
+        except Exception:
+            cur = None
+        return (cur['id'], cur.get('name') or '빌드') if cur else ('_none', '빌드 없음')
+
+    def _done(self) -> set:
+        by = getattr(self.state.settings, 'tips_done_by', None) or {}
+        return set(by.get(self._profile()[0], []))
+
+    def _take_old(self):
+        """Move the old shared ticks to the build in use (only when asked; never copied to every character)."""
+        st = self.state.settings
+        by = dict(getattr(st, 'tips_done_by', None) or {})
+        key = self._profile()[0]
+        by[key] = sorted(set(by.get(key, [])) | set(st.tips_done or []))
+        st.tips_done_by, st.tips_done = by, []
+        try:
+            st.save()
+        except Exception:
+            pass
+        self.acts.redraw()
+
     def _toggle_done(self, r):
-        done = list(getattr(self.state.settings, 'tips_done', []) or [])
+        by = dict(getattr(self.state.settings, 'tips_done_by', None) or {})
+        key = self._profile()[0]
+        done = list(by.get(key, []))
         k = self._done_key(r)
         if k in done:
             done.remove(k)
         else:
             done.append(k)
-        self.state.settings.tips_done = done
+        by[key] = done
+        self.state.settings.tips_done_by = by
         try:
             self.state.settings.save()
         except Exception:
@@ -180,8 +212,18 @@ class TipsPage(ttk.Frame):
 
     def _draw_acts(self, c, W):
         cr = T.tips().get('campaign_rewards', {})
-        done = set(getattr(self.state.settings, 'tips_done', []) or [])
+        done = self._done()
         y = px(10)
+        who = self._profile()[1]
+        t = c.create_text(px(14), y, anchor='nw', fill=COLORS['gold'], font=SMALL, width=W - px(30),
+                          text=f'✓ 표시는 지금 빌드({who})에만 저장돼요. 다른 캐릭터 빌드로 바꾸면 그 캐릭터 것이 따로 보여요.')
+        y = _bottom(c, t) + px(6)
+        old = list(getattr(self.state.settings, 'tips_done', []) or [])
+        if old:
+            right = _chip(c, px(14), y + px(10), f'⤵ 예전 ✓ {len(old)}개를 이 빌드로 가져오기', COLORS['blue'])
+            c.addtag_overlapping('takeold', px(14), y, right, y + px(20))
+            c.tag_bind('takeold', '<Button-1>', lambda _e: self._take_old())
+            y += px(28)
         t = c.create_text(px(14), y, anchor='nw', fill=COLORS['dim'], font=SMALL, width=W - px(30),
                           text='막마다 지나가는 지역을 길로 이었어요. 큰 동그라미가 꼭 챙길 영구 보상이에요. 마우스를 올리면 할 일이 '
                                '나오고, 누르면 "챙김" ✓ 표시가 돼요 (다시 누르면 취소). "택1"은 하나만 고르는 보상이에요.')
@@ -366,7 +408,10 @@ class TipsPage(ttk.Frame):
         return build, mine
 
     def _cost(self, rec):
-        div, ex = T.recipe_cost(rec, self.live)
+        src = getattr(self, 'live_from', None)
+        lg = getattr(getattr(self.state, 'settings', None), 'league', '') or 'Standard'
+        live = self.live if src and src[0] == lg else None      # another league's prices are never shown
+        div, ex = T.recipe_cost(rec, live)
         if div is None:
             return '가격 없음'
         if ex is not None and div < 1:
@@ -479,13 +524,28 @@ class TipsPage(ttk.Frame):
             out['_ex_per_div'] = (t.get('_rates') or {}).get('exalted')
             return out
 
+        asked = time.strftime('%H:%M')
+
+        def now_league():
+            return getattr(getattr(self.state, 'settings', None), 'league', '') or 'Standard'
+
         def done(p):
-            self.live = p
-            self.price_info.set('가격: 방금 poe.ninja에서 받은 시세')
+            if now_league() != lg:               # the league changed while waiting: this answer is not for it
+                self.price_info.set(f'{lg} 시세가 늦게 와서 버렸어요. 다시 눌러 주세요.')
+                return
+            self.live, self.live_from = p, (lg, asked)
+            self.price_info.set(f'가격: poe.ninja {lg} 리그 · {asked} 받음')
             self.ins.redraw()
 
         def fail(msg):
-            self.price_info.set(f'시세를 못 받았어요 (저장된 값 사용): {msg}')
+            src = getattr(self, 'live_from', None)
+            if self.live and src and src[0] == now_league():
+                using = f'{src[0]} 리그 {src[1]} 값 그대로'
+            else:
+                self.live, self.live_from = None, None
+                using = f'앱에 든 {T.instill().get("meta", {}).get("fetched", "")} 값'
+                self.ins.redraw()
+            self.price_info.set(f'시세를 못 받았어요 ({using} 보여줘요): {msg}')
         run_bg(self, work, done, fail=fail, state=self.state, busy='poe.ninja에서 액체 감정 시세 받는 중...')
 
     # ------------------------------------------------------------------ 팁 카드

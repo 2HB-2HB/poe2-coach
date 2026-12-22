@@ -278,16 +278,16 @@ class Paperdoll(tk.Canvas):
             pic = self.icons.item(it.text, (int(X1 - X0 - 6), int(Y1 - Y0 - 6))) if it is not None else None
             if pic is not None:
                 self.hits[self.create_image((X0 + X1) / 2, (Y0 + Y1) / 2, image=pic)] = slot
+            elif it is not None and (X1 - X0) >= 56:              # no art for it: its name, as before
+                _r, name = item_name(it.text)
+                self.hits[self.create_text((X0 + X1) / 2, (Y0 + Y1) / 2, text=name, fill=col,
+                                           width=X1 - X0 - 6, justify='center', font=(FONT[0], 8))] = slot
             if it is not None:                                       # sockets and what sits in them
                 socks = doll_sockets(it)
                 sz = max(10, min(22, int(min(X1 - X0, Y1 - Y0) / 3.2)))
                 tall = (Y1 - Y0) > (X1 - X0) * 1.4
                 for d in draw_sockets(self, self.icons, (X0 + X1) / 2, (Y0 + Y1) / 2, socks, sz, vertical=tall):
                     self.hits[d] = slot
-            elif it is not None and (X1 - X0) >= 56:              # no art for it: its name, as before
-                _r, name = item_name(it.text)
-                self.hits[self.create_text((X0 + X1) / 2, (Y0 + Y1) / 2, text=name, fill=col,
-                                           width=X1 - X0 - 6, justify='center', font=(FONT[0], 8))] = slot
             elif (X1 - X0) >= 44:                                    # empty slot, room for its label
                 self.hits[self.create_text((X0 + X1) / 2, (Y0 + Y1) / 2, text=SHORT.get(slot, slot),
                                            fill=COLORS['dim'], font=(FONT[0], 8))] = slot
