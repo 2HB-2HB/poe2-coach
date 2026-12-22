@@ -193,7 +193,33 @@ def build_fit(xml) -> bool | None:
         return None
     s = xml.decode('utf-8', 'ignore') if isinstance(xml, bytes) else str(xml)
     m = re.search(r'ascendClassName="([^"]*)"', s)
-    return bool(m and m.group(1) == 'Deadeye' and re.search(r'nameSpec="Ice Shot"', s))
+    return bool(m and m.group(1) == 'Deadeye' and _ice_shot_active(s))
+
+
+def _ice_shot_active(s: str) -> bool:
+    """An enabled Ice Shot gem in an enabled skill of the active skill set (a switched-off or other-set gem is not
+    the main skill, review 0cbc3cc)."""
+    import xml.etree.ElementTree as ET
+    try:
+        root = ET.fromstring(s)
+    except ET.ParseError:
+        return bool(re.search(r'nameSpec="Ice Shot"', s))
+    skills = root.find('Skills')
+    if skills is None:
+        return False
+    sets = skills.findall('SkillSet')
+    if sets:
+        act = skills.get('activeSkillSet') or sets[0].get('id')
+        holders = [x for x in sets if x.get('id') == act] or sets[:1]
+    else:
+        holders = [skills]
+    for h in holders:
+        for sk in h.iter('Skill'):
+            if sk.get('enabled', 'true') == 'false':
+                continue
+            if any(g.get('nameSpec') == 'Ice Shot' and g.get('enabled', 'true') != 'false' for g in sk.iter('Gem')):
+                return True
+    return False
 
 
 def band(t):

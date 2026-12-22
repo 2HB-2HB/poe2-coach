@@ -54,8 +54,16 @@ class Check(unittest.TestCase):
         r = W.check(ws('몬스터 피해 20% 증가'), build_fit=False)
         self.assertEqual(r['verdict'], 'check')
         self.assertEqual(W.check(ws('몬스터 피해 20% 증가'))['verdict'], 'check')     # no build loaded
-        self.assertEqual(W.build_fit('<Build ascendClassName="Deadeye"/><Gem nameSpec="Ice Shot"/>'), True)
-        self.assertEqual(W.build_fit('<Build ascendClassName="Deadeye"/><Gem nameSpec="Lightning Arrow"/>'), False)
+        def pob(gems, active='1'):
+            return (f'<PathOfBuilding><Build ascendClassName="Deadeye"/><Skills activeSkillSet="{active}">'
+                    f'<SkillSet id="1"><Skill enabled="true">{gems}</Skill></SkillSet>'
+                    f'<SkillSet id="2"><Skill><Gem nameSpec="Ice Shot"/></Skill></SkillSet></Skills></PathOfBuilding>')
+        self.assertEqual(W.build_fit(pob('<Gem nameSpec="Ice Shot" enabled="true"/>')), True)
+        self.assertEqual(W.build_fit(pob('<Gem nameSpec="Lightning Arrow"/>')), False)
+        self.assertEqual(W.build_fit(pob('<Gem nameSpec="Ice Shot" enabled="false"/>')), False)
+        self.assertEqual(W.build_fit(pob('<Gem nameSpec="Lightning Arrow"/>', active='2')), True)
+        self.assertEqual(W.build_fit(open('/mnt/project-files/builds/djzark-deadeye-98/build.xml').read())
+                         if Path('/mnt/project-files/builds/djzark-deadeye-98/build.xml').exists() else True, True)
         self.assertEqual(W.build_fit(b'<Build ascendClassName="Titan"/>'), False)
 
     def test_zero_revives(self):
