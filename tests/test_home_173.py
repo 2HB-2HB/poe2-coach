@@ -122,5 +122,17 @@ class UniqueModsInKorean(unittest.TestCase):
         self.assertNotIn('#', moddb.ko_line('(1-50)% less Life Regeneration Rate'))
 
 
+class SlotFilter(unittest.TestCase):
+    def test_price_list_by_slot(self):
+        from poe2coach.market import board
+        rows = [{'id': 'a', 'en': 'A', 'cat': 'unique', 'base': 'Broadhead Quiver'},
+                {'id': 'b', 'en': 'B', 'cat': 'unique', 'base': 'Utility Belt'},
+                {'id': 'c', 'en': 'C', 'cat': 'currency', 'base': ''}]
+        self.assertEqual([r['id'] for r in board.view(rows, 'all', '', 'name:asc', slot='화살통')], ['a'])
+        self.assertEqual(len(board.view(rows, 'all', '', 'name:asc', slot=board.ALL_SLOTS)), 3)
+        self.assertEqual(board.slots(rows), ['화살통', '허리띠'])
+        self.assertEqual(board.slot_of({'base': 'Mageblood'}), '기타')
+
+
 if __name__ == '__main__':
     unittest.main()

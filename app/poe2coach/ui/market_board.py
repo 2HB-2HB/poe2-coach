@@ -199,6 +199,11 @@ class MarketBoard(tk.Frame):
         self.sort_box = cb
         cb.pack(side='left', padx=6)
         cb.bind('<<ComboboxSelected>>', lambda _e: self._sort_changed())
+        # slot filter (user 2026-12-22: "아이템은 부위별로 검색"): 투구 / 장갑 / 활 ... from each item's base
+        self.slot = tk.StringVar(value=getattr(state.settings, 'market_slot', '') or board.ALL_SLOTS)
+        self.slot_box = ttk.Combobox(bar, textvariable=self.slot, values=[board.ALL_SLOTS], state='readonly', width=9)
+        self.slot_box.pack(side='left', padx=(0, 6))
+        self.slot_box.bind('<<ComboboxSelected>>', lambda _e: self._slot_changed())
         self.pick_btn = tk.Label(bar, text='☑ 체크한 것만', bg=COLORS['button'], fg=COLORS['fg'], padx=10, pady=5,
                                  cursor='hand2', font=FONT)
         self.pick_btn.pack(side='left')
@@ -431,6 +436,18 @@ class MarketBoard(tk.Frame):
     def _sort_key(self):
         return self.sort_key
 
+    def _slot_changed(self):
+        self.state.settings.market_slot = '' if self.slot.get() == board.ALL_SLOTS else self.slot.get()
+        self.state.settings.save()
+        self._refilter()
+
+    def _slot_values(self):
+        vals = [board.ALL_SLOTS] + board.slots([r for r in self.rows if self.cat in ('all', 'fav') or r['cat'] == self.cat])
+        cur = self.slot.get()
+        if cur not in vals and cur != board.ALL_SLOTS:
+            vals.append(cur)                      # a saved pick whose list has not loaded yet stays chosen
+        self.slot_box['values'] = vals
+
     def _sort_changed(self):
         self.sort_key = {v: k for k, v in board.SORTS}.get(self.sort.get(), 'stock:desc')
         self._sort_saved()
@@ -472,8 +489,9 @@ class MarketBoard(tk.Frame):
             self.hint.place_forget()
         elif self.focus_get() is not self.entry:
             self._hint()
+        self._slot_values()
         self.shown = board.view(self.rows, self.cat, self.q.get(), self._sort_key(), self.state.settings.market_favs,
-                                self.picked, self.only_picked, change=self._change)
+                                self.picked, self.only_picked, change=self._change, slot=self.slot.get())
         self.cv.yview_moveto(0)
         self._draw_rows()
 

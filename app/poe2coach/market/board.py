@@ -331,8 +331,36 @@ def search_terms(text: str) -> list:
     return [t.strip().casefold() for t in text.replace('|', ',').split(',') if t.strip()]
 
 
+SLOT_KO = {'Body Armour': '갑옷', 'Helmet': '투구', 'Gloves': '장갑', 'Boots': '장화', 'Jewel': '주얼',
+           'Charm': '호신부', 'Flask': '플라스크'}
+ALL_SLOTS = '모든 부위'
+
+
+def slot_of(row: dict) -> str:
+    """The item's slot / kind in Korean (투구, 장갑, 활 ...) from its base; '' when it has no base (currency ...)."""
+    base = row.get('base') or ''
+    if not base:
+        return ''
+    if base.endswith('Tablet'):
+        return '서판'
+    from ..craft import moddb
+    b = moddb.base(base)
+    if b is None:
+        return '기타'
+    from ..ui.base_picker import KIND_KO
+    return SLOT_KO.get(b.type) or KIND_KO.get(b.type) or '기타'
+
+
+def slots(rows: list) -> list:
+    """Slot labels present in these rows, most items first (for the "부위" picker)."""
+    from collections import Counter
+    c = Counter(slot_of(r) for r in rows)
+    c.pop('', None)
+    return [k for k, _n in c.most_common()]
+
+
 def view(rows: list, cat='all', query='', sort='stock:desc', favs=(), picked=(), only_picked=False,
-         change=None) -> list:
+         change=None, slot='') -> list:
     """Rows to show. change(row, 'day'|'month') -> % (from history) for those sorts; rows without a value
     always go last, whatever the direction."""
     favs, picked = set(favs), set(picked)
@@ -344,6 +372,8 @@ def view(rows: list, cat='all', query='', sort='stock:desc', favs=(), picked=(),
         if cat not in ('all', 'fav') and r['cat'] != cat:
             continue
         if only_picked and r['id'] not in picked:
+            continue
+        if slot and slot != ALL_SLOTS and slot_of(r) != slot:
             continue
         if terms and not any(t in r['en'].casefold() or t in (r.get('ko') or '').casefold() for t in terms):
             continue

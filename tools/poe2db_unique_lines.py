@@ -51,6 +51,14 @@ def lines(page: str) -> list:
     return out
 
 
+BULLET = re.compile(r'•\s*<span class="KeywordPopups"[^>]*>([^<]+)</span>')
+
+
+def bullets(page: str) -> list:
+    """Keyword lists ('• Legacy of Amethyst' ...): the names a mod line can roll to, same order on both pages."""
+    return [clean(html.unescape(t)) for t in BULLET.findall(page)]
+
+
 def ko_template(en: str, ko: str) -> str | None:
     """Korean line with #1, #2 ... where the English line's 1st, 2nd ... number goes; None if numbers differ."""
     en_t = TOKEN.findall(en)
@@ -76,12 +84,19 @@ def main(names_file):
     paired = skipped = 0
     for name in names:
         try:
-            us, kr = lines(get('us', name)), lines(get('kr', name))
+            pu, pk = get('us', name), get('kr', name)
+            us, kr = lines(pu), lines(pk)
+            bu, bk = bullets(pu), bullets(pk)
         except Exception as exc:                                   # noqa: BLE001
             print('skip', name, exc)
             skipped += 1
             continue
         time.sleep(1.0)
+        if bu and len(bu) == len(bk):
+            for en, ko in zip(bu, bk):
+                if re.search('[가-힣]', ko) and not TOKEN.search(en):
+                    data.setdefault(template(en), ko)
+                    paired += 1
         if not us or len(us) != len(kr):
             print('no pair', name, len(us), len(kr))
             skipped += 1

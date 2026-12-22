@@ -101,6 +101,7 @@ class Settings:
     league_auto: bool = True            # follow poe.ninja's current trade league (the season), not Standard
     korean_trade: bool = True
     trade_profile: str = 'normal'       # price tab "similar listings": loose / normal / strict (prices.PROFILES)
+    market_slot: str = ''               # price list: last slot picked (투구, 장갑 ...); '' = all
     trade_lookup: bool = True           # F7 on a rare/magic: one trade search + one fetch (asking prices)
     pob_dir: str = ''
     luajit: str = ''
