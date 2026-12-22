@@ -31,8 +31,8 @@ class ThreeUses(unittest.TestCase):
 
     def test_corrupted_cannot_be_crafted(self):
         ev = evaluate.read(QUIVER.replace('18% increased Attack Speed\n', '18% increased Attack Speed\n--------\nCorrupted\n'))
-        if 'Corrupted' in ev.item.flags:
-            self.assertEqual(evaluate.three_uses(ev)[1][2], 'bad')
+        self.assertIn('Corrupted', ev.item.flags)
+        self.assertEqual(evaluate.three_uses(ev)[1][2], 'bad')
 
 
     def test_blocked_items_say_why(self):
@@ -40,6 +40,16 @@ class ThreeUses(unittest.TestCase):
             ev = evaluate.read(QUIVER.replace('18% increased Attack Speed\n', '18% increased Attack Speed\n--------\n' + line + '\n'))
             self.assertIn(flag, ev.item.flags)              # the parser read the flag first
             self.assertIn(word, evaluate.three_uses(ev)[1][1])
+
+    def test_flags_checked_before_rarity(self):
+        magic = QUIVER.replace('Rarity: Rare\nGale Thirst\n', 'Rarity: Magic\n')
+        self.assertIn('제작 시작', evaluate.three_uses(evaluate.read(magic))[1][1])     # normal magic unchanged
+        ev = evaluate.read(magic.replace('18% increased Attack Speed\n', '18% increased Attack Speed\n--------\nUnidentified\n'))
+        self.assertIn('Unidentified', ev.item.flags)
+        self.assertIn('감정', evaluate.three_uses(ev)[1][1])
+        ev = evaluate.read(QUIVER.replace('18% increased Attack Speed\n', '18% increased Attack Speed\n--------\nUnmodifiable\n'))
+        self.assertIn('Unmodifiable', ev.item.flags)
+        self.assertEqual(evaluate.three_uses(ev)[1][2], 'bad')
 
     def test_unsure_lines_hide_the_open_slot_count(self):
         plain = '\n'.join(ln for ln in QUIVER.split('\n') if not ln.startswith('{'))   # normal Ctrl+C copy
@@ -86,6 +96,45 @@ class StaleCompare(unittest.TestCase):
         finally:
             evaluate.compare = orig
         self.assertEqual(calls, [('done', b)])
+
+    def _run(self, change, fail_a=False):
+        import threading, time
+        from poe2coach.ui import page_item, common
+        calls, slow = [], threading.Event()
+
+        class Page:
+            slot = 'Weapon 2'
+            _slot_key = lambda self: self.slot
+            _compared = lambda self, r: calls.append(('done', r))
+            _compare_fail = lambda self, m: calls.append(('fail', m))
+
+        pg = Page()
+        pg.state = type('S', (), {'build_xml': 'x', 'status': lambda self, w: None, 'engine': lambda self: None})()
+        a = object()
+        pg.ev = type('E', (), {'item': a})()
+
+        def fake(eng, xml, item, slot):
+            slow.wait(2)
+            if fail_a:
+                raise RuntimeError('old')
+            return item
+        orig = evaluate.compare
+        try:
+            evaluate.compare = fake
+            page_item.ItemPage.compare(pg, quiet=True)
+            change(pg)
+            slow.set()
+            time.sleep(0.3)
+            common.pump_results()
+        finally:
+            evaluate.compare = orig
+        return calls
+
+    def test_stale_failure_and_switches_are_dropped(self):
+        self.assertEqual(self._run(lambda pg: setattr(pg, 'ev', type('E', (), {'item': object()})()), fail_a=True), [])
+        self.assertEqual(self._run(lambda pg: setattr(pg.state, 'build_xml', 'y')), [])
+        self.assertEqual(self._run(lambda pg: setattr(pg, 'slot', 'Ring 1')), [])
+        self.assertEqual(len(self._run(lambda pg: None)), 1)           # an untouched request still lands
 
 
 if __name__ == '__main__':

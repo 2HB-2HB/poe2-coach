@@ -141,14 +141,14 @@ def three_uses(ev: Evaluation, swap: dict | None = None, has_build: bool = False
     # 제작: open slots / corruption / rarity
     if 'Corrupted' in it.flags:
         out.append(('제작', '타락해서 더 못 바꿔요', 'bad'))
-    elif it.rarity == 'Unique':
-        out.append(('제작', '고유 아이템은 제작 대상이 아니에요', 'dim'))
-    elif it.rarity in ('Normal', 'Magic'):
-        out.append(('제작', '제작 시작 재료 후보 (제작 코치로 보내기)', 'gold'))
     elif it.flags & {'Mirrored', 'Unmodifiable'}:
         out.append(('제작', '복제됐거나 수정할 수 없어서 못 바꿔요', 'bad'))
     elif 'Unidentified' in it.flags:
         out.append(('제작', '미확인 아이템: 먼저 감정하세요', 'warn'))
+    elif it.rarity == 'Unique':
+        out.append(('제작', '고유 아이템은 제작 대상이 아니에요', 'dim'))
+    elif it.rarity in ('Normal', 'Magic'):
+        out.append(('제작', '제작 시작 재료 후보 (제작 코치로 보내기)', 'gold'))
     elif it.rarity == 'Rare' and it.base:
         # open slots only when the craft reader is sure of every line (review 10d9919): an unknown base, a line with
         # no prefix/suffix or an untranslated line means the count could be wrong, so say why instead.
