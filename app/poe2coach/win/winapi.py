@@ -324,10 +324,39 @@ def game_window():
                 return None
         finally:
             kernel.CloseHandle(proc)
-    pt, rect = w.POINT(), w.RECT()
-    if not user.GetCursorPos(ctypes.byref(pt)) or not user.GetWindowRect(hwnd, ctypes.byref(rect)):
+    pt = w.POINT()
+    if not user.GetCursorPos(ctypes.byref(pt)):
         return None
-    return pt.x, pt.y, rect.left, rect.top, rect.right, rect.bottom, hwnd
+    box = client_box(hwnd)
+    if box is None:
+        return None
+    return (pt.x, pt.y) + box + (hwnd,)
+
+
+def client_from(left, top, width, height):
+    """Client area on the desktop from its top-left corner (ClientToScreen) and size (GetClientRect)."""
+    return left, top, left + width, top + height
+
+
+def client_box(hwnd):
+    """(left, top, right, bottom) on the desktop of the part of the window the game draws into (its client area).
+    GetWindowRect also holds the title bar and the frame of a windowed game (31 px + 8 px at 100 %, more at 150 %),
+    so the game's own height came out too big: the fixed-zoom tree read then used the wrong scale and searched from
+    the wrong place (tree not found / nothing read in windowed mode). Borderless or fullscreen: same as the window
+    rect. Falls back to the window rect when the client area can't be read."""
+    rect = w.RECT()
+    try:
+        user.GetClientRect.argtypes = [w.HWND, ctypes.POINTER(w.RECT)]
+        user.ClientToScreen.argtypes = [w.HWND, ctypes.POINTER(w.POINT)]
+        if user.GetClientRect(hwnd, ctypes.byref(rect)) and rect.right > 0 and rect.bottom > 0:
+            org = w.POINT(0, 0)
+            if user.ClientToScreen(hwnd, ctypes.byref(org)):
+                return client_from(org.x, org.y, rect.right, rect.bottom)
+    except (AttributeError, OSError):
+        pass
+    if not user.GetWindowRect(hwnd, ctypes.byref(rect)):
+        return None
+    return rect.left, rect.top, rect.right, rect.bottom
 
 
 VK_CONTROL, VK_MENU, VK_C = 0x11, 0x12, 0x43
@@ -511,15 +540,15 @@ def game_window_anywhere():
         user.FindWindowW.argtypes = [w.LPCWSTR, w.LPCWSTR]
         user.FindWindowW.restype = w.HWND
         hwnd = user.FindWindowW(GAME_WINDOW_CLASS, None)
-        rect = w.RECT()
         if not hwnd or user.IsIconic(hwnd):          # minimised: its rect is (-32000, ...), not a place on screen
             return None
-        if not user.GetWindowRect(hwnd, ctypes.byref(rect)):
+        box = client_box(hwnd)
+        if box is None:
             return None
     except Exception:                                   # noqa: BLE001
         return None
-    return ((rect.left + rect.right) // 2, (rect.top + rect.bottom) // 2, rect.left, rect.top, rect.right,
-            rect.bottom, hwnd)
+    l, t, r, b = box
+    return ((l + r) // 2, (t + b) // 2, l, t, r, b, hwnd)
 
 
 def desk_span(sw, sh, ctx=None):

@@ -128,9 +128,27 @@ def snap(fit_: Fit, samples, mask: PathMask, shift=80, zoom=0.07):
 NEAR = [(dx, dy) for dx in range(-4, 5) for dy in range(-4, 5) if dx * dx + dy * dy <= 17]
 
 
-def is_taken_colour(r, g, b):
+TAKEN_BRIGHT = 180       # red level of a taken line's middle on a 1440 px game at the fixed zoom (home screenshots)
+TAKEN_BRIGHT_MIN = 145   # never lower: the dim brown of a free line stays far below (about 105)
+
+
+def taken_floor(scale=None):
+    """How bright a taken line's middle must be at this tree scale (px per world unit). A smaller game (1080p) or
+    a zoomed-out tree draws the line thinner, and the game smooths its edges, so its brightest pixel stays below
+    the 1440 value: a fixed 180 dropped real taken lines there, more or fewer each read depending on where the line
+    fell between pixels (same tree, different counts). The floor goes down with the line width; colour ratios and
+    the thin-line contrast check stay the same."""
+    if not scale:
+        return TAKEN_BRIGHT
+    k = scale / FIXED_SCALE_1440
+    if k >= 1:
+        return TAKEN_BRIGHT
+    return max(TAKEN_BRIGHT_MIN, int(TAKEN_BRIGHT - 140 * (1 - k)))
+
+
+def is_taken_colour(r, g, b, floor=TAKEN_BRIGHT):
     """The bright cream of an allocated line (not the dim brown of a free line, not the orange of a glow)."""
-    return r >= 180 and 0.78 * r <= g <= 0.98 * r and 0.48 * r <= b <= 0.9 * r
+    return r >= floor and 0.78 * r <= g <= 0.98 * r and 0.48 * r <= b <= 0.9 * r
 
 
 NEAR3 = [(dx, dy) for dx in range(-3, 4) for dy in range(-3, 4) if dx * dx + dy * dy <= 10]
@@ -216,9 +234,11 @@ def _edge_lit(tree, fit_, pixel, width, height, a, b, pa, pb, glow):
     def in_halo(p):
         return any((p[0] - q[0]) ** 2 + (p[1] - q[1]) ** 2 < rad * rad for q in halo)
 
+    floor = taken_floor(fit_.scale)
+
     def cream_near(x, y):
         x, y = int(x), int(y)
-        return any(is_taken_colour(*pixel(x + dx, y + dy)) for dx, dy in NEAR3
+        return any(is_taken_colour(*pixel(x + dx, y + dy), floor) for dx, dy in NEAR3
                    if 0 <= x + dx < width and 0 <= y + dy < height)
 
     ring = fit_.scale * NODE_WORLD
@@ -256,7 +276,7 @@ def _edge_lit(tree, fit_, pixel, width, height, a, b, pa, pb, glow):
                 sx, sy = int(x + nx * s), int(y + ny * s)
                 if 0 <= sx < width and 0 <= sy < height:
                     total += 1
-                    side += is_taken_colour(*pixel(sx, sy))
+                    side += is_taken_colour(*pixel(sx, sy), floor)
         if side > total * 0.25:
             return False                     # a wide cream blob = a halo, not a line
     return True
@@ -570,7 +590,7 @@ def auto_fit(tree, fit_, shot, bgra=True, zoom_range=0.16, radius=90):
     return snap(rough, hits, mask, shift=10, zoom=0.03)
 
 
-def _cream_points(w, h, data, step=2, bgra=True, box=None):
+def _cream_points(w, h, data, step=2, bgra=True, box=None, floor=TAKEN_BRIGHT):
     """Pixels in the bright 'taken' colour (the allocated path only), tree area inside the game window."""
     bpp = 4 if bgra else 3
     pts = []
@@ -583,7 +603,7 @@ def _cream_points(w, h, data, step=2, bgra=True, box=None):
                 b, g, r = data[o], data[o + 1], data[o + 2]
             else:
                 r, g, b = data[o], data[o + 1], data[o + 2]
-            if r >= 180 and 0.78 * r <= g <= 0.98 * r and 0.48 * r <= b <= 0.9 * r:
+            if r >= floor and 0.78 * r <= g <= 0.98 * r and 0.48 * r <= b <= 0.9 * r:
                 pts.append((x, y))
     return pts
 
@@ -593,7 +613,7 @@ def cream_fit(tree, fit_, shot, bgra=True, zoom_range=0.05, zstep=0.005, radius=
     bright cream pixels. The taken path is the only cream thing, so this is sharp where the all-lines vote is
     blurred by the many dim free lines. Returns a Fit or None."""
     w, h, data = shot
-    cream = _cream_points(w, h, data, bgra=bgra, box=game_box(shot))
+    cream = _cream_points(w, h, data, bgra=bgra, box=game_box(shot), floor=taken_floor(fit_.scale))
     if len(cream) < 30:
         return None
     cell = 16
