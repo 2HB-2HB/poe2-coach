@@ -1197,3 +1197,8 @@ v1.1.7과 검토 시점 기본 브랜치의 관련 소스 3개가 동일합니�
 
 - [v1.8.3 배포](https://github.com/2HB-2HB/poe2-coach/releases/tag/v1.8.3), [CI Tests·Build·Publish](https://github.com/2HB-2HB/poe2-coach/actions/runs/51150066281/job/157967923208) 실제 단계 성공 및 ZIP·EXE·SHA256·update.json 확인. [변경 소스](https://github.com/2HB-2HB/poe2-coach/commit/2052f9e034fb1ff4baa2c0c1972b2a312afbff3f)와 [Issue #1 답변](https://github.com/2HB-2HB/poe2-coach/issues/1#issuecomment-7964878939)에서 이전 두 경계 수정 확인: 빌드 미등록 초록 차단, Ice Shot 젬 없는 Deadeye 차단, 빈 프로필 지도 기록 제외. 회귀 테스트가 각각 추가됨. 실제 게임 F7/설치/1280×800 미검증.
 - 다음 실기 검수에서 다른 주력 스킬+비활성 Ice Shot 젬 또는 다른 스킬 세트가 함께 있는 PoB도 확인: 현재 build_fit은 XML 내부 nameSpec 존재 여부까지 검사하므로 활성 주력 스킬의 확인과 같지는 않다. 빌드 정보가 기준과 다른 경우 참고 판정 유지. 새 기능이나 긴급 배포 요청은 아님.
+
+### 2026-12-23 KST · v1.8.4 · 활성 스킬 세트 검토 반영
+
+- [v1.8.4](https://github.com/2HB-2HB/poe2-coach/releases/tag/v1.8.4), [CI](https://github.com/2HB-2HB/poe2-coach/actions/runs/51174986453/job/158054328326) Tests·Build·Publish 실행 성공. [소스](https://github.com/2HB-2HB/poe2-coach/commit/4278c09216e6dbe5030ba7811e51bb698be5087a)와 [Issue #1 답변](https://github.com/2HB-2HB/poe2-coach/issues/1#issuecomment-7968511489) 일치: 활성 스킬 세트의 켜진 Skill/Gem에 Ice Shot이 있어야 기준 일치. 다른 세트 및 비활성 젬 회귀 테스트 추가. 활성 Ice Shot 존재가 실제 주력 DPS·생존 계산은 아니므로 기존 추정 기준 표시 유지.
+- 향후 회귀 묶음에만 포함: XML 파싱 실패 시 문자열 검사로 되돌아가고 잘못된 activeSkillSet ID는 첫 세트로 대체한다. 정상 빌드의 수정은 확인했으나 이 예외 입력은 미확인 처리 권장. 깨진 XML/존재하지 않는 activeSkillSet ID+첫 세트 Ice Shot → 초록 보류, 정상 활성 세트 및 구버전 세트 없는 XML은 기존 동작 유지. 실제 게임 오류를 관찰한 것은 아님. 실기 F7·설치·1280×800 및 GGG 직접 시세 공개 구현 확인 대기. 이 경계 사례만을 위한 별도 즉시 배포는 권장하지 않음.
