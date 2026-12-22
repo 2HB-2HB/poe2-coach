@@ -1192,3 +1192,8 @@ v1.1.7과 검토 시점 기본 브랜치의 관련 소스 3개가 동일합니�
 
 - [v1.8.2 배포](https://github.com/2HB-2HB/poe2-coach/releases/tag/v1.8.2) 및 [Tests·Build·Publish](https://github.com/2HB-2HB/poe2-coach/actions/runs/51125151378/job/157880840168) 실행 성공. [소스](https://github.com/2HB-2HB/poe2-coach/commit/520af935312447674347299d854a3752d4e4b748)와 [Issue #1 답변](https://github.com/2HB-2HB/poe2-coach/issues/1#issuecomment-7961200365) 일치: 미인식 줄/다른 전직의 초록 판정 보류, 위험 줄과 속성 개수 구분, 부활 0 경고, 프로필별 수동 완료 기록, 자동 종료/미입력 제외, T15 일반 승급 종료. 실제 한국어 F7 및 1280×800 확인은 별도.
 - 후속 테스트에 두 경계도 포함: `build_fit('')`은 None인데 check는 False만 차단하므로 빌드 미등록에서 초록이 될 수 있다. UI 호출의 미확정도 보류하고, Deadeye 전직만으로 Ice Shot이라고 단정하지 말고 제목에 실제 검사 범위를 유지한다. `loot_store._profile()`은 미등록 때 빈 문자열이므로 여러 미확인 캐릭터의 새 confirmed 기록이 같은 빈 키에 모일 수 있다. 프로필 미등록 이력은 승급 근거에서 제외하고 식별된 캐릭터를 선택하도록 안내. 프로필 없음→A→B, 전직 같지만 주력 스킬 다른 빌드, 실제 미등록 F7 대조. 별도 긴급 배포 요청 아님.
+
+### 2026-12-23 KST · v1.8.3 · 미등록 빌드/기록 경계 검토 반영
+
+- [v1.8.3 배포](https://github.com/2HB-2HB/poe2-coach/releases/tag/v1.8.3), [CI Tests·Build·Publish](https://github.com/2HB-2HB/poe2-coach/actions/runs/51150066281/job/157967923208) 실제 단계 성공 및 ZIP·EXE·SHA256·update.json 확인. [변경 소스](https://github.com/2HB-2HB/poe2-coach/commit/2052f9e034fb1ff4baa2c0c1972b2a312afbff3f)와 [Issue #1 답변](https://github.com/2HB-2HB/poe2-coach/issues/1#issuecomment-7964878939)에서 이전 두 경계 수정 확인: 빌드 미등록 초록 차단, Ice Shot 젬 없는 Deadeye 차단, 빈 프로필 지도 기록 제외. 회귀 테스트가 각각 추가됨. 실제 게임 F7/설치/1280×800 미검증.
+- 다음 실기 검수에서 다른 주력 스킬+비활성 Ice Shot 젬 또는 다른 스킬 세트가 함께 있는 PoB도 확인: 현재 build_fit은 XML 내부 nameSpec 존재 여부까지 검사하므로 활성 주력 스킬의 확인과 같지는 않다. 빌드 정보가 기준과 다른 경우 참고 판정 유지. 새 기능이나 긴급 배포 요청은 아님.
