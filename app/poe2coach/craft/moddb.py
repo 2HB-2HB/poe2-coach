@@ -243,12 +243,29 @@ def ko_line(line: str) -> str:
     key = template(line)
     ko = datastore.en_to_ko_stats().get(key) or datastore.en_to_ko_stats_folded().get(key.casefold())
     if not ko:
+        ko = _unique_lines().get(key)              # poe2db unique pages, English/Korean paired (tools/poe2db_unique_lines.py)
+    if not ko:
         return _poe2db_lines().get(line, line)
     found = re.findall(r'[+-]?\(-?[\d.]+-[\d.]+\)|[+-]?[\d.]+', line)
     if re.search(r'#\d', ko):                      # positional ('#2' = second number of the English line)
-        return re.sub(r'#(\d)', lambda m: found[int(m.group(1)) - 1] if int(m.group(1)) <= len(found) else '#', ko)
-    vals = iter(found)
-    return re.sub('#', lambda _: next(vals, '#'), ko)
+        out = re.sub(r'#(\d)', lambda m: found[int(m.group(1)) - 1] if int(m.group(1)) <= len(found) else '#', ko)
+    else:
+        vals = iter(found)
+        out = re.sub('#', lambda _: next(vals, '#'), ko)
+    return line if '#' in out else out             # numbers did not fit: the English line, never a broken one
+
+
+_UNIQUE = None
+
+
+def _unique_lines() -> dict:
+    global _UNIQUE
+    if _UNIQUE is None:
+        try:
+            _UNIQUE = datastore.load('unique_lines_ko.json')
+        except (OSError, ValueError):
+            _UNIQUE = {}
+    return _UNIQUE
 
 
 def plain(line: str) -> str:

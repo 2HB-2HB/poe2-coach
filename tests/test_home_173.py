@@ -115,6 +115,12 @@ class UniqueModsInKorean(unittest.TestCase):
         self.assertEqual(moddb.plain('Zzz [A|Bb] [C]'), 'Zzz Bb C')   # unknown line: markup off, English kept
         self.assertEqual(moddb.ko_line('Zzz [A|Bb] unknown'), 'Zzz Bb unknown')
 
+    def test_poe2db_unique_lines(self):
+        from poe2coach.craft import moddb
+        ko = moddb.ko_line('Enemies [Chill|Chilled] by your [Hit|Hits] increase damage taken by [Chill] [BuffMagnitude|Magnitude]')
+        self.assertIn('냉각', ko)
+        self.assertNotIn('#', moddb.ko_line('(1-50)% less Life Regeneration Rate'))
+
 
 if __name__ == '__main__':
     unittest.main()
