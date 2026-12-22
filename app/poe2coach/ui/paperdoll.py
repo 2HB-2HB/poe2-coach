@@ -184,6 +184,7 @@ class Paperdoll(tk.Canvas):
         self.removed = set()
         self.tip = ItemTip(self)
         self.items = {}
+        self.marks = {}                 # slot -> [(glyph, colour, text)]: "change this slot" badges (tier gap)
         self.sel = None
         self.hover = None
         self.hits = {}
@@ -197,6 +198,28 @@ class Paperdoll(tk.Canvas):
     def set(self, items: dict):
         self.items = dict(items or {})
         self.draw()
+
+    def set_marks(self, marks: dict):
+        """Badges on slots worth changing: {slot: [(glyph, colour, '+210')]}; the first colour frames the slot."""
+        self.marks = dict(marks or {})
+        self.draw()
+
+    def _draw_marks(self, slot, X0, Y0, X1, Y1):
+        ms = self.marks.get(slot)
+        if not ms:
+            return
+        col = ms[0][1]
+        self.create_rectangle(X0 - 2, Y0 - 2, X1 + 2, Y1 + 2, outline=col, width=4)
+        y = Y0 + 3
+        for glyph, c, text in ms[:3]:
+            t = self.create_text(X0 + 6, y, anchor='nw', text=f'{glyph} {text}', fill='#0f141d',
+                                 font=(FONT[0], 9, 'bold'))
+            bb = self.bbox(t)
+            r = self.create_rectangle(bb[0] - 3, bb[1] - 1, bb[2] + 3, bb[3] + 1, fill=c, outline='')
+            self.tag_raise(t, r)
+            self.hits[r] = slot
+            self.hits[t] = slot
+            y = bb[3] + 3
 
     def _slot_at(self, e):
         for it in reversed(self.find_overlapping(e.x - 1, e.y - 1, e.x + 1, e.y + 1)):
@@ -262,6 +285,7 @@ class Paperdoll(tk.Canvas):
         w, h = max(200, self.winfo_width()), max(200, self.winfo_height())
         u = min((w - 8) / GRID_W, (h - 30) / GRID_H)           # same size for every cell, room for the caption
         ox, oy = (w - GRID_W * u) / 2, 4
+        later = []
         for slot, (x0, y0, x1, y1) in LAYOUT.items():
             it = self.items.get(slot)
             X0, Y0, X1, Y1 = ox + x0 * u + 1, oy + y0 * u + 1, ox + x1 * u - 1, oy + y1 * u - 1
@@ -288,10 +312,13 @@ class Paperdoll(tk.Canvas):
                 tall = (Y1 - Y0) > (X1 - X0) * 1.4
                 for d in draw_sockets(self, self.icons, (X0 + X1) / 2, (Y0 + Y1) / 2, socks, sz, vertical=tall):
                     self.hits[d] = slot
+                later.append((slot, X0, Y0, X1, Y1))         # "change this slot" badges, drawn on top at the end
             elif (X1 - X0) >= 44:                                    # empty slot, room for its label
                 self.hits[self.create_text((X0 + X1) / 2, (Y0 + Y1) / 2, text=SHORT.get(slot, slot),
                                            fill=COLORS['dim'], font=(FONT[0], 8))] = slot
             else:                                                    # small empty slot: a faint +, like the game
                 self.hits[self.create_text((X0 + X1) / 2, (Y0 + Y1) / 2, text='+', fill='#4a5568',
                                            font=(FONT[0], 10))] = slot
+        for args in later:
+            self._draw_marks(*args)
         self._caption()

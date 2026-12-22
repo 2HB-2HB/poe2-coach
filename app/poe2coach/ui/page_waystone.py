@@ -8,6 +8,7 @@ import tkinter as tk
 from tkinter import ttk
 
 from .. import waystone as W
+from ..paths import DATA as _DATA
 from .common import COLORS, FONT, FONT_B, px, button
 from .page_tips import _Scroll, _wrap, _bottom, _chip
 
@@ -16,6 +17,10 @@ PANEL = COLORS['panel']
 SMALL = (FONT[0], FONT[1] - 1)
 LIGHT = {'go': COLORS['good'], 'care': COLORS['warn'], 'stop': COLORS['bad'], 'check': COLORS['dim']}
 SEV_COL = {3: COLORS['bad'], 2: '#f09a4a', 1: COLORS['warn']}
+
+
+def paths_data():
+    return _DATA
 
 
 class WaystonePage(ttk.Frame):
@@ -80,7 +85,169 @@ class WaystonePage(ttk.Frame):
         y = px(8)
         y = self._draw_check(c, w, y) + px(22)
         y = self._draw_ladder(c, w, y) + px(16)
+        y = self._draw_gap(c, w, y) + px(16)
         return y
+
+    # ------------------------------------------------------------------ 목표 티어까지 부족한 것
+    def _gap_init(self):
+        if getattr(self, 'gap_tier', None) is not None:
+            return
+        sp = self.stable()
+        self.gap_tier = sp.get('push') or 15
+        self.gap = None                  # (tier, targets, ref name) after "PoB2로 계산"
+        self.gap_ref = tk.StringVar(value='')
+        from .paperdoll import Paperdoll
+        self.doll = Paperdoll(self.view.c, hover_tip=True, width=px(380), height=px(420))
+        self.gap_cb = ttk.Combobox(self.view.c, textvariable=self.gap_ref, state='readonly', width=34)
+        self.gap_btn = ttk.Button(self.view.c, text='PoB2로 계산', command=self.calc_gap)
+
+    def _ref_choices(self):
+        """(label, loader) pairs: the coach's own T15 design, then saved builds (PoB codes)."""
+        from .. import builds_store
+        from ..build import pob_code
+        out = [('코치 설계: 데드아이 T15 (10디브)', lambda: pob_code.decode(
+            (paths_data() / 'reference' / 'deadeye_t15.code').read_text(encoding='utf-8').strip()))]
+        for it in builds_store.items():
+            data = builds_store.load(it['id']) or {}
+            if data.get('kind') == 'code' and data.get('code'):
+                out.append((f'저장한 빌드: {it.get("name") or it["id"]}',
+                            lambda code=data['code']: pob_code.decode(code)))
+        return out
+
+    def calc_gap(self):
+        from .. import tier_gap as G
+        from .common import run_bg
+        st = self.state
+        if not st.build_xml:
+            st.status('빌드 탭에서 내 빌드를 먼저 불러와 주세요.')
+            return
+        refs = dict(self._ref_choices())
+        name = self.gap_ref.get() or next(iter(refs))
+        tier, xml = self.gap_tier, st.build_xml
+
+        def work():
+            eng = st.engine()
+            ref_xml = refs[name]()
+            base, ref = eng.evaluate([xml, ref_xml])
+            mine, refst = (base or {}).get('stats') or {}, (ref or {}).get('stats') or {}
+            if not mine:
+                raise RuntimeError('내 빌드를 PoB2로 계산하지 못했어요')
+            tg = G.targets(tier, mine, refst, name.split(': ', 1)[-1])
+            short = [t for t in tg if t.short]
+            tried = G.variants(xml, short) if short else []
+            res = eng.evaluate([x for *_r, x in tried]) if tried else []
+            G.attach(tg, G.gains(mine, tried, res))
+            return tg, len(tried)
+
+        def done(r):
+            tg, n = r
+            self.gap = (tier, tg, name)
+            st.status(f'{tier}티어 기준 계산 끝 (장비 바꿔 보기 {n}가지를 PoB2로 계산)')
+            self.view.redraw()
+        run_bg(self, work, done, state=st, busy=f'{tier}티어 기준으로 PoB2 계산 중...')
+
+    def _draw_gap(self, c, w, y):
+        from .. import tier_gap as G
+        self._gap_init()
+        _wrap(c, px(12), y, '목표 티어까지 부족한 것 (PoB2 계산)', w, FONT_B, COLORS['gold'], 'nw', 'left')
+        y += px(28)
+        # tier chips
+        x = px(12)
+        for t in range(1, 17):
+            on = t == self.gap_tier
+            r = c.create_rectangle(x, y, x + px(30), y + px(26), fill=COLORS['gold'] if on else PANEL,
+                                   outline=COLORS['gold'] if on else '#3a4252')
+            tx = c.create_text(x + px(15), y + px(13), text=str(t), fill='#10141c' if on else COLORS['fg'], font=SMALL)
+            for it in (r, tx):
+                c.tag_bind(it, '<Button-1>', lambda _e, t=t: self._pick_tier(t))
+            x += px(34)
+        refs = [n for n, _ in self._ref_choices()]
+        if self.gap_ref.get() not in refs:
+            self.gap_ref.set(refs[0])
+        self.gap_cb.configure(values=refs)
+        y += px(34)
+        c.create_text(px(12), y + px(12), text='참고 빌드', anchor='w', fill=COLORS['dim'], font=SMALL)
+        c.create_window(px(80), y, window=self.gap_cb, anchor='nw')
+        c.create_window(px(80) + self.gap_cb.winfo_reqwidth() + px(10), y - px(2), window=self.gap_btn, anchor='nw')
+        y += px(40)
+        g = self.gap
+        if not g or g[0] != self.gap_tier:
+            c.create_rectangle(px(12), y, w - px(12), y + px(70), fill=PANEL, outline=COLORS['line'])
+            _wrap(c, w / 2, y + px(16), f'{self.gap_tier}티어를 골랐어요. "PoB2로 계산"을 누르면 DPS·생존 게이지와 '
+                  '장비창에 바꿀 칸이 표시돼요 (내 빌드를 빌드 탭에서 불러와 둔 상태여야 해요).', w - px(60), FONT,
+                  COLORS['dim'])
+            return y + px(70)
+        tier, tg, refname = g
+        left_w = max(px(380), w - px(420))
+        gy = y
+        for t in tg:
+            gy = self._gauge(c, px(12), gy, left_w - px(24), t) + px(8)
+        # equipment picture with marks
+        doll_x = left_w + px(8)
+        from ..build import pob_code
+        items = {}
+        try:
+            items = {slot: it for slot, it in (pob_code.summary(self.state.build_xml).items or {}).items()}
+        except Exception:
+            pass
+        marks = {}
+        for slot, lst in G.marks(tg).items():
+            marks[slot] = [(G.STATS[k][1], G.STATS[k][2], '+' + G.fmt(v, k, compact=True)) for k, v in lst]
+        self.doll.items = items
+        self.doll.set_marks(marks)
+        c.create_window(doll_x, y, window=self.doll, anchor='nw')
+        c.create_text(doll_x + px(190), y + px(426), text='테두리·배지 = 바꾸면 좋은 칸 (숫자 = PoB2로 계산한 증가량)',
+                      fill=COLORS['dim'], font=SMALL)
+        bottom = max(gy, y + px(440))
+        _wrap(c, px(12), bottom + px(4), '목표: 정예 DPS = 게임 몬스터 생명력 표·규칙, 저항 75% = 게임 규칙, 생존 스탯 = '
+              f'참고 빌드({refname.split(": ", 1)[-1]})를 몬스터 피해 표 비율로 맞춘 추정. 장비 칸 숫자 = 그 칸에 최고 등급 '
+              '옵션(가장 낮은 굴림) 하나를 붙였을 때 PoB2 계산 증가량 (칸이 다 찼으면 약한 옵션과 바꾸기).', w - px(24),
+              SMALL, COLORS['dim'], 'nw', 'left')
+        return bottom + px(54)
+
+    def _pick_tier(self, t):
+        self.gap_tier = t
+        self.view.redraw()
+
+    def _gauge(self, c, x, y, width, t):
+        """One row: stat icon · bar (current vs need, line at 100%) · numbers · source badge."""
+        from .. import tier_gap as G
+        name, glyph, col, _u = G.STATS[t.key]
+        r = px(14)
+        c.create_oval(x, y, x + 2 * r, y + 2 * r, fill=col, outline='')
+        c.create_text(x + r, y + r, text=glyph, fill='#10141c', font=FONT_B)
+        c.create_text(x + 2 * r + px(8), y + r, text=name, anchor='w', fill=COLORS['fg'], font=FONT_B)
+        bx, bw = x + px(150), max(px(120), width - px(400))
+        c.create_rectangle(bx, y + r - px(8), bx + bw, y + r + px(8), fill='#232833', outline='')
+        ratio = t.ratio
+        if ratio is not None:
+            fill = COLORS['good'] if not t.short else (COLORS['bad'] if ratio < 0.8 else COLORS['warn'])
+            c.create_rectangle(bx, y + r - px(8), bx + bw * min(1.0, ratio) / 1.25, y + r + px(8), fill=fill, outline='')
+            mx = bx + bw / 1.25
+            c.create_line(mx, y + r - px(12), mx, y + r + px(12), fill=COLORS['fg'], width=2)
+        if t.need is None:
+            txt = '목표 없음'
+        elif t.current is None:
+            txt = f'필요 {G.fmt(t.need, t.key)} · 지금 계산 안 됨'
+        elif t.short:
+            txt = f'{G.fmt(t.current, t.key)} / {G.fmt(t.need, t.key)}  ▼{G.fmt(t.need - t.current, t.key)}'
+        else:
+            txt = f'{G.fmt(t.current, t.key)} / {G.fmt(t.need, t.key)}  ✓'
+        c.create_text(bx + bw + px(8), y + r, text=txt, anchor='w', fill=COLORS['fg'] if t.short else COLORS['dim'],
+                      font=SMALL)
+        badge = G.STATUS_KR[t.status]
+        bc = {'confirmed': COLORS['good'], 'rule': COLORS['blue'], 'estimate': COLORS['warn']}[t.status]
+        tag = f'g{t.key}'
+        bxx = bx + bw + px(190)
+        b = c.create_text(bxx, y + r, text=badge, fill=bc, font=SMALL, anchor='w', tags=tag)
+        rows = [(name, 'gold'), (t.source, 'body')]
+        for slot, g, line in t.gains:
+            from .paperdoll import SHORT
+            rows.append((f'{SHORT.get(slot, slot)}: {line} → +{G.fmt(g, t.key)}', 'good'))
+        c.tag_bind(tag, '<Enter>', lambda e, rows=rows: self.view.show_tip(e, rows))
+        c.tag_bind(tag, '<Motion>', lambda e, rows=rows: self.view.show_tip(e, rows))
+        del b
+        return y + 2 * r
 
     def _stone(self, c, x, y, t, col):
         """A waystone-like shape with its tier."""
