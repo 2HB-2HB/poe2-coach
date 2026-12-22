@@ -21,14 +21,15 @@ from .page_market import MarketPage
 from .page_patch import PatchPage
 from .page_tips import TipsPage
 from .page_temple import TemplePage
+from .page_waystone import WaystonePage
 from .page_design import DesignPage
 from .page_settings import SettingsPage
 
-PAGES = [BuildPage, GuidePage, ItemPage, CraftPage, GemPage, PassivePage, AtlasPage, TemplePage, MarketPage, PatchPage, TipsPage, DesignPage, SettingsPage]
+PAGES = [BuildPage, GuidePage, ItemPage, CraftPage, GemPage, PassivePage, AtlasPage, WaystonePage, TemplePage, MarketPage, PatchPage, TipsPage, DesignPage, SettingsPage]
 # few top tabs, the pages as small tabs inside them (11 tabs in a row did not fit a small window)
 GROUPS = [('빌드', 'build', [BuildPage, GuidePage, TipsPage, GemPage, DesignPage]),
           ('아이템·제작', 'craft', [ItemPage, CraftPage, MarketPage]),
-          ('트리', 'tree', [PassivePage, AtlasPage, TemplePage]),
+          ('트리', 'tree', [PassivePage, AtlasPage, WaystonePage, TemplePage]),
           ('설정·기타', 'settings', [SettingsPage, PatchPage])]
 
 
@@ -886,10 +887,25 @@ class App:
                        '아이템에 마우스를 올리고 Ctrl+Alt+C 먼저 누르세요.')
                 self.card.show(ctx, [('아이템을 못 읽었어요', 'warn'), (tip, 'body')], 5)
             return
+        from .. import waystone
+        if waystone.is_waystone(text):            # F7 on a waystone: danger check, not a price / item compare
+            self.waystone_card(text, ctx)
+            return
         if name == 'copied':
             name = self._route_copied(text)
         self.copied_item(name, text, ctx)
         self.price_loot(text, ctx, log=(name == 'item'), rec=self._item_rec)   # the price goes on the craft card too
+
+    def waystone_card(self, text, ctx):
+        """경로석 위험 검사: the waystone tab gets the copy, the game gets a short traffic-light card."""
+        from .. import waystone
+        from .page_waystone import card_rows
+        page = self.show('경로석', text)
+        res = page.res or waystone.check(text)
+        print(f'[waystone] tier={res["tier"]} mods={res["mods"]} verdict={res["verdict"]} hits={len(res["hits"])}',
+              flush=True)
+        if ctx and self.state.settings.advice_card:
+            self.card.show(ctx, card_rows(res, waystone.stable_push(page._maps())), 12)
 
     def price_loot(self, text, ctx, log=True, rec=None):
         """Price of the item just checked (poe.ninja for uniques/currency) on the card + the loot log."""

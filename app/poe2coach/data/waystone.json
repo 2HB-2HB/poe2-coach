@@ -1,0 +1,436 @@
+{
+ "_source": "rules: research/atlas-data/endgame_strategy_1.0.json (2026-12-16, Ice Shot Deadeye). Korean words and line pairs: poe2db.tw us/kr Waystones (game data, 2026-12-22). Scores and thresholds are the research note, not game numbers.",
+ "rules": [
+  {
+   "id": "max_res",
+   "cat": "survival",
+   "sev": 3,
+   "short": "최대 저항 ↓",
+   "note": "-최대 저항. 원소 관통과 같이 있으면 위험 1단계 올림.",
+   "en": [
+    "maximum Player Resistances"
+   ],
+   "kr": [
+    "플레이어 저항 최대치"
+   ]
+  },
+  {
+   "id": "ele_pen",
+   "cat": "survival",
+   "sev": 2,
+   "short": "저항 관통",
+   "note": "몬스터 원소 저항 관통",
+   "en": [
+    "Penetrates"
+   ],
+   "kr": [
+    "원소 저항 관통"
+   ]
+  },
+  {
+   "id": "less_recovery",
+   "cat": "survival",
+   "sev": 2,
+   "short": "회복 ↓",
+   "note": "생명력/에너지 보호막 회복 감소",
+   "en": [
+    "less Recovery Rate of Life and Energy Shield"
+   ],
+   "kr": [
+    "생명력 및 에너지 보호막 회복 속도"
+   ]
+  },
+  {
+   "id": "crit_monster",
+   "cat": "survival",
+   "sev": 2,
+   "short": "몬스터 치명타",
+   "note": "몬스터 치명타(높은 단계는 원샷 위험)",
+   "en": [
+    "increased Critical Hit Chance"
+   ],
+   "kr": [
+    "치명타 명중 확률"
+   ]
+  },
+  {
+   "id": "extra_ele",
+   "cat": "survival",
+   "sev": 1,
+   "short": "추가 원소 피해",
+   "note": "몬스터 추가 피해",
+   "en": [
+    "of Damage as Extra"
+   ],
+   "kr": [
+    "피해로 줌"
+   ]
+  },
+  {
+   "id": "monster_damage",
+   "cat": "survival",
+   "sev": 1,
+   "short": "몬스터 피해 ↑",
+   "note": "",
+   "en": [
+    "increased Monster Damage"
+   ],
+   "kr": [
+    "몬스터 피해 # 증가"
+   ]
+  },
+  {
+   "id": "speed",
+   "cat": "survival",
+   "sev": 1,
+   "short": "몬스터 속도 ↑",
+   "note": "",
+   "en": [
+    "Attack, Cast and Movement Speed"
+   ],
+   "kr": [
+    "공격, 시전 및 이동 속도"
+   ]
+  },
+  {
+   "id": "extra_proj",
+   "cat": "survival",
+   "sev": 1,
+   "short": "추가 투사체",
+   "note": "몬스터 추가 투사체",
+   "en": [
+    "additional Projectiles"
+   ],
+   "kr": [
+    "투사체 #개 추가"
+   ]
+  },
+  {
+   "id": "flask",
+   "cat": "survival",
+   "sev": 1,
+   "short": "플라스크 ↓",
+   "note": "",
+   "en": [
+    "reduced Flask Charges"
+   ],
+   "kr": [
+    "플라스크 충전량"
+   ]
+  },
+  {
+   "id": "ele_weak",
+   "cat": "survival",
+   "sev": 2,
+   "short": "원소 약화",
+   "note": "저주로 저항 감소",
+   "en": [
+    "Elemental Weakness"
+   ],
+   "kr": [
+    "원소 약화"
+   ]
+  },
+  {
+   "id": "temporal",
+   "cat": "survival",
+   "sev": 1,
+   "short": "시간의 사슬",
+   "note": "느려짐 → 회피·이동 의존 빌드에 부담",
+   "en": [
+    "Temporal Chains"
+   ],
+   "kr": [
+    "시간의 사슬"
+   ]
+  },
+  {
+   "id": "cycling",
+   "cat": "survival",
+   "sev": 3,
+   "short": "딜 끊김",
+   "note": "훼손 경로석 속성(of Cycling). 보스전 위험.",
+   "en": [
+    "deal no damage for"
+   ],
+   "kr": [
+    "피해를 주지 않음"
+   ]
+  },
+  {
+   "id": "marked",
+   "cat": "survival",
+   "sev": 2,
+   "short": "죽음의 징표",
+   "note": "훼손 경로석 속성(of Retribution)",
+   "en": [
+    "Marked for Death"
+   ],
+   "kr": [
+    "죽음의 징표"
+   ]
+  },
+  {
+   "id": "ele_res",
+   "cat": "clear",
+   "sev": 2,
+   "short": "몬스터 저항 ↑",
+   "note": "냉기 피해 직접 감소",
+   "en": [
+    "Monster Elemental Resistances"
+   ],
+   "kr": [
+    "몬스터의 원소 저항"
+   ]
+  },
+  {
+   "id": "crit_reduced",
+   "cat": "clear",
+   "sev": 2,
+   "short": "치명 피해 ↓",
+   "note": "치명타 빌드 딜 감소 (데드아이 핵심)",
+   "en": [
+    "reduced Extra Damage from Critical Hits"
+   ],
+   "kr": [
+    "치명타 명중으로 받는 추가 피해"
+   ]
+  },
+  {
+   "id": "more_life",
+   "cat": "clear",
+   "sev": 2,
+   "short": "몬스터 생명력 ↑",
+   "note": "",
+   "en": [
+    "more Monster Life"
+   ],
+   "kr": [
+    "몬스터의 생명력"
+   ]
+  },
+  {
+   "id": "monster_es",
+   "cat": "clear",
+   "sev": 1,
+   "short": "몬스터 보호막",
+   "note": "",
+   "en": [
+    "Extra maximum Energy Shield"
+   ],
+   "kr": [
+    "추가 에너지 보호막"
+   ]
+  },
+  {
+   "id": "ailment_threshold",
+   "cat": "clear",
+   "sev": 1,
+   "short": "빙결 덜 걸림",
+   "note": "빙결이 잘 안 걸림",
+   "en": [
+    "increased Ailment Threshold"
+   ],
+   "kr": [
+    "상태 이상 한계치"
+   ]
+  },
+  {
+   "id": "evasive",
+   "cat": "clear",
+   "sev": 1,
+   "short": "회피 몬스터",
+   "note": "활 공격 명중 감소",
+   "en": [
+    "Monsters are Evasive"
+   ],
+   "kr": [
+    "회피하는 몬스터"
+   ]
+  },
+  {
+   "id": "curse_less",
+   "cat": "clear",
+   "sev": 1,
+   "short": "저주 효과 ↓",
+   "note": "저주를 쓰는 경우만",
+   "en": [
+    "less effect of Curses on Monsters"
+   ],
+   "kr": [
+    "저주 효과"
+   ]
+  },
+  {
+   "id": "less_cdr",
+   "cat": "clear",
+   "sev": 1,
+   "short": "쿨타임 ↓",
+   "note": "",
+   "en": [
+    "less Cooldown Recovery Rate"
+   ],
+   "kr": [
+    "재사용 대기시간 회복 속도 # 감폭"
+   ]
+  }
+ ],
+ "logic": {
+  "survival_stop": 5,
+  "survival_care": 3,
+  "clear_warn": 4,
+  "res_pen_bonus": 2,
+  "six_mods_warn": true
+ },
+ "stable": {
+  "kr": "안정 티어 = 최근 10판 중 사망 ≤1, 보스 실패 0, 경로석 회수/사용 ≥ 1.0 인 가장 높은 티어. 상승 시도 티어 = 안정+1 (강한 지도 보스 지도에만).",
+  "min_runs": 10,
+  "max_deaths": 1,
+  "max_failed_bosses": 0,
+  "min_waystone_return": 1.0
+ },
+ "bands": [
+  {
+   "tiers": [
+    1,
+    5
+   ],
+   "kr": "T1~5 (지역 65~69)",
+   "waystone": "0~2속성. 경로석은 많이 남으니 매 판 쓰기.",
+   "move_up": "보스에서 안 죽고 강한 지도 보스를 잡으면 바로 위로. 이 구간에서 오래 머물 이유 없음."
+  },
+  {
+   "tiers": [
+    6,
+    10
+   ],
+   "kr": "T6~10 (지역 70~74)",
+   "waystone": "연금술 → 4속성 근처. 부활 여유 유지.",
+   "move_up": "같은 티어 5판에서 사망 0~1회, 경로석 회수 ≥ 사용 → 위로."
+  },
+  {
+   "tiers": [
+    11,
+    14
+   ],
+   "kr": "T11~14 (지역 75~78)",
+   "waystone": "4~5속성. 6속성은 부활 0 위험(커뮤니티 정리, 1.0 실측 필요).",
+   "move_up": "“안정 N티어”에서 10판 기록이 좋으면 N+1에서 강한 지도 보스만 시도."
+  },
+  {
+   "tiers": [
+    15,
+    15
+   ],
+   "kr": "T15 (지역 79)",
+   "waystone": "T15 보스 포인트 노릴 때만 6속성(부활 0 가능성) — 첫 도전은 안전 속성으로.",
+   "move_up": "T16은 T15를 바알 오브로 타락시켜야만 나옴(확정 아님). 상승 대상이 아니라 별도 이벤트."
+  },
+  {
+   "tiers": [
+    16,
+    16
+   ],
+   "kr": "T16 (지역 80)",
+   "waystone": "타락 속성 확인.",
+   "move_up": "-"
+  }
+ ],
+ "bonus_en": [
+  "more Rarity of Items",
+  "more Pack size",
+  "Waystones found",
+  "more Magic and Rare Monsters",
+  "increased Rare Monsters",
+  "Quantity of Waystones",
+  "more chance of Monster Modifiers",
+  "additional Modifiers",
+  "more Effectiveness"
+ ],
+ "bonus_kr": [
+  "아이템의 희귀도",
+  "무리 규모",
+  "경로석",
+  "마법 및 희귀 몬스터",
+  "희귀 몬스터 #% 증가",
+  "몬스터 속성을 보유할 확률",
+  "속성 부여 #개 추가",
+  "몬스터의 효율"
+ ],
+ "pairs": {
+  "# additional Rare Monsters are spawned from Abysses": "심연에 추가 희귀 몬스터 #마리 생성",
+  "#% increased Monster Damage": "몬스터 피해 #% 증가",
+  "#% increased Quantity of Waystones dropped by Map Bosses": "지도 보스가 떨어뜨리는 경로석의 수량 #% 증가",
+  "#% increased Quantity of Waystones found in Map": "지도에서 발견하는 경로석 수량 #% 증가",
+  "#% increased Rare Monsters": "희귀 몬스터 #% 증가",
+  "#% increased Waystones found in Area": "지역에서 발견하는 경로석 #% 증가",
+  "#% less effect of Curses on Monsters": "몬스터에게 적용되는 저주 효과 #% 감폭",
+  "#% more Magic and Rare Monsters": "마법 및 희귀 몬스터 #% 증폭",
+  "#% more Monster Life": "몬스터의 생명력 #% 증폭",
+  "#% more Pack size": "무리 규모 #% 증폭",
+  "#% more Rarity of Items found in this Area": "이 지역에서 발견하는 아이템의 희귀도 #% 증폭",
+  "#% more Waystones found in Area": "지역에서 발견하는 경로석 #% 증폭",
+  "#-#% maximum Player Resistances": "플레이어 저항 최대치 #-#%",
+  "+#% Monster Elemental Resistances": "몬스터의 원소 저항 +#%",
+  "Abyss Cracks have #% chance to spawn all Monsters as at least Magic": "심연 균열에서 #%의 확률로 모든 몬스터를 마법 등급 이상으로 생성",
+  "Abyss Pits have #% chance to spawn all Monsters as at least Magic": "심연 구덩이에서 #%의 확률로 모든 몬스터를 마법 등급 이상으로 생성",
+  "Abyss Pits in Area always have Rewards": "지역 내 심연 구덩이에서 항상 보상 제공",
+  "Abyssal Monsters grant #% increased Experience": "심연 몬스터가 주는 경험치 #% 증가",
+  "Abyssal Monsters have increased Difficulty and Reward for each closed Pit": "닫은 구덩이의 수에 따라 심연 몬스터의 난이도와 보상 증가",
+  "Abysses lead to an Abyssal Boss": "심연이 심연 보스로 이어짐",
+  "Abysses lead to an Abyssal Depths": "심연이 심연 지하로 이어짐",
+  "Abysses spawn #% increased Monsters": "심연에서 생성되는 몬스터 #% 증가",
+  "Area contains # additional Abysses": "지역에 심연 #개 추가 등장",
+  "Area contains # additional Incubator Queens": "지역 내 부화기 여왕 #마리 추가 등장",
+  "Area has patches of Chilled Ground": "지역에 얼음 지대 존재",
+  "Area has patches of Ignited Ground": "지역에 점화 지대 존재",
+  "Area has patches of Mana Siphoning Ground": "지역에 마나 착취 지대 존재",
+  "Area has patches of Shocked Ground": "지역에 감전 지대 존재",
+  "Area is overrun by the Abyssal": "지역이 심연으로 뒤덮임",
+  "Desecrates a Rare Waystone": "희귀 경로석을 훼손합니다.",
+  "Emerald Suffix: #% increased Cooldown Recovery Rate": "에메랄드 접미어: 재사용 대기시간 회복 속도 #% 증가",
+  "Monster Damage Penetrates #% Elemental Resistances": "몬스터 피해가 #%의 원소 저항 관통",
+  "Monster have #% increased Elemental Ailment Application": "몬스터의 원소 상태 이상 적용 #% 증가",
+  "Monsters Break Armour equal to #% of Physical Damage dealt": "몬스터가 준 물리 피해의 #%와 동일한 방어구 파괴",
+  "Monsters are Armoured": "몬스터가 장갑을 두른 몬스터",
+  "Monsters are Evasive": "몬스터가 회피하는 몬스터",
+  "Monsters deal #% of Damage as Extra Chaos": "몬스터가 피해의 #%를 추가 카오스 피해로 줌",
+  "Monsters deal #% of Damage as Extra Cold": "몬스터가 피해의 #%를 추가 냉기 피해로 줌",
+  "Monsters deal #% of Damage as Extra Fire": "몬스터가 피해의 #%를 추가 화염 피해로 줌",
+  "Monsters deal #% of Damage as Extra Lightning": "몬스터가 피해의 #%를 추가 번개 피해로 줌",
+  "Monsters fire # additional Projectiles": "몬스터가 투사체 #개 추가 발사",
+  "Monsters gain #% of maximum Life as Extra maximum Energy Shield": "몬스터가 최대 생명력의 #%를 추가 에너지 보호막 최대치로 획득",
+  "Monsters have #% chance to Poison on Hit": "몬스터가 명중 시 #%의 확률로 중독 유발",
+  "Monsters have #% chance to inflict Bleeding on Hit": "몬스터가 명중 시 #%의 확률로 출혈 유발",
+  "Monsters have #% increased Accuracy Rating": "몬스터의 정확도 #% 증가",
+  "Monsters have #% increased Ailment Threshold": "몬스터의 상태 이상 한계치 #% 증가",
+  "Monsters have #% increased Area of Effect": "몬스터의 효과 범위 #% 증가",
+  "Monsters have #% increased Attack, Cast and Movement Speed": "몬스터의 공격, 시전 및 이동 속도 #% 증가",
+  "Monsters have #% increased Critical Hit Chance": "몬스터의 치명타 명중 확률 #% 증가",
+  "Monsters have #% increased Stun Buildup": "몬스터의 기절 축적 #% 증가",
+  "Monsters have #% increased Stun Threshold": "몬스터의 기절 한계치 #% 증가",
+  "Monsters have #% more Effectiveness": "몬스터의 효율 #% 증폭",
+  "Monsters have +#% Critical Damage Bonus": "몬스터의 치명타 피해 보너스 +#%",
+  "Monsters inflict # Grasping Vines on Hit": "몬스터가 명중 시 탐욕스러운 덩굴 #개 유발",
+  "Monsters take #% reduced Extra Damage from Critical Hits": "몬스터가 치명타 명중으로 받는 추가 피해 #% 감소",
+  "Natural Rare Monsters in Area Eat the Souls of slain Monsters in their Presence": "지역 내 자연 생성 희귀 몬스터가 접근해 있는 처치한 몬스터의 영혼 포식",
+  "Natural Rare Monsters in Area have # extra Abyssal Modifiers": "지역 내 자연 생성 희귀 몬스터에게 추가 심연 속성 #개 부여",
+  "Players and their Minions deal no damage for # out of every # seconds": "플레이어들과 그 소환수가 #초마다 #초 동안 피해를 주지 않음",
+  "Players are Marked for Death for # seconds": "플레이어들이 희귀 또는 고유 몬스터 처치 후",
+  "Players are periodically Cursed with Elemental Weakness": "지역이 원소 약화 저주에 걸림",
+  "Players are periodically Cursed with Enfeeble": "지역이 쇠약화 저주에 걸림",
+  "Players are periodically Cursed with Temporal Chains": "지역이 시간의 사슬 저주에 걸림",
+  "Players gain #% reduced Flask Charges": "플레이어의 플라스크 충전량 #% 감소",
+  "Players have #% less Cooldown Recovery Rate": "플레이어의 재사용 대기시간 회복 속도 #% 감폭",
+  "Players have #% less Movement and Skill Speed for each time they've used a Skill Recently": "플레이어가 최근 #초 이내 스킬을 사용한 횟수 #회당 해당 플레이어의 이동 및 스킬 속도 #% 감폭",
+  "Players have #% less Recovery Rate of Life and Energy Shield": "플레이어의 생명력 및 에너지 보호막 회복 속도 #% 감폭",
+  "Players steal the Eaten Souls of Slain Rare Monsters in Area": "플레이어가 처치한 지역 내 희귀 몬스터의 포식한 영혼 강탈",
+  "Rare Monsters have # additional Modifiers": "희귀 몬스터가 속성 부여 #개 추가 보유",
+  "Rare Monsters have #% more chance of Monster Modifiers": "희귀 몬스터가 몬스터 속성을 보유할 확률 #% 증폭",
+  "Ruby Suffix: #% of Skill Mana Costs Converted to Life Costs": "루비 접미어: 스킬의 마나 소모의 #%가 생명력 소모로 전환",
+  "Sapphire Prefix: #% increased Spell Damage": "사파이어 접두어: 주문 피해 #% 증가",
+  "While this item is active in your inventory your next": "이 아이템이 소지품에서 활성화되어 있을 때",
+  "after killing a Rare or Unique monster": "#초 동안 죽음의 징표 획득",
+  "new guaranteed Crafted modifier": "제작된 속성 하나를 새로 부여합니다."
+ }
+}
