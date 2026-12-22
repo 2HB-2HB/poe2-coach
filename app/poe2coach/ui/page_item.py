@@ -415,13 +415,13 @@ class ItemPage(ttk.Frame):
 
         self.state.status('PoB2로 비교 중...')
         g = gear_store.load() if getattr(getattr(self.state, 'settings', None), 'use_my_gear', False) else {}
-        mine_name = (g.get(slot) or {}).get('name') or None
+        mine_reg = g.get(slot) or None
 
         def work():
             r = evaluate.compare(eng, xml, item, slot)
             # "my gear" only when the item the build actually holds in that slot IS the registered one (review
             # 551a463): registered but not applied / failed to apply / removed -> the build's item, said so
-            return dict(r, mine=evaluate.holds_registered(r, mine_name))
+            return dict(r, mine=evaluate.holds_registered(r, mine_reg), registered=bool(mine_reg))
         run_bg(self, work, lambda res: finish(self._compared, res, '완료'),
                lambda m: finish(self._compare_fail, m, '오류'))
 
@@ -449,7 +449,7 @@ class ItemPage(ttk.Frame):
             self._uses_card(self.ev, v)
         verdict, style = v['text'], v['style']
         accent = {'good': COLORS['good'], 'bad': COLORS['bad'], 'warn': COLORS['warn']}.get(style, '#5a6478')
-        who = '지금 장비' if res.get('mine', True) else '참고 빌드 장비'
+        who = '지금 장비' if res.get('mine', True) else ('빌드에 들어 있는 장비' if res.get('registered') else '참고 빌드 장비')
         c = o.card('compare', f'{who}와 비교 (PoB2) · {res["slot_ko"]} · {who}: {res["current_name"]}', accent)
         if verdict:
             o.line(c, verdict, style if style != 'dim' else 'bold', big=True)

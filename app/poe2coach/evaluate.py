@@ -4,6 +4,7 @@ Everything that cannot be confirmed is marked '미확인' instead of guessed.
 """
 from __future__ import annotations
 
+import re
 from dataclasses import dataclass, field
 
 from . import datastore
@@ -211,11 +212,41 @@ def _first_line(text):
 RES_CAP = 75
 
 
-def holds_registered(res: dict, registered_name) -> bool:
-    """The compared slot holds the player's registered item (not just "something is registered": review 551a463)."""
-    if not registered_name or not isinstance(res, dict):
+def _mod_lines(text) -> set:
+    """The lines that tell two same-named items apart (numbers, corrupted, runes): '{tags}' dropped, spaces folded."""
+    out = set()
+    for line in (text or '').splitlines():
+        line = ' '.join(re.sub(r'\{[^}]*\}', '', line).split()).lower()
+        if line and (any(c.isdigit() for c in line) or line in ('corrupted', 'mirrored')) \
+                and not line.startswith(('unique id', 'item level', 'levelreq', 'implicits', 'quality')):
+            out.add(line)
+    return out
+
+
+def holds_registered(res: dict, registered) -> bool:
+    """The compared slot holds the player's registered item (not just "something is registered": review 551a463).
+    `registered` = the gear_store entry {'name', 'text'} (or a bare name). Uniques share a name with other rolls
+    (review 2449c58): with the text, the build's item must also carry every numbered line of the registered one;
+    when the build's item text is unknown it is not called mine."""
+    if isinstance(registered, dict):
+        name, text = registered.get('name') or None, registered.get('text') or ''
+    else:
+        name, text = registered, ''
+    if not name or not isinstance(res, dict):
         return False
-    return res.get('current_name') == (datastore.ko_name(registered_name) or registered_name)
+    if res.get('current_name') != (datastore.ko_name(name) or name):
+        return False
+    if not text:
+        return True
+    cur = res.get('current_item')
+    if not cur:
+        return False
+    try:
+        from .items import reader
+        want = _mod_lines(reader.english_for_pob(reader.read(text)))
+    except Exception:
+        return False
+    return bool(want) and want <= _mod_lines(cur)
 
 
 def swap_verdict(res: dict, unread: int = 0) -> dict:
@@ -238,6 +269,7 @@ def swap_verdict(res: dict, unread: int = 0) -> dict:
                 pass
     out = {'dps': a, 'ehp': b, 'res_drop': drop}
     mine = res.get('mine', True)
+    other = '빌드에 들어 있는 장비' if res.get('registered') else '참고 빌드 장비'
     if unread:
         out.update(text=f'못 읽은 줄 {unread}개가 있어서 교체 추천은 보류해요. Ctrl+Alt+C로 다시 복사해 보세요.',
                    short=f'판단 보류: 못 읽은 줄 {unread}개', style='warn')
@@ -251,15 +283,18 @@ def swap_verdict(res: dict, unread: int = 0) -> dict:
         if mine:
             out.update(text='교체 추천: 화력이 오르고 생존력은 거의 그대로예요.', short='교체 추천', style='good')
         else:
-            out.update(text='참고 빌드 장비보다 좋아요: 화력이 오르고 생존력은 거의 그대로예요. (내 장비는 등록 안 됨)',
-                       short='참고 빌드 장비보다 좋아요', style='good')
+            note = ('(내가 등록한 장비가 아직 빌드에 안 들어가서, 내 장비 기준이 아니에요)' if res.get('registered')
+                    else '(내 장비는 등록 안 됨)')
+            out.update(text=f'{other}보다 좋아요: 화력이 오르고 생존력은 거의 그대로예요. {note}',
+                       short=f'{other}보다 좋아요', style='good')
     elif a < -1 and b < 1:
         if mine:
             out.update(text='지금 장비가 더 좋아요.', short='지금 장비가 더 좋아요', style='bad')
         else:
             # home 1.7.3: "지금 장비가 더 좋아요" for the quiver the player wears; the other side was the guide's item
-            out.update(text='참고 빌드 장비보다 약해요. 내 장비와 비교하려면 아이템 평가 탭에서 내 장비를 등록하세요.',
-                       short='참고 빌드 장비보다 약해요', style='bad')
+            tip = ('내가 등록한 장비가 빌드에 안 들어가 있어요. 빌드를 다시 불러오면 내 장비 기준으로 비교해요.'
+                   if res.get('registered') else '내 장비와 비교하려면 아이템 평가 탭에서 내 장비를 등록하세요.')
+            out.update(text=f'{other}보다 약해요. {tip}', short=f'{other}보다 약해요', style='bad')
     else:
         out.update(text='장단점이 있어요. 저항·생존력을 같이 보고 고르세요.', short='장단점 있음', style='warn')
     return out

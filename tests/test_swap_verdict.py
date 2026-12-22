@@ -45,6 +45,22 @@ class SwapVerdict(unittest.TestCase):
         self.assertFalse(evaluate.holds_registered({'current_name': '준비된 화살통'}, '경악의 첨탑'))   # not applied
         self.assertFalse(evaluate.holds_registered({'current_name': '준비된 화살통'}, None))          # removed
 
+    def test_same_unique_name_other_roll_is_not_mine(self):
+        # review 2449c58: guide's 8% roll in the build, my 14% roll registered but not applied
+        from poe2coach.items import reader
+        def q(n):
+            return ('Item Class: Quivers\nRarity: Unique\nAsphyxia\'s Wrath\nBroadhead Quiver\n--------\n'
+                    f'Item Level: 80\n--------\n{n}% increased Attack Speed\n+30 to Dexterity\n')
+        built = reader.english_for_pob(reader.read(q(8)))
+        r = {'current_name': evaluate._first_line(built), 'current_item': built}
+        name = reader.read(q(8)).name
+        self.assertTrue(evaluate.holds_registered(r, {'name': name, 'text': q(8)}))
+        self.assertFalse(evaluate.holds_registered(r, {'name': name, 'text': q(14)}))
+        self.assertFalse(evaluate.holds_registered({'current_name': r['current_name']}, {'name': name, 'text': q(8)}))
+        v = evaluate.swap_verdict(dict(res(-5.0, -1.0), mine=False, registered=True))
+        self.assertIn('빌드에 들어 있는 장비', v['short'])
+        self.assertNotIn('참고 빌드', v['text'])
+
 
 if __name__ == '__main__':
     unittest.main()
