@@ -36,13 +36,14 @@ class Check(unittest.TestCase):
         self.assertEqual(r['verdict'], 'stop')
 
     def test_easy_map_goes(self):
-        r = W.check(ws('몬스터 피해 20% 증가', '이 지역에서 발견하는 아이템의 희귀도 14% 증폭', '지역에 얼음 지대 존재'))
+        r = W.check(ws('몬스터 피해 20% 증가', '이 지역에서 발견하는 아이템의 희귀도 14% 증폭', '지역에 얼음 지대 존재'),
+                    build_fit=True)
         self.assertEqual(r['verdict'], 'go')
         self.assertEqual(r['unknown'], [])
         self.assertEqual(r['mods'], 2)              # the rarity line is a reward, not a danger mod
 
     def test_unknown_line_is_not_green(self):
-        r = W.check(ws('몬스터 피해 20% 증가', '처음 보는 이상한 줄 30%'))
+        r = W.check(ws('몬스터 피해 20% 증가', '처음 보는 이상한 줄 30%'), build_fit=True)
         self.assertEqual(r['verdict'], 'check')
         self.assertEqual(r['unknown'], ['처음 보는 이상한 줄 30%'])
 
@@ -52,7 +53,9 @@ class Check(unittest.TestCase):
     def test_other_build_is_not_green(self):
         r = W.check(ws('몬스터 피해 20% 증가'), build_fit=False)
         self.assertEqual(r['verdict'], 'check')
-        self.assertEqual(W.build_fit('<Build ascendClassName="Deadeye"/>'), True)
+        self.assertEqual(W.check(ws('몬스터 피해 20% 증가'))['verdict'], 'check')     # no build loaded
+        self.assertEqual(W.build_fit('<Build ascendClassName="Deadeye"/><Gem nameSpec="Ice Shot"/>'), True)
+        self.assertEqual(W.build_fit('<Build ascendClassName="Deadeye"/><Gem nameSpec="Lightning Arrow"/>'), False)
         self.assertEqual(W.build_fit(b'<Build ascendClassName="Titan"/>'), False)
 
     def test_zero_revives(self):
@@ -60,7 +63,7 @@ class Check(unittest.TestCase):
         self.assertEqual(r['verdict'], 'care')
 
     def test_first_boss_one_step_stricter(self):
-        r = W.check(ws('몬스터 피해 20% 증가'), first_boss=True)
+        r = W.check(ws('몬스터 피해 20% 증가'), first_boss=True, build_fit=True)
         self.assertEqual(r['verdict'], 'care')
 
     def test_clear_warning(self):
@@ -91,6 +94,9 @@ class Tiers(unittest.TestCase):
     def test_unconfirmed_and_auto_closed_not_counted(self):
         self.assertIsNone(W.stable_push([self.m(12, confirmed=False)] * 10, 'A')['stable'])
         self.assertIsNone(W.stable_push([self.m(12, auto_closed=True)] * 10, 'A')['stable'])
+
+    def test_no_profile_maps_not_counted(self):
+        self.assertIsNone(W.stable_push([self.m(12, profile='')] * 10, '')['stable'])
 
     def test_t15_push_is_not_t16(self):
         sp = W.stable_push([self.m(15)] * 10, 'A')

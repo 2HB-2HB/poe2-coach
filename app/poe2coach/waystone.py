@@ -150,7 +150,7 @@ def check(text: str, first_boss=False, build_fit=None) -> dict:
     n_mods = len(danger)                       # danger lines seen, not the real number of prefixes/suffixes
     stop, care = lg.get('survival_stop', 5), lg.get('survival_care', 3)
     verdict = 'stop' if surv >= stop else ('care' if surv >= care else 'go')
-    if verdict == 'go' and (unknown or not lines or not _rules() or build_fit is False):
+    if verdict == 'go' and (unknown or not lines or not _rules() or build_fit is not True):
         verdict = 'check'                      # nothing known is dangerous, but that is not "safe" (review 2026-12-23)
     if not lines:
         notes.append('속성 줄을 못 읽었어요 (복사가 덜 됐을 수 있어요)')
@@ -158,6 +158,8 @@ def check(text: str, first_boss=False, build_fit=None) -> dict:
         notes.append(f'모르는 줄 {len(unknown)}개는 판정에 안 들어갔어요: 직접 확인')
     if build_fit is False:
         notes.append('지금 빌드는 이 기준(아이스 샷 데드아이)과 달라요: 참고만')
+    elif build_fit is None:
+        notes.append('빌드를 안 불러와서 이 기준이 맞는지 몰라요: 참고만')
     if first_boss and verdict != 'stop':                 # first try of a boss map: one step stricter
         verdict = 'stop' if verdict == 'care' else 'care'
         notes.append('처음 도전하는 보스 지도라 한 단계 더 조심')
@@ -185,12 +187,13 @@ BASIS = '아이스 샷 데드아이 기준 · 알아본 옵션만 본 추정'
 
 
 def build_fit(xml) -> bool | None:
-    """Is the loaded build the one these rules were made for? None when no build is loaded."""
+    """Is the loaded build the one these rules were made for (Deadeye that uses Ice Shot)? None when no build is
+    loaded. A Deadeye with another main skill is not it (review 0da6284)."""
     if not xml:
         return None
     s = xml.decode('utf-8', 'ignore') if isinstance(xml, bytes) else str(xml)
     m = re.search(r'ascendClassName="([^"]*)"', s)
-    return bool(m and m.group(1) == 'Deadeye')
+    return bool(m and m.group(1) == 'Deadeye' and re.search(r'nameSpec="Ice Shot"', s))
 
 
 def band(t):
@@ -205,7 +208,7 @@ def band(t):
 def usable(m: dict, profile=None) -> bool:
     """A finished map whose result the player filled in, of this character (build profile), not closed by itself."""
     return bool(m.get('end') and m.get('tier') and m.get('confirmed') and not m.get('auto_closed')
-                and (profile is None or m.get('profile') == profile))
+                and m.get('profile') and (profile is None or m.get('profile') == profile))
 
 
 def tier_table(maps: list, profile=None) -> dict:
