@@ -234,6 +234,12 @@ def ko_implicit(b) -> str:
 def ko_line(line: str) -> str:
     """Korean display of one English mod line (numbers or ranges kept); English if unknown."""
     line = re.sub(r'^(\{[^}]*\})+', '', line).strip()        # PoB tags: {variant:1}, {unscalable}
+    line = plain(line)
+    if '\n' in line:                              # one mod on two lines (poe.ninja uniques)
+        whole = ko_line(line.replace('\n', ' '))
+        if whole != line.replace('\n', ' '):
+            return whole
+        return '\n'.join(ko_line(x) for x in line.split('\n'))
     key = template(line)
     ko = datastore.en_to_ko_stats().get(key) or datastore.en_to_ko_stats_folded().get(key.casefold())
     if not ko:
@@ -243,6 +249,12 @@ def ko_line(line: str) -> str:
         return re.sub(r'#(\d)', lambda m: found[int(m.group(1)) - 1] if int(m.group(1)) <= len(found) else '#', ko)
     vals = iter(found)
     return re.sub('#', lambda _: next(vals, '#'), ko)
+
+
+def plain(line: str) -> str:
+    """poe.ninja / game markup off: [Physical|Physical] -> Physical, [Attack] -> Attack (home 1.7.4: shown raw)."""
+    line = re.sub(r'\[[^\]|]*\|([^\]]*)\]', r'\1', line or '')
+    return re.sub(r'\[([^\]]*)\]', r'\1', line)
 
 
 def ko_mod_text(m: ModDef) -> str:

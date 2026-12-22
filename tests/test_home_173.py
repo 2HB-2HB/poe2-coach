@@ -103,5 +103,18 @@ class StaleTreeRead(unittest.TestCase):
         self.assertEqual(self._run(lambda pg: None), ['A'])
 
 
+class UniqueModsInKorean(unittest.TestCase):
+    """Home 1.7.4: price list unique mods showed English with [Physical|Physical] markup."""
+
+    def test_markup_off_and_korean(self):
+        from poe2coach.craft import moddb
+        ko = moddb.ko_line('Adds (3-4) to (5-8) [Cold] damage to [Attack|Attacks]')
+        self.assertNotIn('[', ko)
+        self.assertIn('냉기', ko)
+        self.assertIn('(3-4)', ko)                          # ranges kept
+        self.assertEqual(moddb.plain('Zzz [A|Bb] [C]'), 'Zzz Bb C')   # unknown line: markup off, English kept
+        self.assertEqual(moddb.ko_line('Zzz [A|Bb] unknown'), 'Zzz Bb unknown')
+
+
 if __name__ == '__main__':
     unittest.main()

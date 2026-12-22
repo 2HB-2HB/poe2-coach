@@ -718,7 +718,9 @@ class MarketBoard(tk.Frame):
                            fill=COLORS['fg'], font=FONT_B, anchor='w', tags='row')
             sub = r['en'] if r.get('ko') else ''
             if r.get('base'):
-                sub = f'{sub} · {r["base"]}' if sub else r['base']
+                from .. import datastore
+                bko = datastore.ko_name(r['base']) or r['base']      # base in Korean (user: no English on screen)
+                sub = f'{bko} · {sub}' if sub else bko
             cv.create_text(c['name'], mid + px(11), text=fit_text(sub, (FONT[0], FONT[1] - 1), c['name_w']), fill=COLORS['dim'], font=(FONT[0], FONT[1] - 1),
                            anchor='w', tags='row')
             a, b = board.price_texts(r)
