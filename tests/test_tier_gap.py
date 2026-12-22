@@ -75,6 +75,20 @@ class Slots(unittest.TestCase):
         self.assertEqual(m['Helmet'], [('Life', 200)])
         self.assertEqual(m['Ring 1'], [('dps_rare', 5000)])
 
+    def test_uncalculated_is_unknown_not_zero(self):
+        t = G.Target('Life', 2000, None, 'estimate', '')
+        self.assertIsNone(t.ratio)
+        self.assertFalse(t.short)
+
+    def test_full_items_and_item_level(self):
+        xml = pob_code.decode(FIX.read_text(encoding='utf-8').strip())
+        self.assertEqual(G.full_slots(xml), {'Body Armour', 'Boots'})       # 6 explicit mods each
+        txt = 'Rarity: RARE\nA\nGemini Bow\nItem Level: 45\nImplicits: 1\nimp\n+1 to X\n+2 to Y'
+        self.assertEqual(G.item_level(txt), 45)
+        self.assertEqual(G.explicit_count(txt), 2)
+        low = G.best_line('Gemini Bow', 'dps', ilvl=45)
+        self.assertNotEqual(low, G.best_line('Gemini Bow', 'dps'))         # a lower item level gets a lower tier
+
     def test_reference_build_is_bundled(self):
         p = Path(G.__file__).resolve().parent / 'data' / 'reference' / 'deadeye_t15.code'
         self.assertTrue(pob_code.summary(pob_code.decode(p.read_text(encoding='utf-8').strip())).items)

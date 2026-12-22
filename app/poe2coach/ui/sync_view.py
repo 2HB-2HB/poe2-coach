@@ -190,6 +190,9 @@ class SetupWindow(tk.Toplevel):
         self.ok.grid(row=0, column=2, rowspan=2, padx=6)
         self.msg = tk.Label(self, text='', bg=BG, fg=COLORS['dim'], font=SMALL, wraplength=px(560), justify='left')
         self.msg.pack(fill='x', **pad)
+        tk.Label(self, text='※ 지켜 주는 건 "Private" 저장소뿐이에요. 파일은 압축만 되고 암호는 안 걸려요. 지난 기록도 '
+                 '저장소에 남아요. 저장소를 공개로 바꾸면 코치가 맞추기를 멈추고 같이 쓰기를 꺼요. 열쇠는 이 PC에만 있어요.',
+                 bg=BG, fg=COLORS['warn'], font=SMALL, wraplength=px(560), justify='left').pack(fill='x', **pad)
 
     def _step(self, n, title, note, btn, cmd):
         f = tk.Frame(self, bg=PANEL, padx=px(10), pady=px(8))

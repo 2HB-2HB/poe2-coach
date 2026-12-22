@@ -76,9 +76,9 @@ class Target:
 
     @property
     def ratio(self):
-        if not self.need:
+        if not self.need or self.current is None:      # not calculated: unknown, never drawn as 0
             return None
-        return max(0.0, (self.current or 0) / self.need)
+        return max(0.0, self.current / self.need)
 
 
 def area_level(tier: int) -> int:
@@ -192,6 +192,38 @@ def best_line(base_name: str, key: str, ilvl: int = 82, have: str = ''):
     return None
 
 
+def item_level(text: str, default: int = 82) -> int:
+    m = re.search(r'^Item Level:\s*(\d+)', text or '', re.M)
+    return int(m.group(1)) if m else default
+
+
+def explicit_count(text: str) -> int:
+    """Explicit mod lines of a PoB item text (after the implicits; rune/enchant/crafted-bench lines not counted)."""
+    lines = [x.strip() for x in (text or '').splitlines() if x.strip()]
+    n_imp, start = 0, None
+    for i, x in enumerate(lines):
+        m = re.match(r'Implicits:\s*(\d+)', x)
+        if m:
+            n_imp, start = int(m.group(1)), i + 1
+            break
+    if start is None:
+        return 0
+    rest = lines[start + n_imp:]
+    return sum(1 for x in rest if not re.search(r'\((rune|enchant|implicit)\)|^\{(enchant|rune)', x, re.I))
+
+
+def full_slots(xml: bytes) -> set:
+    """Slots whose item has no free affix (rare 6, magic 2): a new mod there means swapping one out."""
+    from .build import pob_code
+    out = set()
+    for slot, it in (pob_code.summary(xml).items or {}).items():
+        rarity, _b = _base_of(it.text)
+        cap = {'RARE': 6, 'MAGIC': 2}.get(rarity)
+        if cap and explicit_count(it.text) >= cap:
+            out.add(slot)
+    return out
+
+
 def variants(xml: bytes, short: list) -> list:
     """[(slot, key, line, xml)] : the build with one mod added to one slot, for each short target."""
     from .build import pob_code
@@ -209,7 +241,7 @@ def variants(xml: bytes, short: list) -> list:
         if rarity not in ('RARE', 'MAGIC') or not base:
             continue
         for k in keys:
-            line = best_line(base, k, have=it.text)
+            line = best_line(base, k, ilvl=min(82, item_level(it.text)), have=it.text)
             if not line:
                 continue
             text = it.text.rstrip() + '\n' + line

@@ -102,16 +102,20 @@ class WaystonePage(ttk.Frame):
         self.gap_btn = ttk.Button(self.view.c, text='PoB2로 계산', command=self.calc_gap)
 
     def _ref_choices(self):
-        """(label, loader) pairs: the coach's own T15 design, then saved builds (PoB codes)."""
+        """(label, code) pairs: the coach's own T15 design, then saved builds (PoB codes). Labels are unique, and the
+        code itself is the identity a result is pinned to (a re-saved build with the same name is another reference)."""
         from .. import builds_store
-        from ..build import pob_code
-        out = [('코치 설계: 데드아이 T15 (10디브)', lambda: pob_code.decode(
-            (paths_data() / 'reference' / 'deadeye_t15.code').read_text(encoding='utf-8').strip()))]
+        out = [('코치 설계: 데드아이 T15 (10디브)',
+                (paths_data() / 'reference' / 'deadeye_t15.code').read_text(encoding='utf-8').strip())]
+        seen = {out[0][0]}
         for it in builds_store.items():
             data = builds_store.load(it['id']) or {}
             if data.get('kind') == 'code' and data.get('code'):
-                out.append((f'저장한 빌드: {it.get("name") or it["id"]}',
-                            lambda code=data['code']: pob_code.decode(code)))
+                label = f'저장한 빌드: {it.get("name") or it["id"]}'
+                if label in seen:
+                    label += f' ({it["id"][:6]})'
+                seen.add(label)
+                out.append((label, data['code']))
         return out
 
     def calc_gap(self):
@@ -122,12 +126,13 @@ class WaystonePage(ttk.Frame):
             st.status('빌드 탭에서 내 빌드를 먼저 불러와 주세요.')
             return
         refs = dict(self._ref_choices())
-        name = self.gap_ref.get() or next(iter(refs))
-        tier, xml = self.gap_tier, st.build_xml
+        name = self.gap_ref.get() if self.gap_ref.get() in refs else next(iter(refs))
+        tier, xml, code = self.gap_tier, st.build_xml, refs[name]
 
         def work():
+            from ..build import pob_code
             eng = st.engine()
-            ref_xml = refs[name]()
+            ref_xml = pob_code.decode(code)
             base, ref = eng.evaluate([xml, ref_xml])
             mine, refst = (base or {}).get('stats') or {}, (ref or {}).get('stats') or {}
             if not mine:
@@ -137,11 +142,12 @@ class WaystonePage(ttk.Frame):
             tried = G.variants(xml, short) if short else []
             res = eng.evaluate([x for *_r, x in tried]) if tried else []
             G.attach(tg, G.gains(mine, tried, res))
-            return tg, len(tried)
+            return tg, len(tried), G.full_slots(xml)
 
         def done(r):
-            tg, n = r
-            self.gap = (tier, tg, name)
+            tg, n, full = r
+            # pinned to exactly what was calculated (review 64455cb): shown only while build, reference and tier match
+            self.gap = {'tier': tier, 'tg': tg, 'name': name, 'xml': xml, 'code': code, 'full': full}
             st.status(f'{tier}티어 기준 계산 끝 (장비 바꿔 보기 {n}가지를 PoB2로 계산)')
             self.view.redraw()
         run_bg(self, work, done, state=st, busy=f'{tier}티어 기준으로 PoB2 계산 중...')
@@ -171,13 +177,19 @@ class WaystonePage(ttk.Frame):
         c.create_window(px(80) + self.gap_cb.winfo_reqwidth() + px(10), y - px(2), window=self.gap_btn, anchor='nw')
         y += px(40)
         g = self.gap
-        if not g or g[0] != self.gap_tier:
+        cur_code = dict(self._ref_choices()).get(self.gap_ref.get())
+        if not g or g['tier'] != self.gap_tier:
+            msg = (f'{self.gap_tier}티어를 골랐어요. "PoB2로 계산"을 누르면 DPS·생존 게이지와 장비창에 바꿀 칸이 '
+                   '표시돼요 (내 빌드를 빌드 탭에서 불러와 둔 상태여야 해요).')
+        elif g['xml'] != self.state.build_xml or g['code'] != cur_code:
+            msg = '계산한 뒤에 내 빌드나 참고 빌드가 바뀌었어요. 예전 숫자는 숨겼어요: "PoB2로 계산"을 다시 눌러 주세요.'
+        else:
+            msg = None
+        if msg:
             c.create_rectangle(px(12), y, w - px(12), y + px(70), fill=PANEL, outline=COLORS['line'])
-            _wrap(c, w / 2, y + px(16), f'{self.gap_tier}티어를 골랐어요. "PoB2로 계산"을 누르면 DPS·생존 게이지와 '
-                  '장비창에 바꿀 칸이 표시돼요 (내 빌드를 빌드 탭에서 불러와 둔 상태여야 해요).', w - px(60), FONT,
-                  COLORS['dim'])
+            _wrap(c, w / 2, y + px(16), msg, w - px(60), FONT, COLORS['dim'])
             return y + px(70)
-        tier, tg, refname = g
+        tg, refname, full = g['tg'], g['name'], g['full']
         left_w = max(px(380), w - px(420))
         gy = y
         for t in tg:
@@ -187,21 +199,24 @@ class WaystonePage(ttk.Frame):
         from ..build import pob_code
         items = {}
         try:
-            items = {slot: it for slot, it in (pob_code.summary(self.state.build_xml).items or {}).items()}
+            items = {slot: it for slot, it in (pob_code.summary(g['xml']).items or {}).items()}
         except Exception:
             pass
         marks = {}
         for slot, lst in G.marks(tg).items():
-            marks[slot] = [(G.STATS[k][1], G.STATS[k][2], '+' + G.fmt(v, k, compact=True)) for k, v in lst]
+            swap = '↺' if slot in full else ''          # no free affix: one mod has to go, real net gain is smaller
+            marks[slot] = [(swap + G.STATS[k][1], G.STATS[k][2], '+' + G.fmt(v, k, compact=True)) for k, v in lst]
         self.doll.items = items
         self.doll.set_marks(marks)
         c.create_window(doll_x, y, window=self.doll, anchor='nw')
-        c.create_text(doll_x + px(190), y + px(426), text='테두리·배지 = 바꾸면 좋은 칸 (숫자 = PoB2로 계산한 증가량)',
+        c.create_text(doll_x + px(190), y + px(426), text='배지 = 옵션 하나를 더했을 때 PoB2 증가량 · ↺ = 옵션 칸이 꽉 참',
                       fill=COLORS['dim'], font=SMALL)
         bottom = max(gy, y + px(440))
         _wrap(c, px(12), bottom + px(4), '목표: 정예 DPS = 게임 몬스터 생명력 표·규칙, 저항 75% = 게임 규칙, 생존 스탯 = '
-              f'참고 빌드({refname.split(": ", 1)[-1]})를 몬스터 피해 표 비율로 맞춘 추정. 장비 칸 숫자 = 그 칸에 최고 등급 '
-              '옵션(가장 낮은 굴림) 하나를 붙였을 때 PoB2 계산 증가량 (칸이 다 찼으면 약한 옵션과 바꾸기).', w - px(24),
+              f'참고 빌드({refname.split(": ", 1)[-1]}, 설계 이름이지 지금 시세 합계가 아님)를 몬스터 피해 표 비율로 맞춘 추정. '
+              '장비 칸 숫자 = 그 아이템 레벨로 나오는 최고 등급 옵션(가장 낮은 굴림) 하나를 더했다고 치고 PoB2로 다시 계산한 '
+              '가상 증가량이에요. 실제로 만들 수 있는지, 비용, 접두/접미 빈칸은 따로 확인해야 해요. ↺ 칸은 옵션을 하나 빼야 '
+              '해서 실제 순증이 이 숫자보다 작아요.', w - px(24),
               SMALL, COLORS['dim'], 'nw', 'left')
         return bottom + px(54)
 
@@ -222,6 +237,9 @@ class WaystonePage(ttk.Frame):
         ratio = t.ratio
         if ratio is not None:
             fill = COLORS['good'] if not t.short else (COLORS['bad'] if ratio < 0.8 else COLORS['warn'])
+        else:                                            # not calculated: dashed outline, no fill (unknown, not 0)
+            c.create_rectangle(bx, y + r - px(8), bx + bw, y + r + px(8), outline=COLORS['dim'], dash=(3, 3))
+        if ratio is not None:
             c.create_rectangle(bx, y + r - px(8), bx + bw * min(1.0, ratio) / 1.25, y + r + px(8), fill=fill, outline='')
             mx = bx + bw / 1.25
             c.create_line(mx, y + r - px(12), mx, y + r + px(12), fill=COLORS['fg'], width=2)

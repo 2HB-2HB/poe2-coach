@@ -96,11 +96,18 @@ class TwoPCs(unittest.TestCase):
             r['n'] += 1
             r.update(records=json.loads(json.dumps(records)), sha=f's{r["n"]}', by=device)
             return r['sha']
-        self._f, self._p = sync.fetch, sync.put
+        self._f, self._p, self._c = sync.fetch, sync.put, sync.check_repo
         sync.fetch, sync.put = fetch, put
+        self.private = True
+
+        def check_repo(repo, token):
+            if not self.private:
+                raise sync.SyncError('공개 저장소예요')
+            return {'private': True}
+        sync.check_repo = check_repo
 
     def tearDown(self):
-        sync.fetch, sync.put = self._f, self._p
+        sync.fetch, sync.put, sync.check_repo = self._f, self._p, self._c
         if self.old is None:
             os.environ.pop('LOCALAPPDATA', None)
         else:
@@ -112,6 +119,20 @@ class TwoPCs(unittest.TestCase):
         if not secret.load():
             secret.save('k')
             sync.save_config({'repo': 'me/r', 'on': True, 'device': device})
+
+    def test_repo_made_public_later_sends_nothing_and_turns_off(self):
+        from poe2coach import gear_store
+        self.on(self.home, '집')
+        gear_store.put('Helmet', 'HOME HELMET', '투구')
+        sync.run()
+        n = self.remote['n']
+        self.private = False                                   # the player made the repo public afterwards
+        gear_store.put('Helmet', 'SECRET HELMET', '투구')
+        with self.assertRaises(sync.SyncError):
+            sync.run()
+        self.assertEqual(self.remote['n'], n)                  # no PUT
+        self.assertFalse(sync.config()['on'])                  # off until the player reconnects
+        self.assertFalse(sync.ready())
 
     def test_home_gear_shows_at_work_and_both_changes_kept(self):
         from poe2coach import gear_store

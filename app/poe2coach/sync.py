@@ -344,6 +344,13 @@ def run(settings=None, now=None) -> dict:
     if not (repo and token):
         raise SyncError('아직 연결 안 했어요')
     device = c.get('device') or '이 PC'
+    try:                                               # every sync, not only at setup (review 64455cb): a repo
+        check_repo(repo, token)                        # made public later, or a key that lost access, sends nothing
+    except SyncError as exc:
+        if '공개 저장소' in str(exc):
+            c.update(on=False, last_error=str(exc) + ' · 같이 쓰기를 껐어요. 저장소를 Private로 되돌린 뒤 다시 연결해 주세요')
+            save_config(c)
+        raise
     for _try in range(3):
         remote, sha, doc = fetch(repo, token)
         local = collect(settings)
