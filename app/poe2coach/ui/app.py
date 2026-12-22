@@ -905,7 +905,7 @@ class App:
         print(f'[waystone] tier={res["tier"]} mods={res["mods"]} verdict={res["verdict"]} hits={len(res["hits"])}',
               flush=True)
         if ctx and self.state.settings.advice_card:
-            self.card.show(ctx, card_rows(res, waystone.stable_push(page._maps())), 12)
+            self.card.show(ctx, card_rows(res, page.stable()), 12)
 
     def price_loot(self, text, ctx, log=True, rec=None):
         """Price of the item just checked (poe.ninja for uniques/currency) on the card + the loot log."""

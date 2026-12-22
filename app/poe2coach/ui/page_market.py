@@ -275,7 +275,7 @@ class MarketPage(ttk.Frame):
 
     def map_end(self):
         from .. import loot_store
-        loot_store.end_map(self.failed.get(), self.back.get(), self.jackpot.get())
+        loot_store.end_map(self.failed.get(), self.back.get(), self.jackpot.get(), confirmed=True)
         self.refresh_runs()
 
     def refresh_runs(self):

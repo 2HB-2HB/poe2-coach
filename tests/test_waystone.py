@@ -36,9 +36,28 @@ class Check(unittest.TestCase):
         self.assertEqual(r['verdict'], 'stop')
 
     def test_easy_map_goes(self):
-        r = W.check(ws('몬스터 피해 20% 증가', '이 지역에서 발견하는 아이템의 희귀도 14% 증폭'))
+        r = W.check(ws('몬스터 피해 20% 증가', '이 지역에서 발견하는 아이템의 희귀도 14% 증폭', '지역에 얼음 지대 존재'))
         self.assertEqual(r['verdict'], 'go')
-        self.assertEqual(r['mods'], 1)              # the rarity line is a reward, not a danger mod
+        self.assertEqual(r['unknown'], [])
+        self.assertEqual(r['mods'], 2)              # the rarity line is a reward, not a danger mod
+
+    def test_unknown_line_is_not_green(self):
+        r = W.check(ws('몬스터 피해 20% 증가', '처음 보는 이상한 줄 30%'))
+        self.assertEqual(r['verdict'], 'check')
+        self.assertEqual(r['unknown'], ['처음 보는 이상한 줄 30%'])
+
+    def test_empty_copy_is_not_green(self):
+        self.assertEqual(W.check(KO.format(lines=''))['verdict'], 'check')
+
+    def test_other_build_is_not_green(self):
+        r = W.check(ws('몬스터 피해 20% 증가'), build_fit=False)
+        self.assertEqual(r['verdict'], 'check')
+        self.assertEqual(W.build_fit('<Build ascendClassName="Deadeye"/>'), True)
+        self.assertEqual(W.build_fit(b'<Build ascendClassName="Titan"/>'), False)
+
+    def test_zero_revives(self):
+        r = W.check(ws('몬스터 피해 20% 증가').replace('경로석 등급: 15', '경로석 등급: 15\n부활 횟수: 0'))
+        self.assertEqual(r['verdict'], 'care')
 
     def test_first_boss_one_step_stricter(self):
         r = W.check(ws('몬스터 피해 20% 증가'), first_boss=True)
@@ -55,21 +74,35 @@ class Check(unittest.TestCase):
 
 
 class Tiers(unittest.TestCase):
-    def m(self, tier, deaths=0, failed=False, back=1):
-        return {'end': 1, 'tier': tier, 'deaths': deaths, 'failed': failed, 'back': back}
+    def m(self, tier, deaths=0, failed=False, back=1, **kw):
+        return dict({'end': 1, 'tier': tier, 'deaths': deaths, 'failed': failed, 'back': back, 'confirmed': True,
+                     'profile': 'A'}, **kw)
 
     def test_stable_and_push(self):
         maps = [self.m(11)] * 10 + [self.m(12)] * 4 + [self.m(13, deaths=2)] * 3
-        sp = W.stable_push(maps)
+        sp = W.stable_push(maps, 'A')
         self.assertEqual((sp['stable'], sp['push'], sp['provisional']), (12, 13, True))
 
+    def test_other_character_not_counted(self):
+        maps = [self.m(15)] * 10
+        self.assertIsNone(W.stable_push(maps, 'B')['stable'])
+        self.assertEqual(W.stable_push(maps, 'B')['not_counted'], 10)
+
+    def test_unconfirmed_and_auto_closed_not_counted(self):
+        self.assertIsNone(W.stable_push([self.m(12, confirmed=False)] * 10, 'A')['stable'])
+        self.assertIsNone(W.stable_push([self.m(12, auto_closed=True)] * 10, 'A')['stable'])
+
+    def test_t15_push_is_not_t16(self):
+        sp = W.stable_push([self.m(15)] * 10, 'A')
+        self.assertEqual((sp['stable'], sp['push'], sp['top']), (15, None, True))
+
     def test_confirmed_needs_ten(self):
-        sp = W.stable_push([self.m(11)] * 10)
+        sp = W.stable_push([self.m(11)] * 10, 'A')
         self.assertEqual((sp['stable'], sp['provisional']), (11, False))
 
     def test_waystone_return_and_fail(self):
-        self.assertIsNone(W.stable_push([self.m(12, back=0)] * 10)['stable'])
-        self.assertIsNone(W.stable_push([self.m(12, failed=True)] + [self.m(12)] * 9)['stable'])
+        self.assertIsNone(W.stable_push([self.m(12, back=0)] * 10, 'A')['stable'])
+        self.assertIsNone(W.stable_push([self.m(12, failed=True)] + [self.m(12)] * 9, 'A')['stable'])
 
 
 if __name__ == '__main__':

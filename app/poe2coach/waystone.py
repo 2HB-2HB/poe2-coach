@@ -109,13 +109,28 @@ def _pairs() -> dict:
     return {_key(k): _key(v) for k, v in data().get('pairs', {}).items()}
 
 
-def check(text: str, first_boss=False) -> dict:
+def known(line: str) -> bool:
+    """The line is a waystone line the game data knows (poe2db pairs, Korean or English), danger or not."""
+    if _bonus(line) or any(p.search(line) for r in _rules() for p in r['pats']):
+        return True
+    k = _key(KEYNUM.sub('#', line))
+    return k in _pairs() or k in _pairs_kr()
+
+
+@lru_cache(maxsize=1)
+def _pairs_kr() -> set:
+    return set(_pairs().values())
+
+
+def check(text: str, first_boss=False, build_fit=None) -> dict:
     """Danger check of a copied waystone for the build (rules are Ice Shot Deadeye's, research note).
 
     verdict: 'go' (들어가도 돼) / 'care' (부활 여유 확인) / 'stop' (들어가지 마 / 낮춰) ; plus clear-speed warning."""
     lines = mod_lines(text)
-    hits, seen = [], set()
+    hits, seen, unknown = [], set(), []
     for line in lines:
+        if not known(line):
+            unknown.append(korean(line))
         for r in _rules():
             if r['id'] in seen:
                 continue
@@ -132,27 +147,50 @@ def check(text: str, first_boss=False) -> dict:
         surv += lg.get('res_pen_bonus', 2)
         notes.append('최대 저항 감소 + 저항 관통이 같이 있어서 위험 +2')
     danger = [ln for ln in lines if not _bonus(ln)]
-    n_mods = len(danger)
+    n_mods = len(danger)                       # danger lines seen, not the real number of prefixes/suffixes
     stop, care = lg.get('survival_stop', 5), lg.get('survival_care', 3)
     verdict = 'stop' if surv >= stop else ('care' if surv >= care else 'go')
+    if verdict == 'go' and (unknown or not lines or not _rules() or build_fit is False):
+        verdict = 'check'                      # nothing known is dangerous, but that is not "safe" (review 2026-12-23)
+    if not lines:
+        notes.append('속성 줄을 못 읽었어요 (복사가 덜 됐을 수 있어요)')
+    if unknown:
+        notes.append(f'모르는 줄 {len(unknown)}개는 판정에 안 들어갔어요: 직접 확인')
+    if build_fit is False:
+        notes.append('지금 빌드는 이 기준(아이스 샷 데드아이)과 달라요: 참고만')
     if first_boss and verdict != 'stop':                 # first try of a boss map: one step stricter
-        verdict = 'care' if verdict == 'go' else 'stop'
+        verdict = 'stop' if verdict == 'care' else 'care'
         notes.append('처음 도전하는 보스 지도라 한 단계 더 조심')
-    six = n_mods >= 6
-    if six and verdict == 'go':
-        verdict = 'care'
-    if six:
-        notes.append('속성 6개: 부활이 0번일 수 있어요 (커뮤니티 정리, 1.0 확인 필요)')
     revives = _prop(text, '부활 횟수', '부활', 'Revives', 'Revives Available')
+    six = n_mods >= 6
+    if revives == 0:
+        notes.append('부활 0번 경로석이에요: 한 번 죽으면 끝')
+        if verdict in ('go', 'check'):
+            verdict = 'care'
+    elif six:
+        if verdict in ('go', 'check'):
+            verdict = 'care'
+        notes.append('위험 줄 6개 이상: 부활이 0번일 수 있어요 (커뮤니티 정리, 1.0 확인 필요)')
     return {'tier': tier(text), 'mods': n_mods, 'lines': [korean(x) for x in lines], 'hits': hits,
             'survival': surv, 'clear': clear, 'clear_warn': clear >= lg.get('clear_warn', 4), 'verdict': verdict,
-            'notes': notes, 'six': six, 'revives': revives,
+            'notes': notes, 'six': six, 'revives': revives, 'unknown': unknown, 'build_fit': build_fit,
             'quantity': _prop(text, '아이템 수량', 'Item Quantity'), 'rarity': _prop(text, '아이템 희귀도', 'Item Rarity'),
             'corrupted': bool(re.search(r'^(타락|Corrupted)\s*$', text or '', re.M))}
 
 
-VERDICT_KR = {'go': '들어가도 돼요', 'care': '부활 여유 보고 들어가기', 'stop': '들어가지 마세요 (낮은 티어로)'}
-VERDICT_STYLE = {'go': 'good', 'care': 'warn', 'stop': 'bad'}
+VERDICT_KR = {'go': '알아본 옵션엔 위험 없음', 'check': '직접 확인 필요 (모르는 것 있음)', 'care': '부활 여유 보고 들어가기',
+              'stop': '들어가지 마세요 (낮은 티어로)'}
+VERDICT_STYLE = {'go': 'good', 'check': 'dim', 'care': 'warn', 'stop': 'bad'}
+BASIS = '아이스 샷 데드아이 기준 · 알아본 옵션만 본 추정'
+
+
+def build_fit(xml) -> bool | None:
+    """Is the loaded build the one these rules were made for? None when no build is loaded."""
+    if not xml:
+        return None
+    s = xml.decode('utf-8', 'ignore') if isinstance(xml, bytes) else str(xml)
+    m = re.search(r'ascendClassName="([^"]*)"', s)
+    return bool(m and m.group(1) == 'Deadeye')
 
 
 def band(t):
@@ -164,13 +202,20 @@ def band(t):
 
 
 # ------------------------------------------------------------------ 맵 기록 → 안정 / 도전 티어
-def tier_table(maps: list) -> dict:
-    """Per tier, its last N finished maps (rule: research stable_push_rule): runs, deaths, failed, waystones back."""
+def usable(m: dict, profile=None) -> bool:
+    """A finished map whose result the player filled in, of this character (build profile), not closed by itself."""
+    return bool(m.get('end') and m.get('tier') and m.get('confirmed') and not m.get('auto_closed')
+                and (profile is None or m.get('profile') == profile))
+
+
+def tier_table(maps: list, profile=None) -> dict:
+    """Per tier, its last N finished maps (rule: research stable_push_rule): runs, deaths, failed, waystones back.
+    Only maps with a filled-in result of this character count (review 2026-12-23)."""
     rule = data().get('stable', {}) or {}
     last = int(rule.get('min_runs', 10))
     by = {}
     for m in maps:
-        if not m.get('end') or not m.get('tier'):
+        if not usable(m, profile):
             continue
         by.setdefault(int(m['tier']), []).append(m)
     out = {}
@@ -187,9 +232,10 @@ def tier_table(maps: list) -> dict:
     return out
 
 
-def stable_push(maps: list) -> dict:
-    """안정 티어 = 기준을 넘는 가장 높은 티어 (10판이 안 되면 '임시'), 도전 = 안정 + 1 (강한 지도 보스 지도에서만)."""
-    table = tier_table(maps)
+def stable_push(maps: list, profile=None) -> dict:
+    """안정 티어 = 기준을 넘는 가장 높은 티어 (10판이 안 되면 '임시'), 도전 = 안정 + 1 (강한 지도 보스 지도에서만).
+    T16 is not a normal step up (only by corrupting a T15, research): push stops at 15."""
+    table = tier_table(maps, profile)
     need = int((data().get('stable', {}) or {}).get('min_runs', 10))
     sure = [t for t, r in table.items() if r['ok'] and r['enough']]
     temp = [t for t, r in table.items() if r['ok'] and r['runs'] >= 3]
@@ -197,5 +243,7 @@ def stable_push(maps: list) -> dict:
     provisional = False
     if temp and (stable is None or max(temp) > stable):
         stable, provisional = max(temp), True
-    push = min(16, stable + 1) if stable else None
-    return {'stable': stable, 'push': push, 'provisional': provisional, 'table': table, 'need': need}
+    push = stable + 1 if stable and stable < 15 else None
+    other = sum(1 for m in maps if m.get('end') and not usable(m, profile))
+    return {'stable': stable, 'push': push, 'provisional': provisional, 'table': table, 'need': need,
+            'not_counted': other, 'top': stable == 15}

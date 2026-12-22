@@ -67,25 +67,40 @@ def add_loot(name, kind, value=None, unit='', source='', now=None, league='', ma
     return e
 
 
-def start_map(tier=0, cost=0.0, strategy='', now=None, league='', unit='', source='') -> dict:
+def _profile():
+    """The build profile (= character) in use, so one character's maps never count for another (review 2026-12-23)."""
+    try:
+        from . import builds_store
+        cur = builds_store.current()
+        return cur['id'] if cur else ''
+    except Exception:
+        return ''
+
+
+def start_map(tier=0, cost=0.0, strategy='', now=None, league='', unit='', source='', profile=None) -> dict:
     d = load()
     m = current_map(d)
-    if m:                                   # forgot to end the last one: close it now
+    if m:                                   # forgot to end the last one: close it now, result unknown
         m['end'] = now or time.time()
+        m['auto_closed'] = True
     m = {'id': int((now or time.time()) * 1000), 'start': now or time.time(), 'end': None, 'tier': int(tier or 0),
          'cost': float(cost or 0), 'strategy': strategy, 'failed': False, 'back': 0, 'jackpot': False,
-         'league': league or '', 'unit': unit or '', 'deaths': 0, 'source': source or ''}
+         'league': league or '', 'unit': unit or '', 'deaths': 0, 'source': source or '',
+         'profile': _profile() if profile is None else profile}
     d['maps'].append(m)
     _save(d)
     return m
 
 
-def end_map(failed=False, back=0, jackpot=False, now=None):
+def end_map(failed=False, back=0, jackpot=False, now=None, confirmed=False):
+    """confirmed = the player filled in the result (failed / waystones back) by hand; a map closed by the game
+    log alone has an unknown result and never counts as a clean run."""
     d = load()
     m = current_map(d)
     if not m:
         return None
-    m.update(end=now or time.time(), failed=bool(failed), back=int(back or 0), jackpot=bool(jackpot))
+    m.update(end=now or time.time(), failed=bool(failed), back=int(back or 0), jackpot=bool(jackpot),
+             confirmed=bool(confirmed))
     _save(d)
     return m
 

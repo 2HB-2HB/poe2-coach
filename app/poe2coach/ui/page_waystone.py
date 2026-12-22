@@ -14,7 +14,7 @@ from .page_tips import _Scroll, _wrap, _bottom, _chip
 BG = COLORS['bg']
 PANEL = COLORS['panel']
 SMALL = (FONT[0], FONT[1] - 1)
-LIGHT = {'go': COLORS['good'], 'care': COLORS['warn'], 'stop': COLORS['bad']}
+LIGHT = {'go': COLORS['good'], 'care': COLORS['warn'], 'stop': COLORS['bad'], 'check': COLORS['dim']}
 SEV_COL = {3: COLORS['bad'], 2: '#f09a4a', 1: COLORS['warn']}
 
 
@@ -36,7 +36,7 @@ class WaystonePage(ttk.Frame):
         ttk.Label(bar, text='게임에서 경로석에 마우스를 올리고 F7', foreground=COLORS['dim']).pack(side='right')
         self.view = _Scroll(self, self._draw)
         self.view.pack(fill='both', expand=True, pady=(px(6), 0))
-        state.on_build(lambda *_a: self.view.redraw())
+        state.on_build(lambda *_a: self._recheck())
         self.bind('<Map>', lambda _e: self.view.redraw())      # map log may have changed while away
 
     # ------------------------------------------------------------------ input
@@ -45,7 +45,8 @@ class WaystonePage(ttk.Frame):
         self._recheck()
 
     def _recheck(self):
-        self.res = W.check(self.text, first_boss=self.first.get()) if self.text else None
+        self.res = (W.check(self.text, first_boss=self.first.get(), build_fit=W.build_fit(self.state.build_xml))
+                    if self.text else None)
         self.view.redraw()
 
     def paste(self):
@@ -60,6 +61,14 @@ class WaystonePage(ttk.Frame):
 
     def refresh(self):
         self.view.redraw()
+
+    @staticmethod
+    def profile():
+        from .. import loot_store
+        return loot_store._profile()
+
+    def stable(self):
+        return W.stable_push(self._maps(), self.profile())
 
     def _maps(self):
         from .. import loot_store
@@ -100,12 +109,14 @@ class WaystonePage(ttk.Frame):
             cy = ly - px(42) + i * px(42)
             c.create_oval(lx - px(17), cy - px(17), lx + px(17), cy + px(17), fill=LIGHT[k] if on else '#232833',
                           outline='')
+        if r['verdict'] == 'check':                     # nothing lit: not known to be safe
+            c.create_text(lx, ly, text='?', fill=COLORS['fg'], font=(FONT[0], FONT[1] + 8, 'bold'))
         # stone + verdict
         self._stone(c, px(150), y + px(56), r['tier'], LIGHT[r['verdict']])
         x0 = px(205)
         _wrap(c, x0, y + px(6), W.VERDICT_KR[r['verdict']], w - x0 - px(12), (FONT[0], FONT[1] + 6, 'bold'),
               LIGHT[r['verdict']], 'nw', 'left')
-        sub = [f'속성 {r["mods"]}개']
+        sub = [f'위험 줄 {r["mods"]}개 감지 (속성 수 아님)']
         if r.get('revives') is not None:
             sub.append(f'부활 {r["revives"]}번')
         if r.get('quantity') is not None:
@@ -131,7 +142,7 @@ class WaystonePage(ttk.Frame):
         # danger chips, hover = the line and why
         x = px(12)
         if not r['hits']:
-            _chip(c, x, y + px(10), '✓ 빌드에 위험한 속성 없음', COLORS['good'])
+            _chip(c, x, y + px(10), '✓ 알아본 옵션엔 위험 없음', COLORS['good'])
             y += px(26)
         for h in sorted(r['hits'], key=lambda h: (h['cat'] != 'survival', -h['sev'])):
             col = SEV_COL.get(h['sev'], COLORS['warn']) if h['cat'] == 'survival' else COLORS['blue']
@@ -161,18 +172,25 @@ class WaystonePage(ttk.Frame):
         if b and b.get('waystone'):
             _wrap(c, px(12), y + px(2), f'{b["kr"]} 경로석: {b["waystone"]}', w - px(24), SMALL, COLORS['dim'], 'nw', 'left')
             y += px(22)
-        _wrap(c, px(12), y + px(2), '점수 기준선과 6속성 부활 0번은 연구 정리값이에요 (게임 숫자 확인 전).', w - px(24),
-              SMALL, COLORS['dim'], 'nw', 'left')
+        if r.get('unknown'):
+            _wrap(c, px(12), y + px(2), '모르는 줄: ' + ' / '.join(r['unknown']), w - px(24), SMALL, COLORS['dim'], 'nw',
+                  'left')
+            y += px(22)
+        _wrap(c, px(12), y + px(2), W.BASIS + '. 점수 기준선과 6속성 부활 0번은 연구 정리값이에요 (게임 숫자 확인 전). '
+              '실제 저항·생존력은 안 봐요.', w - px(24), SMALL, COLORS['dim'], 'nw', 'left')
         return y + px(22)
 
     def _draw_ladder(self, c, w, y):
-        sp = W.stable_push(self._maps())
-        _wrap(c, px(12), y, '내 맵 기록으로 본 티어', w, FONT_B, COLORS['gold'], 'nw', 'left')
+        sp = self.stable()
+        _wrap(c, px(12), y, '이 캐릭터(빌드) 맵 기록으로 본 티어', w, FONT_B, COLORS['gold'], 'nw', 'left')
         y += px(28)
         head = []
         if sp['stable']:
             head.append(f'★ 안정 {sp["stable"]}T' + (' (임시)' if sp['provisional'] else ''))
-            head.append(f'▲ 도전 {sp["push"]}T (강한 지도 보스 지도에서만)')
+            if sp['push']:
+                head.append(f'▲ 도전 {sp["push"]}T (강한 지도 보스 지도에서만)')
+            elif sp.get('top'):
+                head.append('16티어는 한 단계 올리기가 아니라 15티어 경로석 타락으로만 (따로)')
         else:
             head.append('아직 기준을 넘은 티어가 없어요: 시세 탭 "맵 기록"으로 판을 기록하면 채워져요')
         _wrap(c, px(12), y, '   '.join(head), w - px(24), FONT, COLORS['fg'], 'nw', 'left')
@@ -210,9 +228,13 @@ class WaystonePage(ttk.Frame):
                 c.tag_bind(item, '<Enter>', lambda e, rows=rows: self.view.show_tip(e, rows))
                 c.tag_bind(item, '<Motion>', lambda e, rows=rows: self.view.show_tip(e, rows))
         y = base + px(30)
-        _wrap(c, px(12), y, '막대 높이 = 그 티어 기록 판 수 (10판이면 꽉 참) · 초록 = 안정 기준 통과, 빨강 = 미달. '
-              '기준: 최근 10판 사망 1 이하, 실패 0, 경로석 회수 판당 1 이상 (연구 정리값).', w - px(24), SMALL,
-              COLORS['dim'], 'nw', 'left')
+        note = ('막대 높이 = 그 티어 기록 판 수 (10판이면 꽉 참) · 초록 = 안정 기준 통과, 빨강 = 미달. '
+                '기준: 최근 10판 사망 1 이하, 실패 0, 경로석 회수 판당 1 이상 (연구 정리값). '
+                '시세 탭 "맵 끝"에서 실패·회수를 적은 판만 세요.')
+        if sp.get('not_counted'):
+            note += (f' 안 센 판 {sp["not_counted"]}개: 다른 캐릭터, 예전(1.8.2 전) 기록, 결과를 안 적은 판, '
+                     '저절로 닫힌 판.')
+        _wrap(c, px(12), y, note, w - px(24), SMALL, COLORS['dim'], 'nw', 'left')
         return y + px(36)
 
 
@@ -220,8 +242,8 @@ def card_rows(res: dict, sp: dict | None = None) -> list:
     """Rows for the in-game card (F7 on a waystone)."""
     v = res['verdict']
     dots = '●'
-    rows = [(f'경로석 {res["tier"] or "?"}등급 · 속성 {res["mods"]}개', 'title'),
-            (f'{dots} {W.VERDICT_KR[v]}', W.VERDICT_STYLE[v]), ('sep', 'sep')]
+    rows = [(f'경로석 {res["tier"] or "?"}등급 · 위험 줄 {res["mods"]}개', 'title'),
+            (f'{dots} {W.VERDICT_KR[v]}', W.VERDICT_STYLE[v]), (W.BASIS, 'dim'), ('sep', 'sep')]
     surv = [h for h in res['hits'] if h['cat'] == 'survival']
     clear = [h for h in res['hits'] if h['cat'] == 'clear']
     if surv:
@@ -229,8 +251,8 @@ def card_rows(res: dict, sp: dict | None = None) -> list:
                      'bad' if res['survival'] >= 5 else 'warn'))
     if clear:
         rows.append(('⏳ ' + ' · '.join(h['short'] for h in clear) + (' → 수익용 비추' if res['clear_warn'] else ''), 'dim'))
-    if not res['hits']:
-        rows.append(('빌드에 위험한 속성 없음', 'good'))
+    if not res['hits'] and not res.get('unknown') and res['lines']:
+        rows.append(('알아본 옵션 중 위험한 것 없음', 'good'))
     for n in res['notes']:
         rows.append((n, 'warn'))
     if sp and sp.get('stable'):
