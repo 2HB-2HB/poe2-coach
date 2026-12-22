@@ -75,6 +75,8 @@ class Marking(unittest.TestCase):
         app = types.SimpleNamespace(pages={'패시브 길': pp}, card=card,
                                     state=types.SimpleNamespace(settings=types.SimpleNamespace(advice_card=True)),
                                     _level_found=lambda ctx, lv: levels.append(lv))
+        from poe2coach.ui.app import App
+        app._not_tree_mark = lambda ctx, lv: App._not_tree_mark(app, ctx, lv)
         return app, marks, cards, levels
 
     def press(self, app, near, whole):

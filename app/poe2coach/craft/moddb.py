@@ -251,7 +251,17 @@ def ko_mod_text(m: ModDef) -> str:
 
 
 def affix_name_ko(m: ModDef) -> str:
-    return _data()['affix_ko'].get(m.id, m.affix)
+    """Korean affix name ("코발트색"); another tier's Korean name for the same English name; else '' (no English on
+    screen, user rule: then only the tier is shown)."""
+    d = _data()
+    ko = d['affix_ko'].get(m.id)
+    if ko:
+        return ko
+    by_name = d.get('_affix_ko_by_name')
+    if by_name is None:
+        ids = {x.id: x.affix for x in d['mods']}
+        by_name = d['_affix_ko_by_name'] = {ids[i]: k for i, k in d['affix_ko'].items() if i in ids and k}
+    return by_name.get(m.affix, '')
 
 
 # ---------------------------------------------------------------- matching existing lines to mods

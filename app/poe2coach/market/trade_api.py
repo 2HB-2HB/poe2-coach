@@ -103,7 +103,7 @@ def price_rare(item, league: str, korean=True, keep=0.9, show=10) -> dict:
     """ONE search (similar items, cheapest first) + ONE fetch of the first `show` results."""
     if time.time() - _last['t'] < MIN_GAP:
         raise MarketError('거래소는 5초에 한 번만 물어봐요. 잠시 뒤 다시 눌러 주세요.')
-    q = trade_query(item, keep)
+    q = trade_query(item, keep, korean=korean)
     miss = generic_unmapped(item)
     if miss:
         raise MarketError(f'핵심 옵션 {len(miss)}줄을 거래소 조건으로 못 바꿔서 비교 보류해요 '

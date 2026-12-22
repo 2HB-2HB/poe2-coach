@@ -27,6 +27,7 @@ C_OFF_KEYSTONE = '#7a4636'
 C_OFF_JEWEL = '#3d5a6e'
 C_OFF_ATTR = '#3b4656'
 C_GUIDE_HI = '#5fbf72'    # guide path still to take (overlay view)
+C_ASC = C_GUIDE_HI        # ascendancy: the build's picks, not read from the game
 # 갈래길 (branches of the take order, user 2026-12-20): one colour each, neighbours in the order never alike
 BRANCH_NEAR = 1500                # tree units: branches closer than this try not to share a colour
 # 11 clearly different hues (the old 12 had look-alike pairs: two pinks, two cyans, two greens, two oranges)
@@ -343,7 +344,9 @@ class TreeWindow:
 
     def _draw_ascendancy(self):
         """The build's ascendancy tree inside the centre circle (like the website viewers). The game keeps those
-        nodes far outside the tree, so they are moved, as one piece, to the middle. Shown only, not planned."""
+        nodes far outside the tree, so they are moved, as one piece, to the middle. Shown only, not planned.
+        F6 never reads the ascendancy (the game draws it inside the portrait), so these are the BUILD's picks: drawn
+        in the plan's green, never in "taken in game" yellow (home 2026-12-22: a planned branch looked taken)."""
         from ..build import planner as bplan
         t, c = self.t, self.c
         self.asc = set()
@@ -369,21 +372,22 @@ class TreeWindow:
                     starts = raw.get('isAscendancyStart') or (t.raw.get(m) or {}).get('isAscendancyStart')
                     on = (a in self.asc_taken or starts) and (m in self.asc_taken or starts) and \
                         (a in self.asc_taken or m in self.asc_taken)
-                    c.create_line(*pos[a], *pos[m], fill=C_REAL if on else C_OFF_LINE, width=4 if on else 2)
+                    c.create_line(*pos[a], *pos[m], fill=C_ASC if on else C_OFF_LINE, width=4 if on else 2)
         for k in keys:
             n, raw = t.nodes[k], t.raw.get(k) or {}
             x, y = pos[k]
             if raw.get('isAscendancyStart'):
-                c.create_oval(x - 30, y - 30, x + 30, y + 30, fill='#2a313c', outline=C_REAL, width=3)
+                c.create_oval(x - 30, y - 30, x + 30, y + 30, fill='#2a313c', outline=C_ASC, width=3)
                 continue
             rr = 40 if n.notable else 22
             on = k in self.asc_taken
-            it = c.create_oval(x - rr, y - rr, x + rr, y + rr, fill=C_REAL if on else '#2a313c',
-                               outline=C_REAL if on else '#8a6a2c', width=3)
+            it = c.create_oval(x - rr, y - rr, x + rr, y + rr, fill=C_ASC if on else '#2a313c',
+                               outline=C_ASC if on else '#8a6a2c', width=3)
             self.by_item[it] = k
         name = next((a.get('name') for cl in (getattr(t, 'raw_classes', None) or [])
                      for a in cl.get('ascendancies') or [] if a.get('id') == aid), aid)
-        c.create_text(0, -r + 90, text=name, fill=C_REAL, font=(FONT[0], 12, 'bold'))
+        c.create_text(0, -r + 90, text=name, fill=C_ASC, font=(FONT[0], 12, 'bold'))
+        c.create_text(0, r - 70, text='빌드 계획 (F6로 안 읽음)', fill=C_ASC, font=(FONT[0], 9))
 
     def show_all(self):
         """The whole tree in the window (like the website view); my tree stays lit."""

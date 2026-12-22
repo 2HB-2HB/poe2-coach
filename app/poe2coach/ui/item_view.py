@@ -207,11 +207,14 @@ class ItemView(tk.Frame):
             for m in group:
                 d = (defs or {}).get(m.text)
                 head = f'{label}' if label else ''
+                own = m.affix_name if m.affix_name and not m.affix_name.isascii() else ''   # the game's Korean
                 if d is not None:                       # affix name, like the game's advanced copy
                     lord = LORD_KO.get(d.affix) if d.group.startswith('훼손:') else None
-                    head += f' "{lord + " (군주 전용)" if lord else moddb.affix_name_ko(d)}"'
-                elif m.affix_name:
-                    head += f' "{m.affix_name}"'
+                    nm = lord + ' (군주 전용)' if lord else (own or moddb.affix_name_ko(d))
+                    if nm:
+                        head += f' "{nm}"'
+                elif own:
+                    head += f' "{own}"'
                 if m.tier:
                     head += f' (티어 {m.tier})'
                 if m.kind in ('desecrated', 'fractured', 'crafted'):

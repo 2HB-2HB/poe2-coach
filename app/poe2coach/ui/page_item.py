@@ -163,6 +163,13 @@ class ItemPage(ttk.Frame):
         self.inp.set(clip)
         self.run()
 
+    def receive(self, text):
+        """F7 (and other pages) hand an item's text here: read it like a paste. Gone since 1.1.2 by mistake, so F7
+        copied and priced the item but the tab stayed empty and no card came up (home 2026-12-22)."""
+        self.ev = None
+        self.inp.set(text)
+        self.run()
+
     def _show_start(self, on):
         """Empty: the start card instead of the tooltip, and no paste button on top (it is in the card)."""
         if on:

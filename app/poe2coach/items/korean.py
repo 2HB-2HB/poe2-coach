@@ -243,7 +243,7 @@ def translate(text: str) -> Translation:
     elif not base:
         raise KoreanItemError('미등록 장비 베이스: ' + names[-1][:80])
     elif rarity == 'Rare':
-        out.append('Coach Candidate')
+        out.append(names[0] if len(names) > 1 else 'Coach Candidate')   # the rare's own (random) name, shown as is
         out.append(base)
     elif rarity == 'Unique':
         unique = _named(names[0], t['uniques'])

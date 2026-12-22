@@ -974,7 +974,14 @@ class App:
                                      (ev.item.name or ev.item.base or '', 'gold'),
                                      (f'지금까지 {count}칸 · 다 했으면 앱에서 "내 장비를 빌드에 적용"', 'dim')], 4)
                 return
-            if ev and ctx and self.state.settings.advice_card:
+            if ev is None:                         # never silent: say on the game why nothing came up
+                print('[card] F7: item copied but not read on the item tab', flush=True)
+                self.state.status('복사한 아이템을 평가 탭에서 읽지 못했어요.')
+                if ctx and self.state.settings.advice_card:
+                    self.card.show(ctx, [('아이템을 읽지 못했어요', 'warn'),
+                                         ('앱의 아이템 평가 탭에서 "붙여넣기"로 한 번 더 해 보세요.', 'body')], 6)
+                return
+            if ctx and self.state.settings.advice_card:
                 comparing = bool(self.state.build_xml and ev.slots)
                 view, rows = item_view(ev, comparing, self.state.settings.league)
                 self.card.show(ctx, rows, view=view)
@@ -1174,7 +1181,22 @@ class App:
               flush=True)
         # counts only with a node name or a screen we know is the tree; an empty or unknown screen keeps k/3
         # (review 2026-12-17). Without a whole-window reading (OCR error) the old position-only mark stays.
-        if not cands and (tree_open is False or lv or ocr_looks_like_item(text)):
+        item_like = ocr_looks_like_item(text)
+        if not cands and tree_open is False and not lv and not item_like and getattr(self.state.settings, 'passive_read', False) \
+                and getattr(self.state, 'build', None) and tree is not None:
+            # home 2026-12-22: the tree WAS open but OCR missed its title ("패시브 트리가 안 열려 있어서..."). Same
+            # picture, no new capture: find the tree by its drawing; only many taken nodes count as the tree.
+            print('[read] F6 marking: no tree title read, trying the picture alone (fixed zoom)', flush=True)
+            pp.read_fixed(shot, lambda: self._not_tree_mark(ctx, None), min_nodes=PICTURE_ONLY_MIN_NODES)
+            return
+        if not cands and (tree_open is False or lv or item_like):
+            self._not_tree_mark(ctx, lv)
+            return
+        pp.add_mark(ctx, text if where != 'whole' else whole, shot, cands)
+
+    def _not_tree_mark(self, ctx, lv):
+        pp = self.pages['패시브 길']
+        if True:
             k = len(pp.marks)
             if lv:
                 self._level_found(ctx, lv)
@@ -1184,8 +1206,6 @@ class App:
                     self.card.update([row], 8)
                 else:
                     self.card.show(ctx, [row, ('트리를 열고 노드에 마우스를 올린 뒤 다시 눌러 주세요.', 'body')], 8)
-            return
-        pp.add_mark(ctx, text if where != 'whole' else whole, shot, cands)
 
     def _after_marking_check(self, ctx, tree, shot, text, card, pp):
         if pp.reader is not None and pp.reader.use_shot(shot):
@@ -1425,9 +1445,18 @@ class App:
                 self._note_capture(card=[r[0] for r in rows])
                 self.card.show(ctx, rows, 25)
                 return
-            self.state.status('읽을 걸 못 찾았어요. 노드·레벨 숫자 위에 마우스를 올리고 눌러 주세요. 아이템은 복사해서.')
-            if card:
-                self.card.show(ctx, self.cheat_rows('뭘 읽을지 못 찾았어요'), 10)
+            def nothing():
+                self.state.status('읽을 걸 못 찾았어요. 노드·레벨 숫자 위에 마우스를 올리고 눌러 주세요. 아이템은 복사해서.')
+                if card:
+                    self.card.show(ctx, self.cheat_rows('뭘 읽을지 못 찾았어요'), 10)
+            # home 2026-12-22: the tree window was open but OCR missed its title words ("뭘 읽을지 못 찾았어요").
+            # Same picture, no new capture: try to find the tree by its drawing alone at the fixed zoom; it counts
+            # only with many taken nodes found, so another screen doesn't turn into a tree read.
+            if reading and self.state.build and pp.tree() is not None:
+                print('[read] F6: no tree title read, trying the picture alone (fixed zoom)', flush=True)
+                pp.read_fixed(shot, nothing, min_nodes=PICTURE_ONLY_MIN_NODES)
+                return
+            nothing()
         run_bg(self.root, work, done, state=self.state, busy='같은 화면에서 레벨 찾는 중...')
 
     def _ask_marks(self, ctx, cands, text, shot, why):
@@ -1731,6 +1760,9 @@ def short_line_stats(text):
     the log goes into diag.txt that the user shares (review 2026-12-17)."""
     short = [len(ln.strip()) for ln in (text or '').splitlines() if 2 <= len(ln.strip()) <= 24][:6]
     return f'short lines {len(short)} (letters {short})'
+
+
+PICTURE_ONLY_MIN_NODES = 20       # tree found by its drawing alone (title not read): this many taken nodes
 
 
 def looks_like_tree_screen(text: str) -> bool:

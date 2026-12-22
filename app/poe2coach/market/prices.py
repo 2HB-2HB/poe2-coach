@@ -411,22 +411,34 @@ def stat_filters(item: Item, keep=0.9, limit=6):
     return filters
 
 
-def trade_query(item: Item, keep=0.9, filters=None):
-    """filters = a chosen list (price tab check boxes); None = the default first mods."""
+def _local(name, korean):
+    """The Korean trade site (Kakao) matches item names in Korean: an English "type" there gives "검색 상태를 불러오는
+    데 실패했습니다" in the browser and HTTP 400 from the API (home 1.7.3). Stat ids are the same on both sites."""
+    if not korean or not name:
+        return name
+    from .. import datastore
+    try:
+        return datastore.ko_name(name) or name
+    except Exception:                                   # noqa: BLE001
+        return name
+
+
+def trade_query(item: Item, keep=0.9, filters=None, korean=False):
+    """filters = a chosen list (price tab check boxes); None = the default first mods. korean = for the Kakao site."""
     if filters is None:
         filters = stat_filters(item, keep)
     query = {'status': {'option': 'online'}, 'stats': [{'type': 'and', 'filters': filters}]}
     if item.rarity == 'Unique' and item.name:
-        query['name'] = item.name
-        query['type'] = item.base
+        query['name'] = _local(item.name, korean)
+        query['type'] = _local(item.base, korean)
     elif item.base:
-        query['type'] = item.base
+        query['type'] = _local(item.base, korean)
     if item.item_level and item.rarity != 'Unique' and item.base and moddb.base(item.base):
         query['filters'] = {'misc_filters': {'filters': {'ilvl': {'min': max(1, item.item_level - 5)}}}}
     return {'query': query, 'sort': {'price': 'asc'}}
 
 
-def target_query(base_name: str, targets, ilvl=None):
+def target_query(base_name: str, targets, ilvl=None, korean=False):
     """Finished items with the wanted mods (any tier unless a minimum tier was chosen): for "buy instead"."""
     filters = []
     for t in targets:
@@ -443,20 +455,20 @@ def target_query(base_name: str, targets, ilvl=None):
         if lows and t.min_tier:
             f['value'] = {'min': lows[0]}
         filters.append(f)
-    query = {'status': {'option': 'online'}, 'type': base_name,
+    query = {'status': {'option': 'online'}, 'type': _local(base_name, korean),
              'stats': [{'type': 'and', 'filters': filters}]}
     return {'query': query, 'sort': {'price': 'asc'}}
 
 
 def target_url(base_name: str, targets, league: str, korean=False):
     base = TRADE_KR if korean else TRADE
-    q = json.dumps(target_query(base_name, targets), ensure_ascii=False, separators=(',', ':'))
+    q = json.dumps(target_query(base_name, targets, korean=korean), ensure_ascii=False, separators=(',', ':'))
     return base + urllib.parse.quote(league) + '?q=' + urllib.parse.quote(q)
 
 
 def trade_url(item: Item, league: str, korean=False, keep=0.9, filters=None):
     base = TRADE_KR if korean else TRADE
-    q = json.dumps(trade_query(item, keep, filters), ensure_ascii=False, separators=(',', ':'))
+    q = json.dumps(trade_query(item, keep, filters, korean=korean), ensure_ascii=False, separators=(',', ':'))
     return base + urllib.parse.quote(league) + '?q=' + urllib.parse.quote(q)
 
 

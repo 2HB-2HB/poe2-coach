@@ -78,13 +78,13 @@ class CraftPage(ttk.Frame):
         self.icons = Icons(self)
         from .item_view import ItemView
         self.iview = ItemView(bl, self.icons)
-        self.iview.pack(anchor='w', pady=(4, 4))
         self.inp = TextBox(bl, height=2, readonly=False)        # only while there is no item
         self.inp.pack(fill='x', pady=3)
         self.card_item = self.iview                              # old name (tests)
         r = FlowFrame(bl)
-        r.pack(fill='x')
+        r.pack(fill='x', before=self.inp)
         self.top_row = r
+        self.iview.pack(anchor='w', pady=(4, 4), after=r)
         button(r, '클립보드에서 붙여넣기', self.paste).pack(side='left')
         button(r, '아이템 읽기', self.read_item).pack(side='left', padx=4)
         self.other_btn = button(r, '다른 아이템', self._new_input)
@@ -101,8 +101,8 @@ class CraftPage(ttk.Frame):
         self.bench_right = br
 
         mid = ttk.Panedwindow(self, orient='horizontal')
-        mid.pack(fill='both', expand=True, pady=6)
         self.mid = mid
+        self._pack_mid()
         self.tabs = ttk.Notebook(mid, takefocus=0)            # no dotted focus ring on the tab (user screenshot)
         left = ttk.Frame(self.tabs, padding=(0, 4, 0, 0))
         self.sim_tab = ttk.Frame(self.tabs, padding=(0, 4, 0, 0))
@@ -138,7 +138,7 @@ class CraftPage(ttk.Frame):
         tb.bind('<<ComboboxSelected>>', lambda _e: self.set_tier())
         button(fr, '모두 해제', self.clear_targets).pack(side='left', padx=(6, 0))
         cols = ('pick', 'side', 'text', 'tier')
-        self.tv = ttk.Treeview(left, columns=cols, show='headings', height=16, selectmode='browse')
+        self.tv = ttk.Treeview(left, columns=cols, show='headings', height=7, selectmode='browse')
         for c, t, w in (('pick', '선택', 40), ('side', '자리', 42), ('text', '옵션 (이 레벨 최고 등급)', 200),
                         ('tier', '등급', 84)):
             self.tv.heading(c, text=t, anchor='w' if c == 'text' else 'center')
@@ -281,7 +281,12 @@ class CraftPage(ttk.Frame):
                 self.bench_left.pack(side='left', fill='y', anchor='n')
                 self.bench_right.pack(side='left', fill='both', expand=True, padx=(16, 0), anchor='n')
             if not self.mid.winfo_manager():
-                self.mid.pack(fill='both', expand=True, pady=6)
+                self._pack_mid()
+
+    def _pack_mid(self):
+        """The option list + plan pane is packed BEFORE the work bench (at the bottom), so it gets its rows first
+        and a tall item tooltip is what gets cut, not the list (home 1.7.3 at 1280x800 on Windows: 0 rows showed)."""
+        self.mid.pack(side='bottom', fill='both', expand=True, pady=6, before=self.bench)
 
     def _fit_height(self, e):
         """A short window (1280x800, the default) left the option list 2 rows high under the work bench: there the
@@ -330,7 +335,7 @@ class CraftPage(ttk.Frame):
                 self.bench_left.pack(side='left', fill='y', anchor='n')
                 self.bench_right.pack(side='left', fill='both', expand=True, padx=(16, 0), anchor='n')
             if not self.mid.winfo_manager():
-                self.mid.pack(fill='both', expand=True, pady=6)
+                self._pack_mid()
             self.top_row.pack_forget()
             self.inp.pack_forget()
             self.bench_head.configure(text='연습 아이템 (게임 아이템 아님)')
@@ -350,7 +355,7 @@ class CraftPage(ttk.Frame):
             return
         self.bench_head.configure(text='① 만들 아이템 (다음 결과는 F10 또는 복사 후 붙여넣기)')
         if not self.top_row.winfo_manager():
-            self.top_row.pack(fill='x')
+            self.top_row.pack(fill='x', before=self.iview if self.iview.winfo_manager() else None)
         self.tabs.select(0)
         if self.real_text:
             self.inp.set(self.real_text)
@@ -807,6 +812,16 @@ class CraftPage(ttk.Frame):
         self.save_targets()
         self.fill_targets()
         self.tv.focus(sel) if self.tv.exists(sel) else None
+        # the coach follows the ticks right away (home 1.7.3: ticking left "원하는 옵션을 먼저 골라 주세요" until F10)
+        if self.item is not None and self.chosen:
+            if getattr(self, '_advise_job', None):
+                self.after_cancel(self._advise_job)
+            self._advise_job = self.after(400, self._advise_soon)
+
+    def _advise_soon(self):
+        self._advise_job = None
+        if self.item is not None and self.chosen:
+            self.advise()
 
     def set_tier(self):
         sel = self.tv.focus()

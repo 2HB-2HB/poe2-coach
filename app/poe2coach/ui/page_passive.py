@@ -616,7 +616,7 @@ class PassivePage(ttk.Frame):
         except RuntimeError as exc:
             messagebox.showinfo('내 트리 읽기', str(exc), parent=self)
 
-    def read_fixed(self, shot, on_fail):
+    def read_fixed(self, shot, on_fail, min_nodes=8):
         """F6 on the open game tree with nothing lined up: find the tree at the fixed zoom on THIS picture (no
         new capture) and read the taken nodes. on_fail() when the tree can't be found (then ask for marks)."""
         from ..passive import snap
@@ -638,9 +638,12 @@ class PassivePage(ttk.Frame):
         def done(res):
             print(f'[read] F6 fixed zoom: {"found " + str(len(res[0])) + " nodes" if res else "tree not found"}',
                   flush=True)
-            if not res or len(res[0]) < 8:
+            if not res or len(res[0]) < min_nodes:
                 on_fail()
                 return
+            if self.marking:                       # found by the picture: "hover 3 nodes" is no longer needed
+                self.marking = False
+                self.marks = []
             self._read_finish(cls, shot, res, before, whole=True)
         run_bg(self, work, done, fail=lambda m: on_fail(), state=self.state,
                busy='게임 화면에서 트리 읽는 중... (몇 초)')

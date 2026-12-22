@@ -500,13 +500,72 @@ FIXED_RADIUS_1440 = 400              # the tree may be moved this far from the u
 
 
 def locate_fixed(tree, shot, bgra=True):
-    """Find the tree on one screenshot, assuming the fixed zoom: only the shift is searched (wide, ~4 s).
-    Returns a Fit or None."""
+    """Find the tree on one screenshot, assuming the fixed zoom: a coarse search over EVERY shift (the tree can be
+    dragged anywhere, even with the portrait off screen: home 2026-12-22 shot was 550 px from the usual place),
+    then the usual fine line-up around the best one. ~3 s, pure Python. Returns a Fit or None."""
     w, h, _data = shot
     l, t, r, b = game_box(shot) or (0, 0, w, h)
     k = max(1, b - t) / 1440.0
-    guess = Fit(FIXED_SCALE_1440 * k, l + FIXED_GUESS_1440[0] * k, t + FIXED_GUESS_1440[1] * k, 0)
+    scale = FIXED_SCALE_1440 * k
+    rough = coarse_shift(tree, shot, scale, bgra=bgra)
+    if rough is not None:
+        f = auto_fit(tree, Fit(scale, rough[0], rough[1], 0), shot, bgra=bgra, zoom_range=0.0, radius=int(40 * k) + 8)
+        if f is not None:
+            return f
+    guess = Fit(scale, l + FIXED_GUESS_1440[0] * k, t + FIXED_GUESS_1440[1] * k, 0)
     return auto_fit(tree, guess, shot, bgra=bgra, zoom_range=0.0, radius=int(FIXED_RADIUS_1440 * k))
+
+
+def coarse_shift(tree, shot, scale, cell=10, bgra=True):
+    """Where world (0, 0) sits on screen at a known scale, to ~cell px: gold pixels and tree lines are put on a
+    cell grid (one Python int per row as a bit set), and every shift is scored by how many cells overlap.
+    Returns (dx, dy) or None."""
+    w, h, data = shot
+    box = game_box(shot)
+    gold = _gold_points(w, h, data, bgra=bgra, box=box)
+    if len(gold) < 40:
+        return None
+    c = cell
+    grid = [0] * (h // c + 1)
+    for x, y in gold:
+        grid[y // c] |= 1 << (x // c)
+    pts = set()
+    for a in tree.adj:
+        if a not in tree.nodes or a not in tree.normal:
+            continue
+        for b in tree.adj[a]:
+            if b <= a or b not in tree.nodes or b not in tree.normal:
+                continue
+            for p in tree.edge_points(a, b, 6):
+                pts.add((int(p[0] * scale // c), int(p[1] * scale // c)))
+    if not pts:
+        return None
+    minx, miny = min(p[0] for p in pts), min(p[1] for p in pts)
+    maxx, maxy = max(p[0] for p in pts), max(p[1] for p in pts)
+    rows = {}
+    for x, y in pts:
+        rows[y - miny] = rows.get(y - miny, 0) | 1 << (x - minx)
+    l, t, r, b = box or (0, 0, w, h)
+    y0, y1 = int(t + (b - t) * 0.04) // c, int(t + (b - t) * 0.88) // c
+    best = (0, None)
+    # the tree must still cover the screen: origin between (screen - tree extent) and (screen + tree extent)
+    for oy in range(-maxy - 1, (h // c) - miny + 1):
+        pairs = [(grid[r_], rows.get(r_ - oy - miny, 0)) for r_ in range(y0, y1)]
+        pairs = [(g, s_) for g, s_ in pairs if g and s_]
+        if len(pairs) < 3:
+            continue
+        for ox in range(-maxx - 1, (w // c) - minx + 1):
+            sh = ox + minx
+            tot = 0
+            if sh >= 0:
+                for g, s_ in pairs:
+                    tot += ((s_ << sh) & g).bit_count()
+            else:
+                for g, s_ in pairs:
+                    tot += ((s_ >> -sh) & g).bit_count()
+            if tot > best[0]:
+                best = (tot, (ox * c + c / 2, oy * c + c / 2))
+    return best[1]
 
 
 def auto_fit(tree, fit_, shot, bgra=True, zoom_range=0.16, radius=90):
