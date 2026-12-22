@@ -19,13 +19,14 @@ from .page_passive import PassivePage
 from .page_atlas import AtlasPage
 from .page_market import MarketPage
 from .page_patch import PatchPage
+from .page_tips import TipsPage
 from .page_temple import TemplePage
 from .page_design import DesignPage
 from .page_settings import SettingsPage
 
-PAGES = [BuildPage, GuidePage, ItemPage, CraftPage, GemPage, PassivePage, AtlasPage, TemplePage, MarketPage, PatchPage, DesignPage, SettingsPage]
+PAGES = [BuildPage, GuidePage, ItemPage, CraftPage, GemPage, PassivePage, AtlasPage, TemplePage, MarketPage, PatchPage, TipsPage, DesignPage, SettingsPage]
 # few top tabs, the pages as small tabs inside them (11 tabs in a row did not fit a small window)
-GROUPS = [('빌드', 'build', [BuildPage, GuidePage, GemPage, DesignPage]),
+GROUPS = [('빌드', 'build', [BuildPage, GuidePage, TipsPage, GemPage, DesignPage]),
           ('아이템·제작', 'craft', [ItemPage, CraftPage, MarketPage]),
           ('트리', 'tree', [PassivePage, AtlasPage, TemplePage]),
           ('설정·기타', 'settings', [SettingsPage, PatchPage])]

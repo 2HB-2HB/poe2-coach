@@ -15,15 +15,22 @@ DATA = Path(__file__).resolve().parent / 'data' / 'campaign.json'
 AREA = re.compile(rb'Generating level (\d+) area "([^"]+)"')
 TAIL = 512 * 1024
 
-KIND_KR = {'passive': '패시브 포인트', 'res': '저항', 'spirit': '정신력', 'life': '생명력', 'other': '영구 보상'}
+KIND_KR = {'passive': '패시브 포인트', 'res': '저항', 'spirit': '정신력', 'life': '생명력', 'other': '영구 보상',
+           'choice': '하나 선택', 'charm': '호신부', 'ascend': '전직 시련', 'unlock': '해금'}
 
 
 @lru_cache(maxsize=1)
 def data() -> dict:
     try:
-        return json.loads(DATA.read_text(encoding='utf-8'))
+        d = json.loads(DATA.read_text(encoding='utf-8'))
     except (OSError, ValueError):
         return {'areas': {}, 'quests': []}
+    try:
+        from . import tips
+        tips.campaign_fixes(d.setdefault('areas', {}), d.setdefault('quests', []))
+    except Exception:
+        pass
+    return d
 
 
 def zone(area_id: str):
@@ -57,6 +64,8 @@ def last_area(path, tail: int = TAIL):
 
 def reward_line(r: dict) -> str:
     text = r.get('kr') or r.get('en', '')
+    if r.get('choice'):
+        text = f'{text}: ' + ' / '.join(r['choice'])
     if r.get('how_kr'):
         return f'{text} — {r["how_kr"]}'
     src = r.get('from_kr') or r.get('from_en', '')

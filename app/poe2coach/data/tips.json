@@ -1,0 +1,989 @@
+{
+ "meta": {
+  "game_version": "1.0",
+  "league": "Conquerors of Wraeclast",
+  "checked": "2026-12-22",
+  "confidence": {
+   "game": "게임 데이터로 확인",
+   "guides": "1.0 가이드 기준",
+   "unsure": "출처 하나뿐, 확인 필요"
+  },
+  "sources": {
+   "db_act1": "https://poe2db.tw/kr/Act_1",
+   "db_act2": "https://poe2db.tw/kr/Act_2",
+   "db_act3": "https://poe2db.tw/kr/Act_3",
+   "db_act4": "https://poe2db.tw/kr/Act_4",
+   "db_act5": "https://poe2db.tw/kr/Act_5",
+   "db_act6": "https://poe2db.tw/kr/Act_6",
+   "db_quest": "https://poe2db.tw/kr/Quest",
+   "db_vows": "https://poe2db.tw/kr/Ancient_Vows",
+   "db_book": "https://poe2db.tw/kr/Book_of_Specialisation",
+   "db_tome": "https://poe2db.tw/kr/Mist-shrouded_Tome",
+   "db_wsp": "https://poe2db.tw/kr/Weapon_Set_Passive_Skill_Points",
+   "db_way": "https://poe2db.tw/kr/Waystones",
+   "db_omen": "https://poe2db.tw/kr/Omen_of_Amelioration",
+   "db_le": "https://poe2db.tw/kr/Liquid_Emotions",
+   "db_sr": "https://poe2db.tw/kr/Strange_Reflection",
+   "db_boon": "https://poe2db.tw/kr/Voranas_Boon",
+   "gc": "https://www.gameclubz.com/poe-2-campaign-permanent-rewards/",
+   "aw": "https://poe2atlas.wiki/rewards/",
+   "pc": "https://www.poecurrency.com/news/poe-2-1-0-0-how-to-get-campaign-rewards",
+   "cc_asc": "https://conquestcapped.com/guides/path-of-exile-2/ascendancy-points-guide/",
+   "g_asc": "https://pathofexile2guide.com/ascendancy-points/",
+   "cc_res": "https://conquestcapped.com/guides/path-of-exile-2/resistances/",
+   "ex_res": "https://exiledb.com/guides/resistance-after-campaign",
+   "rd_death": "https://raiddex.com/en/path-of-exile-2/guides/death-penalty",
+   "gf_end": "https://guides-factory.com/guides/poe2-endgame-guide",
+   "tm": "https://topmeta.gg/en/poe2/beginner-guide/",
+   "ol_end": "https://outputlag.com/guides/path-of-exile-2-1-0-endgame-atlas-guide-waystones/",
+   "cc_beg": "https://conquestcapped.com/guides/path-of-exile-2/poe-2-beginner-guide/",
+   "patch": "https://www.poe2way.com/patch-notes/1.0.0/en",
+   "cc_an": "https://conquestcapped.com/guides/path-of-exile-2/anoint/",
+   "ol_an": "https://outputlag.com/guides/path-of-exile-2-how-to-instill-amulet-quality-1-0/",
+   "cc_del": "https://conquestcapped.com/guides/path-of-exile-2/delirium-league-guide/",
+   "ninja": "https://poe.ninja/poe2/builds/conquerorsofwraeclast?class=Deadeye&skills=Ice+Shot",
+   "own": "research/poe2-endgame-farming-1.0.md"
+  }
+ },
+ "campaign_rewards": {
+  "acts": [
+   {
+    "act": 1,
+    "title": "1장",
+    "rewards": [
+     {
+      "area": "G1_2",
+      "zone_kr": "클리어펠",
+      "do_kr": "썩은 무리의 베이라 처치",
+      "reward_kr": "냉기 저항 +10%",
+      "kind": "res",
+      "choice": null,
+      "note_kr": null,
+      "confidence": "game",
+      "sources": [
+       "db_act1",
+       "gc"
+      ],
+      "in_app_data": true
+     },
+     {
+      "area": "G1_11",
+      "zone_kr": "사냥터",
+      "do_kr": "까마귀종 처치",
+      "reward_kr": "무기 세트 패시브 포인트 +2",
+      "kind": "passive",
+      "choice": null,
+      "note_kr": null,
+      "confidence": "game",
+      "sources": [
+       "db_act1",
+       "gc"
+      ],
+      "in_app_data": true
+     },
+     {
+      "area": "G1_12",
+      "zone_kr": "프레이쏜",
+      "do_kr": "연무 속의 왕 처치",
+      "reward_kr": "정신력 +30",
+      "kind": "spirit",
+      "choice": null,
+      "note_kr": null,
+      "confidence": "game",
+      "sources": [
+       "db_act1",
+       "gc"
+      ],
+      "in_app_data": true
+     },
+     {
+      "area": "G1_13_1",
+      "zone_kr": "오검 농지",
+      "do_kr": "우나의 류트를 찾아서 우나에게 전달",
+      "reward_kr": "무기 세트 패시브 포인트 +2",
+      "kind": "passive",
+      "choice": null,
+      "note_kr": "받은 특화의 서를 우클릭해야 적용돼.",
+      "confidence": "game",
+      "sources": [
+       "db_act1",
+       "gc"
+      ],
+      "in_app_data": true
+     },
+     {
+      "area": "G1_13_2",
+      "zone_kr": "오검 마을",
+      "do_kr": "렌리의 도구를 찾아서 렌리에게 전달",
+      "reward_kr": "분해 작업대 사용 가능",
+      "kind": "unlock",
+      "choice": null,
+      "note_kr": "퀄리티나 홈이 있는 장비를 분해할 수 있어.",
+      "confidence": "game",
+      "sources": [
+       "db_act1",
+       "gc"
+      ],
+      "in_app_data": false
+     },
+     {
+      "area": "G1_15",
+      "zone_kr": "오검 저택",
+      "do_kr": "살아있는 의례 양초덩어리 처치",
+      "reward_kr": "최대 생명력 +20",
+      "kind": "life",
+      "choice": null,
+      "note_kr": null,
+      "confidence": "game",
+      "sources": [
+       "db_act1",
+       "gc"
+      ],
+      "in_app_data": true
+     }
+    ]
+   },
+   {
+    "act": 2,
+    "title": "2장",
+    "rewards": [
+     {
+      "area": "G2_2",
+      "zone_kr": "배반자의 통로",
+      "do_kr": "배반자 발바라 처치",
+      "reward_kr": "발바라의 바리야 (세케마의 시련 = 첫 전직 2포인트)",
+      "kind": "ascend",
+      "choice": null,
+      "note_kr": null,
+      "confidence": "game",
+      "sources": [
+       "db_act2",
+       "cc_asc"
+      ],
+      "in_app_data": false
+     },
+     {
+      "area": "G2_4_1",
+      "zone_kr": "케스",
+      "do_kr": "위압자 여왕 카발라 처치",
+      "reward_kr": "무기 세트 패시브 포인트 +2",
+      "kind": "passive",
+      "choice": null,
+      "note_kr": null,
+      "confidence": "game",
+      "sources": [
+       "db_act2",
+       "gc"
+      ],
+      "in_app_data": true
+     },
+     {
+      "area": "G2_6",
+      "zone_kr": "거신의 계곡",
+      "do_kr": "카발라 혈족 유물(잃어버린 도시나 묻힌 성소)과 태양 혈족 유물(뼈 구덩이)을 찾아서 제단에 넣기",
+      "reward_kr": "호신부 슬롯 +1, 그리고 하나 선택",
+      "kind": "charm",
+      "choice": {
+       "options": [
+        "호신부 충전량 30% 증가",
+        "호신부 효과 지속시간 30% 증가"
+       ],
+       "changeable": true
+      },
+      "note_kr": "제단으로 돌아가면 선택을 바꿀 수 있어.",
+      "confidence": "game",
+      "sources": [
+       "db_vows",
+       "db_act2",
+       "gc"
+      ],
+      "in_app_data": false
+     },
+     {
+      "area": "G2_8",
+      "zone_kr": "데샤르",
+      "do_kr": "마지막 편지를 찾아서 샴브린에게 전달",
+      "reward_kr": "무기 세트 패시브 포인트 +2",
+      "kind": "passive",
+      "choice": null,
+      "note_kr": null,
+      "confidence": "game",
+      "sources": [
+       "db_act2",
+       "gc"
+      ],
+      "in_app_data": true
+     },
+     {
+      "area": "G2_9_2",
+      "zone_kr": "데샤르의 첨탑",
+      "do_kr": "가루칸의 자매들 성소와 상호작용",
+      "reward_kr": "번개 저항 +10%",
+      "kind": "res",
+      "choice": null,
+      "note_kr": null,
+      "confidence": "game",
+      "sources": [
+       "db_act2",
+       "gc"
+      ],
+      "in_app_data": true
+     }
+    ]
+   },
+   {
+    "act": 3,
+    "title": "3장",
+    "rewards": [
+     {
+      "area": "G3_3",
+      "zone_kr": "밀림 유적",
+      "do_kr": "강력한 은빛주먹 처치",
+      "reward_kr": "무기 세트 패시브 포인트 +2",
+      "kind": "passive",
+      "choice": null,
+      "note_kr": null,
+      "confidence": "game",
+      "sources": [
+       "db_act3",
+       "gc"
+      ],
+      "in_app_data": true
+     },
+     {
+      "area": "G3_4",
+      "zone_kr": "독액 지하실",
+      "do_kr": "시체뱀 독액을 찾아서 세르비에게 전달",
+      "reward_kr": "하나 선택",
+      "kind": "other",
+      "choice": {
+       "options": [
+        "기절 한계치 25% 증가",
+        "원소 상태 이상 한계치 30% 증가",
+        "마나 재생 속도 25% 증가"
+       ],
+       "changeable": null
+      },
+      "note_kr": "나중에 바꿀 수 있는지는 자료마다 말이 달라. 못 바꾼다고 생각하고 골라.",
+      "confidence": "game",
+      "sources": [
+       "db_act3",
+       "gc",
+       "aw"
+      ],
+      "in_app_data": true
+     },
+     {
+      "area": "G3_5",
+      "zone_kr": "키메랄 습지대",
+      "do_kr": "키메라 자이클루시언 처치",
+      "reward_kr": "키메랄 새겨진 결전 (혼돈의 시련 = 전직 2포인트 추가)",
+      "kind": "ascend",
+      "choice": null,
+      "note_kr": null,
+      "confidence": "game",
+      "sources": [
+       "db_act3",
+       "cc_asc"
+      ],
+      "in_app_data": false
+     },
+     {
+      "area": "G3_6_1",
+      "zone_kr": "지콰니의 기계실",
+      "do_kr": "잔류하는 검은턱 처치",
+      "reward_kr": "화염 저항 +10%",
+      "kind": "res",
+      "choice": null,
+      "note_kr": null,
+      "confidence": "game",
+      "sources": [
+       "db_act3",
+       "gc"
+      ],
+      "in_app_data": true
+     },
+     {
+      "area": "G3_7",
+      "zone_kr": "아자크 습지대",
+      "do_kr": "습지대 마녀 이그나그두크 처치",
+      "reward_kr": "정신력 +30",
+      "kind": "spirit",
+      "choice": null,
+      "note_kr": null,
+      "confidence": "game",
+      "sources": [
+       "db_act3",
+       "gc"
+      ],
+      "in_app_data": true
+     },
+     {
+      "area": "G3_16",
+      "zone_kr": "아고라트",
+      "do_kr": "웃자알의 바알 골리앗에게서 희생의 심장을 얻어서 아고라트 제단에 바치기",
+      "reward_kr": "무기 세트 패시브 포인트 +2",
+      "kind": "passive",
+      "choice": null,
+      "note_kr": null,
+      "confidence": "game",
+      "sources": [
+       "db_act3",
+       "gc"
+      ],
+      "in_app_data": true
+     }
+    ]
+   },
+   {
+    "act": 4,
+    "title": "4장",
+    "rewards": [
+     {
+      "area": "G4_2_2",
+      "zone_kr": "여정의 끝",
+      "do_kr": "하틀린 선장을 잡고, 다시 돌아가서 이어지는 환영 보스까지 처치한 뒤 마을에서 투젠과 대화",
+      "reward_kr": "무기 세트 패시브 포인트 +2 (연무에 휩싸인 책)",
+      "kind": "passive",
+      "choice": null,
+      "note_kr": "선장만 잡고 끝난 줄 알고 놓치기 쉬워.",
+      "confidence": "game",
+      "sources": [
+       "db_act4",
+       "db_tome",
+       "db_quest",
+       "gc"
+      ],
+      "in_app_data": false
+     },
+     {
+      "area": "G4_3_1",
+      "zone_kr": "와카파누 섬",
+      "do_kr": "거대한 백색 괴수를 잡고 카이마나에게 전달",
+      "reward_kr": "둘 중 하나 선택",
+      "kind": "other",
+      "choice": {
+       "options": [
+        "카옴의 가르침: 방어도, 회피, 에너지 보호막 30% 증가",
+        "라키아타의 가르침: 방어도의 15%가 원소 피해에도 적용, 회피의 12%만큼 튕겨내기 평점, 에너지 보호막 재충전 시작 12% 가속"
+       ],
+       "changeable": null
+      },
+      "note_kr": "데드아이처럼 회피 위주면 카옴 쪽이 단순하고 확실해. (우리 의견)",
+      "confidence": "game",
+      "sources": [
+       "db_act4",
+       "db_quest"
+      ],
+      "in_app_data": true
+     },
+     {
+      "area": "G4_4_1",
+      "zone_kr": "히네코라의 눈",
+      "do_kr": "구역 끝 근처 숨은 방(나발리의 휴식처)에서 경의 표하기",
+      "reward_kr": "마나 최대치 5% 증가",
+      "kind": "other",
+      "choice": null,
+      "note_kr": null,
+      "confidence": "game",
+      "sources": [
+       "db_act4",
+       "gc"
+      ],
+      "in_app_data": true
+     },
+     {
+      "area": "G4_4_2",
+      "zone_kr": "죽음의 전당",
+      "do_kr": "하얀 야마 처치 후 나발리와 대화",
+      "reward_kr": "무기 세트 패시브 포인트 +2",
+      "kind": "passive",
+      "choice": null,
+      "note_kr": null,
+      "confidence": "game",
+      "sources": [
+       "db_act4",
+       "gc"
+      ],
+      "in_app_data": true
+     },
+     {
+      "area": "G4_4_2",
+      "zone_kr": "죽음의 전당",
+      "do_kr": "타호아, 타살리오, 나마후의 시험 3개 완료",
+      "reward_kr": "시험마다 능력치 +5 또는 저항 +5% 선택",
+      "kind": "res",
+      "choice": {
+       "options": [
+        "타호아: 민첩 +5 / 번개 저항 +5%",
+        "타살리오: 지능 +5 / 냉기 저항 +5%",
+        "나마후: 힘 +5 / 화염 저항 +5%"
+       ],
+       "changeable": false
+      },
+      "note_kr": "문신은 한 번 쓰면 못 바꿔. 저항이 모자란 원소는 저항으로 골라.",
+      "confidence": "game",
+      "sources": [
+       "db_act4",
+       "db_quest"
+      ],
+      "in_app_data": true
+     },
+     {
+      "area": "G4_5_1",
+      "zone_kr": "버려진 감옥",
+      "do_kr": "예배당 열쇠를 찾아서 정의의 여신과 상호작용",
+      "reward_kr": "하나 선택",
+      "kind": "other",
+      "choice": {
+       "options": [
+        "플라스크로 회복하는 생명력 30% 증가",
+        "플라스크로 회복하는 마나 30% 증가"
+       ],
+       "changeable": true
+      },
+      "note_kr": "여신에게 돌아가면 언제든 바꿀 수 있어.",
+      "confidence": "game",
+      "sources": [
+       "db_act4"
+      ],
+      "in_app_data": true
+     }
+    ]
+   },
+   {
+    "act": 5,
+    "title": "5장",
+    "rewards": [
+     {
+      "area": "G5_3_1",
+      "zone_kr": "수로",
+      "do_kr": "물레방아의 바퀴벌레 둥지를 부수고 엘위니언에게 보상 받기",
+      "reward_kr": "최대 생명력 5% 증가",
+      "kind": "life",
+      "choice": null,
+      "note_kr": "수수께끼의 시약을 써야 적용돼.",
+      "confidence": "game",
+      "sources": [
+       "db_act5",
+       "gc"
+      ],
+      "in_app_data": true
+     },
+     {
+      "area": "G5_6",
+      "zone_kr": "대 투기장",
+      "do_kr": "후원자들의 대광장에서 들어가서 트라투스의 키클롭스 스락스 처치, 친애하는 베로니카를 은신처에 전달",
+      "reward_kr": "무기 세트 패시브 포인트 +2",
+      "kind": "passive",
+      "choice": null,
+      "note_kr": null,
+      "confidence": "game",
+      "sources": [
+       "db_act5",
+       "db_quest",
+       "pc"
+      ],
+      "in_app_data": true
+     },
+     {
+      "area": "G5_8_2",
+      "zone_kr": "역병 걸린 지하실",
+      "do_kr": "역병의 근원 파괴",
+      "reward_kr": "정신력 +40",
+      "kind": "spirit",
+      "choice": null,
+      "note_kr": null,
+      "confidence": "game",
+      "sources": [
+       "db_act5",
+       "gc"
+      ],
+      "in_app_data": true
+     },
+     {
+      "area": "G5_4",
+      "zone_kr": "쾌락의 굴",
+      "do_kr": "육신의 극장 보스 처치",
+      "reward_kr": "무기 세트 패시브 포인트 +2",
+      "kind": "passive",
+      "choice": null,
+      "note_kr": null,
+      "confidence": "game",
+      "sources": [
+       "db_act5",
+       "gc"
+      ],
+      "in_app_data": true
+     }
+    ]
+   },
+   {
+    "act": 6,
+    "title": "6장",
+    "rewards": [
+     {
+      "area": "G6_5",
+      "zone_kr": "오리아나의 꿈",
+      "do_kr": "분열된 자 오리아나 처치",
+      "reward_kr": "무기 세트 패시브 포인트 +2",
+      "kind": "passive",
+      "choice": null,
+      "note_kr": null,
+      "confidence": "game",
+      "sources": [
+       "db_act6",
+       "gc"
+      ],
+      "in_app_data": true
+     },
+     {
+      "area": "G_Endgame_Town",
+      "zone_kr": "지구라트 피난처",
+      "do_kr": "악몽의 연결부에서 짐승을 잡은 뒤 도리아니와 대화",
+      "reward_kr": "무기 세트 패시브 포인트 +2",
+      "kind": "passive",
+      "choice": null,
+      "note_kr": "엔드게임 마을에서 말을 걸어야 받아. 가장 많이 놓친다는 보상이야.",
+      "confidence": "game",
+      "sources": [
+       "db_book",
+       "gc",
+       "aw",
+       "pc",
+       "ol_end"
+      ],
+      "in_app_data": false
+     }
+    ]
+   }
+  ],
+  "totals": {
+   "weapon_set_passive": 24,
+   "spirit": 100,
+   "res": {
+    "cold": 10,
+    "lightning": 10,
+    "fire": 10
+   },
+   "life_flat": 20,
+   "life_pct": 5,
+   "mana_pct": 5,
+   "charm_slots": 1,
+   "note_kr": "막간은 1.0에서 없어졌고 5장과 6장으로 바뀌었어."
+  },
+  "app_data_fixes": [
+   "빠진 보상: G4_2_2 여정의 끝 (+2), G_Endgame_Town 도리아니 (+2), G2_6 호신부 슬롯",
+   "빠진 해금: G1_13_2 분해 작업대, G2_2와 G3_5 전직 시련 열쇠",
+   "G4_3_1은 보상 4개가 아니라 카옴 1개와 라키아타 3개 중 한쪽을 고르는 선택지. 지금 데이터는 4줄이 따로 떠서 다 받는 것처럼 보임",
+   "G3_4(3개 중 1개), G4_5_1(2개 중 1개)도 선택지로 표시할 것",
+   "Act 7 퀘스트 3개는 1.0에서 없어진 막간 자료. 안 보이게 할 것"
+  ]
+ },
+ "endgame_permanent": [
+  {
+   "kr": "메드베드의 은혜",
+   "en": "Medved's Boon",
+   "effect_kr": "최대 생명력 및 마나 5% 증가"
+  },
+  {
+   "kr": "보라나의 은혜",
+   "en": "Vorana's Boon",
+   "effect_kr": "모든 원소 저항 +5%"
+  },
+  {
+   "kr": "우트레드의 은혜",
+   "en": "Uhtred's Boon",
+   "effect_kr": "정신력 +10"
+  },
+  {
+   "kr": "올로스의 은혜",
+   "en": "Olroth's Boon",
+   "effect_kr": "무기 세트 패시브 스킬 포인트 +1"
+  }
+ ],
+ "ascendancy_points": [
+  {
+   "points": "1~2",
+   "how_kr": "2장 배반자 발바라가 주는 발바라의 바리야로 세케마의 시련",
+   "level": 22,
+   "confidence": "game"
+  },
+  {
+   "points": "3~4",
+   "how_kr": "3장 키메라 자이클루시언이 주는 키메랄 새겨진 결전으로 혼돈의 시련",
+   "level": 38,
+   "confidence": "game"
+  },
+  {
+   "points": "5~6",
+   "how_kr": "지역 레벨 60 이상 진 바리야로 세케마의 시련 3개 층, 또는 65 이상 새겨진 결전으로 혼돈의 시련 10라운드",
+   "level": 60,
+   "confidence": "guides"
+  },
+  {
+   "points": "7~8",
+   "how_kr": "지역 레벨 75 이상 진 바리야로 4개 층, 또는 65 이상 새겨진 결전과 운명 3종(승리의 운명 등)로 시련의 대가 처치",
+   "level": 75,
+   "confidence": "guides"
+  }
+ ],
+ "tips": [
+  {
+   "id": "res135",
+   "category": "저항",
+   "title_kr": "지도 들어가기 전에 원소 저항 3종 75% 맞추기",
+   "body_kr": "저항 페널티가 막이 갈수록 커져서 지역 레벨 65부터는 -60%야. 장비와 보상을 합쳐 화염, 냉기, 번개가 각각 135%여야 화면에 75%로 보여. 이후 지도에서는 페널티가 더 안 커져.",
+   "stage": "endgame_entry",
+   "confidence": "guides",
+   "sources": [
+    "cc_res",
+    "ex_res"
+   ],
+   "app_link": "item"
+  },
+  {
+   "id": "res_table",
+   "category": "저항",
+   "title_kr": "막마다 깎이는 저항",
+   "body_kr": "1장 0%, 2장 -10%, 3장 -20%, 4장 -30%, 5장 -40%, 6장 -50%, 지도 -60%. 새 장으로 넘어가면 저항부터 다시 확인해.",
+   "stage": "campaign",
+   "confidence": "guides",
+   "sources": [
+    "cc_res",
+    "ex_res",
+    "tm"
+   ],
+   "app_link": null
+  },
+  {
+   "id": "chaos",
+   "category": "저항",
+   "title_kr": "카오스 저항은 급하지 않아",
+   "body_kr": "카오스 저항에는 캠페인 페널티가 없어. 원소 3종을 먼저 채우고 남는 자리에 올려.",
+   "stage": "endgame_entry",
+   "confidence": "guides",
+   "sources": [
+    "cc_res",
+    "ex_res"
+   ],
+   "app_link": null
+  },
+  {
+   "id": "doryani_book",
+   "category": "엔드게임 첫날",
+   "title_kr": "짐승 잡고 도리아니에게 꼭 말 걸기",
+   "body_kr": "지구라트 피난처에서 도리아니와 대화하면 특화의 서(무기 세트 패시브 +2)와 첫 경로석을 받아.",
+   "stage": "endgame_entry",
+   "confidence": "guides",
+   "sources": [
+    "gc",
+    "ol_end",
+    "gf_end"
+   ],
+   "app_link": null
+  },
+  {
+   "id": "first_steps",
+   "category": "엔드게임 첫날",
+   "title_kr": "첫 지도 순서",
+   "body_kr": "첫 경로석으로 지도 하나 완료 → 도리아니와 대화 → 가장 가까운 선도자 탑 완료 → 선도자 봉화 작동. 이걸 해야 요새 길이 열려.",
+   "stage": "endgame_entry",
+   "confidence": "guides",
+   "sources": [
+    "ol_end",
+    "own"
+   ],
+   "app_link": "atlas"
+  },
+  {
+   "id": "atlas_points",
+   "category": "엔드게임 첫날",
+   "title_kr": "아틀라스 포인트는 아무 지도나 돌아서는 안 올라",
+   "body_kr": "메인 트리 포인트는 요새 안의 포인트 표시가 있는 지도와 퀘스트에서만 나와. 그 지도부터 골라.",
+   "stage": "endgame",
+   "confidence": "game",
+   "sources": [
+    "own",
+    "ol_end"
+   ],
+   "app_link": "atlas"
+  },
+  {
+   "id": "t6",
+   "category": "엔드게임 첫날",
+   "title_kr": "저티어에 오래 있지 않기",
+   "body_kr": "노랑 노드는 지역 레벨 70(6등급)부터, 빨강 노드는 75(11등급)부터 효과가 나와. 보스에게 안 죽으면 바로 올라가.",
+   "stage": "endgame",
+   "confidence": "game",
+   "sources": [
+    "own"
+   ],
+   "app_link": "atlas"
+  },
+  {
+   "id": "death_xp",
+   "category": "죽음과 부활",
+   "title_kr": "지도에서 죽으면 경험치 10%",
+   "body_kr": "그 레벨 필요 경험치의 10%를 잃어. 레벨이 내려가지는 않아. 캠페인에서는 잃는 게 없어. 레벨업 직후에 어려운 걸 도전하면 손해가 적어.",
+   "stage": "endgame_entry",
+   "confidence": "guides",
+   "sources": [
+    "rd_death",
+    "tm",
+    "cc_beg"
+   ],
+   "app_link": null
+  },
+  {
+   "id": "omen_xp",
+   "category": "죽음과 부활",
+   "title_kr": "개량의 징조로 경험치 지키기",
+   "body_kr": "소지품에서 우클릭으로 켜 두면 죽을 때 경험치 손실의 75%를 막아 줘. 발동하면 사라져.",
+   "stage": "endgame",
+   "confidence": "game",
+   "sources": [
+    "db_omen"
+   ],
+   "app_link": "market"
+  },
+  {
+   "id": "revive",
+   "category": "죽음과 부활",
+   "title_kr": "경로석 속성이 많을수록 부활이 줄어",
+   "body_kr": "속성 2개면 부활 4번, 4개면 2번, 6개면 0번이라 한 번 죽으면 끝이야. 지도를 열 때 남은 부활 횟수를 확인해.",
+   "stage": "endgame_entry",
+   "confidence": "guides",
+   "sources": [
+    "db_way",
+    "rd_death",
+    "gf_end"
+   ],
+   "app_link": "atlas"
+  },
+  {
+   "id": "one_try",
+   "category": "죽음과 부활",
+   "title_kr": "한 번 실패하면 끝인 지도",
+   "body_kr": "비취 군도, 성스러운 저수지, 방치된 저택, 봉인된 금고실, 가부장/가모장의 전당은 실패하면 다시 못 들어가. 장비가 갖춰진 뒤에 가.",
+   "stage": "endgame",
+   "confidence": "guides",
+   "sources": [
+    "own",
+    "ol_end",
+    "gf_end"
+   ],
+   "app_link": null
+  },
+  {
+   "id": "waystone_buy",
+   "category": "경로석",
+   "title_kr": "경로석이 떨어졌을 때",
+   "body_kr": "도리아니가 최고 완료 등급보다 1등급 낮은 것까지 팔아. 같은 등급 3개를 합치면 다음 등급 1개가 돼. 강한 지도 보스는 한 등급 높은 경로석을 자주 떨어뜨려.",
+   "stage": "endgame",
+   "confidence": "guides",
+   "sources": [
+    "ol_end",
+    "gf_end",
+    "db_way",
+    "own"
+   ],
+   "app_link": null
+  },
+  {
+   "id": "boss_last",
+   "category": "경로석",
+   "title_kr": "서판은 살 자신 있는 지도에만",
+   "body_kr": "죽어서 실패한 지도는 다시 가도 서판과 추가 콘텐츠가 없어. 서판을 넣은 판에서 죽으면 그대로 손해야.",
+   "stage": "endgame",
+   "confidence": "game",
+   "sources": [
+    "own"
+   ],
+   "app_link": "atlas"
+  },
+  {
+   "id": "ascend",
+   "category": "전직",
+   "title_kr": "전직 포인트 8점 모으는 순서",
+   "body_kr": "세케마 2점(2장), 혼돈 2점(3장), 나머지 4점은 엔드게임에서 레벨 높은 진 바리야나 새겨진 결전으로 채워. 아래 표를 봐.",
+   "stage": "any",
+   "confidence": "guides",
+   "sources": [
+    "cc_asc",
+    "g_asc"
+   ],
+   "app_link": null
+  },
+  {
+   "id": "ws_points",
+   "category": "패시브",
+   "title_kr": "무기 세트 포인트 쓰는 법",
+   "body_kr": "무기 세트마다 다른 노드를 찍을 수 있는 포인트야. 한쪽 세트에서만 쓰는 스킬이 있으면 그 세트에 맞는 노드를 찍어.",
+   "stage": "campaign",
+   "confidence": "game",
+   "sources": [
+    "db_wsp"
+   ],
+   "app_link": "passive"
+  },
+  {
+   "id": "refund",
+   "category": "패시브",
+   "title_kr": "재설계 비용은 레벨이 오를수록 비싸져",
+   "body_kr": "두건 쓴 자에게 골드를 내고 되돌려. 한 포인트에 30레벨 약 470, 60레벨 약 1,550, 75레벨 약 2,500골드라는 자료가 있어. 트리를 크게 바꿀 거면 일찍 해.",
+   "stage": "any",
+   "confidence": "unsure",
+   "sources": [
+    "tm",
+    "cc_beg"
+   ],
+   "app_link": "passive"
+  },
+  {
+   "id": "gem_reshape",
+   "category": "젬",
+   "title_kr": "필요 없는 젬 되돌리기",
+   "body_kr": "1.0부터 두건 쓴 자가 골드를 받고 스킬 젬과 보조 젬을 같은 종류, 같은 레벨의 미가공 젬으로 바꿔 줘.",
+   "stage": "any",
+   "confidence": "guides",
+   "sources": [
+    "patch"
+   ],
+   "app_link": "gem"
+  },
+  {
+   "id": "jeweller",
+   "category": "젬",
+   "title_kr": "보조 젬 칸 늘리기",
+   "body_kr": "하위 쥬얼러 오브는 3칸, 상위는 4칸, 완벽한 쥬얼러 오브는 5칸까지 늘려 줘. 주력 스킬부터 써.",
+   "stage": "any",
+   "confidence": "guides",
+   "sources": [
+    "tm",
+    "cc_beg"
+   ],
+   "app_link": "gem"
+  },
+  {
+   "id": "vendor",
+   "category": "장비와 화폐",
+   "title_kr": "레벨 오를 때마다 상인 다시 보기",
+   "body_kr": "상인 물건은 레벨이 오를 때 새로 바뀌어. 활이 약하다 싶으면 레벨업 직후에 먼저 확인해.",
+   "stage": "campaign",
+   "confidence": "guides",
+   "sources": [
+    "cc_beg",
+    "own"
+   ],
+   "app_link": null
+  },
+  {
+   "id": "cheap_orbs",
+   "category": "장비와 화폐",
+   "title_kr": "아껴 둘 화폐와 막 써도 되는 화폐",
+   "body_kr": "진화의 오브와 확장의 오브는 레벨업 장비에 바로 써. 엑잘티드, 카오스, 신성한 오브는 오래 쓸 장비나 구매용으로 남겨.",
+   "stage": "campaign",
+   "confidence": "guides",
+   "sources": [
+    "cc_beg",
+    "tm"
+   ],
+   "app_link": "craft"
+  },
+  {
+   "id": "vaal",
+   "category": "장비와 화폐",
+   "title_kr": "바알 오브는 제일 마지막에",
+   "body_kr": "타락한 장비는 더 이상 제작을 못 해. 목걸이 주입도 막히니까 주입을 먼저 끝내.",
+   "stage": "any",
+   "confidence": "guides",
+   "sources": [
+    "ol_an",
+    "cc_an"
+   ],
+   "app_link": "craft"
+  },
+  {
+   "id": "anoint_unlock",
+   "category": "목걸이 주입",
+   "title_kr": "목걸이 주입은 엔드게임에서 열려",
+   "body_kr": "이상한 투영 퀘스트에서 장로 매덕스를 풀어 주고, 환영 상태의 지도 보스를 5번 잡은 뒤 시든 버드나무로 가면 열려. 캠페인 중에는 못 해.",
+   "stage": "endgame_entry",
+   "confidence": "guides",
+   "sources": [
+    "db_sr",
+    "ol_an",
+    "cc_an",
+    "cc_del"
+   ],
+   "app_link": "anoint"
+  },
+  {
+   "id": "anoint_order",
+   "category": "목걸이 주입",
+   "title_kr": "감정 3개는 넣는 순서가 중요해",
+   "body_kr": "같은 재료라도 순서가 다르면 다른 패시브가 붙어. 조합표 순서대로 넣어.",
+   "stage": "endgame",
+   "confidence": "game",
+   "sources": [
+    "db_le"
+   ],
+   "app_link": "anoint"
+  },
+  {
+   "id": "anoint_dup",
+   "category": "목걸이 주입",
+   "title_kr": "이미 찍은 패시브는 주입해도 효과 없음",
+   "body_kr": "트리에서 이미 찍은 주요 패시브는 두 번 적용되지 않아. 새로 주입하면 전에 있던 건 덮어써져.",
+   "stage": "endgame",
+   "confidence": "game",
+   "sources": [
+    "db_le",
+    "ol_an",
+    "cc_an"
+   ],
+   "app_link": "anoint"
+  },
+  {
+   "id": "anoint_ancient",
+   "category": "목걸이 주입",
+   "title_kr": "고대 액체 감정은 목걸이에 못 써",
+   "body_kr": "고대가 붙은 감정은 오래된 주얼 전용이야. 목걸이용으로 잘못 사지 마.",
+   "stage": "endgame",
+   "confidence": "game",
+   "sources": [
+    "db_le",
+    "ol_an",
+    "cc_an"
+   ],
+   "app_link": "market"
+  },
+  {
+   "id": "delirium_fog",
+   "category": "목걸이 주입",
+   "title_kr": "환영 안개 안에 있어야 감정이 나와",
+   "body_kr": "환영은 안개를 벗어나면 끝나. 안개가 움직이는 방향이 지도 보스 방향이니까 따라가.",
+   "stage": "endgame",
+   "confidence": "guides",
+   "sources": [
+    "https://poe2db.tw/kr/Delirium",
+    "cc_del"
+   ],
+   "app_link": null
+  },
+  {
+   "id": "expedition_boon",
+   "category": "엔드게임 영구 보상",
+   "title_kr": "탐험에도 영구 보상이 4개 있어",
+   "body_kr": "메드베드(생명력·마나 5%), 보라나(모든 원소 저항 +5%), 우트레드(정신력 +10), 올로스(무기 세트 패시브 +1). 엔드게임 탐험을 진행하면 나와.",
+   "stage": "endgame",
+   "confidence": "game",
+   "sources": [
+    "db_boon",
+    "pc"
+   ],
+   "app_link": null
+  }
+ ]
+}
