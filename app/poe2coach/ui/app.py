@@ -373,6 +373,8 @@ class App:
         except Exception:
             pass
         root.after(80, self._poll)
+        from .sync_view import schedule
+        schedule(self)                                   # 집·회사 같이 쓰기 (only when connected)
         self.start_client_log()
         self.follow_league()
         from .updater import check_on_start

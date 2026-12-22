@@ -192,6 +192,11 @@ class ItemPage(ttk.Frame):
         if abs(size - int(self.doll.cget('width'))) > 4:
             self.doll.configure(width=size, height=size)
 
+    def reload_gear(self):
+        """The item window / my gear came from the other PC: read them again."""
+        self.window = _load_window()
+        self._fill_doll()
+
     def _fill_doll(self):
         items = {}
         for slot, text in self.window.items():

@@ -203,14 +203,14 @@ def _ice_shot_active(s: str) -> bool:
     try:
         root = ET.fromstring(s)
     except ET.ParseError:
-        return bool(re.search(r'nameSpec="Ice Shot"', s))
+        return False                       # unreadable build: not known to be the one (review 9c47927)
     skills = root.find('Skills')
     if skills is None:
         return False
     sets = skills.findall('SkillSet')
     if sets:
         act = skills.get('activeSkillSet') or sets[0].get('id')
-        holders = [x for x in sets if x.get('id') == act] or sets[:1]
+        holders = [x for x in sets if x.get('id') == act]       # an unknown set id is not guessed
     else:
         holders = [skills]
     for h in holders:

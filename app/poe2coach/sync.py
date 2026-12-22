@@ -1,0 +1,416 @@
+"""집 PC와 회사 PC가 같은 장비·빌드·레벨·트리를 보게: the user's own PRIVATE GitHub repo holds one packed file.
+
+User ask 2026-12-22: "집에서 계정 아이템 레벨등 등록하면 이게 깃허브에 저장되면서, 회사에서 켜도 확인가능하게".
+
+- Where: <their private repo>/coach_sync.json.gz (the public poe2-coach repo is never used for this). A public repo
+  is refused.
+- Key: a fine-grained GitHub key for that one repo, "Contents: read and write" only, kept on each PC with
+  win/secret.py (Windows-locked). Never in settings, logs, the synced file or the repo.
+- What: my gear, saved builds (+ which one is in use), my passive tree reads, craft targets, atlas plan /
+  progress, temple, guide ticks, map + loot log, and a few build settings (level, league...). Not window size,
+  hotkeys or any PC-only setting.
+- Merge (both PCs may have changed, or been offline): three-way per record against what both last agreed on
+  (the "base"). Changed on one side -> that side wins. Changed on both sides -> nothing is overwritten: this PC
+  keeps its own, the other PC's version is kept as a conflict for the player to pick (shown in the app).
+- Network only: one GET (+ one PUT when something changed) per sync. No screen, clipboard or game reading.
+"""
+from __future__ import annotations
+
+import base64
+import gzip
+import hashlib
+import json
+import re
+import time
+import urllib.error
+import urllib.request
+
+from . import paths
+
+REMOTE_FILE = 'coach_sync.json.gz'
+API = 'https://api.github.com'
+VERSION = 1
+SETTINGS_KEYS = ('char_level', 'last_build_code', 'use_my_gear', 'build_is_mine', 'tips_done_by', 'craft_owned',
+                 'craft_budget', 'passive_goal', 'league', 'league_auto', 'trade_profile', 'client_log_name')
+WHOLE_FILES = ('atlas_progress.json', 'temple.json', 'atlas_plan.json', 'guide_done.json')
+REPO_RE = re.compile(r'^[A-Za-z0-9-]{1,39}/[A-Za-z0-9._-]{1,100}$')
+
+
+class SyncError(Exception):
+    pass
+
+
+# ------------------------------------------------------------------ local config (never synced)
+def _conf_path():
+    return paths.user_dir() / 'sync.json'
+
+
+def config() -> dict:
+    try:
+        d = json.loads(_conf_path().read_text(encoding='utf-8'))
+        return d if isinstance(d, dict) else {}
+    except (OSError, ValueError):
+        return {}
+
+
+def save_config(d: dict):
+    p = _conf_path()
+    tmp = p.with_suffix('.tmp')
+    tmp.write_text(json.dumps(d, ensure_ascii=False, indent=1), encoding='utf-8')
+    tmp.replace(p)
+
+
+def ready() -> bool:
+    from .win import secret
+    c = config()
+    return bool(c.get('repo') and c.get('on') and secret.load())
+
+
+def clean_repo(text: str) -> str:
+    """'https://github.com/me/poe2-coach-sync(.git)' or 'me/poe2-coach-sync' -> 'me/poe2-coach-sync'."""
+    t = (text or '').strip().rstrip('/')
+    t = re.sub(r'^(https?://)?(www\.)?github\.com/', '', t)
+    t = re.sub(r'\.git$', '', t)
+    return t if REPO_RE.match(t) else ''
+
+
+# ------------------------------------------------------------------ records on this PC
+def _read_json(name, default):
+    try:
+        return json.loads((paths.user_dir() / name).read_text(encoding='utf-8'))
+    except (OSError, ValueError):
+        return default
+
+
+def _write_json(name, data):
+    p = paths.user_dir() / name
+    p.parent.mkdir(parents=True, exist_ok=True)
+    tmp = p.with_name(p.name + '.tmp')
+    tmp.write_text(json.dumps(data, ensure_ascii=False, indent=1), encoding='utf-8')
+    tmp.replace(p)
+
+
+def _h(v) -> str:
+    return hashlib.sha1(json.dumps(v, ensure_ascii=False, sort_keys=True).encode('utf-8')).hexdigest()[:16]
+
+
+def collect(settings=None) -> dict:
+    """Everything that follows the player from PC to PC, as {record key: value}."""
+    from . import gear_store, builds_store
+    out = {}
+    for slot, v in gear_store.load().items():
+        out[f'gear/{slot}'] = v
+    for slot, text in (_read_json('item_window.json', {}) or {}).items():
+        out[f'win/{slot}'] = text
+    idx = builds_store.index()
+    for it in idx['items']:
+        data = _read_json(f'builds/{it["id"]}.json', None)
+        if data is not None:
+            out[f'build/{it["id"]}'] = {'meta': it, 'data': data}
+    if idx.get('current'):
+        out['build_current'] = idx['current']
+    tree = _read_json('my_tree.json', {})
+    for cls, e in (tree.get('classes') or {}).items():
+        out[f'tree/{cls}'] = e
+    for k, v in tree.items():
+        if k != 'classes':
+            out[f'treefile/{k}'] = v
+    for base, v in (_read_json('craft_targets.json', {}) or {}).items():
+        out[f'craft/{base}'] = v
+    for name in WHOLE_FILES:
+        v = _read_json(name, None)
+        if v is not None:
+            out[f'file/{name}'] = v
+    loot = _read_json('loot.json', {})
+    for m in loot.get('maps') or []:
+        if isinstance(m, dict) and 'id' in m:
+            out[f'map/{m["id"]}'] = m
+    for e in loot.get('loot') or []:
+        if isinstance(e, dict):
+            out[f'loot/{_h(e)}'] = e
+    if settings is not None:
+        for k in SETTINGS_KEYS:
+            if hasattr(settings, k):
+                out[f'set/{k}'] = getattr(settings, k)
+    return out
+
+
+def apply(changes: dict, settings=None):
+    """Write records that came from the other PC ({key: value, or None = removed there})."""
+    from . import gear_store, builds_store
+    groups = {}
+    for k, v in changes.items():
+        groups.setdefault(k.split('/', 1)[0], {})[k.split('/', 1)[-1]] = v
+    if 'gear' in groups:
+        d = gear_store.load()
+        for slot, v in groups['gear'].items():
+            if v is None:
+                d.pop(slot, None)
+            else:
+                d[slot] = v
+        gear_store._save(d)
+    if 'win' in groups:
+        d = _read_json('item_window.json', {}) or {}
+        for slot, v in groups['win'].items():
+            if v is None:
+                d.pop(slot, None)
+            else:
+                d[slot] = v
+        _write_json('item_window.json', d)
+    if 'build' in groups or 'build_current' in groups:
+        idx = builds_store.index()
+        items = {i['id']: i for i in idx['items']}
+        for bid, v in (groups.get('build') or {}).items():
+            if not re.fullmatch(r'[0-9a-f]{12}', bid):
+                continue
+            if v is None:
+                items.pop(bid, None)
+                try:
+                    (builds_store.folder() / f'{bid}.json').unlink()
+                except OSError:
+                    pass
+            else:
+                builds_store._write(builds_store.folder() / f'{bid}.json', v['data'])
+                items[bid] = v['meta']
+        idx['items'] = sorted(items.values(), key=lambda i: -(i.get('saved') or 0))
+        if 'build_current' in groups:
+            cur = groups['build_current'].get('build_current')
+            idx['current'] = cur if cur in items else idx.get('current')
+        builds_store._save_index(idx)
+    if 'tree' in groups or 'treefile' in groups:
+        tree = _read_json('my_tree.json', {}) or {}
+        tree.setdefault('classes', {})
+        for cls, v in (groups.get('tree') or {}).items():
+            if v is None:
+                tree['classes'].pop(cls, None)
+            else:
+                tree['classes'][cls] = v
+        for k, v in (groups.get('treefile') or {}).items():
+            if v is None:
+                tree.pop(k, None)
+            else:
+                tree[k] = v
+        _write_json('my_tree.json', tree)
+    if 'craft' in groups:
+        d = _read_json('craft_targets.json', {}) or {}
+        for base, v in groups['craft'].items():
+            if v is None:
+                d.pop(base, None)
+            else:
+                d[base] = v
+        _write_json('craft_targets.json', d)
+    for name, v in (groups.get('file') or {}).items():
+        if name in WHOLE_FILES:
+            if v is None:
+                try:
+                    (paths.user_dir() / name).unlink()
+                except OSError:
+                    pass
+            else:
+                _write_json(name, v)
+    if 'map' in groups or 'loot' in groups:
+        loot = _read_json('loot.json', {}) or {}
+        maps = {str(m.get('id')): m for m in loot.get('maps') or [] if isinstance(m, dict)}
+        for mid, v in (groups.get('map') or {}).items():
+            if v is None:
+                maps.pop(mid, None)
+            else:
+                maps[mid] = v
+        entries = {_h(e): e for e in loot.get('loot') or [] if isinstance(e, dict)}
+        for key, v in (groups.get('loot') or {}).items():
+            if v is None:
+                entries.pop(key, None)
+            else:
+                entries[key] = v
+        loot['maps'] = sorted(maps.values(), key=lambda m: m.get('start') or 0)
+        loot['loot'] = sorted(entries.values(), key=lambda e: e.get('t') or 0)
+        _write_json('loot.json', loot)
+    if settings is not None and 'set' in groups:
+        for k, v in groups['set'].items():
+            if k in SETTINGS_KEYS and v is not None:
+                setattr(settings, k, v)
+        try:
+            settings.save()
+        except Exception:
+            pass
+
+
+# ------------------------------------------------------------------ three-way merge
+def merge(base: dict, local: dict, remote: dict):
+    """base = {key: hash} both PCs last agreed on. Returns (to_push: records for the remote file,
+    to_apply: {key: value|None} for this PC, conflicts: [key])."""
+    out = dict(remote)
+    to_apply, conflicts = {}, []
+    for k in set(local) | set(remote) | set(base):
+        hl = _h(local[k]) if k in local else None
+        hr = _h(remote[k]) if k in remote else None
+        hb = base.get(k)
+        if hl == hr:
+            continue
+        if hl == hb:                                  # only the other PC changed it
+            to_apply[k] = remote.get(k)
+        elif hr == hb:                                # only this PC changed it
+            if k in local:
+                out[k] = local[k]
+            else:
+                out.pop(k, None)
+        elif k.startswith(('loot/', 'map/')) and hl is not None and hr is None and hb is None:
+            out[k] = local[k]                         # log lines are only ever added: no conflict
+        elif k.startswith('loot/') and hr is not None and hl is None and hb is None:
+            to_apply[k] = remote[k]
+        else:
+            conflicts.append(k)                       # both changed: keep both, the player picks
+    return out, to_apply, sorted(conflicts)
+
+
+# ------------------------------------------------------------------ GitHub
+def _req(method, url, token, body=None, accept='application/vnd.github+json'):
+    data = json.dumps(body).encode('utf-8') if body is not None else None
+    r = urllib.request.Request(url, data=data, method=method, headers={
+        'Authorization': f'Bearer {token}', 'Accept': accept, 'X-GitHub-Api-Version': '2022-11-28',
+        'User-Agent': 'POE2Coach'})
+    try:
+        with urllib.request.urlopen(r, timeout=20) as resp:
+            return resp.status, resp.read()
+    except urllib.error.HTTPError as e:
+        return e.code, e.read()
+    except (urllib.error.URLError, OSError) as e:
+        raise SyncError(f'인터넷 연결이 안 돼요 ({type(e).__name__})') from None
+
+
+def check_repo(repo: str, token: str) -> dict:
+    """The repo exists, is PRIVATE and this key may write to it."""
+    st, raw = _req('GET', f'{API}/repos/{repo}', token)
+    if st == 401:
+        raise SyncError('열쇠(토큰)가 맞지 않거나 기한이 지났어요')
+    if st == 404:
+        raise SyncError('저장소를 못 찾았어요 (이름 확인, 또는 열쇠에 이 저장소를 골랐는지 확인)')
+    if st != 200:
+        raise SyncError(f'GitHub 응답 {st}')
+    d = json.loads(raw)
+    if not d.get('private'):
+        raise SyncError('공개 저장소예요. 장비·캐릭터 정보가 보이니까 "Private" 저장소만 써요')
+    if not (d.get('permissions') or {}).get('push', True):
+        raise SyncError('이 열쇠로는 저장소에 쓸 수 없어요 (Contents: Read and write 필요)')
+    return d
+
+
+def fetch(repo, token):
+    """(records, sha, doc) of the remote file; ({}, None, {}) when it does not exist yet."""
+    st, raw = _req('GET', f'{API}/repos/{repo}/contents/{REMOTE_FILE}', token)
+    if st == 404:
+        return {}, None, {}
+    if st == 401:
+        raise SyncError('열쇠(토큰)가 맞지 않거나 기한이 지났어요')
+    if st != 200:
+        raise SyncError(f'GitHub 응답 {st}')
+    meta = json.loads(raw)
+    body = base64.b64decode(meta.get('content') or '') if meta.get('content') else b''
+    if not body:                                   # bigger than 1 MB: ask for the raw bytes
+        st, body = _req('GET', f'{API}/repos/{repo}/contents/{REMOTE_FILE}', token,
+                        accept='application/vnd.github.raw')
+        if st != 200:
+            raise SyncError(f'GitHub 응답 {st}')
+    try:
+        doc = json.loads(gzip.decompress(body).decode('utf-8'))
+    except (OSError, ValueError):
+        raise SyncError('저장소의 동기화 파일을 못 읽었어요') from None
+    if doc.get('v', 0) > VERSION:
+        raise SyncError('다른 PC의 코치가 더 새 버전이에요. 이 PC도 업데이트해 주세요')
+    return doc.get('records') or {}, meta.get('sha'), doc
+
+
+def put(repo, token, records, sha, device):
+    doc = {'v': VERSION, 'at': int(time.time()), 'by': device, 'records': records}
+    body = gzip.compress(json.dumps(doc, ensure_ascii=False, separators=(',', ':')).encode('utf-8'))
+    req = {'message': f'sync from {device}', 'content': base64.b64encode(body).decode('ascii')}
+    if sha:
+        req['sha'] = sha
+    st, raw = _req('PUT', f'{API}/repos/{repo}/contents/{REMOTE_FILE}', token, req)
+    if st in (409, 422):
+        return None                                 # the other PC wrote in between: fetch and merge again
+    if st not in (200, 201):
+        raise SyncError(f'GitHub 저장 실패 ({st})')
+    return json.loads(raw)['content']['sha']
+
+
+# ------------------------------------------------------------------ one sync
+def run(settings=None, now=None) -> dict:
+    """Pull, merge, apply what the other PC changed, push what this PC changed. Returns a summary."""
+    from .win import secret
+    c = config()
+    token = secret.load()
+    repo = c.get('repo')
+    if not (repo and token):
+        raise SyncError('아직 연결 안 했어요')
+    device = c.get('device') or '이 PC'
+    for _try in range(3):
+        remote, sha, doc = fetch(repo, token)
+        local = collect(settings)
+        base = c.get('base') or {}
+        out, to_apply, conflicts = merge(base, local, remote)
+        if to_apply:
+            apply(to_apply, settings)
+        changed_remote = _h(out) != _h(remote)
+        new_sha = sha
+        if changed_remote or sha is None:
+            new_sha = put(repo, token, out, sha, device)
+            if new_sha is None:
+                continue
+        agreed = {k: _h(v) for k, v in out.items()}
+        for k in conflicts:                            # still undecided: stay apart until the player picks
+            if k in base:
+                agreed[k] = base[k]
+            else:
+                agreed.pop(k, None)
+        box = {k: {'remote': remote.get(k), 'by': doc.get('by') or '다른 PC', 'at': doc.get('at')}
+               for k in conflicts}
+        c.update(base=agreed, last=int(now or time.time()), sha=new_sha, conflicts=box, last_error='',
+                 other=doc.get('by') or '', other_at=doc.get('at'))
+        save_config(c)
+        return {'got': sorted(to_apply), 'sent': changed_remote, 'conflicts': conflicts, 'other': doc.get('by')}
+    raise SyncError('다른 PC와 동시에 저장하는 중이에요. 잠시 뒤 다시 해 주세요')
+
+
+def resolve(key: str, use: str, settings=None):
+    """The player picked a side of a conflict: 'mine' (this PC's goes up next sync) or 'theirs' (take it now)."""
+    c = config()
+    box = c.get('conflicts') or {}
+    item = box.pop(key, None)
+    if item is None:
+        return
+    base = c.get('base') or {}
+    remote = item.get('remote')
+    if use == 'theirs':
+        apply({key: remote}, settings)
+        base[key] = _h(remote) if remote is not None else None
+    else:
+        if remote is None:
+            base.pop(key, None)
+        else:
+            base[key] = _h(remote)                    # "the other side is old" -> this PC's value wins next time
+    base = {k: v for k, v in base.items() if v is not None}
+    c.update(conflicts=box, base=base)
+    save_config(c)
+
+
+def fingerprint(settings=None) -> str:
+    """Changes on this PC since the last sync? (cheap: no network)"""
+    return _h(collect(settings))
+
+
+GROUP_KR = {'win': '아이템 창', 'gear': '장비', 'build': '빌드', 'build_current': '쓰는 빌드', 'tree': '패시브 트리', 'treefile': '패시브 트리',
+            'craft': '제작 목표', 'file': '아틀라스·사원·가이드', 'map': '맵 기록', 'loot': '획득 기록', 'set': '설정'}
+
+
+def label(key: str) -> str:
+    """Korean name of a record for the conflict box: '장비 · Helmet'."""
+    g, _, rest = key.partition('/')
+    if g in ('gear', 'win'):
+        from .build import pob_code
+        return f'{GROUP_KR[g]} · {pob_code.SLOT_KO.get(rest, rest)}'
+    if g == 'build':
+        return '빌드'
+    if g == 'set':
+        return {'char_level': '캐릭터 레벨', 'last_build_code': '불러온 빌드', 'league': '리그'}.get(rest, '설정')
+    return GROUP_KR.get(g, g)

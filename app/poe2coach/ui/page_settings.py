@@ -314,6 +314,8 @@ class SettingsPage(ttk.Frame):
             toggle(tab_over, var, text, note)
 
         # ---------------------------------------------------------------- 일반
+        from .sync_view import SyncPanel
+        SyncPanel(tab_gen, state.app).pack(fill='x', pady=(0, 8))
         tr = ttk.LabelFrame(tab_gen, text='시작·트레이 (작업 표시줄 오른쪽 아래 아이콘)', padding=6)
         tr.pack(fill='x')
         self.close_tray = tk.BooleanVar(value=s.close_to_tray)
