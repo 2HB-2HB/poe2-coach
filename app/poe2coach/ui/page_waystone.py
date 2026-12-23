@@ -294,8 +294,10 @@ class WaystonePage(ttk.Frame):
             ('주황 = 그쪽 칸이 꽉 참: 옵션 하나를 빼야 해요. 뺀 옵션 손실은 계산 안 됨.', 'warn'),
             ('회색 = 빈칸인지 확실하지 않음 (장비 글에서 접두/접미를 다 가려내지 못함).', 'body'),
             ('숫자는 옵션 하나만 더해서 PoB2로 다시 계산한 가상 증가량이에요. 하나 붙이면 다시 계산해 주세요.', 'body'),
-            ('게임 규칙 = 저항 75% (게임이 정한 상한). 참고 비교 = 목표 빌드를 그 티어 피해 비율로 맞춘 추정이라 '
-             '필수 조건이 아니에요.', 'body')])
+            ('게임 규칙 = 원소 저항 상한 75% (기본 목표, 티어 입장 조건은 아님). 참고 비교 = 목표 빌드를 그 티어 피해 '
+             '비율로 맞춘 추정이라 필수 조건이 아니고, 다 채워도 실제 클리어·안정 파밍을 보장하지 않아요.', 'body'),
+            ('다음 목표까지: 고른 티어 목표를 채웠다고 치고, 그 위 티어에서 더 필요한 양이에요 (이미 모자란 것도 '
+             '목표가 오르면 포함).', 'body')])
         return max(gy, y + px(400)) + px(8)
 
     def _draw_plan(self, c, x, y, width, steps, unknown=False):
@@ -331,7 +333,7 @@ class WaystonePage(ttk.Frame):
             c1 = x + px(70)
             c.create_text(c1, cy - px(8), text=name, anchor='w', fill=COLORS['fg'], font=FONT_B)
             must = rule == 'confirmed'
-            c.create_text(c1, cy + px(9), text=f'▼{G.fmt(gap, key)} 부족 · ' + ('필수' if must else '참고'),
+            c.create_text(c1, cy + px(9), text=f'▼{G.fmt(gap, key)} 부족 · ' + ('기본' if must else '참고'),
                           anchor='w', fill=COLORS['warn'] if must else COLORS['dim'], font=SMALL)
             c2 = x + px(200)
             if slot:
@@ -370,14 +372,20 @@ class WaystonePage(ttk.Frame):
             tag = f'lad{t}'
             c.create_oval(cx - r, cy - r, cx + r, cy + r, fill=fill, outline=COLORS['gold'] if t == tier else '',
                           width=2, tags=tag)
-            c.create_text(cx, cy, text=str(t), fill='#10141c' if fill != '#3a4252' else COLORS['dim'],
+            c.create_text(cx, cy, text='?' if st == 'unknown' and t != wall else str(t),
+                          fill='#10141c' if fill != '#3a4252' else COLORS['dim'],
                           font=(FONT[0], FONT[1] - 3, 'bold'), tags=tag)
             c.tag_bind(tag, '<Button-1>', lambda _e, t=t: self._pick_tier(t))
         reach = lad.get('reach') or 0
-        now = f'지금 숫자로 {reach}티어까지 모자란 게 없어요' if reach else '지금 숫자로는 1티어부터 모자란 게 있어요'
+        if reach:
+            now = f'지금 숫자로 {reach}티어까지 모자란 게 없어요'
+        elif lad['status'].get(1) == 'unknown':
+            now = '계산 못 한 숫자가 있어서 1티어부터 확인 필요 (? 표시)'
+        else:
+            now = '지금 숫자로는 1티어부터 모자란 게 있어요'
         if lad.get('wall'):
             w = lad['wall']
-            what = ', '.join(f'{G.STATS[k][0]} ▼{G.fmt(v, k)}' for k, v in w['new'][:3])
+            what = ', '.join(f'{G.STATS[k][0]} +{G.fmt(v, k)} 더' for k, v in w['new'][:3])
             first = f'{tier}티어를 맞추면 다음' if lad['status'].get(tier) != 'ok' else '다음'
             nxt = f'{first} 벽은 {w["tier"]}티어: {what} (눌러서 계산)'
         else:
@@ -392,7 +400,7 @@ class WaystonePage(ttk.Frame):
         """Two groups (home 1.9.1): game rules (resists 75%, must) and the reference comparison (estimates)."""
         rules = [t for t in tg if t.status == 'confirmed']
         rest = [t for t in tg if t.status != 'confirmed']
-        for title, sub, lst, must in (('게임 규칙', '이 티어에 꼭 맞출 것', rules, True),
+        for title, sub, lst, must in (('게임 규칙', '원소 저항 상한 75%: 어느 티어든 기본 목표 (입장 조건은 아님)', rules, True),
                                       ('참고 비교', f'{refname.split(": ", 1)[-1]} 기준 추정 · 필수 아님', rest, False)):
             if not lst:
                 continue

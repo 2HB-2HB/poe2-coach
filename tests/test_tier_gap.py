@@ -83,13 +83,31 @@ class Slots(unittest.TestCase):
         if lad['wall']:
             t = lad['wall']['tier']
             self.assertGreater(t, 1)
-            here = {x.key for x in G.targets(1, MINE, REF) if x.short}
-            self.assertTrue(all(k not in here for k, _v in lad['wall']['new']))
+            self.assertTrue(all(v > 0 for _k, v in lad['wall']['new']))
             self.assertLess(lad['reach'], t)
         strong = dict(MINE, CombinedDPS=1e9, Life=1e6, EnergyShield=1e6, Evasion=1e7, Armour=1e7,
                       FireResist=75, ColdResist=75, LightningResist=75, ChaosResist=75)
         self.assertEqual(G.ladder(1, strong, REF, 'ref')['reach'], 16)
         self.assertIsNone(G.ladder(1, strong, REF, 'ref')['wall'])
+
+    def test_ladder_counts_a_rising_shortfall(self):
+        # review 8095f88: DPS already short at T1 and its target keeps rising -> T2 is still a wall (+more needed)
+        dps_only = dict(MINE, CombinedDPS=1, FireResist=75, ColdResist=75, LightningResist=75)
+        lad = G.ladder(1, dps_only, None, '')
+        self.assertEqual(lad['wall']['tier'], 2)
+        self.assertEqual(lad['wall']['new'][0][0], 'dps_rare')
+        t1 = next(x.need for x in G.targets(1, dps_only) if x.key == 'dps_rare')
+        t2 = next(x.need for x in G.targets(2, dps_only) if x.key == 'dps_rare')
+        self.assertAlmostEqual(lad['wall']['new'][0][1], t2 - t1)
+        # a higher picked tier: the wall is above it
+        self.assertEqual(G.ladder(10, dps_only, None, '')['wall']['tier'], 11)
+
+    def test_ladder_unknown_is_not_short(self):
+        miss = dict(MINE, CombinedDPS=1e9, FireResist=75, ColdResist=75)       # lightning not calculated
+        miss.pop('LightningResist', None)
+        lad = G.ladder(1, miss, None, '')
+        self.assertEqual(lad['status'][1], 'unknown')
+        self.assertEqual(lad['reach'], 0)
 
     def test_uncalculated_is_unknown_not_zero(self):
         t = G.Target('Life', 2000, None, 'estimate', '')

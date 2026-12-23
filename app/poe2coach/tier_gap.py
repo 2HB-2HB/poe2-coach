@@ -382,22 +382,31 @@ ORDER = ('FireResist', 'ColdResist', 'LightningResist', 'Life', 'EnergyShield', 
 
 
 def ladder(tier: int, mine: dict, ref: dict | None = None, ref_name: str = '') -> dict:
-    """Step by step past the picked tier (home 2026-12-23 "다음 목표까지 단계적으로"). Same numbers, no new PoB2 run:
-    reach = highest tier with nothing short now (0 = none), and the next wall = the first tier above the picked one
-    where something new runs short, with what ({'tier', 'new': [(key, short by)]}). None when nothing new up to 16.
-    'status' per tier: 'ok' / 'short' / 'unknown' (a stat not calculated)."""
-    status, shorts = {}, {}
-    for t in range(1, 17):
-        tg = targets(t, mine, ref, ref_name)
-        shorts[t] = {x.key: x.need - x.current for x in tg if x.short}
-        status[t] = 'short' if shorts[t] else ('unknown' if any(x.current is None for x in tg) else 'ok')
+    """Step by step past the picked tier (home 2026-12-23 "다음 목표까지 단계적으로"). Same numbers, no new PoB2 run.
+    reach = highest tier with nothing short and nothing unknown up to it (0 = none); first = status of tier 1.
+    wall = the first tier above the picked one that still asks for more AFTER the picked tier's targets are met
+    (review 8095f88: a stat already short whose target keeps rising is a wall too): {'tier', 'new': [(key, more)]}
+    where more = that tier's need minus max(now, the picked tier's need). None = nothing more up to 16.
+    'status' per tier: 'ok' / 'short' / 'unknown' (a stat not calculated and nothing short)."""
+    tgs = {t: targets(t, mine, ref, ref_name) for t in range(1, 17)}
+    status = {}
+    for t, tg in tgs.items():
+        status[t] = ('short' if any(x.short for x in tg)
+                     else 'unknown' if any(x.current is None and x.need is not None for x in tg) else 'ok')
     reach = max([t for t in range(1, 17) if all(status[u] == 'ok' for u in range(1, t + 1))], default=0)
+    base = {x.key: x.need for x in tgs[tier] if x.need is not None}
     wall = None
     for t in range(tier + 1, 17):
-        new = [(k, v) for k, v in shorts[t].items() if k not in shorts[tier]]
-        if new:
-            new.sort(key=lambda kv: ORDER.index(kv[0]) if kv[0] in ORDER else 99)
-            wall = {'tier': t, 'new': new}
+        more = []
+        for x in tgs[t]:
+            if x.need is None or x.current is None:
+                continue
+            bar = max(x.current, base.get(x.key, x.current))
+            if x.need > bar + 1e-9:
+                more.append((x.key, x.need - bar))
+        if more:
+            more.sort(key=lambda kv: ORDER.index(kv[0]) if kv[0] in ORDER else 99)
+            wall = {'tier': t, 'new': more}
             break
     return {'reach': reach, 'status': status, 'wall': wall}
 
