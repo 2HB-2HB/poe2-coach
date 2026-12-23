@@ -108,6 +108,17 @@ class Slots(unittest.TestCase):
         lad = G.ladder(1, miss, None, '')
         self.assertEqual(lad['status'][1], 'unknown')
         self.assertEqual(lad['reach'], 0)
+        self.assertIn('LightningResist', lad['unknown'])
+
+    def test_ladder_no_dps_is_pending_not_all_clear(self):
+        # review 83c6c3b: resists 75, no DPS number at all -> not "nothing more up to 16"
+        no_dps = {'FireResist': 75, 'ColdResist': 75, 'LightningResist': 75}
+        lad = G.ladder(1, no_dps, {}, '')
+        self.assertIsNone(lad['wall'])
+        self.assertIn('dps_rare', lad['unknown'])
+        strong = dict(MINE, CombinedDPS=1e9, Life=1e6, EnergyShield=1e6, Evasion=1e7, Armour=1e7,
+                      FireResist=75, ColdResist=75, LightningResist=75, ChaosResist=75)
+        self.assertEqual(G.ladder(1, strong, REF, 'ref')['unknown'], [])
 
     def test_uncalculated_is_unknown_not_zero(self):
         t = G.Target('Life', 2000, None, 'estimate', '')

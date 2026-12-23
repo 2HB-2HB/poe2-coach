@@ -31,6 +31,56 @@ class _Eng:
         return [{'stats': dict(STATS)} for _ in xmls]
 
 
+class _PartialEng:
+    """Mine: resists only, no DPS numbers; reference: nothing (review 83c6c3b)."""
+    def evaluate(self, xmls):
+        out = [{'stats': {'FireResist': 75, 'ColdResist': 75, 'LightningResist': 75}}, {'stats': {}}]
+        return (out + [{'stats': dict(out[0]['stats'])} for _ in xmls])[:len(xmls)]
+
+
+@unittest.skipUnless(HAS_TK, 'no display')
+class PartialStats(unittest.TestCase):
+    """Through calc_gap with a partial engine answer: "판단 보류", never "16티어까지 새로 모자란 건 없어요"."""
+
+    def setUp(self):
+        self.old = os.environ.get('LOCALAPPDATA')
+        os.environ['LOCALAPPDATA'] = tempfile.mkdtemp()
+        from poe2coach.ui import common
+        from poe2coach.build import pob_code
+        self.common = common
+        self.root = tk.Tk()
+        self.st = common.AppState(self.root)
+        self.st.engine = lambda: _PartialEng()
+        self.st.build_xml = pob_code.decode(FIX.read_text(encoding='utf-8').strip())
+        self.calls = []
+        self._run_bg = common.run_bg
+        common.run_bg = lambda root, work, done, fail=None, state=None, busy='', alive=None: self.calls.append((work, done, fail))
+        from poe2coach.ui.page_waystone import WaystonePage
+        self.page = WaystonePage(self.root, self.st)
+        self.page._gap_init()
+
+    def tearDown(self):
+        self.common.run_bg = self._run_bg
+        self.root.destroy()
+        if self.old is None:
+            os.environ.pop('LOCALAPPDATA', None)
+        else:
+            os.environ['LOCALAPPDATA'] = self.old
+
+    def test_no_dps_is_pending(self):
+        self.page.gap_tier = 1
+        self.page.calc_gap()
+        work, done, _f = self.calls[-1]
+        done(work())
+        lad = self.page.gap['ladder']
+        self.assertIsNone(lad['wall'])
+        c = tk.Canvas(self.root, width=900, height=200)
+        self.page._draw_ladder_steps(c, 0, 0, 880, lad, 1)
+        text = ' '.join(c.itemcget(i, 'text') for i in c.find_all() if c.type(i) == 'text')
+        self.assertIn('보류', text)
+        self.assertNotIn('새로 모자란 건 없어요', text)
+
+
 @unittest.skipUnless(HAS_TK, 'no display')
 class LateAnswers(unittest.TestCase):
     """review 0aca719: slow T10, fast T11, then T10 finishes -> the screen keeps T11."""

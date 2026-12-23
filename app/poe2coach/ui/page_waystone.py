@@ -383,11 +383,17 @@ class WaystonePage(ttk.Frame):
             now = '계산 못 한 숫자가 있어서 1티어부터 확인 필요 (? 표시)'
         else:
             now = '지금 숫자로는 1티어부터 모자란 게 있어요'
+        unk = lad.get('unknown') or []
+        unk_txt = ', '.join(G.STATS[k][0] for k in unk[:3] if k in G.STATS)
         if lad.get('wall'):
             w = lad['wall']
             what = ', '.join(f'{G.STATS[k][0]} +{G.fmt(v, k)} 더' for k, v in w['new'][:3])
             first = f'{tier}티어를 맞추면 다음' if lad['status'].get(tier) != 'ok' else '다음'
             nxt = f'{first} 벽은 {w["tier"]}티어: {what} (눌러서 계산)'
+            if unk:
+                nxt += f' · {unk_txt}는 계산 안 돼서 빠짐'
+        elif unk:                                    # nothing short among measured stats, but some not measured
+            nxt = f'{unk_txt} 계산이 안 돼서 다음 단계 판단은 보류예요'
         else:
             nxt = (f'{tier}티어를 맞추면 ' if lad['status'].get(tier) != 'ok' else '') + '16티어까지 새로 모자란 건 없어요'
         if tier >= 16:

@@ -408,7 +408,10 @@ def ladder(tier: int, mine: dict, ref: dict | None = None, ref_name: str = '') -
             more.sort(key=lambda kv: ORDER.index(kv[0]) if kv[0] in ORDER else 99)
             wall = {'tier': t, 'new': more}
             break
-    return {'reach': reach, 'status': status, 'wall': wall}
+    # stats with a target but no calculated value: "no wall" can't be told apart from "can't judge" (review 83c6c3b)
+    unknown = sorted({x.key for t in range(tier, 17) for x in tgs[t] if x.current is None and x.need is not None},
+                     key=lambda k: ORDER.index(k) if k in ORDER else 99)
+    return {'reach': reach, 'status': status, 'wall': wall, 'unknown': unknown}
 
 
 def plan(tgs: list, limit: int = 4) -> list:
