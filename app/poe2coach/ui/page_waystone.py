@@ -99,6 +99,8 @@ class WaystonePage(ttk.Frame):
         from .paperdoll import Paperdoll
         self.doll = Paperdoll(self.view.c, hover_tip=True, width=px(380), height=px(420))
         self.gap_cb = ttk.Combobox(self.view.c, textvariable=self.gap_ref, state='readonly', width=34)
+        # picking another reference hides the old gauges at once, picking the old one back shows them again
+        self.gap_cb.bind('<<ComboboxSelected>>', lambda _e: self.view.redraw())
         self.gap_btn = ttk.Button(self.view.c, text='PoB2로 계산', command=self.calc_gap)
 
     def _ref_choices(self):
