@@ -77,6 +77,20 @@ class Slots(unittest.TestCase):
         self.assertEqual(m['Ring 1'], [('dps_rare', 5000, 'free')])
         self.assertEqual(m['Belt'], [('Life', 140, 'swap')])
 
+    def test_ladder_reach_and_next_wall(self):
+        lad = G.ladder(1, MINE, REF, 'ref')
+        self.assertEqual(set(lad['status']), set(range(1, 17)))
+        if lad['wall']:
+            t = lad['wall']['tier']
+            self.assertGreater(t, 1)
+            here = {x.key for x in G.targets(1, MINE, REF) if x.short}
+            self.assertTrue(all(k not in here for k, _v in lad['wall']['new']))
+            self.assertLess(lad['reach'], t)
+        strong = dict(MINE, CombinedDPS=1e9, Life=1e6, EnergyShield=1e6, Evasion=1e7, Armour=1e7,
+                      FireResist=75, ColdResist=75, LightningResist=75, ChaosResist=75)
+        self.assertEqual(G.ladder(1, strong, REF, 'ref')['reach'], 16)
+        self.assertIsNone(G.ladder(1, strong, REF, 'ref')['wall'])
+
     def test_uncalculated_is_unknown_not_zero(self):
         t = G.Target('Life', 2000, None, 'estimate', '')
         self.assertIsNone(t.ratio)

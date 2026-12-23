@@ -185,16 +185,17 @@ class WaystonePage(ttk.Frame):
             tried = G.variants(xml, short) if short else []
             res = eng.evaluate([x for *_r, x in tried]) if tried else []
             G.attach(tg, G.gains(mine, tried, res))
-            return tg, len(tried), {t[0] for t in tried if t[3] == 'swap'}
+            lad = G.ladder(tier, mine, refst, name.split(': ', 1)[-1])
+            return tg, len(tried), {t[0] for t in tried if t[3] == 'swap'}, lad
 
         def done(r):
-            tg, n, full = r
+            tg, n, full, lad = r
             if token != self._gap_req:
                 return                       # an older request finishing late: the newer one owns the screen
             # pinned to exactly what was calculated (review 64455cb): shown only while build, reference and tier match
             if xml != st.build_xml or code != dict(self._ref_choices()).get(self.gap_ref.get()):
                 return                       # a late answer for a build/target no longer on screen: keep the newer one
-            self.gap = dict(who, tier=tier, tg=tg, name=name, xml=xml, code=code, full=full)
+            self.gap = dict(who, tier=tier, tg=tg, name=name, xml=xml, code=code, full=full, ladder=lad)
             st.status(f'{tier}티어 기준 계산 끝 (장비 바꿔 보기 {n}가지를 PoB2로 계산)')
             self.view.redraw()
         def fail(msg):
@@ -259,6 +260,8 @@ class WaystonePage(ttk.Frame):
             if st[2]:
                 num.setdefault(st[2], []).append((i, ROOM_COL[st[5]]))
         gy = self._draw_plan(c, px(12), y, left_w - px(24), steps, unknown=any(t.current is None for t in tg))
+        if g.get('ladder'):
+            gy = self._draw_ladder_steps(c, px(12), gy + px(4), left_w - px(24), g['ladder'], g['tier'])
         gy = self._draw_gauges(c, px(12), gy + px(8), left_w - px(24), tg, refname)
         # equipment picture: step numbers on the slots, the what-ifs on hover
         doll_x = left_w + px(8)
@@ -348,6 +351,42 @@ class WaystonePage(ttk.Frame):
             c.create_text(x + width - px(10), cy + px(11), text=small, anchor='e', fill=col, font=SMALL)
             y += ch + px(3)
         return y
+
+    def _draw_ladder_steps(self, c, x, y, width, lad, tier):
+        """다음 목표까지: a 1-16 track (green = nothing short with today's numbers, gold ring = the picked tier,
+        orange = the next wall) and one line: what to do now, then which tier comes next and what runs short there.
+        Click a tier to calculate it."""
+        from .. import tier_gap as G
+        c.create_text(x, y + px(11), text='다음 목표까지', anchor='w', fill=COLORS['fg'], font=FONT_B)
+        wall = (lad.get('wall') or {}).get('tier')
+        r, step = px(8), px(21)
+        x0 = x + px(104)
+        for t in range(1, 17):
+            cx, cy = x0 + (t - 1) * step + r, y + px(11)
+            st = lad['status'].get(t)
+            fill = {'ok': COLORS['good'], 'short': '#3a4252', 'unknown': '#3a4252'}.get(st, '#3a4252')
+            if t == wall:
+                fill = '#f0954a'
+            tag = f'lad{t}'
+            c.create_oval(cx - r, cy - r, cx + r, cy + r, fill=fill, outline=COLORS['gold'] if t == tier else '',
+                          width=2, tags=tag)
+            c.create_text(cx, cy, text=str(t), fill='#10141c' if fill != '#3a4252' else COLORS['dim'],
+                          font=(FONT[0], FONT[1] - 3, 'bold'), tags=tag)
+            c.tag_bind(tag, '<Button-1>', lambda _e, t=t: self._pick_tier(t))
+        reach = lad.get('reach') or 0
+        now = f'지금 숫자로 {reach}티어까지 모자란 게 없어요' if reach else '지금 숫자로는 1티어부터 모자란 게 있어요'
+        if lad.get('wall'):
+            w = lad['wall']
+            what = ', '.join(f'{G.STATS[k][0]} ▼{G.fmt(v, k)}' for k, v in w['new'][:3])
+            first = f'{tier}티어를 맞추면 다음' if lad['status'].get(tier) != 'ok' else '다음'
+            nxt = f'{first} 벽은 {w["tier"]}티어: {what} (눌러서 계산)'
+        else:
+            nxt = (f'{tier}티어를 맞추면 ' if lad['status'].get(tier) != 'ok' else '') + '16티어까지 새로 모자란 건 없어요'
+        if tier >= 16:
+            nxt = '16티어가 마지막 단계예요'
+        c.create_text(x, y + px(31), text=f'{now} · {nxt}', anchor='w', fill=COLORS['dim'], font=SMALL,
+                      width=width)
+        return y + px(42)
 
     def _draw_gauges(self, c, x, y, width, tg, refname):
         """Two groups (home 1.9.1): game rules (resists 75%, must) and the reference comparison (estimates)."""

@@ -381,6 +381,27 @@ ORDER = ('FireResist', 'ColdResist', 'LightningResist', 'Life', 'EnergyShield', 
          'dps_rare', 'dps_boss')
 
 
+def ladder(tier: int, mine: dict, ref: dict | None = None, ref_name: str = '') -> dict:
+    """Step by step past the picked tier (home 2026-12-23 "다음 목표까지 단계적으로"). Same numbers, no new PoB2 run:
+    reach = highest tier with nothing short now (0 = none), and the next wall = the first tier above the picked one
+    where something new runs short, with what ({'tier', 'new': [(key, short by)]}). None when nothing new up to 16.
+    'status' per tier: 'ok' / 'short' / 'unknown' (a stat not calculated)."""
+    status, shorts = {}, {}
+    for t in range(1, 17):
+        tg = targets(t, mine, ref, ref_name)
+        shorts[t] = {x.key: x.need - x.current for x in tg if x.short}
+        status[t] = 'short' if shorts[t] else ('unknown' if any(x.current is None for x in tg) else 'ok')
+    reach = max([t for t in range(1, 17) if all(status[u] == 'ok' for u in range(1, t + 1))], default=0)
+    wall = None
+    for t in range(tier + 1, 17):
+        new = [(k, v) for k, v in shorts[t].items() if k not in shorts[tier]]
+        if new:
+            new.sort(key=lambda kv: ORDER.index(kv[0]) if kv[0] in ORDER else 99)
+            wall = {'tier': t, 'new': new}
+            break
+    return {'reach': reach, 'status': status, 'wall': wall}
+
+
 def plan(tgs: list, limit: int = 4) -> list:
     """"그래서 뭘 하라는 건데" (home 1.9.0): the first things to do, in order. Resists first (game rule, cheap),
     then life/defence, then damage. Each step: (key, short by, slot or None, line or None, gain, room) where
