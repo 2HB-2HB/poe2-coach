@@ -154,6 +154,8 @@ class WaystonePage(ttk.Frame):
         def done(r):
             tg, n, full = r
             # pinned to exactly what was calculated (review 64455cb): shown only while build, reference and tier match
+            if xml != st.build_xml or code != dict(self._ref_choices()).get(self.gap_ref.get()):
+                return                       # a late answer for a build/target no longer on screen: keep the newer one
             self.gap = dict(who, tier=tier, tg=tg, name=name, xml=xml, code=code, full=full)
             st.status(f'{tier}티어 기준 계산 끝 (장비 바꿔 보기 {n}가지를 PoB2로 계산)')
             self.view.redraw()
