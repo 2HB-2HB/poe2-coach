@@ -167,7 +167,8 @@ class WaystonePage(ttk.Frame):
             if token == self._gap_req:
                 from tkinter import messagebox
                 messagebox.showwarning('PoB2 계산', msg, parent=self)
-        run_bg(self, work, done, fail, state=st, busy=f'{tier}티어 기준으로 PoB2 계산 중...')
+        run_bg(self, work, done, fail, state=st, busy=f'{tier}티어 기준으로 PoB2 계산 중...',
+               alive=lambda: token == self._gap_req)
 
     def _draw_gap(self, c, w, y):
         from .. import tier_gap as G

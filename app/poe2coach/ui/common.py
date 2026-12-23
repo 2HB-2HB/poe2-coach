@@ -316,7 +316,7 @@ class AppState:
 _results = queue.Queue()
 
 
-def run_bg(root, work, done, fail=None, state: AppState | None = None, busy='계산 중...'):
+def run_bg(root, work, done, fail=None, state: AppState | None = None, busy='계산 중...', alive=None):
     """Run `work()` on a thread; done(result) or fail(message) is called later on the Tk thread.
 
     Worker threads never touch Tk: they put the outcome in a queue that pump_results() drains.
@@ -331,9 +331,10 @@ def run_bg(root, work, done, fail=None, state: AppState | None = None, busy='계
         except Exception as exc:          # shown to the user in plain words
             msg = str(exc) or exc.__class__.__name__
             traceback.print_exc()
-            _results.put(lambda: (state and state.status('오류'), fail(msg)))
+            _results.put(lambda: (state and (alive is None or alive()) and state.status('오류'), fail(msg)))
             return
-        _results.put(lambda: (state and state.status('완료'), done(res)))
+        # alive() False = a newer request owns the status line: a late answer must not write '완료' over it
+        _results.put(lambda: (state and (alive is None or alive()) and state.status('완료'), done(res)))
 
     threading.Thread(target=target, daemon=True).start()
 

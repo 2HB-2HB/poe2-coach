@@ -20,7 +20,14 @@ STATS = {'CombinedDPS': 60000, 'Life': 1500, 'EnergyShield': 1600, 'Evasion': 50
 
 
 class _Eng:
+    def __init__(self, delay=0.0, fail=False):
+        self.delay, self.fail = delay, fail
+
     def evaluate(self, xmls):
+        import time
+        time.sleep(self.delay)
+        if self.fail:
+            raise RuntimeError('boom')
         return [{'stats': dict(STATS)} for _ in xmls]
 
 
@@ -40,7 +47,7 @@ class LateAnswers(unittest.TestCase):
         self.st.build_xml = pob_code.decode(FIX.read_text(encoding='utf-8').strip())
         self.calls = []
         self._run_bg = common.run_bg
-        common.run_bg = lambda root, work, done, fail=None, state=None, busy='': self.calls.append((work, done, fail))
+        common.run_bg = lambda root, work, done, fail=None, state=None, busy='', alive=None: self.calls.append((work, done, fail))
         from poe2coach.ui.page_waystone import WaystonePage
         self.page = WaystonePage(self.root, self.st)
         self.page._gap_init()
@@ -79,6 +86,73 @@ class LateAnswers(unittest.TestCase):
         self.st.settings.build_is_mine = True       # changed while calculating
         a[1](a[0]())
         self.assertFalse(self.page.gap['mine'])      # the result says what it was computed from
+
+
+@unittest.skipUnless(HAS_TK, 'no display')
+class LateAnswersRealQueue(unittest.TestCase):
+    """review d578430: the real run_bg queue; a late T10 (success or failure) leaves T11's card and status alone."""
+
+    def setUp(self):
+        self.old = os.environ.get('LOCALAPPDATA')
+        os.environ['LOCALAPPDATA'] = tempfile.mkdtemp()
+        from poe2coach.ui import common
+        from poe2coach.build import pob_code
+        self.common = common
+        self.root = tk.Tk()
+        self.st = common.AppState(self.root)
+        self.st.build_xml = pob_code.decode(FIX.read_text(encoding='utf-8').strip())
+        from poe2coach.ui import page_waystone
+        self.pw = page_waystone
+        self.page = page_waystone.WaystonePage(self.root, self.st)
+        self.page._gap_init()
+
+    def tearDown(self):
+        self.root.destroy()
+        if self.old is None:
+            os.environ.pop('LOCALAPPDATA', None)
+        else:
+            os.environ['LOCALAPPDATA'] = self.old
+
+    def go(self, tier, eng):
+        import time
+        self.st.engine = lambda: eng
+        self.page.gap_tier = tier
+        self.page.calc_gap()
+        time.sleep(0.3)                              # its thread has picked its engine
+
+    def pump_until(self, cond, secs=20):
+        import time
+        end = time.time() + secs
+        while time.time() < end and not cond():
+            self.common.pump_results()
+            self.root.update()
+            time.sleep(0.05)
+
+    def _run(self, late_fails):
+        import time
+        from tkinter import messagebox
+        shown = []
+        old = messagebox.showwarning
+        messagebox.showwarning = lambda *a, **k: shown.append(a)
+        try:
+            self.go(10, _Eng(delay=2.0, fail=late_fails))
+            self.go(11, _Eng())
+            self.pump_until(lambda: self.page.gap is not None)
+            self.assertEqual(self.page.gap['tier'], 11)
+            self.st.status('T11 card')
+            time.sleep(2.2)                          # T10 finishes now
+            self.pump_until(lambda: False, secs=1)
+            self.assertEqual(self.page.gap['tier'], 11)
+            self.assertEqual(self.st.status_var.get(), 'T11 card')
+            self.assertEqual(shown, [])
+        finally:
+            messagebox.showwarning = old
+
+    def test_late_success(self):
+        self._run(False)
+
+    def test_late_failure(self):
+        self._run(True)
 
 
 if __name__ == '__main__':
