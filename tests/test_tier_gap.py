@@ -89,6 +89,28 @@ class Slots(unittest.TestCase):
         low = G.best_line('Gemini Bow', 'dps', ilvl=45)
         self.assertNotEqual(low, G.best_line('Gemini Bow', 'dps'))         # a lower item level gets a lower tier
 
+    def test_game_copy_gear_is_read(self):
+        # home 1.9.0: registered gear keeps the game's copy format -> 0 slots were tried
+        from poe2coach.items import reader
+        t = (FIX.parent / 'poe2-quiver-ko-1-0-detailed.txt').read_text(encoding='utf-8')
+        p = reader.english_for_pob(reader.read(t))
+        self.assertEqual(G._base_of(p), ('RARE', 'Broadhead Quiver'))
+        self.assertEqual(G.explicit_count(p), 6)
+        self.assertEqual(G.item_level(p), 29)
+        xml = pob_code.with_items(pob_code.decode(FIX.read_text(encoding='utf-8').strip()), {'Weapon 2': p})
+        tried = G.variants(xml, [G.Target('dps_rare', 1e6, 1, 'rule', '')])
+        self.assertIn('Weapon 2', {s for s, *_ in tried})
+
+    def test_plan_order_and_free_slots_first(self):
+        tg = [G.Target('dps_rare', 9e4, 6e4, 'rule', '', [('Weapon 1', 2e4, 'a')]),
+              G.Target('LightningResist', 75, 62, 'confirmed', '', [('Boots', 41, 'b'), ('Ring 2', 41, 'c')]),
+              G.Target('FireResist', 75, 65, 'confirmed', '', [('Ring 2', 41, 'd')]),
+              G.Target('Life', 1326, 1123, 'estimate', '', [])]
+        steps = G.plan(tg, full={'Boots'})
+        self.assertEqual([s[0] for s in steps], ['FireResist', 'LightningResist', 'Life', 'dps_rare'])
+        self.assertEqual(steps[1][2], 'Ring 2')                   # a free affix beats a full item
+        self.assertIsNone(steps[2][2])                            # nothing to add -> "change that item"
+
     def test_reference_build_is_bundled(self):
         p = Path(G.__file__).resolve().parent / 'data' / 'reference' / 'deadeye_t15.code'
         self.assertTrue(pob_code.summary(pob_code.decode(p.read_text(encoding='utf-8').strip())).items)

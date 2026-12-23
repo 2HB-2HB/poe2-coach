@@ -83,11 +83,40 @@ class WaystonePage(ttk.Frame):
 
     # ------------------------------------------------------------------ drawing
     def _draw(self, c, w):
+        """One screen at 1280x800 without the wheel (home 1.9.0): empty parts shrink to one chip line, the tier
+        shortfall comes right after, the map ladder last (and only when there are maps)."""
         y = px(8)
-        y = self._draw_check(c, w, y) + px(22)
-        y = self._draw_ladder(c, w, y) + px(16)
+        has_maps = bool(self.stable().get('table'))
+        if self.res:
+            y = self._draw_check(c, w, y) + px(16)
+        else:
+            y = self._draw_empty_strip(c, w, y, has_maps) + px(10)
         y = self._draw_gap(c, w, y) + px(16)
+        if has_maps:
+            y = self._draw_ladder(c, w, y) + px(16)
         return y
+
+    def _draw_empty_strip(self, c, w, y, has_maps):
+        x = self._tipchip(c, px(12), y + px(12), '● ○ ○  경로석 신호등: 게임에서 경로석에 마우스 올리고 F7', 'waychip',
+                          [('경로석 신호등', 'gold'),
+                           ('게임에서 경로석에 마우스를 올리고 F7을 누르면 들어가도 되는지 신호등이 떠요.', 'body'),
+                           ('앱에서는 경로석을 Ctrl+C 한 뒤 위의 "붙여넣기".', 'dim')]) + px(8)
+        if not has_maps:
+            self._tipchip(c, x, y + px(12), '맵 기록 없음', 'mapchip',
+                          [('맵 기록으로 본 티어', 'gold'),
+                           ('시세 탭에서 판을 기록하면 안정 티어·도전 티어 막대가 여기 생겨요.', 'body')])
+        return y + px(26)
+
+    def _tipchip(self, c, x, y, text, tag, rows, col=None):
+        """A small framed label with a hover card; returns its right edge."""
+        col = col or COLORS['dim']
+        t = c.create_text(x + px(8), y, anchor='w', text=text, fill=col, font=SMALL, tags=tag)
+        bb = c.bbox(t)
+        r = c.create_rectangle(x, bb[1] - px(3), bb[2] + px(8), bb[3] + px(3), fill=PANEL, outline=col, tags=tag)
+        c.tag_raise(t, r)
+        c.tag_bind(tag, '<Enter>', lambda e: self.view.show_tip(e, rows))
+        c.tag_bind(tag, '<Motion>', lambda e: self.view.show_tip(e, rows))
+        return bb[2] + px(8)
 
     # ------------------------------------------------------------------ 목표 티어까지 부족한 것
     def _gap_init(self):
@@ -175,7 +204,7 @@ class WaystonePage(ttk.Frame):
         from .. import tier_gap as G
         self._gap_init()
         _wrap(c, px(12), y, '목표 티어까지 부족한 것 (PoB2 계산)', w, FONT_B, COLORS['gold'], 'nw', 'left')
-        y += px(28)
+        y += px(26)
         # tier chips
         x = px(12)
         for t in range(1, 17):
@@ -190,11 +219,16 @@ class WaystonePage(ttk.Frame):
         if self.gap_ref.get() not in refs:
             self.gap_ref.set(refs[0])
         self.gap_cb.configure(values=refs)
-        y += px(34)
-        c.create_text(px(12), y + px(12), text='목표 빌드', anchor='w', fill=COLORS['dim'], font=SMALL)
-        c.create_window(px(80), y, window=self.gap_cb, anchor='nw')
-        c.create_window(px(80) + self.gap_cb.winfo_reqwidth() + px(10), y - px(2), window=self.gap_btn, anchor='nw')
-        y += px(40)
+        need = px(70) + self.gap_cb.winfo_reqwidth() + px(10) + self.gap_btn.winfo_reqwidth()
+        if x + px(12) + need <= w:                      # same row as the tier chips when it fits
+            bx, by = x + px(12), y
+        else:
+            bx, by = px(12), y + px(34)
+        c.create_text(bx, by + px(13), text='목표 빌드', anchor='w', fill=COLORS['dim'], font=SMALL)
+        c.create_window(bx + px(64), by + px(1), window=self.gap_cb, anchor='nw')
+        c.create_window(bx + px(64) + self.gap_cb.winfo_reqwidth() + px(8), by - px(2), window=self.gap_btn,
+                        anchor='nw')
+        y = by + px(36)
         g = self.gap
         cur_code = dict(self._ref_choices()).get(self.gap_ref.get())
         if not g or g['tier'] != self.gap_tier:
@@ -214,7 +248,8 @@ class WaystonePage(ttk.Frame):
         left_w = max(px(380), w - px(420))
         gy = y
         for t in tg:
-            gy = self._gauge(c, px(12), gy, left_w - px(24), t) + px(8)
+            gy = self._gauge(c, px(12), gy, left_w - px(24), t) + px(4)
+        gy = self._draw_plan(c, px(12), gy + px(6), left_w - px(24), G.plan(tg, full))
         # equipment picture with marks
         doll_x = left_w + px(8)
         from ..build import pob_code
@@ -230,17 +265,50 @@ class WaystonePage(ttk.Frame):
         self.doll.items = items
         self.doll.owner = {slot: g['mine'] or slot in g['gear'] for slot in items}   # my own character = all mine
         self.doll.set_marks(marks)
+        self.doll.configure(height=px(370))
         c.create_window(doll_x, y, window=self.doll, anchor='nw')
-        c.create_text(doll_x + px(190), y + px(426), text='배지 = 옵션 하나를 더했을 때 PoB2 증가량 · ↺ = 옵션 칸이 꽉 참',
-                      fill=COLORS['dim'], font=SMALL)
-        bottom = max(gy, y + px(440))
-        _wrap(c, px(12), bottom + px(4), '목표: 정예 DPS = 게임 몬스터 생명력 표·규칙, 저항 75% = 게임 규칙, 생존 스탯 = '
-              f'참고 빌드({refname.split(": ", 1)[-1]}, 설계 이름이지 지금 시세 합계가 아님)를 몬스터 피해 표 비율로 맞춘 추정. '
-              '장비 칸 숫자 = 그 아이템 레벨로 나오는 최고 등급 옵션(가장 낮은 굴림) 하나를 더했다고 치고 PoB2로 다시 계산한 '
-              '가상 증가량이에요. 실제로 만들 수 있는지, 비용, 접두/접미 빈칸은 따로 확인해야 해요. ↺ 칸은 옵션을 하나 빼야 '
-              '해서 실제 순증이 이 숫자보다 작아요.', w - px(24),
-              SMALL, COLORS['dim'], 'nw', 'left')
-        return bottom + px(54)
+        self._tipchip(c, doll_x + px(10), y + px(382), 'ⓘ 배지·숫자 기준', 'gapinfo', [
+            ('숫자는 어디서 왔나', 'gold'),
+            ('정예 DPS = 게임 몬스터 생명력 표 × 규칙(3초). 저항 75% = 게임 규칙.', 'body'),
+            (f'생존 스탯 = 목표 빌드({refname.split(": ", 1)[-1]})를 몬스터 피해 표 비율로 맞춘 추정 '
+             '(설계 이름이지 지금 시세 합계가 아님).', 'body'),
+            ('배지 숫자 = 그 칸에 아이템 레벨에 맞는 최고 등급 옵션(가장 낮은 굴림) 하나를 더했다고 치고 PoB2로 다시 계산한 '
+             '가상 증가량. 실제로 만들 수 있는지·비용·접두/접미 빈칸은 따로 확인.', 'body'),
+            ('↺ = 옵션 칸이 꽉 참: 하나를 빼야 해서 실제 순증은 더 작아요.', 'warn')])
+        return max(gy, y + px(400)) + px(8)
+
+    def _draw_plan(self, c, x, y, width, steps):
+        """먼저 할 것: numbered steps, each = stat icon · how much is missing · which slot · which mod."""
+        from .. import tier_gap as G
+        from ..craft import moddb
+        from .paperdoll import SHORT
+        if not steps:
+            c.create_text(x, y + px(12), text='✓ 이 티어는 부족한 게 없어요', anchor='w', fill=COLORS['good'], font=FONT_B)
+            return y + px(28)
+        c.create_text(x, y + px(10), text='먼저 할 것', anchor='w', fill=COLORS['gold'], font=FONT_B)
+        y += px(24)
+        for i, (key, gap, slot, line, gain, swap) in enumerate(steps, 1):
+            name, glyph, col, _u = G.STATS[key]
+            r = px(11)
+            c.create_oval(x, y, x + 2 * r, y + 2 * r, fill=COLORS['gold'], outline='')
+            c.create_text(x + r, y + r, text=str(i), fill='#10141c', font=SMALL)
+            cx = x + 2 * r + px(6)
+            c.create_oval(cx, y, cx + 2 * r, y + 2 * r, fill=col, outline='')
+            c.create_text(cx + r, y + r, text=glyph, fill='#10141c', font=SMALL)
+            tx = cx + 2 * r + px(8)
+            head = f'{name} ▼{G.fmt(gap, key)}'
+            if slot:
+                where = RING.get(slot) or SHORT.get(slot, slot)
+                cover = '다 메워짐' if gain >= gap else f'+{G.fmt(gain, key)} 메워짐'
+                tail = f'→ {where}: {moddb.ko_line(line)} ({cover})' + (' · ↺ 옵션 하나 빼고' if swap else '')
+            else:
+                tail = '→ 옵션으로 붙일 칸이 없어요: 그 부위 장비 바꾸기'
+            h = c.create_text(tx, y + r, text=head, anchor='w', fill=COLORS['fg'], font=FONT_B)
+            hx = max(c.bbox(h)[2] + px(8), tx + px(150))
+            c.create_text(hx, y + r, text=tail, anchor='w', fill=COLORS['good'] if slot else COLORS['warn'],
+                          font=SMALL, width=max(px(120), x + width - hx))
+            y += 2 * r + px(6)
+        return y
 
     def _draw_who(self, c, w, y, g):
         """Whose numbers these are: 지금 (the loaded build + how many slots are my gear) vs 목표 (the picked build);
@@ -265,11 +333,11 @@ class WaystonePage(ttk.Frame):
                  gear_line),
                 ('목표', COLORS['gold'], g['name'].split(': ', 1)[-1], f'{g["tier"]}티어 기준으로 맞춘 숫자'))):
             x0 = px(12) + i * (half + px(12))
-            c.create_rectangle(x0, y, x0 + half, y + px(46), fill=PANEL, outline=col, width=2)
-            c.create_text(x0 + px(10), y + px(23), text=title, anchor='w', fill=col, font=FONT_B)
-            c.create_text(x0 + px(56), y + px(14), text=line1, anchor='w', fill=COLORS['fg'], font=SMALL)
-            c.create_text(x0 + px(56), y + px(32), text=line2, anchor='w', fill=COLORS['dim'], font=SMALL)
-        y += px(54)
+            c.create_rectangle(x0, y, x0 + half, y + px(40), fill=PANEL, outline=col, width=2)
+            c.create_text(x0 + px(10), y + px(20), text=title, anchor='w', fill=col, font=FONT_B)
+            c.create_text(x0 + px(56), y + px(12), text=line1, anchor='w', fill=COLORS['fg'], font=SMALL)
+            c.create_text(x0 + px(56), y + px(29), text=line2, anchor='w', fill=COLORS['dim'], font=SMALL)
+        y += px(46)
         if g['mine'] or n_mine:
             return y
         if n_reg:

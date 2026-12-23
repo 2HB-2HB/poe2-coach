@@ -143,14 +143,18 @@ def targets(tier: int, mine: dict, ref: dict | None = None, ref_name: str = '', 
 
 # ------------------------------------------------------------------ which slot to change (PoB2)
 def _base_of(text: str):
-    lines = [x.strip() for x in (text or '').splitlines() if x.strip()]
-    if not lines:
+    """(RARITY, base name) of a PoB item text or of a game copy (registered gear keeps the game's copy, which starts
+    with "Item Class:" and has "--------" lines: home 1.9.0 got 0 slots to try because only PoB text was read)."""
+    lines = [x.strip() for x in (text or '').splitlines() if x.strip() and not x.strip().startswith('---')]
+    i = next((k for k, x in enumerate(lines) if x.startswith('Rarity')), None)
+    if i is None:
         return None, None
-    rarity = lines[0].split(':', 1)[-1].strip().upper() if lines[0].startswith('Rarity') else ''
-    if rarity == 'RARE' and len(lines) >= 3:
-        return rarity, lines[2]
-    if rarity in ('MAGIC', 'NORMAL') and len(lines) >= 2:
-        return rarity, _magic_base(lines[1])
+    rarity = lines[i].split(':', 1)[-1].strip().upper()
+    rest = lines[i + 1:]
+    if rarity == 'RARE' and len(rest) >= 2:
+        return rarity, rest[1]
+    if rarity in ('MAGIC', 'NORMAL') and rest:
+        return rarity, _magic_base(rest[0])
     return rarity, None
 
 
@@ -200,6 +204,9 @@ def item_level(text: str, default: int = 82) -> int:
 def explicit_count(text: str) -> int:
     """Explicit mod lines of a PoB item text (after the implicits; rune/enchant/crafted-bench lines not counted)."""
     lines = [x.strip() for x in (text or '').splitlines() if x.strip()]
+    heads = [x for x in lines if re.match(r'\{ *(Prefix|Suffix) Modifier', x)]
+    if heads:                                        # game copy with Ctrl+Alt+C: one header per explicit mod
+        return len(heads)
     n_imp, start = 0, None
     for i, x in enumerate(lines):
         m = re.match(r'Implicits:\s*(\d+)', x)
@@ -298,3 +305,32 @@ def fmt(v, key='', compact=False) -> str:
     if compact and abs(v) >= 1000:
         return f'{v / 1000:.1f}천'
     return f'{v:,.0f}'
+
+
+ORDER = ('FireResist', 'ColdResist', 'LightningResist', 'Life', 'EnergyShield', 'Evasion', 'Armour', 'ChaosResist',
+         'dps_rare', 'dps_boss')
+
+
+def plan(tgs: list, full: set = frozenset(), limit: int = 4) -> list:
+    """"그래서 뭘 하라는 건데" (home 1.9.0): the first things to do, in order. Resists first (game rule, cheap),
+    then life/defence, then damage. Each step: (key, short by, slot or None, line or None, gain, swap) where swap =
+    the slot has no free affix. Different slots are preferred so the steps don't all pile on one item."""
+    used, out = set(), []
+    for key in ORDER:
+        t = next((x for x in tgs if x.key == key and x.short), None)
+        if t is None:
+            continue
+        gap = t.need - t.current
+        gains = list(t.gains)
+        pick = (next((g for g in gains if g[0] not in used and g[0] not in full), None)
+                or next((g for g in gains if g[0] not in full), None)       # a free affix beats a new slot
+                or next((g for g in gains if g[0] not in used), None) or (gains[0] if gains else None))
+        if pick:
+            slot, gain, line = pick
+            used.add(slot)
+            out.append((key, gap, slot, line, gain, slot in full))
+        else:
+            out.append((key, gap, None, None, 0.0, False))
+        if len(out) >= limit:
+            break
+    return out
