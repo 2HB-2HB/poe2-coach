@@ -185,6 +185,7 @@ class Paperdoll(tk.Canvas):
         self.tip = ItemTip(self)
         self.items = {}
         self.marks = {}                 # slot -> [(glyph, colour, text)]: "change this slot" badges (tier gap)
+        self.owner = None               # None = don't say; else {slot: True (my registered gear) / False (build's)}
         self.sel = None
         self.hover = None
         self.hits = {}
@@ -203,6 +204,20 @@ class Paperdoll(tk.Canvas):
         """Badges on slots worth changing: {slot: [(glyph, colour, '+210')]}; the first colour frames the slot."""
         self.marks = dict(marks or {})
         self.draw()
+
+    def _draw_owner(self, slot, X0, Y0, X1, Y1):
+        """Small tag at the bottom of a filled slot: '내 것' (registered gear, green) or '빌드' (the build's item, grey)."""
+        if self.owner is None:
+            return
+        mine = bool(self.owner.get(slot))
+        t = self.create_text(X1 - 4, Y1 - 3, anchor='se', text='✓ 내 것' if mine else '빌드',
+                             fill='#0f141d' if mine else '#c9d1dc', font=(FONT[0], 8, 'bold'))
+        bb = self.bbox(t)
+        r = self.create_rectangle(bb[0] - 3, bb[1] - 1, bb[2] + 3, bb[3] + 1,
+                                  fill=COLORS['good'] if mine else '#3a4252', outline='')
+        self.tag_raise(t, r)
+        self.hits[r] = slot
+        self.hits[t] = slot
 
     def _draw_marks(self, slot, X0, Y0, X1, Y1):
         ms = self.marks.get(slot)
@@ -320,5 +335,6 @@ class Paperdoll(tk.Canvas):
                 self.hits[self.create_text((X0 + X1) / 2, (Y0 + Y1) / 2, text='+', fill='#4a5568',
                                            font=(FONT[0], 10))] = slot
         for args in later:
+            self._draw_owner(*args)
             self._draw_marks(*args)
         self._caption()

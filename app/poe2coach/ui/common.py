@@ -257,6 +257,7 @@ class AppState:
     # ---- build
     def set_build(self, xml, summary, gear=True, from_screen=False, delta=None):
         self.gear_put = 0
+        self.gear_slots = []                   # which slots hold MY registered gear (the rest = the build's own items)
         self.stage_delta = delta
         if gear and self.settings.use_my_gear and xml:
             try:
@@ -266,6 +267,7 @@ class AppState:
                 if put:
                     summary = pob_code.summary(xml)
                     self.gear_put = len(put) if hasattr(put, '__len__') else int(put)
+                    self.gear_slots = list(put) if hasattr(put, '__iter__') else []
             except Exception:
                 traceback.print_exc()
         self.tree_from_screen = from_screen

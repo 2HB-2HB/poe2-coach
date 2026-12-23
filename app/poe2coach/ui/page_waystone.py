@@ -149,7 +149,8 @@ class WaystonePage(ttk.Frame):
         def done(r):
             tg, n, full = r
             # pinned to exactly what was calculated (review 64455cb): shown only while build, reference and tier match
-            self.gap = {'tier': tier, 'tg': tg, 'name': name, 'xml': xml, 'code': code, 'full': full}
+            self.gap = {'tier': tier, 'tg': tg, 'name': name, 'xml': xml, 'code': code, 'full': full,
+                        'mine': bool(st.settings.build_is_mine), 'gear': list(getattr(st, 'gear_slots', []) or [])}
             st.status(f'{tier}티어 기준 계산 끝 (장비 바꿔 보기 {n}가지를 PoB2로 계산)')
             self.view.redraw()
         run_bg(self, work, done, state=st, busy=f'{tier}티어 기준으로 PoB2 계산 중...')
@@ -174,7 +175,7 @@ class WaystonePage(ttk.Frame):
             self.gap_ref.set(refs[0])
         self.gap_cb.configure(values=refs)
         y += px(34)
-        c.create_text(px(12), y + px(12), text='참고 빌드', anchor='w', fill=COLORS['dim'], font=SMALL)
+        c.create_text(px(12), y + px(12), text='목표 빌드', anchor='w', fill=COLORS['dim'], font=SMALL)
         c.create_window(px(80), y, window=self.gap_cb, anchor='nw')
         c.create_window(px(80) + self.gap_cb.winfo_reqwidth() + px(10), y - px(2), window=self.gap_btn, anchor='nw')
         y += px(40)
@@ -192,6 +193,7 @@ class WaystonePage(ttk.Frame):
             _wrap(c, w / 2, y + px(16), msg, w - px(60), FONT, COLORS['dim'])
             return y + px(70)
         tg, refname, full = g['tg'], g['name'], g['full']
+        y = self._draw_who(c, w, y, g)
         left_w = max(px(380), w - px(420))
         gy = y
         for t in tg:
@@ -209,6 +211,7 @@ class WaystonePage(ttk.Frame):
             swap = '↺' if slot in full else ''          # no free affix: one mod has to go, real net gain is smaller
             marks[slot] = [(swap + G.STATS[k][1], G.STATS[k][2], '+' + G.fmt(v, k, compact=True)) for k, v in lst]
         self.doll.items = items
+        self.doll.owner = {slot: slot in g['gear'] for slot in items}
         self.doll.set_marks(marks)
         c.create_window(doll_x, y, window=self.doll, anchor='nw')
         c.create_text(doll_x + px(190), y + px(426), text='배지 = 옵션 하나를 더했을 때 PoB2 증가량 · ↺ = 옵션 칸이 꽉 참',
@@ -221,6 +224,65 @@ class WaystonePage(ttk.Frame):
               '해서 실제 순증이 이 숫자보다 작아요.', w - px(24),
               SMALL, COLORS['dim'], 'nw', 'left')
         return bottom + px(54)
+
+    def _draw_who(self, c, w, y, g):
+        """Whose numbers these are: 지금 (the loaded build + how many slots are my gear) vs 목표 (the picked build);
+        a notice with a button when the numbers are not mine."""
+        from .. import builds_store, gear_store
+        from ..build import pob_code
+        cur = builds_store.current() or {}
+        bname = cur.get('name') or '불러온 빌드'
+        n_mine, n_reg = len(g['gear']), len(gear_store.load())
+        try:
+            n_items = len([s for s in (pob_code.summary(g['xml']).items or {}) if not s.startswith(('Flask', 'Charm'))])
+        except Exception:
+            n_items = 0
+        whose = '내 캐릭터' if g['mine'] else '참고 빌드'
+        half = (w - px(36)) / 2
+        for i, (title, col, line1, line2) in enumerate((
+                ('지금', COLORS['good'] if (g['mine'] or n_mine) else COLORS['warn'], f'{bname} ({whose})',
+                 f'내 장비 {n_mine}칸 · 나머지 {max(0, n_items - n_mine)}칸은 빌드에 들어 있던 장비'),
+                ('목표', COLORS['gold'], g['name'].split(': ', 1)[-1], f'{g["tier"]}티어 기준으로 맞춘 숫자'))):
+            x0 = px(12) + i * (half + px(12))
+            c.create_rectangle(x0, y, x0 + half, y + px(46), fill=PANEL, outline=col, width=2)
+            c.create_text(x0 + px(10), y + px(23), text=title, anchor='w', fill=col, font=FONT_B)
+            c.create_text(x0 + px(56), y + px(14), text=line1, anchor='w', fill=COLORS['fg'], font=SMALL)
+            c.create_text(x0 + px(56), y + px(32), text=line2, anchor='w', fill=COLORS['dim'], font=SMALL)
+        y += px(54)
+        if g['mine'] or n_mine:
+            return y
+        if n_reg:
+            msg = f'등록한 내 장비 {n_reg}칸이 아직 계산에 안 들어갔어요. 지금 숫자는 불러온 빌드의 장비 기준이에요.'
+            btn, cmd = f'내 장비 {n_reg}칸 넣기', self._apply_gear
+        else:
+            msg = '지금 숫자는 불러온 빌드(가이드·샘플)의 장비 기준이에요. 내 장비를 등록하면 내 숫자로 바뀌어요.'
+            btn, cmd = '내 장비 등록하러 가기', self._go_register
+        c.create_rectangle(px(12), y, w - px(12), y + px(44), fill='#2a2416', outline=COLORS['warn'])
+        c.create_text(px(24), y + px(22), text='⚠ ' + msg, anchor='w', fill=COLORS['warn'], font=SMALL,
+                      width=w - px(240))
+        if getattr(self, 'gap_who_btn', None) is None:
+            self.gap_who_btn = ttk.Button(c)
+        self.gap_who_btn.configure(text=btn, command=cmd)
+        c.create_window(w - px(20), y + px(22), window=self.gap_who_btn, anchor='e')
+        return y + px(52)
+
+    def _go_register(self):
+        app = self.state.app
+        if app is None:
+            return
+        app.show('아이템 평가')
+        page = app.pages.get('아이템 평가')
+        if page is not None and hasattr(page, 'registering'):
+            page.registering.set(True)
+            page._reg_toggled()
+        self.state.status('등록 모드를 켰어요. 게임에서 장비 부위마다 마우스를 올리고 F7을 눌러 주세요.')
+
+    def _apply_gear(self):
+        app = self.state.app
+        page = app.pages.get('아이템 평가') if app else None
+        if page is not None:
+            page.apply_gear()
+            self.view.redraw()
 
     def _pick_tier(self, t):
         self.gap_tier = t
