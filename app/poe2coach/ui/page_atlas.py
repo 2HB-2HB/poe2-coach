@@ -15,7 +15,7 @@ from .common import px, TextBox, button, FONT_B
 
 class AtlasPage(ttk.Frame):
     title = '아틀라스'
-    icon = 'act'
+    icon = 'atlas'
 
     def __init__(self, parent, state):
         super().__init__(parent, padding=10)

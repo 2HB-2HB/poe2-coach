@@ -14,7 +14,7 @@ KIND_KO = {'button': '버튼', 'always': '항상 켜짐', 'off': '안 씀'}
 
 class DesignPage(ttk.Frame):
     title = '빌드 설계'
-    icon = 'build'
+    icon = 'design'
 
     def __init__(self, parent, state):
         super().__init__(parent, padding=10)

@@ -501,17 +501,21 @@ class App:
         return list(self.hotkeys.failed)
 
     def _icon(self, name):
-        want = px(18)                         # menu icons grow with the window size (18 / 24 / 32 px drawn)
-        size = min((18, 24, 32), key=lambda n: (abs(n - want), n))
-        p = paths.PACKAGE / 'assets' / f'{name}-{size}.png'
-        if not p.is_file():
-            p = paths.PACKAGE / 'assets' / f'{name}-18.png'
-        try:
-            if p.is_file():
+        """Menu icon: the line-icon family (tools/line_icons.py: 18/20/24/32 px, name-sel = gold for the selected
+        page), else the old picture icons. Size follows the window size, so it stays sharp at any scale."""
+        if name in self._icons:
+            return self._icons[name]
+        want = px(20)
+        for stem, sizes in ((f'line-{name}', (18, 20, 24, 32)), (name, (18, 24, 32))):
+            size = min(sizes, key=lambda n: (abs(n - want), n))
+            p = paths.PACKAGE / 'assets' / f'{stem}-{size}.png'
+            if not p.is_file():
+                continue
+            try:
                 self._icons[name] = tk.PhotoImage(file=str(p))
                 return self._icons[name]
-        except tk.TclError:
-            pass
+            except tk.TclError:
+                pass
         return None
 
     def _save_nav_view(self, view):

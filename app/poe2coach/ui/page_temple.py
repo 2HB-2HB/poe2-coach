@@ -20,7 +20,7 @@ PATH_FILL, ROOM_FILL, EMPTY_FILL = '#5a4a30', '#25324a', '#171d28'
 
 class TemplePage(ttk.Frame):
     title = '바알 사원'
-    icon = 'decision'
+    icon = 'temple'
 
     def __init__(self, parent, state):
         super().__init__(parent, padding=10)

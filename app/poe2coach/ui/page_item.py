@@ -58,7 +58,7 @@ class _DollItem:
 
 class ItemPage(ttk.Frame):
     title = '아이템 평가'
-    icon = 'compare'
+    icon = 'item'
 
     def __init__(self, parent, state):
         super().__init__(parent, padding=10)

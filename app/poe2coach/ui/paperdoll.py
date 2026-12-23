@@ -89,7 +89,7 @@ class ItemTip:
             self.win.destroy()
         self.win, self.key = None, None
 
-    def show(self, slot, item, x, y):
+    def show(self, slot, item, x, y, notes=None):
         if self.key == slot and self.win is not None:
             self._place(x, y)
             return
@@ -108,6 +108,14 @@ class ItemTip:
         tk.Label(box, text=name, bg='#10141b', fg=col, font=(FONT[0], 11, 'bold'), justify='center').pack(fill='x')
         tk.Label(box, text=SHORT.get(slot, slot), bg='#10141b', fg=COLORS['dim'], font=(FONT[0], 9)).pack(fill='x')
         tk.Frame(box, bg='#2a2f38', height=1).pack(fill='x', pady=4)
+        if notes:                                   # tier gap: what one more mod here would give (a what-if)
+            tk.Label(box, text='이 칸에 옵션 하나 붙이면 (가상)', bg='#10141b', fg=COLORS['gold'],
+                     font=(FONT[0], 9, 'bold')).pack(fill='x')
+            fg = {'good': COLORS['good'], 'warn': '#f0954a'}
+            for text, kind in notes:
+                tk.Label(box, text=text, bg='#10141b', fg=fg.get(kind, COLORS['dim']), font=(FONT[0], 9),
+                         justify='center', wraplength=px(360)).pack(fill='x')
+            tk.Frame(box, bg='#2a2f38', height=1).pack(fill='x', pady=4)
         rows = item_lines(item.text)
         last = None
         for text, kind in rows:
@@ -185,6 +193,8 @@ class Paperdoll(tk.Canvas):
         self.tip = ItemTip(self)
         self.items = {}
         self.marks = {}                 # slot -> [(glyph, colour, text)]: "change this slot" badges (tier gap)
+        self.steps = {}                 # slot -> [(number, colour)]: "먼저 할 것" step numbers (tier gap)
+        self.notes = {}                 # slot -> [(text, 'good'/'warn'/'body')]: shown on the hover card
         self.owner = None               # None = don't say; else {slot: True (my registered gear) / False (build's)}
         self.sel = None
         self.hover = None
@@ -205,19 +215,42 @@ class Paperdoll(tk.Canvas):
         self.marks = dict(marks or {})
         self.draw()
 
+    def set_steps(self, steps: dict):
+        """Step numbers on slots: {slot: [(1, colour), (3, colour)]}; the item picture stays uncovered."""
+        self.steps = dict(steps or {})
+        self.draw()
+
     def _draw_owner(self, slot, X0, Y0, X1, Y1):
-        """Small tag at the bottom of a filled slot: '내 것' (registered gear, green) or '빌드' (the build's item, grey)."""
+        """Small mark in the top-right corner (home 1.9.1: the '✓ 내 것' tags covered the items): a green tick =
+        my registered gear, an empty ring = the build's item. The hover card says which in words."""
         if self.owner is None or self.owner.get(slot) is None:      # None = say nothing for this slot
             return
         mine = bool(self.owner.get(slot))
-        t = self.create_text(X1 - 4, Y1 - 3, anchor='se', text='✓ 내 것' if mine else '빌드',
-                             fill='#0f141d' if mine else '#c9d1dc', font=(FONT[0], 8, 'bold'))
-        bb = self.bbox(t)
-        r = self.create_rectangle(bb[0] - 3, bb[1] - 1, bb[2] + 3, bb[3] + 1,
-                                  fill=COLORS['good'] if mine else '#3a4252', outline='')
-        self.tag_raise(t, r)
-        self.hits[r] = slot
-        self.hits[t] = slot
+        r = 6
+        cx, cy = X1 - r - 2, Y0 + r + 2
+        if mine:
+            o = self.create_oval(cx - r, cy - r, cx + r, cy + r, fill=COLORS['good'], outline=COLORS['bg'])
+            t = self.create_line(cx - 3, cy, cx - 1, cy + 2.5, cx + 3, cy - 2.5, fill='#0f141d', width=1.6,
+                                 capstyle='round', joinstyle='round')
+            self.hits[t] = slot
+        else:
+            o = self.create_oval(cx - r + 1, cy - r + 1, cx + r - 1, cy + r - 1, fill=COLORS['bg'],
+                                 outline='#7d8696', width=1.4)
+        self.hits[o] = slot
+
+    def _draw_steps(self, slot, X0, Y0, X1, Y1):
+        """Numbered circles sitting on the slot's top-left corner, outside the picture, plus a thin frame."""
+        st = self.steps.get(slot)
+        if not st:
+            return
+        self.create_rectangle(X0 - 1, Y0 - 1, X1 + 1, Y1 + 1, outline=st[0][1], width=2)
+        r = 8
+        for k, (n, col) in enumerate(st[:3]):                       # on the top edge, mostly above the picture
+            cx, cy = X0 + 3 + k * (2 * r + 1), Y0 - 3
+            o = self.create_oval(cx - r, cy - r, cx + r, cy + r, fill=col, outline=COLORS['bg'], width=2)
+            t = self.create_text(cx, cy, text=str(n), fill='#0f141d', font=(FONT[0], 9, 'bold'))
+            self.hits[o] = slot
+            self.hits[t] = slot
 
     def _draw_marks(self, slot, X0, Y0, X1, Y1):
         ms = self.marks.get(slot)
@@ -258,7 +291,7 @@ class Paperdoll(tk.Canvas):
         if it is None or not self.hover_tip:
             self.tip.hide()
         else:
-            self.tip.show(slot, it, e.x_root, e.y_root)
+            self.tip.show(slot, it, e.x_root, e.y_root, notes=self.notes.get(slot))
 
     def _menu(self, e):
         slot = self._slot_at(e)
@@ -298,8 +331,8 @@ class Paperdoll(tk.Canvas):
         self.delete('all')
         self.hits = {}
         w, h = max(200, self.winfo_width()), max(200, self.winfo_height())
-        u = min((w - 8) / GRID_W, (h - 30) / GRID_H)           # same size for every cell, room for the caption
-        ox, oy = (w - GRID_W * u) / 2, 4
+        u = min((w - 8) / GRID_W, (h - 36) / GRID_H)           # same size for every cell, room for the caption
+        ox, oy = (w - GRID_W * u) / 2, 10                    # room above for step numbers on the top row
         later = []
         for slot, (x0, y0, x1, y1) in LAYOUT.items():
             it = self.items.get(slot)
@@ -337,4 +370,5 @@ class Paperdoll(tk.Canvas):
         for args in later:
             self._draw_owner(*args)
             self._draw_marks(*args)
+            self._draw_steps(*args)
         self._caption()

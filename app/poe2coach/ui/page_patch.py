@@ -16,7 +16,7 @@ ALL = '전체 변경'
 
 class PatchPage(ttk.Frame):
     title = '패치노트'
-    icon = 'check'
+    icon = 'patch'
 
     def __init__(self, parent, state):
         super().__init__(parent, padding=10)

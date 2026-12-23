@@ -7,6 +7,7 @@ import tkinter as tk
 from .common import COLORS, FONT, FONT_B, px
 
 SEL_BG = '#2b2a24'
+MENU_FG = '#c3ccd9'                # quiet blue-grey menu text; gold only for the selected page
 
 
 class Nav(tk.Frame):
@@ -50,9 +51,10 @@ class Nav(tk.Frame):
                 bar = tk.Frame(row, bg=COLORS['panel'], width=3)
                 bar.pack(side='left', fill='y')
                 img = icon(icon_name) if icon else None
-                lab = tk.Label(row, text=' ' + shown, image=img or '', compound='left', anchor='w',
-                               bg=COLORS['panel'], fg=COLORS['fg'], font=FONT, padx=10, pady=5)
+                lab = tk.Label(row, text='  ' + shown, image=img or '', compound='left', anchor='w',
+                               bg=COLORS['panel'], fg=MENU_FG, font=FONT, padx=12, pady=6)
                 lab.image = img
+                lab.pics = (img, (icon(icon_name + '-sel') if icon else None) or img)   # gold when selected
                 lab.pack(side='left', fill='x', expand=True)
                 for w in (row, lab):
                     w.bind('<ButtonPress-1>', lambda e, t=title: self._press(t, e))
@@ -240,7 +242,10 @@ class Nav(tk.Frame):
         bg = SEL_BG if sel else ('#222b3b' if hover else COLORS['panel'])
         for w in (row, lab):
             w.configure(bg=bg)
-        lab.configure(fg=COLORS['gold'] if sel else COLORS['fg'], font=FONT_B if sel else FONT)
+        lab.configure(fg=COLORS['gold'] if sel else MENU_FG, font=FONT_B if sel else FONT)
+        pics = getattr(lab, 'pics', None)
+        if pics and pics[0] is not None:
+            lab.configure(image=pics[1] if sel else pics[0])
         bar.configure(bg=COLORS['gold'] if sel else bg)
 
     def _hover(self, title, on):
@@ -260,7 +265,7 @@ class Nav(tk.Frame):
         self.folded = folded
         self.configure(width=self.NARROW if folded else self.WIDE)
         for _title, (_row, _bar, lab, shown) in self.rows.items():
-            lab.configure(text='' if folded else ' ' + shown, padx=8 if folded else 10)
+            lab.configure(text='' if folded else '  ' + shown, padx=8 if folded else 12)
         self.fold_btn.configure(text='▶' if folded else '◀ 메뉴 접기')
         self._layout()
         if save:

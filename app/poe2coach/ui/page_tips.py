@@ -131,7 +131,7 @@ def _chip(c, x, y, text, col, font=SMALL):
 
 class TipsPage(ttk.Frame):
     title = '팁'
-    icon = 'check'
+    icon = 'tips'
 
     def __init__(self, parent, state):
         super().__init__(parent, padding=10)

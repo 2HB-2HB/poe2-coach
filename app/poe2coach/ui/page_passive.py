@@ -22,7 +22,7 @@ def stat_text(s):
 class PassivePage(ttk.Frame):
     title = '패시브 길'
     tab = '패시브 트리'
-    icon = 'tree'
+    icon = 'passive'
 
     def __init__(self, parent, state):
         super().__init__(parent, padding=10)

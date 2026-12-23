@@ -18,7 +18,7 @@ KIND_TAG = {'젬': 'blue', '장비': 'gold', '패시브': 'good', '퀘스트': '
 
 class GuidePage(ttk.Frame):
     title = '레벨 가이드'
-    icon = 'check'
+    icon = 'guide'
 
     def __init__(self, parent, state):
         super().__init__(parent, padding=10)
