@@ -131,6 +131,10 @@ class WaystonePage(ttk.Frame):
         refs = dict(self._ref_choices())
         name = self.gap_ref.get() if self.gap_ref.get() in refs else next(iter(refs))
         tier, xml, code = self.gap_tier, st.build_xml, refs[name]
+        # whose numbers: taken now, with the XML (review 6f27c8e), not read again when the answer comes back
+        from .. import builds_store
+        who = {'mine': bool(st.settings.build_is_mine), 'gear': list(getattr(st, 'gear_slots', []) or []),
+               'bname': (builds_store.current() or {}).get('name') or '불러온 빌드'}
 
         def work():
             from ..build import pob_code
@@ -150,8 +154,7 @@ class WaystonePage(ttk.Frame):
         def done(r):
             tg, n, full = r
             # pinned to exactly what was calculated (review 64455cb): shown only while build, reference and tier match
-            self.gap = {'tier': tier, 'tg': tg, 'name': name, 'xml': xml, 'code': code, 'full': full,
-                        'mine': bool(st.settings.build_is_mine), 'gear': list(getattr(st, 'gear_slots', []) or [])}
+            self.gap = dict(who, tier=tier, tg=tg, name=name, xml=xml, code=code, full=full)
             st.status(f'{tier}티어 기준 계산 끝 (장비 바꿔 보기 {n}가지를 PoB2로 계산)')
             self.view.redraw()
         run_bg(self, work, done, state=st, busy=f'{tier}티어 기준으로 PoB2 계산 중...')
@@ -185,7 +188,8 @@ class WaystonePage(ttk.Frame):
         if not g or g['tier'] != self.gap_tier:
             msg = (f'{self.gap_tier}티어를 골랐어요. "PoB2로 계산"을 누르면 DPS·생존 게이지와 장비창에 바꿀 칸이 '
                    '표시돼요 (내 빌드를 빌드 탭에서 불러와 둔 상태여야 해요).')
-        elif g['xml'] != self.state.build_xml or g['code'] != cur_code:
+        elif (g['xml'] != self.state.build_xml or g['code'] != cur_code
+              or g['mine'] != bool(self.state.settings.build_is_mine)):
             msg = '계산한 뒤에 내 빌드나 참고 빌드가 바뀌었어요. 예전 숫자는 숨겼어요: "PoB2로 계산"을 다시 눌러 주세요.'
         else:
             msg = None
@@ -212,7 +216,7 @@ class WaystonePage(ttk.Frame):
             swap = '↺' if slot in full else ''          # no free affix: one mod has to go, real net gain is smaller
             marks[slot] = [(swap + G.STATS[k][1], G.STATS[k][2], '+' + G.fmt(v, k, compact=True)) for k, v in lst]
         self.doll.items = items
-        self.doll.owner = {slot: slot in g['gear'] for slot in items}
+        self.doll.owner = {slot: g['mine'] or slot in g['gear'] for slot in items}   # my own character = all mine
         self.doll.set_marks(marks)
         c.create_window(doll_x, y, window=self.doll, anchor='nw')
         c.create_text(doll_x + px(190), y + px(426), text='배지 = 옵션 하나를 더했을 때 PoB2 증가량 · ↺ = 옵션 칸이 꽉 참',
@@ -229,20 +233,23 @@ class WaystonePage(ttk.Frame):
     def _draw_who(self, c, w, y, g):
         """Whose numbers these are: 지금 (the loaded build + how many slots are my gear) vs 목표 (the picked build);
         a notice with a button when the numbers are not mine."""
-        from .. import builds_store, gear_store
+        from .. import gear_store
         from ..build import pob_code
-        cur = builds_store.current() or {}
-        bname = cur.get('name') or '불러온 빌드'
+        bname = g['bname'] if len(g['bname']) <= 24 else g['bname'][:23] + '…'
         n_mine, n_reg = len(g['gear']), len(gear_store.load())
         try:
-            n_items = len([s for s in (pob_code.summary(g['xml']).items or {}) if not s.startswith(('Flask', 'Charm'))])
+            n_items = len(pob_code.summary(g['xml']).items or {})       # same slots as the tags on the picture
         except Exception:
             n_items = 0
         whose = '내 캐릭터' if g['mine'] else '참고 빌드'
+        if g['mine'] and not n_mine:
+            gear_line = f'장비 {n_items}칸 모두 내 캐릭터 빌드에 들어 있던 것'
+        else:
+            gear_line = f'내 장비 {n_mine}칸 · 나머지 {max(0, n_items - n_mine)}칸은 빌드에 들어 있던 장비'
         half = (w - px(36)) / 2
         for i, (title, col, line1, line2) in enumerate((
                 ('지금', COLORS['good'] if (g['mine'] or n_mine) else COLORS['warn'], f'{bname} ({whose})',
-                 f'내 장비 {n_mine}칸 · 나머지 {max(0, n_items - n_mine)}칸은 빌드에 들어 있던 장비'),
+                 gear_line),
                 ('목표', COLORS['gold'], g['name'].split(': ', 1)[-1], f'{g["tier"]}티어 기준으로 맞춘 숫자'))):
             x0 = px(12) + i * (half + px(12))
             c.create_rectangle(x0, y, x0 + half, y + px(46), fill=PANEL, outline=col, width=2)
