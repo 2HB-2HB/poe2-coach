@@ -106,12 +106,13 @@ class Slots(unittest.TestCase):
     def test_plan_order_and_free_slots_first(self):
         tg = [G.Target('dps_rare', 9e4, 6e4, 'rule', '', [('Weapon 1', 2e4, 'a', 'free')]),
               G.Target('LightningResist', 75, 62, 'confirmed', '',
-                       [('Boots', 41, 'b', 'swap'), ('Amulet', 41, 'e', 'unknown'), ('Ring 2', 41, 'c', 'free')]),
+                       [('Boots', 41, 'b', 'swap'), ('Amulet', 41, 'e', 'unknown'), ('Ring 2', 45, 'c', 'free'),
+                        ('Gloves', 41, 'f', 'free')]),
               G.Target('FireResist', 75, 65, 'confirmed', '', [('Ring 2', 41, 'd', 'free')]),
               G.Target('Life', 1326, 1123, 'estimate', '', [])]
         steps = G.plan(tg)
         self.assertEqual([s[0] for s in steps], ['FireResist', 'LightningResist', 'Life', 'dps_rare'])
-        self.assertEqual(steps[1][2], 'Ring 2')                   # a free place beats unknown and full
+        self.assertEqual(steps[1][2], 'Gloves')                   # a free place on an item no step uses yet
         self.assertEqual(steps[1][5], 'free')
         self.assertIsNone(steps[2][2])                            # nothing to add -> "change that item"
         tg[1].gains = [('Boots', 41, 'b', 'swap'), ('Amulet', 41, 'e', 'unknown')]
