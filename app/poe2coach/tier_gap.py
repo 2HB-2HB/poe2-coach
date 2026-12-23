@@ -175,25 +175,86 @@ def _shape(line: str) -> str:
     return re.sub(r'\(?-?\d+(?:\.\d+)?(?:-\d+(?:\.\d+)?\))?', '#', line).strip()
 
 
-def best_line(base_name: str, key: str, ilvl: int = 82, have: str = ''):
-    """The PoB line of the best tier (lowest roll) of the first mod this base can roll for the stat.
-    A mod the item already has is skipped (the same mod can't be added twice)."""
+def best_mod(base_name: str, key: str, ilvl: int = 82, have: str = '', groups=frozenset()):
+    """(PoB line, side, group) of the best tier (lowest roll) of the first mod this base can roll for the stat.
+    A mod the item already has, or one of a group it already has (one mod per group), is skipped."""
     from .craft import moddb
     pats = MOD_TRY['dps' if key.startswith('dps') else key]
     tiers = moddb.tiers(base_name)
     owned = {_shape(x) for x in (have or '').splitlines()}
     for pat in pats:
         rx = re.compile(pat)
-        for (_g, _side), lst in tiers.items():
+        for (g, side), lst in tiers.items():
             m = lst[0]
-            if len(m.lines) != 1 or not rx.search(m.lines[0]) or _shape(m.lines[0]) in owned:
+            if len(m.lines) != 1 or not rx.search(m.lines[0]) or _shape(m.lines[0]) in owned or g in groups:
                 continue
             ok = [x for x in lst if x.level <= ilvl]
             if not ok:
                 continue
             line = ok[0].lines[0]
-            return re.sub(r'\((-?\d+(?:\.\d+)?)-(-?\d+(?:\.\d+)?)\)', lambda mm: mm.group(1), line)
+            return re.sub(r'\((-?\d+(?:\.\d+)?)-(-?\d+(?:\.\d+)?)\)', lambda mm: mm.group(1), line), side, g
     return None
+
+
+def best_line(base_name: str, key: str, ilvl: int = 82, have: str = ''):
+    r = best_mod(base_name, key, ilvl, have)
+    return r[0] if r else None
+
+
+CAPS = {'RARE': 3, 'MAGIC': 1}                       # prefixes = suffixes = this many
+
+
+def _explicit_lines(text: str) -> list:
+    lines = [x.strip() for x in (text or '').splitlines() if x.strip()]
+    for i, x in enumerate(lines):
+        m = re.match(r'Implicits:\s*(\d+)', x)
+        if m:
+            return [y for y in lines[i + 1 + int(m.group(1)):]
+                    if not re.search(r'\((rune|enchant|implicit)\)|^\{(enchant|rune)', y, re.I) and y != 'Corrupted']
+    return []
+
+
+def affix_room(text: str, base_name: str) -> dict:
+    """Free prefix / suffix places of an item: {'prefix': n or None, 'suffix': n or None, 'groups': set,
+    'corrupted': bool}. None = not known (a line no mod of the base explains): shown as "빈칸 미확인", never as free.
+    Review 466de29: a rare with 2 prefixes + 3 suffixes has 5 mods but no room for a suffix."""
+    from .craft import moddb
+    rarity, _b = _base_of(text)
+    cap = CAPS.get(rarity)
+    out = {'prefix': None, 'suffix': None, 'groups': set(),
+           'corrupted': bool(re.search(r'^\s*(Corrupted|타락)', text or '', re.M))}
+    if cap is None:
+        return out
+    heads = re.findall(r'\{ *(Prefix|Suffix) Modifier', text or '')
+    tiers = moddb.tiers(base_name) if base_name else {}
+    shapes = {}
+    for (g, side), lst in tiers.items():
+        for m in lst:
+            for ln in m.lines:
+                shapes.setdefault(_shape(ln), set()).add((g, side))
+    if heads:                                        # game copy: the game names each mod's side
+        n = {'prefix': heads.count('Prefix'), 'suffix': heads.count('Suffix')}
+        for ln in (text or '').splitlines():
+            for g, _sd in shapes.get(_shape(ln.strip()), ()):
+                out['groups'].add(g)
+        out['prefix'], out['suffix'] = cap - n['prefix'], cap - n['suffix']
+        return out
+    lines = {'prefix': [], 'suffix': []}
+    for ln in _explicit_lines(text):
+        cand = shapes.get(_shape(ln))
+        if not cand or len({sd for _g, sd in cand}) != 1:
+            out['groups'] |= {g for g, _sd in (cand or ())}
+            return out                               # unknown line or a line both sides can roll: don't guess
+        out['groups'] |= {g for g, _sd in cand}
+        lines[next(iter(cand))[1]].append({g for g, _sd in cand})
+    for side, ls in lines.items():
+        exact = all(len(c) == 1 for c in ls) and len({next(iter(c)) for c in ls}) == len(ls)
+        if len(ls) < cap:                            # at most len(ls) mods there -> at least this many free
+            out[side] = cap - len(ls)
+        elif exact and len(ls) == cap:
+            out[side] = 0
+        # else: hybrids could share a place, or more lines than places (odd item text): unknown
+    return out
 
 
 def item_level(text: str, default: int = 82) -> int:
@@ -232,7 +293,9 @@ def full_slots(xml: bytes) -> set:
 
 
 def variants(xml: bytes, short: list) -> list:
-    """[(slot, key, line, xml)] : the build with one mod added to one slot, for each short target."""
+    """[(slot, key, line, room, xml)] : the build with one mod added to one slot, for each short target.
+    room = 'free' (that side has a free place), 'swap' (that side is full: one mod has to go) or 'unknown'.
+    Corrupted items are skipped (currency can't change them)."""
     from .build import pob_code
     s = pob_code.summary(xml)
     out = []
@@ -247,20 +310,27 @@ def variants(xml: bytes, short: list) -> list:
         rarity, base = _base_of(it.text)
         if rarity not in ('RARE', 'MAGIC') or not base:
             continue
+        room = affix_room(it.text, base)
+        if room['corrupted']:
+            continue
         for k in keys:
-            line = best_line(base, k, ilvl=min(82, item_level(it.text)), have=it.text)
-            if not line:
+            r = best_mod(base, k, ilvl=min(82, item_level(it.text)), have=it.text, groups=room['groups'])
+            if not r:
                 continue
+            line, side, _g = r
+            free = room[side]
+            state = 'unknown' if free is None else ('free' if free > 0 else 'swap')
             text = it.text.rstrip() + '\n' + line
-            out.append((slot, k, line, pob_code.with_items(xml, {slot: text})))
+            out.append((slot, k, line, state, pob_code.with_items(xml, {slot: text})))
     return out
 
 
 def gains(base_stats: dict, tried: list, results: list) -> dict:
-    """{stat key: [(slot, gain, line)] best first} from the PoB2 results of variants()."""
+    """{stat key: [(slot, gain, line, room)] best first} from the PoB2 results of variants().
+    gain = one line added on its own (a "what if"), not several at once and not net of a removed mod."""
     out = {}
     base_dps, dk = dps_of(base_stats)
-    for (slot, k, line, _x), res in zip(tried, results):
+    for (slot, k, line, room, _x), res in zip(tried, results):
         st = (res or {}).get('stats') or {}
         if k == 'dps':
             v, _ = dps_of(st)
@@ -269,7 +339,7 @@ def gains(base_stats: dict, tried: list, results: list) -> dict:
             a, b = st.get(k), (base_stats or {}).get(k)
             g = (a - b) if isinstance(a, (int, float)) and isinstance(b, (int, float)) else None
         if g is not None and g > 0:
-            out.setdefault(k, []).append((slot, g, line))
+            out.setdefault(k, []).append((slot, g, line, room))
     for k in out:
         out[k].sort(key=lambda x: -x[1])
     return out
@@ -283,15 +353,15 @@ def attach(tgts: list, found: dict):
 
 
 def marks(tgts: list) -> dict:
-    """{slot: [(key, gain)]} for the equipment picture: the top slots of each short target."""
+    """{slot: [(key, gain, room)]} for the equipment picture: the top slots of each short target."""
     out = {}
     for t in tgts:
         if not t.short:
             continue
-        for slot, g, _line in t.gains[:3]:
+        for slot, g, _line, room in t.gains[:3]:
             out.setdefault(slot, [])
             if all(x[0] != t.key for x in out[slot]):
-                out[slot].append((t.key, g))
+                out[slot].append((t.key, g, room))
     return out
 
 
@@ -311,26 +381,31 @@ ORDER = ('FireResist', 'ColdResist', 'LightningResist', 'Life', 'EnergyShield', 
          'dps_rare', 'dps_boss')
 
 
-def plan(tgs: list, full: set = frozenset(), limit: int = 4) -> list:
+def plan(tgs: list, limit: int = 4) -> list:
     """"그래서 뭘 하라는 건데" (home 1.9.0): the first things to do, in order. Resists first (game rule, cheap),
-    then life/defence, then damage. Each step: (key, short by, slot or None, line or None, gain, swap) where swap =
-    the slot has no free affix. Different slots are preferred so the steps don't all pile on one item."""
+    then life/defence, then damage. Each step: (key, short by, slot or None, line or None, gain, room) where
+    room = 'free' / 'unknown' / 'swap' (review 466de29: only a free place is a plain "add this"). Free places
+    first, then unknown, then swaps; different slots preferred so the steps don't all pile on one item."""
     used, out = set(), []
     for key in ORDER:
         t = next((x for x in tgs if x.key == key and x.short), None)
         if t is None:
             continue
         gap = t.need - t.current
-        gains = list(t.gains)
-        pick = (next((g for g in gains if g[0] not in used and g[0] not in full), None)
-                or next((g for g in gains if g[0] not in full), None)       # a free affix beats a new slot
-                or next((g for g in gains if g[0] not in used), None) or (gains[0] if gains else None))
+        pick = None
+        for room in ('free', 'unknown', 'swap'):
+            cand = [g for g in t.gains if g[3] == room]
+            pick = next((g for g in cand if g[0] not in used), None) or (cand[0] if cand else None)
+            if pick:
+                break
         if pick:
-            slot, gain, line = pick
+            slot, gain, line, room = pick
+            if slot in used and room == 'free':
+                room = 'unknown'                     # an earlier step may already take that free place
             used.add(slot)
-            out.append((key, gap, slot, line, gain, slot in full))
+            out.append((key, gap, slot, line, gain, room))
         else:
-            out.append((key, gap, None, None, 0.0, False))
+            out.append((key, gap, None, None, 0.0, None))
         if len(out) >= limit:
             break
     return out

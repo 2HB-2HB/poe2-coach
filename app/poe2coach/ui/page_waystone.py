@@ -181,7 +181,7 @@ class WaystonePage(ttk.Frame):
             tried = G.variants(xml, short) if short else []
             res = eng.evaluate([x for *_r, x in tried]) if tried else []
             G.attach(tg, G.gains(mine, tried, res))
-            return tg, len(tried), G.full_slots(xml)
+            return tg, len(tried), {t[0] for t in tried if t[3] == 'swap'}
 
         def done(r):
             tg, n, full = r
@@ -249,7 +249,8 @@ class WaystonePage(ttk.Frame):
         gy = y
         for t in tg:
             gy = self._gauge(c, px(12), gy, left_w - px(24), t) + px(4)
-        gy = self._draw_plan(c, px(12), gy + px(6), left_w - px(24), G.plan(tg, full))
+        gy = self._draw_plan(c, px(12), gy + px(6), left_w - px(24), G.plan(tg),
+                             unknown=any(t.current is None for t in tg))
         # equipment picture with marks
         doll_x = left_w + px(8)
         from ..build import pob_code
@@ -260,8 +261,9 @@ class WaystonePage(ttk.Frame):
             pass
         marks = {}
         for slot, lst in G.marks(tg).items():
-            swap = '↺' if slot in full else ''          # no free affix: one mod has to go, real net gain is smaller
-            marks[slot] = [(swap + G.STATS[k][1], G.STATS[k][2], '+' + G.fmt(v, k, compact=True)) for k, v in lst]
+            # ↺ = that side is full (one mod has to go, real net gain is smaller), ? = free place not known
+            marks[slot] = [({'swap': '↺', 'unknown': '?'}.get(room, '') + G.STATS[k][1], G.STATS[k][2],
+                            '+' + G.fmt(v, k, compact=True)) for k, v, room in lst]
         self.doll.items = items
         self.doll.owner = {slot: g['mine'] or slot in g['gear'] for slot in items}   # my own character = all mine
         self.doll.set_marks(marks)
@@ -274,20 +276,28 @@ class WaystonePage(ttk.Frame):
              '(설계 이름이지 지금 시세 합계가 아님).', 'body'),
             ('배지 숫자 = 그 칸에 아이템 레벨에 맞는 최고 등급 옵션(가장 낮은 굴림) 하나를 더했다고 치고 PoB2로 다시 계산한 '
              '가상 증가량. 실제로 만들 수 있는지·비용·접두/접미 빈칸은 따로 확인.', 'body'),
-            ('↺ = 옵션 칸이 꽉 참: 하나를 빼야 해서 실제 순증은 더 작아요.', 'warn')])
+            ('접두/접미 빈칸은 장비마다 따로 세요 (희귀 3+3, 마법 1+1). 같은 종류 옵션이 이미 있거나 타락한 장비는 빼요.', 'body'),
+            ('↺ = 그쪽(접두/접미) 칸이 꽉 참: 하나를 빼야 해서 실제 순증은 계산 안 됨.', 'warn'),
+            ('? = 빈칸인지 확실하지 않음 (장비 글에서 접두/접미를 다 가려내지 못함).', 'warn'),
+            ('줄마다 옵션 하나만 더한 결과예요. 하나 붙이고 나면 다시 계산해 주세요.', 'warn')])
         return max(gy, y + px(400)) + px(8)
 
-    def _draw_plan(self, c, x, y, width, steps):
+    def _draw_plan(self, c, x, y, width, steps, unknown=False):
         """먼저 할 것: numbered steps, each = stat icon · how much is missing · which slot · which mod."""
         from .. import tier_gap as G
         from ..craft import moddb
         from .paperdoll import SHORT
         if not steps:
-            c.create_text(x, y + px(12), text='✓ 이 티어는 부족한 게 없어요', anchor='w', fill=COLORS['good'], font=FONT_B)
+            if unknown:                              # some numbers were not calculated: not a green "all good"
+                c.create_text(x, y + px(12), text='? 계산 못 한 숫자가 있어서 다 됐는지 확인 못 했어요', anchor='w',
+                              fill=COLORS['warn'], font=FONT_B)
+            else:
+                c.create_text(x, y + px(12), text='✓ 이 티어는 부족한 게 없어요', anchor='w', fill=COLORS['good'],
+                              font=FONT_B)
             return y + px(28)
         c.create_text(x, y + px(10), text='먼저 할 것', anchor='w', fill=COLORS['gold'], font=FONT_B)
         y += px(24)
-        for i, (key, gap, slot, line, gain, swap) in enumerate(steps, 1):
+        for i, (key, gap, slot, line, gain, room) in enumerate(steps, 1):
             name, glyph, col, _u = G.STATS[key]
             r = px(11)
             c.create_oval(x, y, x + 2 * r, y + 2 * r, fill=COLORS['gold'], outline='')
@@ -299,13 +309,15 @@ class WaystonePage(ttk.Frame):
             head = f'{name} ▼{G.fmt(gap, key)}'
             if slot:
                 where = RING.get(slot) or SHORT.get(slot, slot)
-                cover = '다 메워짐' if gain >= gap else f'+{G.fmt(gain, key)} 메워짐'
-                tail = f'→ {where}: {moddb.ko_line(line)} ({cover})' + (' · ↺ 옵션 하나 빼고' if swap else '')
+                cover = '계산상 다 메워짐' if gain >= gap else f'계산상 +{G.fmt(gain, key)}'
+                tail = f'→ {where}: {moddb.ko_line(line)} ({cover})' + {
+                    'free': '', 'unknown': ' · ? 빈칸 확인 필요',
+                    'swap': ' · ↺ 칸이 꽉 참: 하나 빼야 함 (순증 미계산)'}.get(room, '')
             else:
                 tail = '→ 옵션으로 붙일 칸이 없어요: 그 부위 장비 바꾸기'
             h = c.create_text(tx, y + r, text=head, anchor='w', fill=COLORS['fg'], font=FONT_B)
             hx = max(c.bbox(h)[2] + px(8), tx + px(150))
-            c.create_text(hx, y + r, text=tail, anchor='w', fill=COLORS['good'] if slot else COLORS['warn'],
+            c.create_text(hx, y + r, text=tail, anchor='w', fill=COLORS['good'] if room == 'free' else COLORS['warn'],
                           font=SMALL, width=max(px(120), x + width - hx))
             y += 2 * r + px(6)
         return y
@@ -412,7 +424,7 @@ class WaystonePage(ttk.Frame):
         bxx = bx + bw + px(190)
         b = c.create_text(bxx, y + r, text=badge, fill=bc, font=SMALL, anchor='w', tags=tag)
         rows = [(name, 'gold'), (t.source, 'body')]
-        for slot, g, line in t.gains:
+        for slot, g, line, _room in t.gains:
             from .paperdoll import SHORT
             from ..craft import moddb
             rows.append((f'{RING.get(slot) or SHORT.get(slot, slot)}: {moddb.ko_line(line)} 더하면 → +{G.fmt(g, t.key)}', 'good'))

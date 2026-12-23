@@ -63,8 +63,9 @@ class Slots(unittest.TestCase):
 
     def test_gains_marks(self):
         short = [G.Target('Life', 2000, 1500, 'estimate', ''), G.Target('dps_rare', 9e4, 6e4, 'rule', '')]
-        tried = [('Helmet', 'Life', '+160 to maximum Life', b''), ('Belt', 'Life', '+120 to maximum Life', b''),
-                 ('Ring 1', 'dps', 'x', b''), ('Ring 2', 'Life', 'y', b'')]
+        tried = [('Helmet', 'Life', '+160 to maximum Life', 'free', b''),
+                 ('Belt', 'Life', '+120 to maximum Life', 'swap', b''),
+                 ('Ring 1', 'dps', 'x', 'free', b''), ('Ring 2', 'Life', 'y', 'free', b'')]
         res = [{'stats': dict(MINE, Life=1700)}, {'stats': dict(MINE, Life=1640)},
                {'stats': dict(MINE, CombinedDPS=65000)}, {'stats': dict(MINE)}]
         g = G.gains(MINE, tried, res)
@@ -72,8 +73,9 @@ class Slots(unittest.TestCase):
         self.assertEqual(g['dps'][0][:2], ('Ring 1', 5000))
         G.attach(short, g)
         m = G.marks(short)
-        self.assertEqual(m['Helmet'], [('Life', 200)])
-        self.assertEqual(m['Ring 1'], [('dps_rare', 5000)])
+        self.assertEqual(m['Helmet'], [('Life', 200, 'free')])
+        self.assertEqual(m['Ring 1'], [('dps_rare', 5000, 'free')])
+        self.assertEqual(m['Belt'], [('Life', 140, 'swap')])
 
     def test_uncalculated_is_unknown_not_zero(self):
         t = G.Target('Life', 2000, None, 'estimate', '')
@@ -102,14 +104,72 @@ class Slots(unittest.TestCase):
         self.assertIn('Weapon 2', {s for s, *_ in tried})
 
     def test_plan_order_and_free_slots_first(self):
-        tg = [G.Target('dps_rare', 9e4, 6e4, 'rule', '', [('Weapon 1', 2e4, 'a')]),
-              G.Target('LightningResist', 75, 62, 'confirmed', '', [('Boots', 41, 'b'), ('Ring 2', 41, 'c')]),
-              G.Target('FireResist', 75, 65, 'confirmed', '', [('Ring 2', 41, 'd')]),
+        tg = [G.Target('dps_rare', 9e4, 6e4, 'rule', '', [('Weapon 1', 2e4, 'a', 'free')]),
+              G.Target('LightningResist', 75, 62, 'confirmed', '',
+                       [('Boots', 41, 'b', 'swap'), ('Amulet', 41, 'e', 'unknown'), ('Ring 2', 41, 'c', 'free')]),
+              G.Target('FireResist', 75, 65, 'confirmed', '', [('Ring 2', 41, 'd', 'free')]),
               G.Target('Life', 1326, 1123, 'estimate', '', [])]
-        steps = G.plan(tg, full={'Boots'})
+        steps = G.plan(tg)
         self.assertEqual([s[0] for s in steps], ['FireResist', 'LightningResist', 'Life', 'dps_rare'])
-        self.assertEqual(steps[1][2], 'Ring 2')                   # a free affix beats a full item
+        self.assertEqual(steps[1][2], 'Ring 2')                   # a free place beats unknown and full
+        self.assertEqual(steps[1][5], 'free')
         self.assertIsNone(steps[2][2])                            # nothing to add -> "change that item"
+        tg[1].gains = [('Boots', 41, 'b', 'swap'), ('Amulet', 41, 'e', 'unknown')]
+        self.assertEqual(G.plan(tg)[1][2:6:3], ('Amulet', 'unknown'))   # unknown before a swap
+        tg[1].gains = [('Ring 2', 41, 'c', 'free')]
+        self.assertEqual(G.plan(tg)[1][5], 'unknown')             # 2nd step on the same item: place not sure
+
+
+RING = 'Rarity: RARE\nA\nSapphire Ring\nItem Level: 80\nImplicits: 1\n+25% to Cold Resistance\n'
+
+
+class AffixRoom(unittest.TestCase):
+    # review 466de29: a 5-mod rare is not "free" for every mod; prefixes and suffixes are counted apart
+    def test_two_prefix_three_suffix_ring_has_no_suffix_room(self):
+        t = RING + ('+60 to maximum Life\n+20 to maximum Mana\n'
+                    '+30% to Fire Resistance\n+30% to Cold Resistance\n+20 to Dexterity\n')
+        r = G.affix_room(t, 'Sapphire Ring')
+        self.assertEqual((r['prefix'], r['suffix']), (1, 0))
+        xml = pob_code.with_items(pob_code.decode(FIX.read_text(encoding='utf-8').strip()), {'Ring 2': t})
+        rows = [x for x in G.variants(xml, [G.Target('LightningResist', 75, 50, 'confirmed', '')]) if x[0] == 'Ring 2']
+        self.assertEqual([x[3] for x in rows], ['swap'])
+
+    def test_three_prefix_two_suffix_ring_has_suffix_room(self):
+        t = RING + ('+60 to maximum Life\n+20 to maximum Mana\nAdds 3 to 5 Physical Damage to Attacks\n'
+                    '+30% to Fire Resistance\n+20 to Dexterity\n')
+        r = G.affix_room(t, 'Sapphire Ring')
+        self.assertEqual((r['prefix'], r['suffix']), (0, 1))
+        self.assertIn('IncreasedLife', r['groups'])               # same group can't be added twice
+
+    def test_magic_one_and_one(self):
+        t = 'Rarity: MAGIC\nSapphire Ring of the Whelpling\nItem Level: 50\nImplicits: 1\n+20% to Cold Resistance\n+20 to maximum Life\n'
+        r = G.affix_room(t, 'Sapphire Ring')
+        self.assertEqual((r['prefix'], r['suffix']), (0, 1))
+
+    def test_corrupted_items_are_not_tried(self):
+        t = RING + '+60 to maximum Life\nCorrupted\n'
+        self.assertTrue(G.affix_room(t, 'Sapphire Ring')['corrupted'])
+        xml = pob_code.with_items(pob_code.decode(FIX.read_text(encoding='utf-8').strip()), {'Ring 2': t})
+        self.assertNotIn('Ring 2', {x[0] for x in G.variants(xml, [G.Target('Life', 3000, 1000, 'estimate', '')])})
+
+    def test_unknown_line_is_not_free(self):
+        t = RING + '+60 to maximum Life\nSomething no mod explains 12\n'
+        r = G.affix_room(t, 'Sapphire Ring')
+        self.assertIsNone(r['prefix'])
+        self.assertIsNone(r['suffix'])
+
+    def test_game_copy_headers_give_the_side(self):
+        from poe2coach.items import reader
+        t = (FIX.parent / 'poe2-quiver-ko-1-0-detailed.txt').read_text(encoding='utf-8')
+        r = G.affix_room(reader.english_for_pob(reader.read(t)), 'Broadhead Quiver')
+        self.assertEqual((r['prefix'], r['suffix']), (0, 0))      # 3 prefix + 3 suffix headers
+
+    def test_fewer_lines_than_places_with_hybrids_is_still_free(self):
+        t = ('Rarity: RARE\nA\nSorcerous Tiara\nItem Level: 80\nImplicits: 0\n'
+             '+50 to maximum Energy Shield\n+80 to maximum Life\n+30% to Cold Resistance\n')
+        r = G.affix_room(t, 'Sorcerous Tiara')
+        self.assertEqual((r['prefix'], r['suffix']), (1, 2))
+
 
     def test_reference_build_is_bundled(self):
         p = Path(G.__file__).resolve().parent / 'data' / 'reference' / 'deadeye_t15.code'
