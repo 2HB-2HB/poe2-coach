@@ -16,6 +16,7 @@ BG = COLORS['bg']
 PANEL = COLORS['panel']
 SMALL = (FONT[0], FONT[1] - 1)
 LIGHT = {'go': COLORS['good'], 'care': COLORS['warn'], 'stop': COLORS['bad'], 'check': COLORS['dim']}
+RING = {'Ring 1': '왼쪽 반지', 'Ring 2': '오른쪽 반지'}
 SEV_COL = {3: COLORS['bad'], 2: '#f09a4a', 1: COLORS['warn']}
 
 
@@ -325,7 +326,8 @@ class WaystonePage(ttk.Frame):
         rows = [(name, 'gold'), (t.source, 'body')]
         for slot, g, line in t.gains:
             from .paperdoll import SHORT
-            rows.append((f'{SHORT.get(slot, slot)}: {line} → +{G.fmt(g, t.key)}', 'good'))
+            from ..craft import moddb
+            rows.append((f'{RING.get(slot) or SHORT.get(slot, slot)}: {moddb.ko_line(line)} 더하면 → +{G.fmt(g, t.key)}', 'good'))
         c.tag_bind(tag, '<Enter>', lambda e, rows=rows: self.view.show_tip(e, rows))
         c.tag_bind(tag, '<Motion>', lambda e, rows=rows: self.view.show_tip(e, rows))
         del b

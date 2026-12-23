@@ -47,6 +47,8 @@ class _Scroll(tk.Frame):
         self.tip = tk.Frame(self.c, bg='#0f141d', highlightthickness=1, highlightbackground=COLORS['gold'],
                             padx=10, pady=8)
         self.c.bind('<Leave>', lambda _e: self.after(60, self._leave))
+        # the card goes away as soon as the pointer is off every item that has one (not only when it leaves the canvas)
+        self.c.bind('<Motion>', self._moved, add='+')
 
     def _resized(self, e):
         if abs(e.width - self._lastw) > 4:
@@ -82,6 +84,21 @@ class _Scroll(tk.Frame):
             self.tip._rows = rows
             self.tip._at = None
         place_tip(self.tip, self.c, e.x, e.y)
+
+    def _moved(self, e):
+        if self.tip.winfo_ismapped():
+            self.after_idle(lambda x=e.x, y=e.y: self._still_on_item(x, y))
+
+    def _still_on_item(self, x, y):
+        if not self.tip.winfo_ismapped():
+            return
+        c = self.c
+        cx, cy = c.canvasx(x), c.canvasy(y)
+        for i in c.find_overlapping(cx - 1, cy - 1, cx + 1, cy + 1):
+            for t in (i,) + tuple(c.gettags(i)):
+                if any(seq in ('<Enter>', '<Motion>') for seq in c.tag_bind(t)):
+                    return
+        self.hide_tip()
 
     def hide_tip(self):
         self.tip.place_forget()
