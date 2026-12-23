@@ -1,0 +1,85 @@
+import os
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'app'))
+
+try:
+    import tkinter as tk
+    _r = tk.Tk()
+    _r.destroy()
+    HAS_TK = True
+except Exception:
+    HAS_TK = False
+
+FIX = Path(__file__).resolve().parent / 'fixtures' / 'deadeye-10div-t15.code'
+STATS = {'CombinedDPS': 60000, 'Life': 1500, 'EnergyShield': 1600, 'Evasion': 5000, 'Armour': 0,
+         'FireResist': 75, 'ColdResist': 60, 'LightningResist': 75, 'ChaosResist': 10}
+
+
+class _Eng:
+    def evaluate(self, xmls):
+        return [{'stats': dict(STATS)} for _ in xmls]
+
+
+@unittest.skipUnless(HAS_TK, 'no display')
+class LateAnswers(unittest.TestCase):
+    """review 0aca719: slow T10, fast T11, then T10 finishes -> the screen keeps T11."""
+
+    def setUp(self):
+        self.old = os.environ.get('LOCALAPPDATA')
+        os.environ['LOCALAPPDATA'] = tempfile.mkdtemp()
+        from poe2coach.ui import common
+        from poe2coach.build import pob_code
+        self.common = common
+        self.root = tk.Tk()
+        self.st = common.AppState(self.root)
+        self.st.engine = lambda: _Eng()
+        self.st.build_xml = pob_code.decode(FIX.read_text(encoding='utf-8').strip())
+        self.calls = []
+        self._run_bg = common.run_bg
+        common.run_bg = lambda root, work, done, fail=None, state=None, busy='': self.calls.append((work, done, fail))
+        from poe2coach.ui.page_waystone import WaystonePage
+        self.page = WaystonePage(self.root, self.st)
+        self.page._gap_init()
+
+    def tearDown(self):
+        self.common.run_bg = self._run_bg
+        self.root.destroy()
+        if self.old is None:
+            os.environ.pop('LOCALAPPDATA', None)
+        else:
+            os.environ['LOCALAPPDATA'] = self.old
+
+    def ask(self, tier):
+        self.page.gap_tier = tier
+        self.page.calc_gap()
+        return self.calls[-1]
+
+    def test_newest_request_wins_whatever_order_they_finish(self):
+        slow, fast = self.ask(10), self.ask(11)
+        fast[1](fast[0]())
+        self.assertEqual(self.page.gap['tier'], 11)
+        slow[1](slow[0]())                          # T10 finishes last
+        self.assertEqual(self.page.gap['tier'], 11)
+
+    def test_same_conditions_twice_keeps_the_second(self):
+        a, b = self.ask(15), self.ask(15)
+        rb = b[0]()
+        b[1](rb)
+        first = self.page.gap
+        a[1](a[0]())
+        self.assertIs(self.page.gap, first)
+
+    def test_mine_flag_is_taken_at_start(self):
+        self.st.settings.build_is_mine = False
+        a = self.ask(15)
+        self.st.settings.build_is_mine = True       # changed while calculating
+        a[1](a[0]())
+        self.assertFalse(self.page.gap['mine'])      # the result says what it was computed from
+
+
+if __name__ == '__main__':
+    unittest.main()

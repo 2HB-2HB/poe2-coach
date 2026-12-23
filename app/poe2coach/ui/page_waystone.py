@@ -130,7 +130,9 @@ class WaystonePage(ttk.Frame):
             return
         refs = dict(self._ref_choices())
         name = self.gap_ref.get() if self.gap_ref.get() in refs else next(iter(refs))
+        self.gap_ref.set(name)
         tier, xml, code = self.gap_tier, st.build_xml, refs[name]
+        self._gap_req = token = getattr(self, '_gap_req', 0) + 1      # only the newest request may answer (review 0aca719)
         # whose numbers: taken now, with the XML (review 6f27c8e), not read again when the answer comes back
         from .. import builds_store
         who = {'mine': bool(st.settings.build_is_mine), 'gear': list(getattr(st, 'gear_slots', []) or []),
@@ -153,13 +155,19 @@ class WaystonePage(ttk.Frame):
 
         def done(r):
             tg, n, full = r
+            if token != self._gap_req:
+                return                       # an older request finishing late: the newer one owns the screen
             # pinned to exactly what was calculated (review 64455cb): shown only while build, reference and tier match
             if xml != st.build_xml or code != dict(self._ref_choices()).get(self.gap_ref.get()):
                 return                       # a late answer for a build/target no longer on screen: keep the newer one
             self.gap = dict(who, tier=tier, tg=tg, name=name, xml=xml, code=code, full=full)
             st.status(f'{tier}티어 기준 계산 끝 (장비 바꿔 보기 {n}가지를 PoB2로 계산)')
             self.view.redraw()
-        run_bg(self, work, done, state=st, busy=f'{tier}티어 기준으로 PoB2 계산 중...')
+        def fail(msg):
+            if token == self._gap_req:
+                from tkinter import messagebox
+                messagebox.showwarning('PoB2 계산', msg, parent=self)
+        run_bg(self, work, done, fail, state=st, busy=f'{tier}티어 기준으로 PoB2 계산 중...')
 
     def _draw_gap(self, c, w, y):
         from .. import tier_gap as G
