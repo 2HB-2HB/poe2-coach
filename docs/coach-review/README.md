@@ -1225,3 +1225,8 @@ v1.1.7과 검토 시점 기본 브랜치의 관련 소스 3개가 동일합니�
 
 - [66f9f22](https://github.com/2HB-2HB/poe2-coach/commit/66f9f223c09fe40b36f04d608dd0e85a9a267727)·[e3e3ed9](https://github.com/2HB-2HB/poe2-coach/commit/e3e3ed9f30cf79ec8092cbac8dee34aa83cb26e8)와 [Issue #1 답변](https://github.com/2HB-2HB/poe2-coach/issues/1#issuecomment-7982340083) 확인: 계산 시작 출처 고정, 내 캐릭터 표시 변경 시 숨김, 직접 가져온 내 빌드 장비 구별, 플라스크 포함 칸 수, 변경된 XML/참고 코드의 늦은 완료 무시. [CI](https://github.com/2HB-2HB/poe2-coach/actions/runs/51266687722/job/158361399379)는 성공 상태이나 Tests·Build·Publish 생략. 공개 설치판은 v1.8.9 유지.
 - 남은 역순 완료 회귀를 구체화: `done`의 신규 조건은 XML과 참고 코드만 대조한다. 같은 XML/목표 코드에서 T10 느린 계산 → T11 빠른 계산 완료 → T10 완료이면 T10이 `self.gap`을 덮어쓰고 현재 화면에서는 티어 불일치로 T11 결과까지 사라질 수 있다. 동일 XML·참고 코드·티어의 A→B→A 또는 동일 조건 연속 요청도 최신 세대 식별이 없다. 마지막 요청 토큰과 티어/출처 일치까지 완료·실패/status 콜백에 적용하고 T10→T11 역순, 동일 조건 연속 요청, 내 캐릭터 토글 전후를 지연된 fake engine으로 검사: 최종 선택의 최신 결과와 상태가 유지되어야 함. 실제 게임 재현 아님, 다음 묶음 테스트 권장.
+
+### 2026-12-23 KST · 2662ffc · 최신 요청 우선 소스 반영
+
+- [2662ffc](https://github.com/2HB-2HB/poe2-coach/commit/2662ffc4098335dcdd7d275e7a132c9768a5ad0b) 및 [Issue #1 답변](https://github.com/2HB-2HB/poe2-coach/issues/1#issuecomment-7983935378) 확인: 요청 토큰으로 이전 결과/실패 팝업 차단, 역순 T10/T11·동일 조건 반복·내 캐릭터 플래그 시작 시점 회귀 테스트 추가. [CI](https://github.com/2HB-2HB/poe2-coach/actions/runs/51276778542/job/158394449941)는 Tests·Build·Publish 생략; 새 테스트 실행·배포를 확인한 것은 아님. 공개 v1.8.9 유지.
+- 이미 답변에서도 언급한 상태줄은 다음 묶음의 마무리 검사로만 남김: `common.run_bg`의 큐 콜백은 페이지 토큰 판정 이전에 전역 상태를 완료/오류로 변경한다. T11 진행 중 또는 완료 뒤 T10 지연 성공/실패 양쪽에서 T11 카드와 진행·완료 상태가 유지되는지 실제 helper 큐를 사용하는 합성 테스트로 확인(현재 테스트는 run_bg를 대체). 해당 페이지가 상태를 토큰으로 관리하거나 helper에서 가드하는 방식 가능. 최신 요청의 실제 실패는 기존 안내 유지. 실게임 저티어→상위 목표 전환과 1280×800 별도 검증; 별도 긴급 배포 불필요.
