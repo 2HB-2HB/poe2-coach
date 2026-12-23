@@ -75,6 +75,7 @@ class ItemPage(ttk.Frame):
         self.gear_btn = button(top, '내 장비 등록 ▸', self.toggle_gear)
         self.gear_btn.pack(side='left')
         button(top, '아이템 창 비우기', self.clear_window).pack(side='left', padx=4)
+        button(top, '내 장비를 빌드에 적용', self.apply_gear).pack(side='left', padx=4)   # visible when the row is folded
         self.inp = TextBox(self, height=4, readonly=False)      # not shown: holds the text being looked at
         self.icons = Icons(self)
         # two columns that grow with the window (user 2026-12-19): equipment window left (cells scale with the
@@ -116,23 +117,27 @@ class ItemPage(ttk.Frame):
         ttk.Label(row2, text='이 아이템으로:').pack(side='left')
         ttk.Label(row2, text='비교할 칸').pack(side='left', padx=(8, 2))
         self.slot = tk.StringVar()
-        self.slot_box = ttk.Combobox(row2, textvariable=self.slot, width=24, state='readonly')
+        self.slot_box = ttk.Combobox(row2, textvariable=self.slot, width=22, state='readonly')
         self.slot_box.pack(side='left')
         button(row2, '제작 코치로', self.to_craft).pack(side='left')
         button(row2, '비슷한 매물 (거래소)', self.trade).pack(side='left', padx=6)
         button(row2, '시세 탭에서 가격 정리', lambda: state.app.show('시세', self.ev and self.ev.item)).pack(side='left')
         gr = ttk.LabelFrame(rc, text='내 장비 등록 (게임 장비창에서 부위마다 마우스 올리고 F7)', padding=6)
         self.gear_box = gr
+        r1, r2 = ttk.Frame(gr), ttk.Frame(gr)           # two short rows: nothing cut off at 1280x800 (home 1.8.9)
+        r1.pack(fill='x')
+        r2.pack(fill='x', pady=(4, 0))
         self.registering = tk.BooleanVar(value=False)
-        ttk.Checkbutton(gr, text='등록 모드 켜기 (복사하는 아이템을 내 장비로 저장)', variable=self.registering,
+        ttk.Checkbutton(r1, text='등록 모드 (F7로 복사하는 아이템을 내 장비로 저장)', variable=self.registering,
                         command=self._reg_toggled).pack(side='left')
-        button(gr, '내 장비를 빌드에 적용', self.apply_gear).pack(side='left', padx=6)
-        button(gr, '내 장비 비우기', self.clear_gear).pack(side='left')
+        button(r1, '아이템 창 템을 한 번에 내 장비로', self.register_window).pack(side='left', padx=6)
+        button(r2, '내 장비를 빌드에 적용', self.apply_gear).pack(side='left')
+        button(r2, '내 장비 비우기', self.clear_gear).pack(side='left', padx=6)
         self.use_gear = tk.BooleanVar(value=state.settings.use_my_gear)
-        ttk.Checkbutton(gr, text='내 장비 쓰기', variable=self.use_gear, command=self._use_gear_toggled).pack(side='left',
-                                                                                                         padx=6)
+        ttk.Checkbutton(r2, text='내 장비 쓰기', variable=self.use_gear, command=self._use_gear_toggled).pack(side='left')
         self.gear_var = tk.StringVar(value='')
-        ttk.Label(gr, textvariable=self.gear_var, foreground='#9a978f', wraplength=px(700)).pack(side='left', padx=8)
+        ttk.Label(gr, textvariable=self.gear_var, foreground='#9a978f', wraplength=px(560),
+                  justify='left').pack(fill='x', pady=(4, 0))
         self.round = set()
         self.out = ResultCards(rc)                             # cards, not one long text box (user 2026-12-19)
         self.out.pack(fill='both', expand=True, pady=6)
@@ -205,6 +210,13 @@ class ItemPage(ttk.Frame):
             except Exception:                               # noqa: BLE001 (a bad saved copy just stays empty)
                 continue
             items[slot] = _DollItem(it)
+        # "✓ 내 것" on window slots whose item is my registered gear (home 1.8.9: a full window looked registered)
+        try:
+            g = gear_store.load()
+        except Exception:                                   # noqa: BLE001
+            g = {}
+        self.doll.owner = {slot: (True if (g.get(slot) or {}).get('text') == self.window.get(slot) else None)
+                           for slot in items}
         self.doll.set(items)
 
     def _picked(self, slot):
@@ -256,24 +268,59 @@ class ItemPage(ttk.Frame):
         names = [f'{pob_code.SLOT_KO.get(s, s)}' for s in g]
         self.gear_var.set(f'등록된 장비 {len(g)}칸: ' + ', '.join(names))
 
-    def register(self, text):
-        """Save the copied item as the one I wear in its slot. Returns (slot, count) or None."""
-        slot = gear_store.pick_slot(self.ev.slots, self.round)
+    def register(self, text, slot=None):
+        """Save the copied item as the one I wear in its slot (the item-window slot it went to, if given).
+        Returns (slot, count) or None."""
+        if slot not in (self.ev.slots or []):
+            slot = gear_store.pick_slot(self.ev.slots, self.round)
         if not slot:
             return None
         self.round.add(slot)
         it = self.ev.item
         g = gear_store.put(slot, text, it.name or it.base or '')
         self._gear_summary()
+        self._fill_doll()
         b = self.out.card('saved', '내 장비 등록', COLORS['good'])
         self.out.line(b, f'내 장비로 저장: {pob_code.SLOT_KO.get(slot, slot)} ← {it.name or it.base}', 'good')
         self.last_registered = (slot, len(g))
         return self.last_registered
 
+    def register_window(self):
+        """Everything in the item window becomes my gear, after a yes (the window can hold items I don't wear)."""
+        if not self.window:
+            messagebox.showinfo('내 장비', '아이템 창이 비어 있어요. 게임에서 부위마다 F7을 눌러 주세요.', parent=self)
+            return
+        rows = []
+        for slot, text in self.window.items():
+            try:
+                it = evaluate.read(text).item
+                rows.append((slot, text, it.name or it.base or ''))
+            except Exception:                               # noqa: BLE001
+                continue
+        lines = '\n'.join(f'· {pob_code.SLOT_KO.get(s, s)}: {n}' for s, _t, n in rows)
+        if not rows or not messagebox.askyesno(
+                '내 장비', f'아이템 창의 {len(rows)}칸을 지금 끼고 있는 내 장비로 저장할까요?\n'
+                '(안 끼는 템이 섞여 있으면 "아니요" 누르고 그 칸을 오른쪽 클릭으로 비운 뒤 다시)\n\n' + lines,
+                parent=self):
+            return
+        for slot, text, name in rows:
+            gear_store.put(slot, text, name)
+        self._gear_summary()
+        self._fill_doll()
+        self.state.status(f'내 장비 {len(rows)}칸 저장. "내 장비를 빌드에 적용"을 누르면 계산에 들어가요.')
+        if messagebox.askyesno('내 장비', f'{len(rows)}칸 저장했어요. 바로 빌드에 적용할까요?', parent=self):
+            self.apply_gear()
+
     def apply_gear(self):
         g = gear_store.load()
         if not g:
-            messagebox.showinfo('내 장비', '등록된 장비가 없어요. "등록 모드"를 켜고 게임에서 부위마다 복사해 주세요.', parent=self)
+            if self.window:
+                if messagebox.askyesno('내 장비', '등록된 장비가 없어요. 아이템 창에 있는 템을 내 장비로 저장할까요?',
+                                       parent=self):
+                    self.register_window()
+                return
+            messagebox.showinfo('내 장비', '등록된 장비가 없어요. "등록 모드"를 켜고 게임에서 부위마다 F7을 눌러 주세요.',
+                                parent=self)
             return
         if not self.state.build_xml:
             messagebox.showinfo('내 장비', '빌드 탭에서 빌드를 먼저 불러와 주세요.', parent=self)
@@ -314,6 +361,7 @@ class ItemPage(ttk.Frame):
             gear_store.clear()
             self.round = set()
             self._gear_summary()
+            self._fill_doll()
 
     def run(self):
         text = self.inp.get()
@@ -325,8 +373,13 @@ class ItemPage(ttk.Frame):
             messagebox.showwarning('아이템', f'아이템을 읽지 못했어요: {exc}', parent=self)
             return
         ev = self.ev
-        slot_in = self._from_window or self._store(text, ev)
+        from_window = self._from_window
+        slot_in = from_window or self._store(text, ev)
         self._from_window = None
+        if self.registering.get() and not from_window and ev.slots:
+            # a NEW copy (F7 or paste) while registering = the item I wear there. Clicking a slot of the item window
+            # only shows it. This call went missing in 1.1.2, so nothing was ever saved (home 1.8.9).
+            self.register(text, slot_in)
         if slot_in:
             self.doll.sel = slot_in
             self.doll.draw()
@@ -340,7 +393,10 @@ class ItemPage(ttk.Frame):
         if not self.after_row.winfo_manager():
             self.after_row.pack(fill='x', pady=4, after=self.row_anchor)
         slots = ev.slots
-        self.slot_box['values'] = [f'{pob_code.SLOT_KO.get(s, s)} [{s}]' for s in slots]
+        names = [pob_code.SLOT_KO.get(s, s) for s in slots]       # Korean only (home 1.8.9: '[Wea' was cut off)
+        self._slot_keys = list(slots)
+        self.slot_box['values'] = [n if names.count(n) == 1 else f'{n} {names[:i + 1].count(n)}'
+                                   for i, n in enumerate(names)]
         if slots:
             self.slot_box.current(slots.index(slot_in) if slot_in in slots else 0)
         else:
@@ -379,8 +435,9 @@ class ItemPage(ttk.Frame):
                 o.line(u, x, 'dim')
 
     def _slot_key(self):
-        v = self.slot.get()
-        return v[v.rfind('[') + 1:-1] if '[' in v else ''
+        i = self.slot_box.current()
+        keys = getattr(self, '_slot_keys', [])
+        return keys[i] if 0 <= i < len(keys) else ''
 
     def compare(self, quiet=False):
         """quiet = started by a game hotkey: no message boxes, and the in-game card always gets an answer."""

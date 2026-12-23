@@ -296,14 +296,34 @@ class AppState:
         lv = f' · 내 레벨 {self.settings.char_level}' if self.settings.char_level else ''
         return f'{who} · 리그 {self.settings.league}{lv} · {calc}'
 
+    def build_from_file(self) -> bool:
+        """The build came from game .build files (a guide's stages): its gear has no mod values and its passives
+        are the guide's, whatever the "내 캐릭터" tick says (home 1.8.9)."""
+        page = self.app.pages.get('빌드') if getattr(self, 'app', None) and getattr(self.app, 'pages', None) else None
+        return bool(getattr(page, 'game_builds', None))
+
+    def gear_is_mine(self) -> bool:
+        """The build's own items are my character's: ticked as mine AND not from a guide build file."""
+        return bool(self.settings.build_is_mine) and not self.build_from_file()
+
     def input_summary(self) -> str:
-        """Where the numbers come from: '빌드: 참고 빌드 · 패시브: 화면에서 읽은 일부 · 장비: 내 장비 3칸 + 빌드 장비'."""
+        """Where the numbers come from: '빌드: 참고 빌드 · 패시브: 화면에서 읽은 일부 · 장비: 내 장비 3칸 + 빌드 장비'.
+        Only registered gear, a screen read, or my own PoB code count as mine; a .build file never does."""
         if not self.build_xml:
             return ''
+        file = self.build_from_file()
         who = '내 캐릭터' if self.settings.build_is_mine else '참고 빌드(가이드·남의 빌드)'
-        tree = '화면에서 읽은 일부' if self.tree_from_screen else ('내 캐릭터' if self.settings.build_is_mine else '참고 빌드')
-        gear = (f'내 장비 {self.gear_put}칸 + 나머지는 빌드 장비' if self.gear_put else
-                ('내 캐릭터' if self.settings.build_is_mine else '참고 빌드 장비'))
+        if self.tree_from_screen:
+            tree = '화면에서 읽은 일부'
+        elif file:
+            tree = '빌드 파일(가이드 단계)'
+        else:
+            tree = '내 캐릭터' if self.settings.build_is_mine else '참고 빌드'
+        rest = '빌드 파일 장비(옵션 수치 없음)' if file else ('내 캐릭터 장비' if self.gear_is_mine() else '빌드 장비')
+        if self.gear_put:
+            gear = f'내 장비 {self.gear_put}칸 + 나머지는 {rest}'
+        else:
+            gear = rest if (file or self.gear_is_mine()) else '참고 빌드 장비'
         return f'계산 입력 · 빌드: {who} · 패시브: {tree} · 장비: {gear}'
 
     def on_build(self, fn):

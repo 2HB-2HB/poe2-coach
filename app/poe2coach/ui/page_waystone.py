@@ -135,7 +135,8 @@ class WaystonePage(ttk.Frame):
         self._gap_req = token = getattr(self, '_gap_req', 0) + 1      # only the newest request may answer (review 0aca719)
         # whose numbers: taken now, with the XML (review 6f27c8e), not read again when the answer comes back
         from .. import builds_store
-        who = {'mine': bool(st.settings.build_is_mine), 'gear': list(getattr(st, 'gear_slots', []) or []),
+        who = {'mine': bool(st.gear_is_mine()), 'gear': list(getattr(st, 'gear_slots', []) or []),
+               'file': st.build_from_file(),
                'bname': (builds_store.current() or {}).get('name') or '불러온 빌드'}
 
         def work():
@@ -200,7 +201,7 @@ class WaystonePage(ttk.Frame):
             msg = (f'{self.gap_tier}티어를 골랐어요. "PoB2로 계산"을 누르면 DPS·생존 게이지와 장비창에 바꿀 칸이 '
                    '표시돼요 (내 빌드를 빌드 탭에서 불러와 둔 상태여야 해요).')
         elif (g['xml'] != self.state.build_xml or g['code'] != cur_code
-              or g['mine'] != bool(self.state.settings.build_is_mine)):
+              or g['mine'] != bool(self.state.gear_is_mine())):
             msg = '계산한 뒤에 내 빌드나 참고 빌드가 바뀌었어요. 예전 숫자는 숨겼어요: "PoB2로 계산"을 다시 눌러 주세요.'
         else:
             msg = None
@@ -252,11 +253,12 @@ class WaystonePage(ttk.Frame):
             n_items = len(pob_code.summary(g['xml']).items or {})       # same slots as the tags on the picture
         except Exception:
             n_items = 0
-        whose = '내 캐릭터' if g['mine'] else '참고 빌드'
+        whose = '내 캐릭터' if g['mine'] else ('가이드 빌드 파일' if g.get('file') else '참고 빌드')
         if g['mine'] and not n_mine:
             gear_line = f'장비 {n_items}칸 모두 내 캐릭터 빌드에 들어 있던 것'
         else:
-            gear_line = f'내 장비 {n_mine}칸 · 나머지 {max(0, n_items - n_mine)}칸은 빌드에 들어 있던 장비'
+            gear_line = (f'내 장비 {n_mine}칸 · 나머지 {max(0, n_items - n_mine)}칸은 '
+                         + ('빌드 파일 장비(옵션 수치 없음)' if g.get('file') else '빌드에 들어 있던 장비'))
         half = (w - px(36)) / 2
         for i, (title, col, line1, line2) in enumerate((
                 ('지금', COLORS['good'] if (g['mine'] or n_mine) else COLORS['warn'], f'{bname} ({whose})',

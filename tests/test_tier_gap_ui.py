@@ -89,6 +89,44 @@ class LateAnswers(unittest.TestCase):
 
 
 @unittest.skipUnless(HAS_TK, 'no display')
+class WhoseGear(unittest.TestCase):
+    """home 1.8.9: a guide .build file ticked "내 캐릭터" must not call its gear or passives mine."""
+
+    def setUp(self):
+        self.old = os.environ.get('LOCALAPPDATA')
+        os.environ['LOCALAPPDATA'] = tempfile.mkdtemp()
+        from poe2coach.ui import common
+        self.root = tk.Tk()
+        self.st = common.AppState(self.root)
+        self.st.build_xml = b'<x/>'
+        self.page = type('P', (), {'game_builds': []})()
+        self.st.app = type('A', (), {'pages': {'빌드': self.page}})()
+
+    def tearDown(self):
+        self.root.destroy()
+        if self.old is None:
+            os.environ.pop('LOCALAPPDATA', None)
+        else:
+            os.environ['LOCALAPPDATA'] = self.old
+
+    def test_build_file_is_never_my_gear(self):
+        self.st.settings.build_is_mine = True
+        self.page.game_builds = ['stage']
+        self.assertFalse(self.st.gear_is_mine())
+        s = self.st.input_summary()
+        self.assertIn('패시브: 빌드 파일', s)
+        self.assertIn('장비: 빌드 파일 장비', s)
+        self.st.gear_put = 3
+        self.assertIn('내 장비 3칸 + 나머지는 빌드 파일 장비', self.st.input_summary())
+
+    def test_my_own_code_is_mine(self):
+        self.st.settings.build_is_mine = True
+        self.page.game_builds = []
+        self.assertTrue(self.st.gear_is_mine())
+        self.assertIn('장비: 내 캐릭터 장비', self.st.input_summary())
+
+
+@unittest.skipUnless(HAS_TK, 'no display')
 class LateAnswersRealQueue(unittest.TestCase):
     """review d578430: the real run_bg queue; a late T10 (success or failure) leaves T11's card and status alone."""
 

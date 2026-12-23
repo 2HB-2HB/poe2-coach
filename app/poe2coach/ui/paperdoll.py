@@ -207,7 +207,7 @@ class Paperdoll(tk.Canvas):
 
     def _draw_owner(self, slot, X0, Y0, X1, Y1):
         """Small tag at the bottom of a filled slot: '내 것' (registered gear, green) or '빌드' (the build's item, grey)."""
-        if self.owner is None:
+        if self.owner is None or self.owner.get(slot) is None:      # None = say nothing for this slot
             return
         mine = bool(self.owner.get(slot))
         t = self.create_text(X1 - 4, Y1 - 3, anchor='se', text='✓ 내 것' if mine else '빌드',
