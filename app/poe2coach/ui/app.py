@@ -608,6 +608,8 @@ class App:
                     if not self.hotkeys.failed:
                         self.hk_label.configure(text=getattr(self, '_hk_text', '').replace('게임 창 못 찾음 · ', '', 1))
                 self.hotkeys.set_game_front(front)
+                if not front and self.price_tags is not None and self.price_tags.shown:
+                    self.price_tags.hide()             # Alt-Tab / another window: the reward window isn't in view
                 if self.hotkeys.failed and not getattr(self, '_fail_shown', False):
                     self._fail_shown = True                # a bare F-key another program holds: say so on screen
                     self.hk_label.configure(text='등록 실패한 단축키: ' + ', '.join(self.hotkeys.failed)

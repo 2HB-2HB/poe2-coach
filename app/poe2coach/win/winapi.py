@@ -372,17 +372,16 @@ def fkeys_down() -> bool:
 CLOSE_KEYS = (0x01, 0x02, 0x1B)          # left / right mouse button, Esc
 
 
-def pressed_since(keys=CLOSE_KEYS) -> bool:
-    """Was one of these keys/buttons pressed since the last call (or held now)? Key state only: no screen, no
-    clipboard. Used to put away the reward price tags once a reward is picked or the window is closed."""
+def key_states(keys=CLOSE_KEYS) -> dict:
+    """{vk: (down now, pressed since the last call)} for these keys/buttons. Key state only: no screen, no
+    clipboard. The 'since' bit can be taken by another program (Microsoft docs), so callers also watch 'down'."""
     if not IS_WIN:
-        return False
-    hit = False
+        return {vk: (False, False) for vk in keys}
+    out = {}
     for vk in keys:
         st = user.GetAsyncKeyState(vk)
-        if st & 0x8001:
-            hit = True
-    return hit
+        out[vk] = (bool(st & 0x8000), bool(st & 0x0001))
+    return out
 
 
 def copy_diag() -> str:

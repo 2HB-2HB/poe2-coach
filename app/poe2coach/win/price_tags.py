@@ -51,17 +51,25 @@ class PriceTags:
         self.shown = False
         self._job = None
         self.shown_at = 0.0
-        self.pressed = winapi.pressed_since       # key-state check (tests swap it)
+        self.states = winapi.key_states           # key-state check (tests swap it)
+        self._held = set()                        # buttons already down when the tags came up
 
     def tick(self):
-        """Called often by the app. The tags go away on the first click or Esc after they appear: picking a reward
-        or closing the window is a click/Esc, and walking off is a click too (home 2026-12-24: tags stayed over the
-        map after the expedition window closed). Only key state is looked at; the screen is never read again."""
+        """Called often by the app. The tags go away on the first NEW click or Esc after they appear: picking a
+        reward or closing the window is a click/Esc, and walking off is a click too (home 2026-12-24: tags stayed
+        over the map after the expedition window closed). A button already held when they appeared counts only
+        after it is let go; a quick new press right after is not thrown away (review 18fdbfd). Only key state is
+        looked at; the screen is never read again."""
         if not self.shown:
             return
-        hit = self.pressed()
-        if hit and time.monotonic() - self.shown_at > 0.4:
-            self.hide()
+        for vk, (down, since) in self.states().items():
+            if vk in self._held:
+                if not down:
+                    self._held.discard(vk)        # let go: the next press is a new one
+                continue
+            if down or since:
+                self.hide()
+                return
 
     def _window(self):
         w = tk.Toplevel(self.root)
@@ -112,7 +120,7 @@ class PriceTags:
             winapi.float_on_top(w, x, y, wd, h, alpha=ALPHA)
         self.shown = bool(placed)
         self.shown_at = time.monotonic()
-        self.pressed()                            # forget the F6 press itself / clicks from before
+        self._held = {vk for vk, (down, _s) in self.states().items() if down}   # also clears old 'since' bits
         print(f'[card] price tags: {len(placed)} rows, best {sum(1 for g in tags if g.get("best"))}', flush=True)
         if seconds:
             self._job = self.root.after(int(seconds * 1000), self.hide)
