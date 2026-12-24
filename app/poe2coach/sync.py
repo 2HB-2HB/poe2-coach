@@ -32,7 +32,7 @@ API = 'https://api.github.com'
 VERSION = 1
 SETTINGS_KEYS = ('char_level', 'last_build_code', 'use_my_gear', 'build_is_mine', 'tips_done_by', 'craft_owned',
                  'craft_budget', 'passive_goal', 'league', 'league_auto', 'trade_profile', 'client_log_name')
-WHOLE_FILES = ('atlas_progress.json', 'temple.json', 'atlas_plan.json', 'guide_done.json')
+WHOLE_FILES = ('atlas_progress.json', 'temple.json', 'atlas_plan.json', 'guide_done.json', 'characters.json')
 REPO_RE = re.compile(r'^[A-Za-z0-9-]{1,39}/[A-Za-z0-9._-]{1,100}$')
 
 
@@ -131,6 +131,11 @@ def collect(settings=None) -> dict:
     for e in loot.get('loot') or []:
         if isinstance(e, dict):
             out[f'loot/{_h(e)}'] = e
+    try:                                   # guide .build files: only ever into the player's own private repo
+        from . import build_library
+        out.update(build_library.sync_records())
+    except OSError:
+        pass
     if settings is not None:
         for k in SETTINGS_KEYS:
             if hasattr(settings, k):
@@ -206,6 +211,14 @@ def apply(changes: dict, settings=None, remote_owner=_UNCHECKED):
             else:
                 tree[k] = v
         _write_json('my_tree.json', tree)
+    if 'lib' in groups or 'libinfo' in groups:
+        from . import build_library                 # files never deleted by the other PC: added only
+        for rest, v in (groups.get('lib') or {}).items():
+            if v is not None:
+                build_library.add_synced(rest.split('/', 1)[0], v)
+        for gid, v in (groups.get('libinfo') or {}).items():
+            if v is not None:
+                build_library.add_synced_info(gid, v)
     if 'craft' in groups:
         d = _read_json('craft_targets.json', {}) or {}
         for base, v in groups['craft'].items():
@@ -273,6 +286,8 @@ def merge(base: dict, local: dict, remote: dict):
             out[k] = local[k]                         # log lines are only ever added: no conflict
         elif k.startswith('loot/') and hr is not None and hl is None and hb is None:
             to_apply[k] = remote[k]
+        elif k.startswith('libinfo/') and hl is not None:
+            out[k] = local[k]                         # card info: this PC's own wins, never a question
         else:
             conflicts.append(k)                       # both changed: keep both, the player picks
     return out, to_apply, sorted(conflicts)
@@ -421,7 +436,7 @@ def fingerprint(settings=None) -> str:
     return _h(collect(settings))
 
 
-GROUP_KR = {'win': '아이템 창', 'gear': '장비', 'build': '빌드', 'build_current': '쓰는 빌드', 'tree': '패시브 트리', 'treefile': '패시브 트리',
+GROUP_KR = {'lib': '빌드 라이브러리', 'libinfo': '빌드 라이브러리', 'win': '아이템 창', 'gear': '장비', 'build': '빌드', 'build_current': '쓰는 빌드', 'tree': '패시브 트리', 'treefile': '패시브 트리',
             'craft': '제작 목표', 'file': '아틀라스·사원·가이드', 'map': '맵 기록', 'loot': '획득 기록', 'set': '설정'}
 
 

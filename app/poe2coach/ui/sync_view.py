@@ -294,12 +294,30 @@ def refresh_after(app, keys):
             pages['아이템 평가'].reload_gear()
         if groups & {'build', 'build_current'} and '빌드' in pages and hasattr(pages['빌드'], 'fill_saved'):
             pages['빌드'].fill_saved()
+        if groups & {'lib', 'libinfo'}:
+            lib = getattr(pages.get('빌드'), '_library', None)
+            if lib is not None and lib.winfo_exists():
+                lib.sc.redraw()
         if 'set' in groups and '빌드' in pages and hasattr(pages['빌드'], 'set_char_level'):
             lv = getattr(app.state.settings, 'char_level', 0)
             if lv:
                 pages['빌드'].set_char_level(lv, source='다른 PC')
     except Exception as exc:
         print(f'[sync] refresh: {type(exc).__name__}', flush=True)
+
+
+def saved_here(app, what='빌드'):
+    """A build or guide file was just saved on this PC: send it to the player's private repo now, or say that it
+    stays on this PC only and where to turn the GitHub save on (user 2026-12-24: loaded build files go to GitHub)."""
+    if app is not None and sync.ready():
+        app_sync(app, quiet=False)
+        return f'{what} 저장 · 내 개인 GitHub 저장소에도 보내요'
+    msg = f'{what}은 이 PC에만 저장됐어요 · GitHub에도 저장하려면 설정 → 일반 → 집·회사 같이 쓰기'
+    try:
+        app.state.status(msg)
+    except Exception:                                   # noqa: BLE001
+        pass
+    return msg
 
 
 def schedule(app, first_ms=6000, every_ms=5 * 60 * 1000):

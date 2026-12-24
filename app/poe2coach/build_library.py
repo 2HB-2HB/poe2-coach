@@ -356,3 +356,95 @@ def entries() -> list:
                         'have': len(v.get('files', [])), 'saved_id': v.get('saved_id'),
                         'new_files': v.get('new_files', 0), 'stages': []})
     return out
+
+
+# ------------------------------------------------------------------ the player's private sync (sync.py)
+GID_RE = re.compile(r'[0-9A-Za-z_가-힣]+')
+
+
+def sync_records() -> dict:
+    """This PC's guide files for the player's own PRIVATE sync repo (never the public one): one record per file,
+    keyed by content, plus one per guide with its card info. {'lib/<gid>/<sha1>': {...}, 'libinfo/<gid>': {...}}"""
+    import base64
+    import hashlib
+    out = {}
+    for gid, v in index().items():
+        if not GID_RE.fullmatch(gid or ''):
+            continue
+        files = files_of(gid)
+        if not files:
+            continue
+        out[f'libinfo/{gid}'] = {k: v.get(k) for k in ('title', 'author', 'asc', 'saved_id')}
+        for name, raw in files:
+            rec = {'name': name}
+            try:
+                rec['text'] = raw.decode('utf-8')
+            except UnicodeDecodeError:
+                rec['b64'] = base64.b64encode(raw).decode('ascii')
+            out[f'lib/{gid}/{hashlib.sha1(raw).hexdigest()[:20]}'] = rec
+    return out
+
+
+def add_synced(gid, rec) -> bool:
+    """One guide file that came from the other PC. Same content already here = nothing. Returns True if written."""
+    import base64
+    import hashlib
+    if not GID_RE.fullmatch(gid or '') or not isinstance(rec, dict):
+        return False
+    if isinstance(rec.get('text'), str):
+        raw = rec['text'].encode('utf-8')
+    elif isinstance(rec.get('b64'), str):
+        try:
+            raw = base64.b64decode(rec['b64'])
+        except ValueError:
+            return False
+    else:
+        return False
+    if len(raw) > MAX_FILE or not _meta(raw):
+        return False
+    dest = folder() / gid
+    dest.mkdir(parents=True, exist_ok=True)
+    h = hashlib.sha1(raw).hexdigest()
+    if any(hashlib.sha1(p.read_bytes()).hexdigest() == h for p in dest.glob('*.build')):
+        return False
+    fn = re.sub(r'[\\/:*?"<>|]+', '_', str(rec.get('name') or 'stage.build'))
+    if not fn.lower().endswith('.build'):
+        fn += '.build'
+    names = {p.name.lower() for p in dest.glob('*.build')}
+    stem, k = fn[:-6], 2
+    while fn.lower() in names:
+        fn = f'{stem} ({k}).build'
+        k += 1
+    tmp = dest / (fn + '.part')
+    tmp.write_bytes(raw)
+    tmp.replace(dest / fn)
+    idx = index()
+    old = idx.get(gid, {})
+    m = _meta(raw)
+    idx[gid] = dict(old, files=sorted(p.name for p in dest.glob('*.build')),
+                    imported=old.get('imported') or time.strftime('%Y-%m-%d'),
+                    title=old.get('title') or gid, author=old.get('author') or m['author'],
+                    asc=old.get('asc') or m['asc'], saved_id=old.get('saved_id'),
+                    new_files=(old.get('new_files', 0) + 1) if old.get('saved_id') else 0)
+    _save_index(idx)
+    return True
+
+
+def add_synced_info(gid, info):
+    """Card info of a guide from the other PC: fills what this PC lacks; the saved build only if it is here too."""
+    if not GID_RE.fullmatch(gid or '') or not isinstance(info, dict):
+        return
+    idx = index()
+    if gid not in idx:
+        return                                     # files first (they come in the same batch, see sync.apply)
+    cur = idx[gid]
+    for k in ('title', 'author', 'asc'):
+        if info.get(k) and not cur.get(k):
+            cur[k] = info[k]
+    sid = info.get('saved_id')
+    if sid and not cur.get('saved_id'):
+        from . import builds_store
+        if any(i.get('id') == sid for i in builds_store.index().get('items', [])):
+            cur['saved_id'] = sid
+    _save_index(idx)
+

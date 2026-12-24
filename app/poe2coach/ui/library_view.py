@@ -43,6 +43,20 @@ class LibraryWindow(tk.Toplevel):
         if got:
             n = sum(v['added'] for v in got.values())
             self.note.configure(text=f'inbox 폴더에서 .build {n}개를 가이드 {len(got)}개로 가져왔어요.', fg=COLORS['good'])
+            if n:
+                self.after(10, lambda: self._to_cloud(self.note.cget('text')))
+
+    def _to_cloud(self, first_line):
+        """New guide files: also into the player's private GitHub repo (never the public one), or say it is off."""
+        try:
+            from .sync_view import saved_here
+            page = getattr(self.on_open, '__self__', None)          # the build page that opened this window
+            app = getattr(getattr(page, 'state', None), 'app', None)
+            msg = saved_here(app, '가이드 파일')
+        except Exception:                                   # noqa: BLE001
+            return
+        if msg:
+            self.note.configure(text=f'{first_line}\n{msg}')
 
     def import_files(self):
         paths = filedialog.askopenfilenames(parent=self, title='가이드 ZIP 또는 .build 파일',
@@ -57,6 +71,8 @@ class LibraryWindow(tk.Toplevel):
         ok = any(not k.startswith('_') for k in rep)
         self.note.configure(text=L.summary(rep, skipped) if ok else '.build 파일을 찾지 못했어요.',
                             fg=COLORS['good'] if ok else COLORS['warn'])
+        if ok:
+            self._to_cloud(L.summary(rep, skipped))
         self.sc.redraw()
 
     # ------------------------------------------------------------------ cards

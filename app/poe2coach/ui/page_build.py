@@ -229,6 +229,14 @@ class BuildPage(ttk.Frame):
         self.after(400, self.check_engine)
 
     # ------------------------------------------------------------ saved builds
+    def _to_cloud(self):
+        """Just saved a build: off to the private sync repo now (or a status line saying it is off)."""
+        try:
+            from .sync_view import saved_here
+            saved_here(self.state.app, '빌드')
+        except Exception as exc:                            # noqa: BLE001 (saving here already worked)
+            print(f'[sync] after save: {type(exc).__name__}', flush=True)
+
     def fill_saved(self):
         its = builds_store.items()
         self.saved_ids = [i['id'] for i in its]
@@ -529,6 +537,7 @@ class BuildPage(ttk.Frame):
             self.current_id = builds_store.save_code(self.code.get(), f'{cls} {s.ascendancy or ""} 레벨 {s.level}'.replace('  ', ' '))
             builds_store.set_mine(self.current_id, self.state.settings.build_is_mine)
             self.fill_saved()
+            self._to_cloud()
         self.show_summary()
         want = builds_store.stage_for_level(self.stage_ranges(), self.state.settings.char_level)
         if want is None and stage is not None and 0 <= stage < len(self.stage_rows):
@@ -652,6 +661,7 @@ class BuildPage(ttk.Frame):
             self.current_id = builds_store.save_files(kept, name)
             builds_store.set_mine(self.current_id, self.state.settings.build_is_mine)
             self.fill_saved()
+            self._to_cloud()
         held = ''
         if not save and not stage_title and stage is not None:
             # saved before 2.0.9: the index was into the old name order; find that stage's title there
