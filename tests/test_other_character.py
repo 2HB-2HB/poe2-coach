@@ -68,5 +68,89 @@ class AppPath(unittest.TestCase):
         self.assertIn(('set', 63), calls)
 
 
+class Characters(unittest.TestCase):
+    """Each character (class/ascendancy) keeps its own level and registered gear; the Ranger's records stay."""
+    def setUp(self):
+        import tempfile
+        from poe2coach import paths, gear_store
+        self.tmp = Path(tempfile.mkdtemp())
+        self._ud = paths.user_dir
+        paths.user_dir = lambda: self.tmp
+        self._owner = gear_store._OWNER
+        gear_store._OWNER = None
+
+    def tearDown(self):
+        from poe2coach import paths, gear_store
+        paths.user_dir = self._ud
+        gear_store._OWNER = self._owner
+
+    def state(self, level):
+        from poe2coach.ui.common import AppState
+        st = AppState.__new__(AppState)
+        st.settings = SimpleNamespace(char_level=level, use_my_gear=False, save=lambda: None)
+        st.app, st.listeners = None, []
+        return st
+
+    def summary(self, cls, asc):
+        return SimpleNamespace(class_name=cls, ascendancy=asc)
+
+    def test_switch_keeps_each_level_and_gear(self):
+        from poe2coach import gear_store, chars
+        (self.tmp / 'gear.json').write_text('{"Helmet": {"text": "ranger helm", "name": "h"}}', encoding='utf-8')
+        st = self.state(67)
+        st.set_build(None, self.summary('Ranger', 'Deadeye'))
+        self.assertEqual(gear_store.load()['Helmet']['text'], 'ranger helm')      # old gear stays the Ranger's
+        self.assertEqual(chars.level_of('Ranger/Deadeye'), 67)
+        st.set_build(None, self.summary('Shadow', 'Infiltrator'))
+        self.assertEqual(st.settings.char_level, 0)                              # new character: unknown
+        self.assertEqual(gear_store.load(), {})                                  # no Ranger gear on the alt
+        gear_store.put('Helmet', 'alt helm')
+        chars.set_level(gear_store.owner(), 62)
+        st.settings.char_level = 62
+        st.set_build(None, self.summary('Ranger', 'Deadeye'))
+        self.assertEqual(st.settings.char_level, 67)
+        self.assertEqual(gear_store.load()['Helmet']['text'], 'ranger helm')
+        self.assertEqual(gear_store.load(gear_store.DEFAULT)['Helmet']['text'], 'ranger helm')   # sync's view
+        st.set_build(None, self.summary('Shadow', 'Infiltrator'))
+        self.assertEqual((st.settings.char_level, gear_store.load()['Helmet']['text']), (62, 'alt helm'))
+
+    def test_early_stage_without_ascendancy_is_the_same_character(self):
+        from poe2coach import gear_store, chars
+        st = self.state(67)
+        st.set_build(None, self.summary('Ranger', 'Deadeye'))
+        st.set_build(None, self.summary('Ranger', 'None'))                       # lvl 1-14 stage file
+        self.assertEqual((gear_store.owner(), st.settings.char_level), ('Ranger/Deadeye', 67))
+        st.set_build(None, self.summary('Shadow', ''))                           # alt before its ascendancy
+        chars.set_level(gear_store.owner(), 20)
+        gear_store.put('Boots', 'alt boots')
+        st.settings.char_level = 20
+        st.set_build(None, self.summary('Shadow', 'Infiltrator'))               # took it: same record, same gear
+        self.assertEqual(gear_store.owner(), 'Shadow/Infiltrator')
+        self.assertEqual(st.settings.char_level, 20)
+        self.assertEqual(gear_store.load()['Boots']['text'], 'alt boots')
+        self.assertNotIn('Shadow/', chars.load())
+
+    def test_f6_switches_to_the_alts_build(self):
+        from poe2coach.ui import app as A
+        from poe2coach import chars, builds_store
+        bid = builds_store.save_code('code', 'alt build')
+        d = chars.load()
+        d['Shadow/Infiltrator'] = {'level': 50, 'build': bid, 'seen': 1}
+        chars._save(d)
+        opened, cards = [], []
+        fake = SimpleNamespace()
+        fake.state = SimpleNamespace(build=SimpleNamespace(class_name='Ranger', ascendancy='Deadeye'),
+                                     settings=SimpleNamespace(advice_card=True), status=lambda m: None)
+        fake.pages = {'빌드': SimpleNamespace(open_saved=lambda b, auto_calc=False: opened.append(b),
+                                             set_char_level=lambda *a, **k: self.fail('Ranger level touched'))}
+        fake.card = SimpleNamespace(show=lambda ctx, rows, t: cards.append(rows))
+        fake._other_character = A.App._other_character.__get__(fake)
+        fake._lv_text = PANEL
+        A.App._level_found(fake, None, 62)
+        self.assertEqual(opened, [bid])
+        self.assertEqual(chars.level_of('Shadow/Infiltrator'), 62)
+        self.assertEqual(cards[0][0][0], '캐릭터를 바꿨어요')
+
+
 if __name__ == '__main__':
     unittest.main()

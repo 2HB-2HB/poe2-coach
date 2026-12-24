@@ -262,6 +262,28 @@ class AppState:
         self.gear_put = 0
         self.gear_slots = []                   # which slots hold MY registered gear (the rest = the build's own items)
         self.stage_delta = delta
+        if summary is not None and getattr(summary, 'class_name', ''):
+            from .. import gear_store, chars
+            key = gear_store.char_key(summary.class_name, getattr(summary, 'ascendancy', ''))
+            old = gear_store.owner()
+            if key.endswith('/'):                # an early stage before the ascendancy: the same character as
+                if old and old.split('/', 1)[0] == summary.class_name:   # the one in use, or the only one of it
+                    key = old
+                else:
+                    key = chars.find(summary.class_name) or key
+            try:
+                lv = chars.switch(old, key, self.settings.char_level)     # also notes this character's build
+                if key != old and lv != self.settings.char_level:      # another character: its own level
+                    self.settings.char_level = lv
+                    self.settings.save()
+                    page = (getattr(self.app, 'pages', None) or {}).get('빌드') if self.app else None
+                    if page is not None and hasattr(page, 'char_level'):
+                        page.char_level.set(lv)
+                        if hasattr(page, '_level_note'):
+                            page._level_note()
+            except Exception:
+                traceback.print_exc()
+            gear_store.set_owner(key)
         if gear and self.settings.use_my_gear and xml:
             try:
                 from .. import gear_store

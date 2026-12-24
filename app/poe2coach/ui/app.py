@@ -1559,6 +1559,19 @@ class App:
                                        builds_store.asc_kr(who['asc']) if who.get('asc') else '') if x)
         mine = ' · '.join(x for x in (builds_store.CLASS_KR.get(b.class_name, b.class_name),
                                        builds_store.asc_kr(b.ascendancy) if b.ascendancy not in ('', 'None') else '') if x)
+        from .. import chars
+        key = chars.find(who['class'], who.get('asc'))
+        bid = chars.build_of(key) if key else None
+        if bid and builds_store.load(bid) and '빌드' in self.pages:
+            # this character was used here before: switch to its build, with the level just read
+            chars.set_level(key, lv)
+            self.pages['빌드'].open_saved(bid, auto_calc=True)
+            name = next((i.get('name', '') for i in builds_store.items() if i['id'] == bid), '')
+            self.state.status(f'캐릭터를 바꿨어요: {seen} {lv}레벨 → 빌드 "{name}"')
+            if self.state.settings.advice_card:
+                self.card.show(ctx, [('캐릭터를 바꿨어요', 'title'), (f'{seen} · 레벨 {lv}', 'gold'),
+                                     (f'빌드: {name}', 'body'), (f'{mine} 기록은 그대로 있어요', 'dim')], 6)
+            return
         guides = [g for g in build_library.entries() if who.get('asc') and g.get('group') == who['asc']]
         self.state.status(f'다른 캐릭터({seen} {lv}레벨)라서 지금 빌드({mine})의 레벨은 그대로 뒀어요.')
         if self.state.settings.advice_card:

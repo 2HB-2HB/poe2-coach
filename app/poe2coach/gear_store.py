@@ -10,20 +10,76 @@ import time
 from . import paths
 
 
-def _file():
-    return paths.user_dir() / 'gear.json'
+DEFAULT = 'gear.json'
+_OWNER = None              # character key 'Class/Ascendancy' of the build in use; None = not known yet
 
 
-def load() -> dict:
+def _owners_file():
+    return paths.user_dir() / 'gear_owners.json'
+
+
+def first_owner():
+    """The character that owns the old single gear.json (the first one seen after 2.1.6). None = nobody yet."""
     try:
-        d = json.loads(_file().read_text(encoding='utf-8'))
+        return json.loads(_owners_file().read_text(encoding='utf-8')).get('default_owner') or None
+    except (OSError, ValueError, AttributeError):
+        return None
+
+
+def char_key(class_name, ascendancy) -> str:
+    asc = '' if (ascendancy or '') in ('', 'None') else ascendancy
+    return f'{class_name or ""}/{asc}'
+
+
+def set_owner(key):
+    """Each character keeps its own registered gear (home 2026-12-24: an alt must not get the Ranger's gear).
+    The first character seen keeps the old gear.json, so nothing registered before is lost."""
+    global _OWNER
+    if not key or key == '/':
+        return
+    first = first_owner()
+    took_asc = bool(_OWNER and _OWNER.endswith('/') and key.startswith(_OWNER) and key != _OWNER)
+    if first is None or (took_asc and first == _OWNER):     # same character, now with its ascendancy
+        p = _owners_file()
+        tmp = p.with_suffix('.tmp')
+        tmp.write_text(json.dumps({'default_owner': key}, ensure_ascii=False), encoding='utf-8')
+        tmp.replace(p)
+    elif took_asc:
+        old_file = _file()
+        _OWNER = key
+        new_file = _file()
+        if old_file.exists() and not new_file.exists():
+            try:
+                old_file.replace(new_file)
+            except OSError:
+                pass
+    _OWNER = key
+
+
+def owner():
+    return _OWNER
+
+
+def _file(name=None):
+    first = first_owner()
+    if name == DEFAULT or _OWNER is None or first is None or _OWNER == first:
+        return paths.user_dir() / DEFAULT
+    import re
+    slug = re.sub(r'[^A-Za-z0-9]+', '_', _OWNER).strip('_').lower() or 'other'
+    return paths.user_dir() / f'gear_{slug}.json'
+
+
+def load(name=None) -> dict:
+    """name=DEFAULT reads the first character's gear.json whatever character is in use (sync only moves that one)."""
+    try:
+        d = json.loads(_file(name).read_text(encoding='utf-8'))
         return {k: v for k, v in d.items() if isinstance(v, dict) and isinstance(v.get('text'), str)}
     except (OSError, ValueError):
         return {}
 
 
-def _save(d):
-    p = _file()
+def _save(d, name=None):
+    p = _file(name)
     tmp = p.with_suffix('.tmp')
     tmp.write_text(json.dumps(d, ensure_ascii=False, indent=1), encoding='utf-8')
     tmp.replace(p)

@@ -98,7 +98,7 @@ def collect(settings=None) -> dict:
     """Everything that follows the player from PC to PC, as {record key: value}."""
     from . import gear_store, builds_store
     out = {}
-    for slot, v in gear_store.load().items():
+    for slot, v in gear_store.load(gear_store.DEFAULT).items():    # the first character's gear only
         out[f'gear/{slot}'] = v
     for slot, text in (_read_json('item_window.json', {}) or {}).items():
         out[f'win/{slot}'] = text
@@ -142,13 +142,13 @@ def apply(changes: dict, settings=None):
     for k, v in changes.items():
         groups.setdefault(k.split('/', 1)[0], {})[k.split('/', 1)[-1]] = v
     if 'gear' in groups:
-        d = gear_store.load()
+        d = gear_store.load(gear_store.DEFAULT)
         for slot, v in groups['gear'].items():
             if v is None:
                 d.pop(slot, None)
             else:
                 d[slot] = v
-        gear_store._save(d)
+        gear_store._save(d, gear_store.DEFAULT)
     if 'win' in groups:
         d = _read_json('item_window.json', {}) or {}
         for slot, v in groups['win'].items():

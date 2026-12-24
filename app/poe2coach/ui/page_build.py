@@ -135,6 +135,11 @@ class BuildPage(ttk.Frame):
         self._level_note()
         self.mine = tk.BooleanVar(value=state.settings.build_is_mine)
         ttk.Checkbutton(brow, text='이 빌드는 내 캐릭터예요', variable=self.mine, command=self._set_mine).pack(side='left', padx=8)
+        ttk.Label(brow, text='캐릭터').pack(side='left')
+        self.char_pick = ttk.Combobox(brow, state='readonly', width=22, postcommand=self._fill_chars)
+        self.char_pick.pack(side='left', padx=4)
+        self.char_pick.bind('<<ComboboxSelected>>', lambda _e: self._pick_char())
+        self._char_keys = []
         self.saved_ids = []
         self.current_id = None
         self.base_xml = None
@@ -349,6 +354,33 @@ class BuildPage(ttk.Frame):
             held = held or self._held_text(want, need)
         return 0, held
 
+    # ------------------------------------------------------------ characters (one record per class/ascendancy)
+    @staticmethod
+    def char_label(key, level):
+        from .. import builds_store
+        cls, _, asc = (key or '/').partition('/')
+        parts = [builds_store.CLASS_KR.get(cls, cls)] + ([builds_store.asc_kr(asc)] if asc else [])
+        return ' · '.join(p for p in parts if p) + (f' ({level})' if level else '')
+
+    def _fill_chars(self):
+        from .. import chars, gear_store
+        rows = [(k, lv) for k, lv, _t in chars.known() if chars.build_of(k)]
+        self._char_keys = [k for k, _lv in rows]
+        self.char_pick['values'] = [self.char_label(k, lv) for k, lv in rows]
+        cur = gear_store.owner()
+        if cur in self._char_keys:
+            self.char_pick.current(self._char_keys.index(cur))
+
+    def _pick_char(self):
+        """Switch to another character: its last build (with its own level and gear)."""
+        from .. import chars
+        i = self.char_pick.current()
+        if not 0 <= i < len(self._char_keys):
+            return
+        bid = chars.build_of(self._char_keys[i])
+        if bid and builds_store.load(bid) and bid != self.current_id:
+            self.open_saved(bid, auto_calc=True)
+
     def set_char_level(self, level, source=''):
         """Remember the level and switch to the stage for it. Returns the stage title picked (or '')."""
         try:
@@ -359,6 +391,8 @@ class BuildPage(ttk.Frame):
         self.char_level.set(level)
         self.state.settings.char_level = level
         self.state.settings.save()
+        from .. import chars, gear_store
+        chars.set_level(gear_store.owner(), level)       # this character's own level
         self._level_note()
         title = ''
         i = builds_store.stage_for_level(self.stage_ranges(), level) if level else None
