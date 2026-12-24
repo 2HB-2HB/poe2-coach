@@ -1583,3 +1583,14 @@ v2.0.4의 레벨 제목 파싱과 `set_char_level` 전직 확인은 반영됨. �
 - 동기화는 명시 소유자가 서로 다른 경우 차단됨. [sync.apply](https://github.com/2HB-2HB/poe2-coach/blob/v2.1.7/app/poe2coach/sync.py#L139-L156)에서 소유자 없는 구버전 레코드, 미확정 수신자 및 삭제만 수신하는 경우에는 여전히 소유권 확인이 없음. 해당 레거시 경계와 소유자 단위 삭제 검증은 후속 테스트로 남김. 같은 직업·전직의 여러 캐릭터 구분도 별도.
 
 소스 및 배포 검사이며 실제 사용자의 실패/손실을 의미하지 않음. 무기 세트 불완전 수치 제한·GGG 자체 시세표·Windows 실기 검증 미확인.
+
+
+### 2026-12-24 · v2.1.8 소유권 보호 반영, 2.1.9 가격 태그 닫기 타이밍 (P1)
+
+[v2.1.8](https://github.com/2HB-2HB/poe2-coach/releases/tag/v2.1.8) 904d299, [CI](https://github.com/2HB-2HB/poe2-coach/actions/runs/51585971483) Tests/Build/Publish 및 배포 자산 확인. 26c1c71 대비 가져오기별 `mine` 인자 전달, 파싱/트리 검증 성공 후 체크 갱신, F6 숫자만 인식 시 알려진 캐릭터에 즉시 저장 대신 승인 선택, 동기화 최초 소유자 확인 개선. 실제 설치/게임 테스트 별도. 같은 직업의 전직 미확인·같은 전직 여러 캐릭터 및 수신자 소유권 미확정인 동기화는 여전히 별도 경계로 검증 필요.
+
+[2.1.9 소스 13f5b52](https://github.com/2HB-2HB/poe2-coach/commit/13f5b523d0f4d5fe6d80b184a907024affbeeacd)의 보상 가격 태그 닫기: 추가 화면 읽기 없이 키/마우스 상태만 확인하는 개선은 유지. 그러나 [PriceTags.tick](https://github.com/2HB-2HB/poe2-coach/blob/13f5b523d0f4d5fe6d80b184a907024affbeeacd/app/poe2coach/win/price_tags.py#L56-L64)에서 입력을 읽고 400ms 경과 조건을 검사하므로 태그가 표시된 직후 실제로 한 번 클릭/Esc를 눌러도 버려질 수 있음. [show](https://github.com/2HB-2HB/poe2-coach/blob/13f5b523d0f4d5fe6d80b184a907024affbeeacd/app/poe2coach/win/price_tags.py#L113-L119)는 표시 시 이전 입력을 이미 비우며, 25초 타임아웃은 남아 있음. [80ms 타이머](https://github.com/2HB-2HB/poe2-coach/blob/13f5b523d0f4d5fe6d80b184a907024affbeeacd/app/poe2coach/ui/app.py#L629-L655)와 [현재 테스트](https://github.com/2HB-2HB/poe2-coach/blob/13f5b523d0f4d5fe6d80b184a907024affbeeacd/tests/test_price_tags_close.py#L18-L45)는 표시 전 입력과 표시 이후 빠른 신규 입력을 구분하지 않음. Microsoft [GetAsyncKeyState 문서](https://learn.microsoft.com/en-us/windows/win32/api/winuser/nf-winuser-getasynckeystate#remarks)도 최근 입력의 하위 비트는 다른 프로세스에 의해 소비될 수 있어 신뢰할 수 없다고 안내.
+
+- 합성 시계/입력 테스트: 표시 전부터 누른 키·마우스는 닫지 않음 → 해당 입력 해제 → 표시 후 +120ms 신규 클릭 또는 Esc 한 번만으로 즉시 숨김(다시 누를 필요 없음). 기존 400ms 이후 입력, 무입력 25초 타임아웃, 두 번째 보상 표시, 게임 포커스 이탈도 대조. 현재 눌림과 신규 입력의 경계를 구별하고 빠른 입력을 일률적으로 무시하지 않도록 보완. 빠른 탭 검출은 실제 Windows에서 별도 확인하고 필요 시 게임 포커스 이탈을 보조 종료 조건으로. 보상 선택 자체를 추론하거나 입력을 보내지 말 것.
+- 실기 수락 조건: 게임 주 모니터 + 코치 보조 모니터에서 F6 한 번, 가격 태그 직후 선택 클릭/별도 Esc/Alt-Tab/보조 모니터 클릭 케이스. 다른 창으로 포커스를 빼앗지 않고 잔류 태그가 없어야 함. F6당 스크린샷 1회, 종료·무입력 시 추가 캡처/OCR/클립보드 0. 입력 테스트는 사용자 자료가 아닌 합성/격리된 시험으로 우선 진행.
+- 이 글 작성 시점 2.1.9 [CI](https://github.com/2HB-2HB/poe2-coach/actions/runs/51592554424)는 Tests 성공, Build/Publish 진행 중으로 아직 배포 확인 아님. 소스에서 찾은 경로이며 실제 사용자의 빠른 클릭 실패를 관측한 것은 아님. GGG 자체 시세표 첫 배포 및 실제 Windows 확인 대기.
