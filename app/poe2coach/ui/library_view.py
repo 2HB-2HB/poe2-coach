@@ -41,23 +41,22 @@ class LibraryWindow(tk.Toplevel):
         except OSError:
             pass
         if got:
-            self.note.configure(text=f'받은 편지함 폴더에서 가이드 {len(got)}개를 가져왔어요.', fg=COLORS['good'])
+            n = sum(v['added'] for v in got.values())
+            self.note.configure(text=f'inbox 폴더에서 .build {n}개를 가이드 {len(got)}개로 가져왔어요.', fg=COLORS['good'])
 
     def import_files(self):
         paths = filedialog.askopenfilenames(parent=self, title='가이드 ZIP 또는 .build 파일',
                                             filetypes=[('ZIP / 게임 빌드 파일', '*.zip *.build'), ('모든 파일', '*.*')])
         if not paths:
             return
-        got = {}
-        for p in paths:
-            try:
-                for k, v in L.import_path(p).items():
-                    got[k] = got.get(k, 0) + v
-            except Exception as exc:                 # a broken ZIP must not close the window
-                messagebox.showwarning('빌드 라이브러리', f'읽지 못했어요: {p}\n{exc}', parent=self)
-        n = sum(got.values())
-        self.note.configure(text=f'.build {n}개를 가이드 {len(got)}개로 나눠 넣었어요.' if n else
-                            '.build 파일을 찾지 못했어요.', fg=COLORS['good'] if n else COLORS['warn'])
+        try:
+            rep, skipped = L.import_paths(paths)
+        except Exception as exc:                     # a broken ZIP must not close the window
+            messagebox.showwarning('빌드 라이브러리', f'읽지 못했어요: {exc}', parent=self)
+            return
+        ok = any(not k.startswith('_') for k in rep)
+        self.note.configure(text=L.summary(rep, skipped) if ok else '.build 파일을 찾지 못했어요.',
+                            fg=COLORS['good'] if ok else COLORS['warn'])
         self.sc.redraw()
 
     # ------------------------------------------------------------------ cards

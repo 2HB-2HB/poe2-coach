@@ -51,44 +51,82 @@ def _norm(text) -> str:
 
 # ------------------------------------------------------------------ reading what came in
 
-def read_files(path: Path) -> list:
-    """[(container, file name, bytes)] for every .build inside a ZIP (nested ZIPs/folders too) or a .build file."""
-    out, total = [], [0]
+class ReadResult(list):
+    """[(container, file name, bytes)] plus what was left out: .skipped = [(name, why)]."""
+    def __init__(self):
+        super().__init__()
+        self.skipped = []
+
+
+def read_files(path: Path) -> ReadResult:
+    """Every .build inside a ZIP (nested ZIPs/folders too), a folder or a .build file. Limits (file count, file size,
+    total bytes read incl. inner ZIPs) are never passed silently: what's left out is listed in .skipped."""
+    out, total = ReadResult(), [0]
+
+    def take(n, name):
+        if total[0] + n > MAX_TOTAL:
+            out.skipped.append((name, '전체 크기 한도'))
+            return False
+        total[0] += n
+        return True
 
     def add(container, name, raw):
-        if len(out) >= MAX_FILES or len(raw) > MAX_FILE or total[0] + len(raw) > MAX_TOTAL:
-            return
-        total[0] += len(raw)
-        out.append((container, Path(name).name, raw))
+        if len(out) >= MAX_FILES:
+            out.skipped.append((name, '파일 수 한도'))
+        elif len(raw) > MAX_FILE:
+            out.skipped.append((name, '파일이 너무 커요'))
+        else:
+            out.append((container, Path(name).name, raw))
 
     def walk_zip(zf, container, depth):
         for info in zf.infolist():
-            if info.is_dir() or info.file_size > MAX_TOTAL:
+            if info.is_dir():
                 continue
             name = info.filename
             low = name.lower()
             parent = str(Path(name).parent)
             where = container if parent in ('', '.') else f'{container}/{parent}' if container else parent
-            if low.endswith('.build') and info.file_size <= MAX_FILE:
-                add(where, name, zf.read(info))
-            elif low.endswith('.zip') and depth < MAX_DEPTH:
+            if low.endswith('.build'):
+                if info.file_size > MAX_FILE:
+                    out.skipped.append((name, '파일이 너무 커요'))
+                elif take(info.file_size, name):
+                    add(where, name, zf.read(info))
+            elif low.endswith('.zip'):
+                if depth >= MAX_DEPTH:
+                    out.skipped.append((name, 'ZIP이 너무 깊게 들어 있어요'))
+                    continue
+                if not take(info.file_size, name):
+                    continue
                 try:
                     inner = zipfile.ZipFile(io.BytesIO(zf.read(info)))
                 except (zipfile.BadZipFile, OSError):
+                    out.skipped.append((name, '깨진 ZIP'))
                     continue
                 walk_zip(inner, Path(name).stem, depth + 1)
+            else:
+                out.skipped.append((name, '.build가 아니에요'))
 
     path = Path(path)
     if path.suffix.lower() == '.zip':
         with zipfile.ZipFile(path) as zf:
             walk_zip(zf, '', 1)
-    elif path.suffix.lower() == '.build' and path.stat().st_size <= MAX_FILE:
-        add(path.parent.name, path.name, path.read_bytes())
+    elif path.suffix.lower() == '.build':
+        raw = path.read_bytes() if path.stat().st_size <= MAX_FILE else b''
+        if raw:
+            add(path.parent.name, path.name, raw)
+        else:
+            out.skipped.append((path.name, '파일이 너무 커요'))
     elif path.is_dir():
         for p in sorted(path.rglob('*')):
-            if p.suffix.lower() in ('.zip', '.build') and p.is_file():
-                for c, n, raw in read_files(p):
+            if not p.is_file():
+                continue
+            if p.suffix.lower() in ('.zip', '.build'):
+                sub = read_files(p)
+                out.skipped += sub.skipped
+                for c, n, raw in sub:
                     add(c or p.parent.name, n, raw)
+            else:
+                out.skipped.append((p.name, '.build가 아니에요'))
     return out
 
 
@@ -129,14 +167,19 @@ def _slug(text) -> str:
 
 
 def import_files(items) -> dict:
-    """items = [(container, file name, bytes)] -> {guide id: number of files}. Files of one container that didn't
-    match go with the guide most of that container matched; the rest make an 'other_<container>' guide."""
-    listed = guides()
-    rows = []
+    """items = [(container, file name, bytes)] -> {guide id: {'added': n, 'same': n}} plus key '_bad' (unreadable).
+    Files are added to what the guide already has (same content = kept once, same name + other content = both
+    kept); nothing already on the PC is removed (review 2eb6521). A file that matched no guide joins the guide most
+    of its folder matched only when its author is that guide's; otherwise it goes to an 'other_<folder>' guide."""
+    import hashlib
+    listed = {g['id']: g for g in guides()}
+    rows, bad = [], 0
     for container, name, raw in items:
         m = _meta(raw)
         if m:
-            rows.append([container, name, raw, m, match(m, listed)])
+            rows.append([container, name, raw, m, match(m, list(listed.values()))])
+        else:
+            bad += 1
     by_box = {}
     for r in rows:
         if r[4]:
@@ -144,51 +187,113 @@ def import_files(items) -> dict:
             by_box[r[0]][r[4]] += 1
     for r in rows:
         if not r[4]:
-            votes = by_box.get(r[0])
-            r[4] = max(votes, key=votes.get) if votes else 'other_' + _slug(r[0] or r[3]['author'] or 'files')
+            votes = by_box.get(r[0]) or {}
+            best = max(votes, key=votes.get) if votes else None
+            authors = [_norm(a) for a in (listed.get(best) or {}).get('authors', [])]
+            if best and _norm(r[3]['author']) in authors and (not r[3]['asc'] or r[3]['asc'] in listed[best].get('asc', [r[3]['asc']])):
+                r[4] = best
+            else:
+                r[4] = 'other_' + _slug(r[0] or r[3]['author'] or 'files')
     groups = {}
     for container, name, raw, m, gid in rows:
         groups.setdefault(gid, []).append((name, raw, m, container))
     idx = index()
+    report = {}
     for gid, files in groups.items():
         dest = folder() / gid
-        if dest.exists():
-            shutil.rmtree(dest, ignore_errors=True)
         dest.mkdir(parents=True, exist_ok=True)
-        used = set()
+        have = {hashlib.sha1(p.read_bytes()).hexdigest(): p.name for p in dest.glob('*.build')}
+        names = {p.name.lower() for p in dest.glob('*.build')}
+        added = same = 0
         for name, raw, _m, _c in files:
+            h = hashlib.sha1(raw).hexdigest()
+            if h in have:
+                same += 1
+                continue
             fn = re.sub(r'[\\/:*?"<>|]+', '_', name) or 'stage.build'
-            while fn.lower() in used:
-                fn = '_' + fn
-            used.add(fn.lower())
-            (dest / fn).write_bytes(raw)
+            stem, k = fn[:-6] if fn.lower().endswith('.build') else fn, 2
+            while fn.lower() in names:
+                fn = f'{stem} ({k}).build'
+                k += 1
+            tmp = dest / (fn + '.part')
+            tmp.write_bytes(raw)                       # write then rename: a failed write leaves no half file
+            tmp.replace(dest / fn)
+            names.add(fn.lower())
+            have[h] = fn
+            added += 1
         first = files[0][2]
-        idx[gid] = {'files': sorted(used), 'imported': time.strftime('%Y-%m-%d'),
-                    'title': idx.get(gid, {}).get('title') or (files[0][3] or first['author'] or gid),
-                    'author': first['author'], 'asc': first['asc'], 'saved_id': None}
+        old = idx.get(gid, {})
+        idx[gid] = {'files': sorted(p.name for p in dest.glob('*.build')), 'imported': time.strftime('%Y-%m-%d'),
+                    'title': old.get('title') or (files[0][3] or first['author'] or gid),
+                    'author': old.get('author') or first['author'], 'asc': old.get('asc') or first['asc'],
+                    'saved_id': old.get('saved_id') if not added else None}   # new stages: open fresh next time
+        report[gid] = {'added': added, 'same': same}
     _save_index(idx)
-    return {gid: len(f) for gid, f in groups.items()}
+    if bad:
+        report['_bad'] = bad
+    return report
+
+
+def summary(report: dict, skipped=()) -> str:
+    """One line for the window: added / already there / unreadable / left out, and how many guides."""
+    gids = [k for k in report if not k.startswith('_')]
+    added = sum(report[k]['added'] for k in gids)
+    same = sum(report[k]['same'] for k in gids)
+    parts = [f'새로 넣은 .build {added}개 (가이드 {len(gids)}개)']
+    if same:
+        parts.append(f'이미 있던 것 {same}개')
+    if report.get('_bad'):
+        parts.append(f'읽지 못한 파일 {report["_bad"]}개')
+    builds_left = [n for n, why in skipped if why != '.build가 아니에요']
+    if builds_left:
+        parts.append(f'한도·오류로 뺀 것 {len(builds_left)}개')
+    return ' · '.join(parts)
 
 
 def import_path(path) -> dict:
     return import_files(read_files(Path(path)))
 
 
+def import_paths(paths) -> tuple:
+    """Several picked files at once go in as one import. -> (report, skipped)."""
+    items, skipped = [], []
+    for p in paths:
+        got = read_files(Path(p))
+        items += list(got)
+        skipped += got.skipped
+    return import_files(items), skipped
+
+
 def take_inbox() -> dict:
-    """Files dropped into the inbox folder are imported, then removed from it."""
-    got = {}
+    """Files dropped into the inbox are imported. A source that gave at least one guide file and nothing unreadable
+    moves to inbox_done (kept, never deleted); anything else stays in the inbox (review 2eb6521)."""
+    done = folder() / 'inbox_done'
+    total = {}
     for p in sorted(inbox().iterdir()):
-        if p.suffix.lower() in ('.zip', '.build') or p.is_dir():
+        if not (p.suffix.lower() in ('.zip', '.build') or p.is_dir()):
+            continue
+        try:
+            got = read_files(p)
+            rep = import_files(list(got))
+        except (OSError, zipfile.BadZipFile, ValueError):
+            continue
+        gids = [k for k in rep if not k.startswith('_')]
+        for k in gids:
+            t = total.setdefault(k, {'added': 0, 'same': 0})
+            t['added'] += rep[k]['added']
+            t['same'] += rep[k]['same']
+        if gids and not rep.get('_bad') and not [n for n, why in got.skipped if why != '.build가 아니에요']:
+            done.mkdir(parents=True, exist_ok=True)
+            target = done / p.name
+            k = 2
+            while target.exists():
+                target = done / f'{p.stem} ({k}){p.suffix}'
+                k += 1
             try:
-                for k, v in import_path(p).items():
-                    got[k] = got.get(k, 0) + v
-            except (OSError, zipfile.BadZipFile, ValueError):
-                continue
-            try:
-                shutil.rmtree(p) if p.is_dir() else p.unlink()
+                p.replace(target)
             except OSError:
                 pass
-    return got
+    return total
 
 
 # ------------------------------------------------------------------ what's on this PC

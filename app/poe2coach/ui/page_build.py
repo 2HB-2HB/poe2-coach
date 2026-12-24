@@ -465,7 +465,9 @@ class BuildPage(ttk.Frame):
         files = build_library.files_of(gid)
         if not files:
             return
-        self.apply_game_builds(files)
+        before = self.current_id
+        if not self.apply_game_builds(files) or not self.current_id or self.current_id == before:
+            return                     # nothing new was saved: never rename or link the build that was open
         if self.current_id:
             who = ' · '.join(a for a in e.get('authors', []) if a)
             builds_store.rename(self.current_id, (f'{who} · ' if who else '') + (e.get('title_kr') or gid))
@@ -506,13 +508,13 @@ class BuildPage(ttk.Frame):
         if bad:
             messagebox.showwarning('빌드 파일', '읽지 못한 파일:\n' + '\n'.join(bad[:5]), parent=self)
         if not gbs:
-            return
+            return False
         gbs = game_build.sort_stages(gbs)
         try:
             self.state.get_tree()
         except Exception as exc:
             messagebox.showwarning('빌드 파일', f'패시브 트리 데이터를 불러오지 못했어요: {exc}', parent=self)
-            return
+            return False
         self.game_builds = gbs
         self.base_xml = None
         self.stage_rows = [(i, g.stage_title) for i, g in enumerate(gbs, 1)]
@@ -541,6 +543,7 @@ class BuildPage(ttk.Frame):
         self.pick_stage()
         if held:
             self.state.status(held)
+        return True
 
     def stage_xml(self, i):
         """(xml, note, notes) for stage i, without switching to it. None when it can't be made."""
