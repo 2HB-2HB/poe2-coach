@@ -155,9 +155,27 @@ def reliability(count) -> str:
 REL_KO = {'high': '신뢰도 높음', 'mid': '신뢰도 보통', 'low': '신뢰도 낮음 (매물 적음)'}
 
 
+def small_units(r: dict) -> dict:
+    """Under 1 divine the card says the price in exalted (or chaos), user 2026-12-24. Needs the answer's rates."""
+    from .prices import to_small
+    val, rates = r.get('value'), r.get('rates') or {}
+    if r.get('unit') != 'divine' or val is None or val >= 1:
+        return r
+    small = to_small(val, 'divine', rates)
+    if not small:
+        return r
+    k = small[0] / val if val else 0
+    out = dict(r, unit=small[1], value=small[0])
+    for key in ('one', 'low', 'high'):
+        if out.get(key) is not None:
+            out[key] = out[key] * k
+    return out
+
+
 def with_price(view: dict, r: dict, item=None) -> dict:
     """The value box from a price answer (prices.loot_price / the rare trade search). Returns a new view."""
     v = dict(view)
+    r = small_units(r)
     val = r.get('value')
     unit = r.get('unit') or ''
     if val is None:

@@ -177,8 +177,25 @@ def _num(x: float) -> str:
     return f'{x:,.0f}' if abs(x) >= 1000 else f'{x:.3g}'
 
 
+def to_small(value, unit: str, rates: dict):
+    """(value, 'exalted'|'chaos') for a divine amount under 1 when the rates are known, else None."""
+    if unit != 'divine' or value is None or value >= 1 or not rates:
+        return None
+    ex = rates.get('exalted')
+    if ex and value * ex >= 0.1:
+        return value * ex, 'exalted'
+    ch = rates.get('chaos')
+    if ch:
+        return value * ch, 'chaos'
+    return (value * ex, 'exalted') if ex else None
+
+
 def say_price(value: float, unit: str, rates: dict) -> str:
-    """'0.04 디바인 (≈ 7.8 엑잘)': small amounts also in exalted, which is what players trade small things in."""
+    """'1.2 디바인 (≈ 380 엑잘)'; under 1 divine the price is said in exalted ('11.8 엑잘'), or chaos when even that
+    is tiny (user 2026-12-24: below 1 div show the smaller currency)."""
+    small = to_small(value, unit, rates)
+    if small:
+        return f'{_num(small[0])} {UNIT_KO.get(small[1], small[1])}'
     main = f'{_num(value)} {UNIT_KO.get(unit, unit)}'
     ex = rates.get('exalted') if unit != 'exalted' else None
     if ex and value * ex >= 0.1:
@@ -217,6 +234,7 @@ def unique_price(league: str, item: Item):
             if not isinstance(v, (int, float)):
                 break
             return {'name': item.name, 'value': v * to_chaos if to_chaos else None, 'primary': v, 'unit': unit,
+                    'rates': rates,
                     'text': say_price(v, unit, rates),
                     'listings': row.get('listingCount') or row.get('count'), 'source': f'poe.ninja · {lg}', 'league': lg,
                     'change': (row.get('sparkLine') or row.get('sparkline') or {}).get('totalChange'),
@@ -247,6 +265,7 @@ def loot_price(league: str, item: Item):
     if item.rarity == 'Unique':
         r = unique_price(league, item)
         return {'value': r['primary'], 'unit': r['unit'], 'source': r['source'], 'text': r['text'],
+                'rates': r.get('rates') or {},
                 'league': r.get('league'), 'listings': r.get('listings'), 'change': r.get('change'),
                 'spark': r.get('spark') or [], 'mods': r.get('mods') or [],
                 'note': f'매물 {r.get("listings") or "?"}개'}
@@ -262,6 +281,7 @@ def loot_price(league: str, item: Item):
             note = f'{stack}개 = {say_price(one * stack, unit, hit["rates"])} · ' + note
         return {'value': one * stack, 'unit': unit, 'source': f'poe.ninja · {hit["league"]}', 'note': note,
                 'league': hit['league'], 'one': one, 'stack': stack, 'change': hit.get('change'),
+                'rates': hit.get('rates') or {},
                 'spark': hit.get('spark') or [],
                 'text': say_price(one * stack, unit, hit['rates'])}
     return {'value': None, 'unit': '', 'source': '', 'note': '희귀·마법 장비는 공개 시세가 없어요 (앱의 거래소 버튼으로 비슷한 매물 확인)'}

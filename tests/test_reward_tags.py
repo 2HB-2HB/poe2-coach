@@ -160,5 +160,25 @@ class LoopWatchdog(unittest.TestCase):
         self.assertIn('window loop back', out)
 
 
+class SmallUnits(unittest.TestCase):
+    """User 2026-12-24: on the in-game card a price under 1 divine is said in exalted (or chaos)."""
+    R = {'exalted': 315.5, 'chaos': 25.96}
+
+    def test_say_price(self):
+        self.assertEqual(prices.say_price(0.03728, 'divine', self.R), '11.8 엑잘')
+        self.assertTrue(prices.say_price(2.0, 'divine', self.R).startswith('2 디바인'))
+        self.assertIn('카오스', prices.say_price(0.0002, 'divine', self.R))
+
+    def test_card_box_in_exalted(self):
+        from poe2coach.market import price_view
+        v = price_view.with_price({'currency': True, 'stack': 1}, {'value': 0.03728, 'one': 0.03728, 'unit': 'divine',
+                                                                  'rates': self.R, 'source': 's'})
+        self.assertEqual(v['value']['unit'], 'exalted')
+        self.assertEqual(v['value']['unit_name'], 'Exalted Orb')
+        self.assertIn('11.8', v['value']['big'])
+        big = price_view.with_price({}, {'value': 3.5, 'unit': 'divine', 'rates': self.R, 'source': 's'})
+        self.assertEqual(big['value']['unit'], 'divine')
+
+
 if __name__ == '__main__':
     unittest.main()
