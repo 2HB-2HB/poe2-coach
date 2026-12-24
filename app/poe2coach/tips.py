@@ -276,17 +276,51 @@ def _steps(route):
             yield st
 
 
+def _group_names(g) -> str:
+    return ' · '.join(lane[0].get('zone_kr', '') for lane in g.get('lanes') or [] if lane)
+
+
 def where_on_route(area: str):
-    """(act number, step, next step or None) for the area the game log says we're in. An area visited twice
-    (그렐우드 ...) matches its first visit; towns don't count (every act passes them)."""
+    """Where the game log's area sits on the route: {'act', 'visits': [{'step', 'next', 'next_note'}]}, or None.
+    Only the area id is known, not quest progress, so (review 21a7c78):
+      - an area on the route twice (그렐우드, 타락한 광야 ...) gives every visit and no single next zone;
+      - before an any-order group, or at the end of one of its lanes, the next stop is "any of these", not a guess;
+      - towns don't count (every act passes them)."""
     for a in route_data().get('acts', []):
-        steps = list(_steps(a.get('route') or []))
-        for i, st in enumerate(steps):
+        route = a.get('route') or []
+        visits = []
+
+        def after(i):
+            nxt = route[i + 1] if i + 1 < len(route) else None
+            if nxt and nxt.get('lanes'):
+                return None, '순서 자유: ' + _group_names(nxt) + ' 중 아무 데나'
+            return nxt, None
+
+        for i, st in enumerate(route):
+            if st.get('lanes'):
+                for lane in st['lanes']:
+                    for j, ls in enumerate(lane):
+                        if ls.get('area') == area:
+                            if j + 1 < len(lane):
+                                visits.append({'step': ls, 'next': lane[j + 1], 'next_note': None})
+                            else:
+                                nx, _ = after(i)
+                                rest = '순서 자유: 아직 안 간 곳 아무 데나'
+                                if nx:
+                                    rest += f' (다 끝났으면 {nx.get("zone_kr")})'
+                                visits.append({'step': ls, 'next': None, 'next_note': rest})
+                        for sd in ls.get('sides') or []:
+                            if sd.get('area') == area:
+                                visits.append({'step': dict(sd, sides=[]), 'next': ls, 'next_note': None})
+                continue
             if st.get('area') == area and not st.get('town'):
-                return a.get('act'), st, (steps[i + 1] if i + 1 < len(steps) else None)
+                nx, note = after(i)
+                visits.append({'step': st, 'next': nx, 'next_note': note})
             for sd in st.get('sides') or []:
                 if sd.get('area') == area:
-                    return a.get('act'), dict(sd, sides=[], reward_refs=sd.get('reward_refs')), st
+                    visits.append({'step': dict(sd, sides=[]), 'next': st, 'next_note': None})
+        if visits:
+            return {'act': a.get('act'), 'visits': visits}
     return None
 
 

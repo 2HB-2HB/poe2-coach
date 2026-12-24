@@ -404,7 +404,10 @@ class TipsPage(ttk.Frame):
         yy = _bottom(c, t) + px(3)
         cat = T.step_category(st, act, side)          # [스토리] [영구 보상] [전직] [선택]
         cx = x + pad
-        for name in ([('지금 여기', COLORS['good'])] if here else []) + [(n, CAT_COL[n]) for n in cat]:
+        if here:                                  # an area on the route twice: the log can't tell which visit
+            pos = T.where_on_route(st['area'])
+            here_txt = '지금 여기?' if pos and len(pos['visits']) > 1 else '지금 여기'
+        for name in ([(here_txt, COLORS['good'])] if here else []) + [(n, CAT_COL[n]) for n in cat]:
             cx = _chip(c, cx, yy + px(8), name[0], name[1], (FONT[0], FONT[1] - 2)) + px(4)
         if here or cat:
             yy += px(18)
@@ -501,25 +504,45 @@ class TipsPage(ttk.Frame):
         pos = T.where_on_route(zone) if zone else None
         if not pos:
             return y
-        act_no, st, nxt = pos
+        act_no, visits = pos['act'], pos['visits']
         act = next((a for a in cr.get('acts', []) if a.get('act') == act_no), {})
-        miss = [r for r in T.rewards_of(act, st.get('reward_refs')) if self._done_key(r) not in done]
-        for sd in st.get('sides') or []:
-            miss += [r for r in T.rewards_of(act, sd.get('reward_refs')) if self._done_key(r) not in done]
+        miss, seen = [], set()
+        for v in visits:
+            st = v['step']
+            for refs in [st.get('reward_refs')] + [sd.get('reward_refs') for sd in st.get('sides') or []]:
+                for r in T.rewards_of(act, refs):
+                    if self._done_key(r) not in done and id(r) not in seen:
+                        seen.add(id(r))
+                        miss.append(r)
         top = y
         c.create_text(px(24), y + px(14), anchor='w', text='지금', fill=COLORS['good'], font=FONT_B)
         x = px(70)
         t = c.create_text(x, y + px(14), anchor='w', fill=COLORS['fg'], font=FONT_BIG,
-                          text=f'{act_no}장 · {st.get("zone_kr")}')
+                          text=f'{act_no}장 · {visits[0]["step"].get("zone_kr")}')
         x = c.bbox(t)[2] + px(14)
-        if nxt:
+
+        def next_text(v):
+            if v['next']:
+                return '다음: ' + v['next'].get('zone_kr', '') + ('  (마을·순간이동)' if v['next'].get('from_town') else '')
+            return v['next_note'] or ''
+
+        if len(visits) == 1:                   # one visit: the next zone is known
+            if next_text(visits[0]):
+                c.create_text(x, y + px(14), anchor='w', fill=COLORS['gold'], font=FONT_B, text='→ ' + next_text(visits[0]))
+            y += px(32)
+            if visits[0]['step'].get('do_kr'):
+                t = c.create_text(px(24), y, anchor='nw', text='할 일: ' + visits[0]['step']['do_kr'], fill='#c3ccd9',
+                                  font=SMALL, width=W - px(60))
+                y = _bottom(c, t) + px(4)
+        else:                                  # same area twice: the log can't tell which visit, so show both
             c.create_text(x, y + px(14), anchor='w', fill=COLORS['gold'], font=FONT_B,
-                          text=f'→ 다음: {nxt.get("zone_kr")}' + ('  (마을·순간이동)' if nxt.get('from_town') else ''))
-        y += px(32)
-        if st.get('do_kr'):
-            t = c.create_text(px(24), y, anchor='nw', text='할 일: ' + st['do_kr'], fill='#c3ccd9', font=SMALL,
-                              width=W - px(60))
-            y = _bottom(c, t) + px(4)
+                          text='→ 다음: 퀘스트 진행에 따라 달라요 (게임 퀘스트 표시 확인)')
+            y += px(32)
+            for k, v in enumerate(visits):
+                label = '첫 방문' if k == 0 else ('다시 올 때' if len(visits) == 2 else f'{k + 1}번째 방문')
+                t = c.create_text(px(24), y, anchor='nw', fill='#c3ccd9', font=SMALL, width=W - px(60),
+                                  text=f'{label}: {v["step"].get("do_kr") or ""}  →  {next_text(v)}')
+                y = _bottom(c, t) + px(3)
         if miss:
             t = c.create_text(px(24), y, anchor='nw', fill=COLORS['warn'], font=FONT_B, width=W - px(60),
                               text='지금 안 챙기면 돌아와야 해요: ' + ' · '.join(T.reward_look(r)['short'] for r in miss))
@@ -569,6 +592,8 @@ class TipsPage(ttk.Frame):
                 ('보상: ' + r.get('reward_kr', ''), 'good')]
         for o in (r.get('choice') or {}).get('options') or []:
             rows.append(('   ◇ ' + o, 'blue'))
+        if (r.get('choice') or {}).get('options'):     # 1.0: picked rewards can be swapped later (review 21a7c78)
+            rows.append(('받은 뒤에도 패시브 반환 화면(캐릭터 그림 둘레 아이콘)에서 바꿀 수 있어요', 'dim'))
         if r.get('note_kr'):
             rows.append(('※ ' + r['note_kr'], 'dim'))
         conf = T.conf_label(r.get('confidence'))

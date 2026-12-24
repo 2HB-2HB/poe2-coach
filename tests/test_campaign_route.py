@@ -40,10 +40,36 @@ class Route(unittest.TestCase):
         self.assertEqual(T.act_cumulative(6)['spirit'], 100)
 
     def test_where_am_i(self):
-        act, st, nxt = T.where_on_route('G1_11')
-        self.assertEqual((act, st['zone_kr'], nxt['zone_kr']), (1, '사냥터', '오검 농지'))
+        pos = T.where_on_route('G1_11')
+        self.assertEqual(pos['act'], 1)
+        (v,) = pos['visits']
+        self.assertEqual((v['step']['zone_kr'], v['next']['zone_kr']), ('사냥터', '오검 농지'))
         self.assertIsNone(T.where_on_route('G1_town'))             # towns: every act passes them
         self.assertIsNone(T.where_on_route('Conquerors_Prison'))
+
+    def test_revisited_area_has_no_single_next(self):
+        """Review 21a7c78: the log gives only the area id, so a twice-visited area never claims one next zone."""
+        for area in ('G1_4', 'G1_7', 'G3_3', 'G6_1'):
+            pos = T.where_on_route(area)
+            self.assertEqual(len(pos['visits']), 2, area)
+        g = T.where_on_route('G1_4')['visits']
+        self.assertEqual([v['next']['zone_kr'] for v in g], ['붉은 계곡', '으스스한 덩굴'])
+        first, again = T.where_on_route('G6_1')['visits']
+        self.assertIsNone(first['next'])                           # the three dreams come in any order
+        self.assertIn('순서 자유', first['next_note'])
+
+    def test_any_order_group_never_forced(self):
+        before = T.where_on_route('G1_7')['visits'][0]            # just before the two cemetery keys
+        self.assertIsNone(before['next'])
+        self.assertIn('순서 자유', before['next_note'])
+        for area in ('G1_9', 'G1_8'):                              # either key first: no fixed next
+            (v,) = T.where_on_route(area)['visits']
+            self.assertIsNone(v['next'])
+            self.assertIn('아직 안 간 곳', v['next_note'])
+        (v,) = T.where_on_route('G4_1_1')['visits']                # inside a lane the order holds
+        self.assertEqual(v['next']['area'], 'G4_1_2')
+        (v,) = T.where_on_route('G4_1_2')['visits']                # lane end: any other island
+        self.assertIsNone(v['next'])
 
     def test_categories(self):
         act2 = next(a for a in T.tips()['campaign_rewards']['acts'] if a['act'] == 2)
