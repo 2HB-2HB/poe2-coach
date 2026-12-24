@@ -208,9 +208,12 @@ class BuildPage(ttk.Frame):
         self.doll.pack(fill='both', expand=True)
         self.item_box = TextBox(eq, height=6)
         self.item_box.pack(fill='x')
-        eng = ttk.LabelFrame(self, text='PoB2 계산 엔진', padding=6)
+        eng = self.eng_box = ttk.LabelFrame(self, text='PoB2 계산 엔진', padding=6)
+        self._eng_before = vis
         # packed at the bottom before the big skills/gear area: a short window squeezes that area, not this line
-        # (it showed as a black band at 1280x800, home check 2026-12-21)
+        # (it showed as a black band at 1280x800, home check 2026-12-21). Hidden once the engine works and is the
+        # newest PoB2 (home 2026-12-25: nothing to do there, the room goes to skills and gear); the same check and
+        # buttons are in 설정 → 정보 → PoB2 계산 엔진.
         eng.pack(fill='x', side='bottom', before=vis)
         self.engine_var = tk.StringVar(value='확인 전')
         # buttons first, then the text wraps in the room left: a long note squeezed the buttons to ':' (1.6.2 home)
@@ -1054,6 +1057,15 @@ class BuildPage(ttk.Frame):
         self.state.build_stats = res
         self.show_summary(res.get('stats'))
 
+    def _engine_box(self, show):
+        box = getattr(self, 'eng_box', None)
+        if box is None:
+            return
+        if show and not box.winfo_manager():
+            box.pack(fill='x', side='bottom', before=self._eng_before)
+        elif not show and box.winfo_manager():
+            box.pack_forget()
+
     def check_engine(self):
         eng = self.state.engine()
 
@@ -1068,6 +1080,7 @@ class BuildPage(ttk.Frame):
         def bad(m):
             self.state.engine_ok = False
             self.engine_var.set('사용 불가: ' + m.splitlines()[0])
+            self._engine_box(True)                  # needs the player: always in view
             self.state.notify()
         run_bg(self, work, ok, bad)
 
@@ -1082,8 +1095,10 @@ class BuildPage(ttk.Frame):
             # the button says what pressing it does now (home 2026-12-21: "받기" kept showing on the newest PoB2)
             if pob.newer(latest, have):
                 self.pob_btn.configure(text=f'새 버전 받기 ({latest})')
+                self._engine_box(True)
             elif latest and have:
                 self.pob_btn.configure(text='최신 버전 사용 중 ✓')
+                self._engine_box(not self.state.engine_ok)   # working + newest: nothing to do here
             if pob.newer(latest, have):
                 self.engine_var.set(self.engine_var.get().split('  ·  새 PoB2')[0]
                                     + f'  ·  새 PoB2 {latest} 나옴 → 오른쪽 "새 버전 받기" (패치 수치 반영)')
@@ -1122,6 +1137,7 @@ class BuildPage(ttk.Frame):
                 self._pob_busy = False
                 self.engine_var.set(self.engine_var.get().split('  ·  새 PoB2')[0])
                 self.pob_btn.configure(text='최신 버전 사용 중 ✓')
+                self._engine_box(not self.state.engine_ok)
                 messagebox.showinfo('PoB2', f'이미 최신 PoB2 {have}를 쓰고 있어요. 받을 게 없어요.', parent=self)
                 return
             if not messagebox.askyesno('PoB2 받기', f'PoB2 {tag}를 GitHub 공식 저장소(PathOfBuildingCommunity/'

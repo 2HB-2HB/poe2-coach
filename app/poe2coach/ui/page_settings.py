@@ -417,6 +417,26 @@ class SettingsPage(ttk.Frame):
             wraplength=max(px(200), e.width - b1.winfo_reqwidth() - b2.winfo_reqwidth() - px(40))), add='+')
         self.pob.trace_add('write', lambda *_a: self._pob_text())
         self._pob_text()
+        # the build tab hides its engine line when the newest PoB2 works: check / update from here then
+        er = ttk.Frame(f)
+        er.pack(fill='x', pady=(6, 0))
+
+        def build_page():
+            app = getattr(self.state, 'app', None)
+            return (getattr(app, 'pages', None) or {}).get('빌드') if app else None
+
+        def run(name):
+            pg = build_page()
+            if pg is not None and hasattr(pg, name):
+                getattr(pg, name)()
+        button(er, '엔진 확인', lambda: run('check_engine')).pack(side='right')
+        button(er, '새 버전 확인·받기', lambda: run('update_engine')).pack(side='right', padx=8)
+        def status_line():                     # the build page exists once every page is made
+            pg = build_page()
+            if pg is not None and hasattr(pg, 'engine_var'):
+                ttk.Label(er, textvariable=pg.engine_var, justify='left', wraplength=px(700)).pack(
+                    side='left', fill='x', expand=True)
+        self.after(300, status_line)
         ttk.Label(tab_info, text=f'설정·기록 폴더: {paths.user_dir()}', foreground='#9a978f').pack(anchor='w', pady=(8, 0))
 
         # unsaved-changes tracking (menu order and the admin box apply at once and are not counted)
