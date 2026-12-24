@@ -629,6 +629,11 @@ class App:
             self.card.tick()
         except Exception:
             pass
+        try:
+            if self.price_tags is not None:
+                self.price_tags.tick()
+        except Exception:
+            pass
         while self.tray:
             try:
                 ev = self.tray.events.get_nowait()

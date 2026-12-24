@@ -6,6 +6,7 @@ Nothing here reads the screen: the caller gives the rows it already read from th
 """
 from __future__ import annotations
 
+import time
 import tkinter as tk
 
 from . import winapi
@@ -49,6 +50,18 @@ class PriceTags:
         self.pool = []
         self.shown = False
         self._job = None
+        self.shown_at = 0.0
+        self.pressed = winapi.pressed_since       # key-state check (tests swap it)
+
+    def tick(self):
+        """Called often by the app. The tags go away on the first click or Esc after they appear: picking a reward
+        or closing the window is a click/Esc, and walking off is a click too (home 2026-12-24: tags stayed over the
+        map after the expedition window closed). Only key state is looked at; the screen is never read again."""
+        if not self.shown:
+            return
+        hit = self.pressed()
+        if hit and time.monotonic() - self.shown_at > 0.4:
+            self.hide()
 
     def _window(self):
         w = tk.Toplevel(self.root)
@@ -98,6 +111,8 @@ class PriceTags:
                 pass
             winapi.float_on_top(w, x, y, wd, h, alpha=ALPHA)
         self.shown = bool(placed)
+        self.shown_at = time.monotonic()
+        self.pressed()                            # forget the F6 press itself / clicks from before
         print(f'[card] price tags: {len(placed)} rows, best {sum(1 for g in tags if g.get("best"))}', flush=True)
         if seconds:
             self._job = self.root.after(int(seconds * 1000), self.hide)

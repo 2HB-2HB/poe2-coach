@@ -369,6 +369,22 @@ def fkeys_down() -> bool:
     return any(user.GetAsyncKeyState(vk) & 0x8000 for vk in range(0x70, 0x7C))
 
 
+CLOSE_KEYS = (0x01, 0x02, 0x1B)          # left / right mouse button, Esc
+
+
+def pressed_since(keys=CLOSE_KEYS) -> bool:
+    """Was one of these keys/buttons pressed since the last call (or held now)? Key state only: no screen, no
+    clipboard. Used to put away the reward price tags once a reward is picked or the window is closed."""
+    if not IS_WIN:
+        return False
+    hit = False
+    for vk in keys:
+        st = user.GetAsyncKeyState(vk)
+        if st & 0x8001:
+            hit = True
+    return hit
+
+
 def copy_diag() -> str:
     """Why a copy may have done nothing, without reading the clipboard: which window holds it open right now,
     which modifier keys are physically down, and which window is in front."""
