@@ -59,11 +59,13 @@ def _add(kind, payload, name, stage=0):
     _write(folder() / f'{bid}.json', dict(payload, kind=kind))
     d = index()
     old = next((i for i in d['items'] if i['id'] == bid), None)
+    keep = {}
     if old:
         d['items'].remove(old)
         stage = old.get('stage', stage)
         name = old.get('name') or name
-    d['items'].insert(0, {'id': bid, 'name': name, 'kind': kind, 'stage': stage, 'saved': int(time.time())})
+        keep = {k: v for k, v in old.items() if k in ('stage_title', 'stage_key', 'mine')}
+    d['items'].insert(0, dict(keep, id=bid, name=name, kind=kind, stage=stage, saved=int(time.time())))
     # no cap: saved builds are the user's own records and are only removed by the user (review 6253168)
     d['current'] = bid
     _save_index(d)
@@ -102,6 +104,15 @@ def set_current(bid, stage=None, title=None, key=None):
                     i['stage_key'] = key
                 else:
                     i.pop('stage_key', None)
+    _save_index(d)
+
+
+def set_mine(bid, mine: bool):
+    """Whether this saved build is the player's own character (per build, not one global switch)."""
+    d = index()
+    for i in d['items']:
+        if i['id'] == bid:
+            i['mine'] = bool(mine)
     _save_index(d)
 
 

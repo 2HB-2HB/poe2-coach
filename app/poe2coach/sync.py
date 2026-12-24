@@ -98,8 +98,9 @@ def collect(settings=None) -> dict:
     """Everything that follows the player from PC to PC, as {record key: value}."""
     from . import gear_store, builds_store
     out = {}
+    first = gear_store.first_owner()
     for slot, v in gear_store.load(gear_store.DEFAULT).items():    # the first character's gear only
-        out[f'gear/{slot}'] = v
+        out[f'gear/{slot}'] = dict(v, owner=first) if first else v   # whose gear it is travels along
     for slot, text in (_read_json('item_window.json', {}) or {}).items():
         out[f'win/{slot}'] = text
     idx = builds_store.index()
@@ -143,12 +144,16 @@ def apply(changes: dict, settings=None):
         groups.setdefault(k.split('/', 1)[0], {})[k.split('/', 1)[-1]] = v
     if 'gear' in groups:
         d = gear_store.load(gear_store.DEFAULT)
-        for slot, v in groups['gear'].items():
-            if v is None:
-                d.pop(slot, None)
-            else:
-                d[slot] = v
-        gear_store._save(d, gear_store.DEFAULT)
+        first = gear_store.first_owner()
+        other = [v for v in groups['gear'].values() if isinstance(v, dict) and v.get('owner') and first
+                 and v['owner'] != first]
+        if not other:                  # the other PC's first character is another one: leave this PC's gear alone
+            for slot, v in groups['gear'].items():
+                if v is None:
+                    d.pop(slot, None)
+                else:
+                    d[slot] = {k: x for k, x in v.items() if k != 'owner'}
+            gear_store._save(d, gear_store.DEFAULT)
     if 'win' in groups:
         d = _read_json('item_window.json', {}) or {}
         for slot, v in groups['win'].items():

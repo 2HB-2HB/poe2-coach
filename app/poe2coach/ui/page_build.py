@@ -120,6 +120,8 @@ class BuildPage(ttk.Frame):
         menu = tk.Menu(brow, tearoff=0)
         menu.add_command(label='이름 바꾸기', command=self.rename_saved)
         menu.add_command(label='목록에서 지우기', command=self.delete_saved)
+        menu.add_separator()
+        menu.add_command(label='예전 장비를 지금 캐릭터 것으로', command=self.claim_old_gear)
         # a plain button that opens the menu: same height as the boxes beside it (a Menubutton was taller)
         mb = ttk.Button(brow, text='⋯', width=3, style='Tool.TButton')
         mb.configure(command=lambda: menu.tk_popup(mb.winfo_rootx(), mb.winfo_rooty() + mb.winfo_height()))
@@ -256,6 +258,13 @@ class BuildPage(ttk.Frame):
             messagebox.showwarning('빌드', '저장된 빌드 파일을 읽지 못했어요.', parent=self)
             return
         meta = next((i for i in builds_store.items() if i['id'] == bid), {})
+        was_current = (builds_store.index().get('current') == bid)
+        if 'mine' in meta:
+            self._mine_flag(meta['mine'])
+        elif was_current:                        # saved before 2.1.7: the open build keeps the old switch
+            builds_store.set_mine(bid, self.state.settings.build_is_mine)
+        else:
+            self._mine_flag(False)
         self.current_id = bid
         builds_store.set_current(bid)
         if data.get('kind') == 'files':
@@ -304,6 +313,10 @@ class BuildPage(ttk.Frame):
     def _set_mine(self):
         self.state.settings.build_is_mine = bool(self.mine.get())
         self.state.settings.save()
+        if self.current_id:
+            builds_store.set_mine(self.current_id, self.state.settings.build_is_mine)
+        if self.state.settings.build_is_mine and self.state.build is not None:
+            self.state.claim_character(self.state.build)        # now it's a character (level, gear)
         self.state.status(self.state.input_summary())
         if self.state.build:
             self.show_summary()
@@ -353,6 +366,32 @@ class BuildPage(ttk.Frame):
                 return j, held
             held = held or self._held_text(want, need)
         return 0, held
+
+    def claim_old_gear(self):
+        """The gear registered before 2.1.6 went to the wrong character: give it to the character in use."""
+        from .. import gear_store
+        own = gear_store.owner()
+        if not own:
+            messagebox.showinfo('예전 장비', '먼저 내 캐릭터 빌드를 열어 주세요 ("이 빌드는 내 캐릭터예요" 체크).', parent=self)
+            return
+        first = gear_store.first_owner()
+        if first == own:
+            messagebox.showinfo('예전 장비', '예전 장비는 이미 지금 캐릭터 것이에요.', parent=self)
+            return
+        if not messagebox.askyesno('예전 장비', f'예전에 등록한 장비를 {self.char_label(own, 0)} 것으로 바꿀까요?\n'
+                                   f'(지금 주인: {self.char_label(first, 0) if first else "없음"} · 아무 파일도 지우지 않아요)',
+                                   parent=self):
+            return
+        gear_store.claim_default(own)
+        if self.state.build_xml:
+            self.calc(quiet=True)
+
+    def _mine_flag(self, value):
+        """Set 'this build is my character' before the build goes in (review 8371c88: a reference build never
+        takes over a character's level or gear)."""
+        self.state.settings.build_is_mine = bool(value)
+        if hasattr(self, 'mine'):
+            self.mine.set(bool(value))
 
     # ------------------------------------------------------------ characters (one record per class/ascendancy)
     @staticmethod
@@ -463,12 +502,16 @@ class BuildPage(ttk.Frame):
         active = st['active'][0]
         self.stage.current(max(0, min(active, len(st['specs'])) - 1) if st['specs'] else 0)
         self.stage_note.set(f'단계 {len(st["specs"])}개' if len(st['specs']) > 1 else '')
+        if save:
+            self._mine_flag(getattr(self, '_next_mine', False))   # a new build is a reference until ticked
+            self._next_mine = False
         self.state.set_build(xml, s)
         self.state.settings.last_build_code = self.code.get()
         self.state.settings.save()
         if save:
             cls = CLASS_KO.get(s.class_name, s.class_name)
             self.current_id = builds_store.save_code(self.code.get(), f'{cls} {s.ascendancy or ""} 레벨 {s.level}'.replace('  ', ' '))
+            builds_store.set_mine(self.current_id, self.state.settings.build_is_mine)
             self.fill_saved()
         self.show_summary()
         want = builds_store.stage_for_level(self.stage_ranges(), self.state.settings.char_level)
@@ -509,6 +552,7 @@ class BuildPage(ttk.Frame):
                     widen = True
                     item = next((i for i in builds_store.items() if i.get('id') == sid), {})
                     keep_title, keep_key = item.get('stage_title'), item.get('stage_key')
+                    self._next_mine = bool(item.get('mine'))      # the copy stays the same character's
                 else:
                     build_library.clear_new(gid)
             if not widen:
@@ -568,6 +612,9 @@ class BuildPage(ttk.Frame):
         if not gbs:
             return False
         gbs = game_build.sort_stages(gbs)
+        if save:
+            self._mine_flag(getattr(self, '_next_mine', False))   # a new build is a reference until ticked
+            self._next_mine = False
         try:
             self.state.get_tree()
         except Exception as exc:
@@ -588,6 +635,7 @@ class BuildPage(ttk.Frame):
         if save:
             name = re.sub(r'\s+', ' ', gbs[-1].name)[:40] + (f' 외 {len(gbs) - 1}개' if len(gbs) > 1 else '')
             self.current_id = builds_store.save_files(kept, name)
+            builds_store.set_mine(self.current_id, self.state.settings.build_is_mine)
             self.fill_saved()
         held = ''
         if not save and not stage_title and stage is not None:

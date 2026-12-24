@@ -258,11 +258,11 @@ class AppState:
         return self.tree
 
     # ---- build
-    def set_build(self, xml, summary, gear=True, from_screen=False, delta=None):
-        self.gear_put = 0
-        self.gear_slots = []                   # which slots hold MY registered gear (the rest = the build's own items)
-        self.stage_delta = delta
-        if summary is not None and getattr(summary, 'class_name', ''):
+    def claim_character(self, summary):
+        """My own build is in use: its class/ascendancy is the character whose level and gear are used."""
+        if summary is not None and getattr(summary, 'class_name', '') and self.settings.build_is_mine:
+            # only my own character's build moves the character in use (review 8371c88): a guide / someone
+            # else's build is looked at without taking over any character's level or gear
             from .. import gear_store, chars
             key = gear_store.char_key(summary.class_name, getattr(summary, 'ascendancy', ''))
             old = gear_store.owner()
@@ -284,6 +284,12 @@ class AppState:
             except Exception:
                 traceback.print_exc()
             gear_store.set_owner(key)
+
+    def set_build(self, xml, summary, gear=True, from_screen=False, delta=None):
+        self.gear_put = 0
+        self.gear_slots = []                   # which slots hold MY registered gear (the rest = the build's own items)
+        self.stage_delta = delta
+        self.claim_character(summary)
         if gear and self.settings.use_my_gear and xml:
             try:
                 from .. import gear_store

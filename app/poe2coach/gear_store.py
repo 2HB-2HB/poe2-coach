@@ -39,6 +39,15 @@ def set_owner(key):
         return
     first = first_owner()
     took_asc = bool(_OWNER and _OWNER.endswith('/') and key.startswith(_OWNER) and key != _OWNER)
+    if first is None:
+        legacy = paths.user_dir() / DEFAULT
+        backup = paths.user_dir() / 'gear.before-2.1.7.json'
+        if legacy.exists() and not backup.exists():
+            try:
+                import shutil
+                shutil.copyfile(legacy, backup)               # untouched copy of the one shared gear file
+            except OSError:
+                pass
     if first is None or (took_asc and first == _OWNER):     # same character, now with its ascendancy
         p = _owners_file()
         tmp = p.with_suffix('.tmp')
@@ -58,6 +67,28 @@ def set_owner(key):
 
 def owner():
     return _OWNER
+
+
+def claim_default(key=None):
+    """Fix a wrong first owner: the character in use (or key) takes the old gear.json. Its own separate file, if
+    any, is kept as gear_<slug>.before-claim.json; nothing is deleted. Returns the new first owner."""
+    global _OWNER
+    key = key or _OWNER
+    if not key:
+        return first_owner()
+    keep, _OWNER = _OWNER, key
+    own = _file()
+    if own.name != DEFAULT and own.exists():
+        try:
+            own.replace(own.with_name(own.stem + '.before-claim.json'))
+        except OSError:
+            pass
+    _OWNER = keep
+    p = _owners_file()
+    tmp = p.with_suffix('.tmp')
+    tmp.write_text(json.dumps({'default_owner': key}, ensure_ascii=False), encoding='utf-8')
+    tmp.replace(p)
+    return key
 
 
 def _file(name=None):

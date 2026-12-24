@@ -1541,7 +1541,13 @@ class App:
         who = builds_store.who_from_text(text)
         print(f'[read] F6 level {lv}: character {"seen " + who["class"] + "/" + str(who["asc"]) if who else "not read"}',
               flush=True)
-        if builds_store.other_character(who, self.state.build):
+        me = self.state.build
+        if not self.state.settings.build_is_mine:          # a guide is open: compare with the character in use
+            from .. import gear_store
+            from types import SimpleNamespace
+            own = gear_store.owner()
+            me = SimpleNamespace(class_name=own.split('/')[0], ascendancy=own.split('/')[1]) if own else None
+        if builds_store.other_character(who, me):
             self._other_character(ctx, lv, who)
             return
         title = self.pages['빌드'].set_char_level(lv, source='화면에서 읽음')
@@ -1555,6 +1561,11 @@ class App:
         """Another class/ascendancy is on screen: nothing of the loaded build changes (level, stage, guide)."""
         from .. import builds_store, build_library
         b = self.state.build
+        if not self.state.settings.build_is_mine:
+            from .. import gear_store
+            from types import SimpleNamespace
+            own = gear_store.owner() or '/'
+            b = SimpleNamespace(class_name=own.split('/')[0], ascendancy=own.split('/')[1])
         seen = ' · '.join(x for x in (builds_store.CLASS_KR.get(who['class'], who['class']),
                                        builds_store.asc_kr(who['asc']) if who.get('asc') else '') if x)
         mine = ' · '.join(x for x in (builds_store.CLASS_KR.get(b.class_name, b.class_name),
@@ -1580,8 +1591,7 @@ class App:
             if guides:
                 rows.append((f'이 캐릭터 빌드: 앱 → 빌드 → 📚 빌드 라이브러리 ({builds_store.asc_kr(who["asc"])} 가이드 {len(guides)}개)',
                              'gold'))
-            else:
-                rows.append(('이 캐릭터 빌드를 불러오면 그 빌드에 레벨이 들어가요', 'dim'))
+            rows.append(('그 빌드를 열고 "이 빌드는 내 캐릭터예요"를 체크하면 다음부터 F6으로 바로 바뀌어요', 'dim'))
             self.card.show(ctx, rows, 8)
 
     def read_level(self):
