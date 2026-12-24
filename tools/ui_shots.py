@@ -1,0 +1,106 @@
+"""Screenshots of every coach screen with sample data, for the GitHub release page (user 2026-12-24: "업데이트
+올릴때마다 스크린샷"). Linux + Xvfb only; no game, no account, no network writes.
+
+    xvfb-run -a -s "-screen 0 1280x800x24" python3 tools/ui_shots.py OUT_DIR [APP_DIR]
+
+APP_DIR = an older checkout's app/ folder to take "before" pictures with the same steps. Sample data only: the
+test build fixture and made-up gear, a fresh empty user folder, so nothing personal can show up."""
+import os
+import subprocess
+import sys
+import tempfile
+import time
+from pathlib import Path
+
+OUT = Path(sys.argv[1])
+HERE = Path(__file__).resolve().parents[1]
+APP = Path(sys.argv[2]).resolve() if len(sys.argv) > 2 else HERE / 'app'
+sys.path.insert(0, str(APP))
+os.environ['LOCALAPPDATA'] = tempfile.mkdtemp()
+OUT.mkdir(parents=True, exist_ok=True)
+# PoB2 engine: POE2COACH_POB (a PoB2 folder) + POE2COACH_LUAJIT, as for tests/test_engine.py
+if os.environ.get('POE2COACH_POB'):
+    import json
+    ud = Path(os.environ['LOCALAPPDATA']) / 'POE2Coach'
+    ud.mkdir(parents=True, exist_ok=True)
+    (ud / 'settings.json').write_text(json.dumps({'pob_dir': os.environ['POE2COACH_POB'],
+                                                  'luajit': os.environ.get('POE2COACH_LUAJIT', ''),
+                                                  'league': 'Conquerors of Wraeclast',
+                                                  # the PoB2 in use counts as the newest (no GitHub question)
+                                                  'pob_latest': os.environ.get('POE2COACH_POB_TAG', 'v0.26.0'),
+                                                  'pob_latest_day': time.strftime('%Y-%m-%d')}),
+                                       encoding='utf-8')
+
+import tkinter as tk  # noqa: E402
+
+from poe2coach.ui import updater  # noqa: E402
+
+updater.check_on_start = lambda *a, **k: None          # no "new version" button in the pictures
+from poe2coach.ui import app as appmod  # noqa: E402
+
+GEAR = {
+    'Helmet': ('Helmets', 'Storm Crown', 'Sorcerous Tiara'),
+    'Body Armour': ('Body Armours', 'Grim Shell', 'Rogue Armour'),
+    'Gloves': ('Gloves', 'Grim Grasp', 'Vaal Wraps'),
+    'Boots': ('Boots', 'Dread Stride', 'Quickslip Shoes'),
+    'Belt': ('Belts', 'Rage Cord', 'Long Belt'),
+}
+
+
+def gear_text(cls, name, base):
+    return (f'Item Class: {cls}\nRarity: Rare\n{name}\n{base}\n--------\nItem Level: 80\n--------\n'
+            '+80 to maximum Life\n+35% to Cold Resistance\n+30% to Fire Resistance\n')
+
+
+def shot(root, name):
+    for _ in range(6):
+        root.update()
+        time.sleep(0.15)
+    subprocess.run(['import', '-window', 'root', '-crop', '1280x800+0+0', str(OUT / f'{name}.png')], check=False)
+    print('shot', name, flush=True)
+
+
+def main():
+    root = tk.Tk()
+    app = appmod.App(root)
+    root.geometry('1280x800+0+0')
+    root.update()
+    code = (HERE / 'tests' / 'fixtures' / 'deadeye-10div-t15.code').read_text(encoding='utf-8').strip()
+    pb = app.pages['빌드']
+    try:
+        pb.code.set(code)
+        pb.load(quiet=True)
+    except Exception as exc:                        # noqa: BLE001
+        print('build load:', exc)
+    try:
+        from poe2coach import gear_store
+        for slot, (c, n, b) in GEAR.items():
+            gear_store.put(slot, gear_text(c, n, b), n)
+        if hasattr(app.pages['아이템 평가'], 'reload_gear'):
+            app.pages['아이템 평가'].reload_gear()
+    except Exception as exc:                        # noqa: BLE001
+        print('gear:', exc)
+    root.after(0, lambda: None)
+    t_end = time.time() + 25                        # let the PoB2 calculation finish
+    while time.time() < t_end:
+        root.update()
+        time.sleep(0.1)
+    for i, title in enumerate(app.nav.order(), 1):
+        try:
+            app.show(title)
+        except Exception as exc:                    # noqa: BLE001
+            print('show', title, exc)
+            continue
+        shot(root, f'{i:02d}_{title.replace(" ", "")}')
+    ip = app.pages['아이템 평가']
+    app.show('아이템 평가')
+    try:
+        ip.receive(gear_text('Rings', 'Woe Loop', 'Gold Ring').replace('+35% to Cold', '+20% to Lightning'))
+    except Exception as exc:                        # noqa: BLE001
+        print('item:', exc)
+    shot(root, '99_아이템평가_주운아이템평가')
+    root.destroy()
+    os._exit(0)
+
+
+main()
