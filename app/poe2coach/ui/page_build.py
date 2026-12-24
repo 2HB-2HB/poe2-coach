@@ -132,6 +132,8 @@ class BuildPage(ttk.Frame):
                          command=lambda: self.set_char_level(self.char_level.get(), source='직접'))
         sp.pack(side='left', padx=4)
         sp.bind('<Return>', lambda _e: self.set_char_level(self.char_level.get(), source='직접'))
+        self.offer_btn = ttk.Button(brow, text='', style='Tool.TButton', command=self._take_offer)
+        self._offered = 0                       # a level F6 read without knowing whose it is (waits for a click)
         self.level_note = ttk.Label(brow, text='', foreground='#9a978f')
         self.level_note.pack(side='left')
         self._level_note()
@@ -367,6 +369,18 @@ class BuildPage(ttk.Frame):
             held = held or self._held_text(want, need)
         return 0, held
 
+    def offer_level(self, lv):
+        self._offered = int(lv)
+        self.offer_btn.configure(text=f'F6 레벨 {lv} 넣기')
+        if not self.offer_btn.winfo_ismapped():
+            self.offer_btn.pack(side='left', padx=2, before=self.level_note)
+
+    def _take_offer(self):
+        lv, self._offered = self._offered, 0
+        self.offer_btn.pack_forget()
+        if lv:
+            self.set_char_level(lv, source='화면에서 읽음 (확인)')
+
     def claim_old_gear(self):
         """The gear registered before 2.1.6 went to the wrong character: give it to the character in use."""
         from .. import gear_store
@@ -503,8 +517,7 @@ class BuildPage(ttk.Frame):
         self.stage.current(max(0, min(active, len(st['specs'])) - 1) if st['specs'] else 0)
         self.stage_note.set(f'단계 {len(st["specs"])}개' if len(st['specs']) > 1 else '')
         if save:
-            self._mine_flag(getattr(self, '_next_mine', False))   # a new build is a reference until ticked
-            self._next_mine = False
+            self._mine_flag(False)             # a pasted code is a reference until ticked
         self.state.set_build(xml, s)
         self.state.settings.last_build_code = self.code.get()
         self.state.settings.save()
@@ -538,7 +551,7 @@ class BuildPage(ttk.Frame):
         if not e:
             return
         sid = e.get('saved_id')
-        keep_title, keep_key, widen = None, None, False
+        keep_title, keep_key, keep_mine, widen = None, None, False, False
         if sid and builds_store.load(sid):
             if e.get('new_files'):
                 ans = messagebox.askyesnocancel(
@@ -552,7 +565,7 @@ class BuildPage(ttk.Frame):
                     widen = True
                     item = next((i for i in builds_store.items() if i.get('id') == sid), {})
                     keep_title, keep_key = item.get('stage_title'), item.get('stage_key')
-                    self._next_mine = bool(item.get('mine'))      # the copy stays the same character's
+                    keep_mine = bool(item.get('mine'))            # the copy stays the same character's
                 else:
                     build_library.clear_new(gid)
             if not widen:
@@ -562,7 +575,7 @@ class BuildPage(ttk.Frame):
         if not files:
             return
         before = self.current_id
-        ok = self.apply_game_builds(files, stage_title=keep_title, stage_key=keep_key) if (keep_title or keep_key) \
+        ok = self.apply_game_builds(files, stage_title=keep_title, stage_key=keep_key, mine=keep_mine) if widen \
             else self.apply_game_builds(files)
         if not ok or not self.current_id or self.current_id == before:
             return                     # nothing new was saved: never rename or link the build that was open
@@ -594,7 +607,7 @@ class BuildPage(ttk.Frame):
             messagebox.showwarning('빌드 파일', '읽지 못한 파일:\n' + '\n'.join(bad[:5]), parent=self)
         self.apply_game_builds(files)
 
-    def apply_game_builds(self, files, stage=0, save=True, stage_title=None, stage_key=None):
+    def apply_game_builds(self, files, stage=0, save=True, stage_title=None, stage_key=None, mine=False):
         import hashlib
         from ..build import game_build
         gbs, bad, kept = [], [], []
@@ -612,14 +625,13 @@ class BuildPage(ttk.Frame):
         if not gbs:
             return False
         gbs = game_build.sort_stages(gbs)
-        if save:
-            self._mine_flag(getattr(self, '_next_mine', False))   # a new build is a reference until ticked
-            self._next_mine = False
         try:
             self.state.get_tree()
         except Exception as exc:
             messagebox.showwarning('빌드 파일', f'패시브 트리 데이터를 불러오지 못했어요: {exc}', parent=self)
             return False
+        if save:                       # only now, after every check passed (review 26c1c71)
+            self._mine_flag(mine)      # a new build is a reference unless this import says otherwise
         self.game_builds = gbs
         self.base_xml = None
         seen = {}

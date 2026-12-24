@@ -207,7 +207,7 @@ class OpenGuideSafety(unittest.TestCase):
         pg.open_saved = lambda *a, **k: calls.append('old')
         pg.fill_saved = lambda: None
 
-        def apply(files, stage_title=None, stage_key=None):
+        def apply(files, stage_title=None, stage_key=None, mine=False):
             calls.append(stage_title)
             pg.current_id = builds_store.save_files([('b.build', 'y')], 'new')
             return True

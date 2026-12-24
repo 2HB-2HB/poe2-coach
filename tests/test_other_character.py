@@ -52,7 +52,8 @@ class AppPath(unittest.TestCase):
         fake = SimpleNamespace()
         fake.state = SimpleNamespace(build=SimpleNamespace(class_name='Ranger', ascendancy='Deadeye'),
                                      settings=SimpleNamespace(advice_card=True, build_is_mine=True), status=lambda m: calls.append(m))
-        fake.pages = {'빌드': SimpleNamespace(set_char_level=lambda lv, source='': calls.append(('set', lv)) or 't')}
+        fake.pages = {'빌드': SimpleNamespace(set_char_level=lambda lv, source='': calls.append(('set', lv)) or 't',
+                                             offer_level=lambda lv: calls.append(('offer', lv)))}
         fake.card = SimpleNamespace(show=lambda ctx, rows, t: cards.append(rows))
         fake._other_character = A.App._other_character.__get__(fake)
         fake._lv_text = PANEL
@@ -63,9 +64,14 @@ class AppPath(unittest.TestCase):
         fake._lv_text = '레벨 62 데드아이'
         A.App._level_found(fake, None, 62)
         self.assertIn(('set', 62), calls)
-        fake._lv_text = '레벨 62'                                # class not read: same as before (no guess)
+        fake._lv_text = '레벨 62'                                # only the number: offered, nothing written
         A.App._level_found(fake, None, 63)
-        self.assertIn(('set', 63), calls)
+        self.assertNotIn(('set', 63), calls)
+        self.assertIn(('offer', 63), calls)
+        fake.state.build = None                                  # no character at all yet: nothing to spoil
+        fake._lv_text = '레벨 64'
+        A.App._level_found(fake, None, 64)
+        self.assertIn(('set', 64), calls)
 
 
 class Characters(unittest.TestCase):
@@ -175,6 +181,19 @@ class Characters(unittest.TestCase):
         got = gear_store.load(gear_store.DEFAULT)['Helmet']
         self.assertEqual(got['text'], 'new ranger helm')
         self.assertNotIn('owner', got)
+
+    def test_sync_needs_the_other_pcs_owner(self):
+        from poe2coach import gear_store, sync
+        (self.tmp / 'gear.json').write_text('{"Helmet": {"text": "ranger helm", "name": "h"}}', encoding='utf-8')
+        st = self.state(67)
+        st.set_build(None, self.summary('Ranger', 'Deadeye'))
+        self.assertEqual(sync.collect()['meta/gear_owner'], 'Ranger/Deadeye')
+        for owner in (None, 'Shadow/Infiltrator'):               # older coach / another first character
+            sync.apply({'gear/Helmet': None}, remote_owner=owner)     # a removal only
+            sync.apply({'gear/Boots': {'text': 'b', 'name': 'b'}}, remote_owner=owner)
+            self.assertEqual(sorted(gear_store.load(gear_store.DEFAULT)), ['Helmet'])
+        sync.apply({'gear/Helmet': None}, remote_owner='Ranger/Deadeye')
+        self.assertEqual(gear_store.load(gear_store.DEFAULT), {})
 
     def test_f6_switches_to_the_alts_build(self):
         from poe2coach.ui import app as A

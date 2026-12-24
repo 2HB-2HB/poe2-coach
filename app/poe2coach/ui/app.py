@@ -1550,6 +1550,15 @@ class App:
         if builds_store.other_character(who, me):
             self._other_character(ctx, lv, who)
             return
+        if who is None and me is not None and '빌드' in self.pages and hasattr(self.pages['빌드'], 'offer_level'):
+            # only the number was read: whose level it is isn't known, so nothing is written yet (review 26c1c71)
+            self.pages['빌드'].offer_level(lv)
+            self.state.status(f'레벨 {lv}만 읽었어요 (캐릭터는 못 읽음). 맞으면 빌드 탭에서 "레벨 {lv} 넣기"를 눌러 주세요.')
+            if self.state.settings.advice_card:
+                self.card.show(ctx, [(f'레벨 {lv}로 보여요', 'title'),
+                                     ('어느 캐릭터인지는 못 읽어서 아직 안 넣었어요', 'body'),
+                                     ('"레벨 N 전직" 줄에 마우스를 올리고 다시 F6 · 또는 앱 빌드 탭에서 "넣기"', 'dim')], 7)
+            return
         title = self.pages['빌드'].set_char_level(lv, source='화면에서 읽음')
         if self.state.settings.advice_card:
             rows = [(f'캐릭터 레벨 {lv}', 'title')]

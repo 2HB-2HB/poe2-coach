@@ -101,6 +101,8 @@ def collect(settings=None) -> dict:
     first = gear_store.first_owner()
     for slot, v in gear_store.load(gear_store.DEFAULT).items():    # the first character's gear only
         out[f'gear/{slot}'] = dict(v, owner=first) if first else v   # whose gear it is travels along
+    if first:
+        out['meta/gear_owner'] = first                     # also says whose gear a removal belongs to
     for slot, text in (_read_json('item_window.json', {}) or {}).items():
         out[f'win/{slot}'] = text
     idx = builds_store.index()
@@ -136,8 +138,14 @@ def collect(settings=None) -> dict:
     return out
 
 
-def apply(changes: dict, settings=None):
-    """Write records that came from the other PC ({key: value, or None = removed there})."""
+_UNCHECKED = object()
+
+
+def apply(changes: dict, settings=None, remote_owner=_UNCHECKED):
+    """Write records that came from the other PC ({key: value, or None = removed there}). remote_owner = the
+    other PC's first character (None = an older coach that doesn't say): gear changes, removals included, are
+    applied only when it is this PC's first character too (review 26c1c71). A player's explicit pick in the
+    conflict list passes nothing and is applied as picked."""
     from . import gear_store, builds_store
     groups = {}
     for k, v in changes.items():
@@ -147,6 +155,8 @@ def apply(changes: dict, settings=None):
         first = gear_store.first_owner()
         other = [v for v in groups['gear'].values() if isinstance(v, dict) and v.get('owner') and first
                  and v['owner'] != first]
+        if remote_owner is not _UNCHECKED and first and remote_owner != first:
+            other = other or ['owner unknown or different']
         if not other:                  # the other PC's first character is another one: leave this PC's gear alone
             for slot, v in groups['gear'].items():
                 if v is None:
@@ -362,7 +372,7 @@ def run(settings=None, now=None) -> dict:
         base = c.get('base') or {}
         out, to_apply, conflicts = merge(base, local, remote)
         if to_apply:
-            apply(to_apply, settings)
+            apply(to_apply, settings, remote_owner=remote.get('meta/gear_owner'))
         changed_remote = _h(out) != _h(remote)
         new_sha = sha
         if changed_remote or sha is None:

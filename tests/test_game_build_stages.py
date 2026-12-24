@@ -181,6 +181,21 @@ class PageStages(unittest.TestCase):
             got = pg.game_builds[pg.stage.current()]
             self.assertEqual(len(got.passives), len(b['passives']))
 
+    def test_failed_import_keeps_mine_flag(self):
+        """Review 26c1c71: a failed new import (bad files or tree error) never changes the 'my character' tick."""
+        flags = []
+        pg = self.page(70, tree_ok=False)
+        pg._mine_flag = lambda v: flags.append(v)
+        from poe2coach.ui import page_build
+        orig = page_build.messagebox.showwarning
+        page_build.messagebox.showwarning = lambda *a, **k: None
+        try:
+            self.assertFalse(pg.apply_game_builds(self.files(), save=True, mine=True))
+            self.assertFalse(pg.apply_game_builds([('x.build', b'nope')], save=True, mine=True))
+        finally:
+            page_build.messagebox.showwarning = orig
+        self.assertEqual(flags, [])
+
     def test_failed_check_is_not_a_pass(self):
         pg = self.page(90)
         pg.apply_game_builds(self.files(), save=False, stage=None)
