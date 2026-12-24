@@ -226,7 +226,9 @@ def import_files(items) -> dict:
         idx[gid] = {'files': sorted(p.name for p in dest.glob('*.build')), 'imported': time.strftime('%Y-%m-%d'),
                     'title': old.get('title') or (files[0][3] or first['author'] or gid),
                     'author': old.get('author') or first['author'], 'asc': old.get('asc') or first['asc'],
-                    'saved_id': old.get('saved_id') if not added else None}   # new stages: open fresh next time
+                    'saved_id': old.get('saved_id'),
+                    # stages added after the guide was opened: the card asks before making a widened copy
+                    'new_files': (old.get('new_files', 0) + added) if old.get('saved_id') else 0}
         report[gid] = {'added': added, 'same': same}
     _save_index(idx)
     if bad:
@@ -258,7 +260,11 @@ def import_paths(paths) -> tuple:
     """Several picked files at once go in as one import. -> (report, skipped)."""
     items, skipped = [], []
     for p in paths:
-        got = read_files(Path(p))
+        try:
+            got = read_files(Path(p))
+        except (OSError, zipfile.BadZipFile, ValueError):
+            skipped.append((Path(p).name, '읽지 못한 ZIP/파일'))   # one bad pick never stops the others
+            continue
         items += list(got)
         skipped += got.skipped
     return import_files(items), skipped
@@ -325,6 +331,14 @@ def set_saved(gid, saved_id):
     d = index()
     if gid in d:
         d[gid]['saved_id'] = saved_id
+        d[gid]['new_files'] = 0
+        _save_index(d)
+
+
+def clear_new(gid):
+    d = index()
+    if gid in d:
+        d[gid]['new_files'] = 0
         _save_index(d)
 
 
@@ -333,10 +347,12 @@ def entries() -> list:
     idx = index()
     out = []
     for g in guides():
-        out.append(dict(g, have=len(idx.get(g['id'], {}).get('files', [])), saved_id=idx.get(g['id'], {}).get('saved_id')))
+        v = idx.get(g['id'], {})
+        out.append(dict(g, have=len(v.get('files', [])), saved_id=v.get('saved_id'), new_files=v.get('new_files', 0)))
     for gid, v in idx.items():
         if gid.startswith('other_'):
             out.append({'id': gid, 'title_kr': v.get('title') or gid, 'authors': [v.get('author', '')],
                         'asc': [v.get('asc')] if v.get('asc') else [], 'group': '가져온 다른 가이드',
-                        'have': len(v.get('files', [])), 'saved_id': v.get('saved_id'), 'stages': []})
+                        'have': len(v.get('files', [])), 'saved_id': v.get('saved_id'),
+                        'new_files': v.get('new_files', 0), 'stages': []})
     return out

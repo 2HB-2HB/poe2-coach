@@ -16,6 +16,7 @@
    "db_act5": "https://poe2db.tw/kr/Act_5",
    "db_act6": "https://poe2db.tw/kr/Act_6",
    "db_quest": "https://poe2db.tw/kr/Quest",
+   "db_tribal": "https://poe2db.tw/kr/Tribal_Medicine",
    "db_vows": "https://poe2db.tw/kr/Ancient_Vows",
    "db_book": "https://poe2db.tw/kr/Book_of_Specialisation",
    "db_tome": "https://poe2db.tw/kr/Mist-shrouded_Tome",
@@ -359,7 +360,7 @@
      {
       "area": "G4_3_1",
       "zone_kr": "와카파누 섬",
-      "do_kr": "거대한 백색 괴수를 잡고 카이마나에게 전달",
+      "do_kr": "섬에서 거대한 백색 괴수 처치 → 상어 지느러미 줍기 → 카이마나에게 전달",
       "reward_kr": "둘 중 하나 선택",
       "kind": "other",
       "choice": {
@@ -369,11 +370,12 @@
        ],
        "changeable": null
       },
-      "note_kr": "데드아이처럼 회피 위주면 카옴 쪽이 단순하고 확실해. (우리 의견)",
+      "note_kr": "괴수는 와카파누 섬 필드에 있고, 노래하는 암굴 보스(디아모라)와는 달라. 지느러미는 응가카누의 카이마나에게 주고, 퀘스트 일지가 킹스마치로 가라고 하면 킹스마치의 카이마나에게 줘. 받은 가르침은 인벤토리에서 사용해야 효과가 붙어. 데드아이처럼 회피 위주면 카옴 쪽이 단순하고 확실해. (우리 의견)",
       "confidence": "game",
       "sources": [
        "db_act4",
-       "db_quest"
+       "db_quest",
+       "db_tribal"
       ],
       "in_app_data": true
      },

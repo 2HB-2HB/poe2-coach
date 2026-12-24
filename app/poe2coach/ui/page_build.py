@@ -459,14 +459,31 @@ class BuildPage(ttk.Frame):
         if not e:
             return
         sid = e.get('saved_id')
+        keep_title, widen = None, False
         if sid and builds_store.load(sid):
-            self.open_saved(sid, auto_calc=True)
-            return
+            if e.get('new_files'):
+                ans = messagebox.askyesnocancel(
+                    '빌드 라이브러리',
+                    f"이 가이드에 새 단계 {e['new_files']}개가 들어왔어요.\n\n"
+                    '예: 새 단계까지 넣은 사본으로 열어요 (지금 단계 유지, 기존 빌드는 그대로 둬요)\n'
+                    '아니오: 기존 빌드를 그대로 열어요', parent=self)
+                if ans is None:
+                    return
+                if ans:
+                    widen = True
+                    item = next((i for i in builds_store.items() if i.get('id') == sid), {})
+                    keep_title = item.get('stage_title')
+                else:
+                    build_library.clear_new(gid)
+            if not widen:
+                self.open_saved(sid, auto_calc=True)
+                return
         files = build_library.files_of(gid)
         if not files:
             return
         before = self.current_id
-        if not self.apply_game_builds(files) or not self.current_id or self.current_id == before:
+        ok = self.apply_game_builds(files, stage_title=keep_title) if keep_title else self.apply_game_builds(files)
+        if not ok or not self.current_id or self.current_id == before:
             return                     # nothing new was saved: never rename or link the build that was open
         if self.current_id:
             who = ' · '.join(a for a in e.get('authors', []) if a)
@@ -533,7 +550,7 @@ class BuildPage(ttk.Frame):
             if 0 <= stage < len(old):
                 stage_title = old[stage].stage_title
         by_title = [k for k, (_i, t) in enumerate(self.stage_rows) if stage_title and t == stage_title]
-        if not save and by_title:
+        if by_title:
             want = by_title[0]              # the stage saved by name (order may differ between versions)
         elif not save and stage is not None and 0 <= stage < len(gbs):
             want = stage                    # reopening a saved pack: exactly the stage it was left on (review 1b3ed54)

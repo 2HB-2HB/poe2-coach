@@ -91,7 +91,11 @@ class Library(unittest.TestCase):
             rep = L.import_path(one)
             self.assertEqual(rep['fubgun_trap_endgame']['added'], 1)
             self.assertEqual(len(L.files_of('fubgun_trap_endgame')), 4)  # both kept
-            self.assertIsNone(L.index()['fubgun_trap_endgame']['saved_id'])
+            self.assertEqual(L.index()['fubgun_trap_endgame']['saved_id'], 'abc123abc123')   # link kept
+            e = next(x for x in L.entries() if x['id'] == 'fubgun_trap_endgame')
+            self.assertEqual(e['new_files'], 1)                                              # card will ask
+            L.set_saved('fubgun_trap_endgame', 'def456def456')
+            self.assertEqual(L.index()['fubgun_trap_endgame']['new_files'], 0)
 
     def test_multi_select_is_one_import(self):
         with tempfile.TemporaryDirectory() as d:
@@ -104,6 +108,18 @@ class Library(unittest.TestCase):
         self.assertEqual(rep['fubgun_trap_endgame']['added'], 2)
         self.assertEqual(len(L.files_of('fubgun_trap_endgame')), 2)
         self.assertIn('새로 넣은 .build 2개', L.summary(rep, skipped))
+
+    def test_one_bad_pick_keeps_the_rest(self):
+        with tempfile.TemporaryDirectory() as d:
+            good = Path(d) / 'lvl 65+ Concussive.build'
+            good.write_bytes(mk('lvl 65+ Concussive', 'Fubgun'))
+            bad = Path(d) / 'broken.zip'
+            bad.write_bytes(b'PK not a zip')
+            for order in ([good, bad], [bad, good]):
+                rep, skipped = L.import_paths(order)
+                self.assertIn('fubgun_trap_endgame', rep)
+                self.assertIn(('broken.zip', '읽지 못한 ZIP/파일'), skipped)
+        self.assertEqual(len(L.files_of('fubgun_trap_endgame')), 1)
 
     def test_inbox_keeps_what_failed(self):
         (L.inbox() / 'bad.build').write_bytes(b'nope')
@@ -158,6 +174,47 @@ class OpenGuideSafety(unittest.TestCase):
         self.assertEqual(renamed, [])
         self.assertIsNone(L.index()['fubgun_trap_leveling']['saved_id'])
         self.assertEqual(pg.current_id, 'keepme000000')
+
+    def test_new_stages_ask_and_keep_stage(self):
+        """Review 34ecfad: stages added later keep the link; 'yes' makes a widened copy on the saved stage title."""
+        from poe2coach.ui import page_build
+        from poe2coach import builds_store
+        import shutil
+        shutil.rmtree(L.folder(), ignore_errors=True)
+        sid = builds_store.save_files([('a.build', 'x')], 'old')
+        builds_store.set_current(sid, 1, 'lvl 75 Cluster Swap')
+        (L.inbox() / 'a.build').write_bytes(mk('lvl 75 Cluster Swap', 'Fubgun'))
+        L.take_inbox()
+        L.set_saved('fubgun_trap_endgame', sid)
+        (L.inbox() / 'b.build').write_bytes(mk('lvl 90 Cluster traps', 'Fubgun'))
+        L.take_inbox()
+        pg = type('Pg', (), {})()
+        pg.current_id, pg.state, calls = sid, type('S', (), {'build_xml': None})(), []
+        pg.open_saved = lambda *a, **k: calls.append('old')
+        pg.fill_saved = lambda: None
+
+        def apply(files, stage_title=None):
+            calls.append(stage_title)
+            pg.current_id = builds_store.save_files([('b.build', 'y')], 'new')
+            return True
+        pg.apply_game_builds = apply
+        orig = page_build.messagebox.askyesnocancel
+        try:
+            page_build.messagebox.askyesnocancel = lambda *a, **k: False
+            page_build.BuildPage.open_library_guide(pg, 'fubgun_trap_endgame')
+            self.assertEqual(calls, ['old'])
+            self.assertEqual(L.index()['fubgun_trap_endgame']['new_files'], 0)
+            L.index()  # no more asking until new files come
+            (L.inbox() / 'c.build').write_bytes(mk('lvl 65+ Concussive', 'Fubgun'))
+            L.take_inbox()
+            calls.clear()
+            page_build.messagebox.askyesnocancel = lambda *a, **k: True
+            page_build.BuildPage.open_library_guide(pg, 'fubgun_trap_endgame')
+        finally:
+            page_build.messagebox.askyesnocancel = orig
+        self.assertEqual(calls, ['lvl 75 Cluster Swap'])
+        self.assertNotEqual(L.index()['fubgun_trap_endgame']['saved_id'], sid)
+        self.assertIsNotNone(builds_store.load(sid))             # old build untouched
 
 
 class StageOrder(unittest.TestCase):
