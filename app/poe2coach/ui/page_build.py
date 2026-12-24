@@ -303,6 +303,24 @@ class BuildPage(ttk.Frame):
             text='미등록 · 게임 캐릭터 창 레벨 숫자에 마우스 올리고 F6 (또는 직접 입력)' if not lv
             else '(게임에서 F6으로 다시 읽을 수 있어요 · 0 = 지우기)')
 
+    def _stage_held(self, i) -> str:
+        """Why a level-picked .build stage isn't switched to on its own ('' = fine): it takes ascendancy passives the
+        stage in use doesn't, and nothing tells the coach those were taken (review 040d16a: e.g. Cluster swap needs
+        Maligaro's Workshop). The player can still pick it by hand."""
+        cur = self.stage.current() if self.stage_rows else -1
+        if not self.game_builds or i is None or cur is None or cur < 0 or i <= cur or i >= len(self.game_builds):
+            return ''
+        try:
+            from ..build import game_build
+            need = game_build.stage_needs(self.game_builds[cur], self.game_builds[i], self.state.get_tree())
+        except Exception:
+            return ''
+        if not need:
+            return ''
+        names = ', '.join(need[:3]) + (f' 외 {len(need) - 3}개' if len(need) > 3 else '')
+        return (f'레벨로는 "{self.stage_rows[i][1]}" 단계지만 전직 노드({names})가 더 필요해서 그대로 뒀어요. '
+                '찍었으면 단계를 직접 고르세요')
+
     def set_char_level(self, level, source=''):
         """Remember the level and switch to the stage for it. Returns the stage title picked (or '')."""
         try:
@@ -316,6 +334,9 @@ class BuildPage(ttk.Frame):
         self._level_note()
         title = ''
         i = builds_store.stage_for_level(self.stage_ranges(), level) if level else None
+        held = self._stage_held(i)
+        if held:                                   # the level says a later stage, its ascendancy nodes aren't known
+            i, title = None, ''
         if i is not None and len(self.stage_rows) > 1 and i != self.stage.current():
             self.stage.current(i)
             self.pick_stage()
@@ -328,7 +349,7 @@ class BuildPage(ttk.Frame):
             guide.show()
         if level:
             self.state.status(f'캐릭터 레벨 {level}' + (f' ({source})' if source else '')
-                              + (f' → 단계 "{title}"' if title else ''))
+                              + (f' → 단계 "{title}"' if title else '') + (f' · {held}' if held else ''))
         return title
 
     def paste(self):

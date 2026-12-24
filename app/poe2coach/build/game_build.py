@@ -61,7 +61,29 @@ def level_range_from_name(text: str):
     m = re.search(r'(?:lvl|level|레벨)\s*(\d{1,3})\s*\+', text, re.I) or re.search(r'^\s*(\d{1,3})\s*\+', text)
     if m and 1 <= int(m.group(1)) <= 100:
         return int(m.group(1)), 100
+    # 'lvl 75 Cluster Swap', 'lvl 90 Cluster traps': a starting level with no range or '+' (review 040d16a)
+    m = re.search(r'(?:lvl|level|레벨)\s*(\d{1,3})(?![\d\s]*[-~+\d])', text, re.I)
+    if m and 1 <= int(m.group(1)) <= 100:
+        return int(m.group(1)), 100
     return None
+
+
+def ascendancy_nodes(gb: 'GameBuild', tree) -> dict:
+    """{node key: name} of the ascendancy passives this stage takes (tree raw 'ascendancyId')."""
+    out = {}
+    for pid, _ws, _t in gb.passives:
+        key = tree.ident_to_key.get(pid)
+        if key and (tree.raw.get(key) or {}).get('ascendancyId'):
+            n = tree.nodes.get(key)
+            out[key] = (n.ko or n.name) if n else key
+    return out
+
+
+def stage_needs(prev: 'GameBuild', nxt: 'GameBuild', tree) -> list:
+    """Ascendancy passives the next stage has that the previous one doesn't (names). The game log and screen reads
+    never tell which ascendancy nodes the character took, so a level-based stage switch must not assume them."""
+    have = ascendancy_nodes(prev, tree)
+    return [name for key, name in ascendancy_nodes(nxt, tree).items() if key not in have]
 
 
 def parse(raw: bytes, source: str = '') -> GameBuild:
@@ -140,6 +162,10 @@ def _class_for(tree, gb: GameBuild, keys):
     raise ValueError('빌드 파일에서 직업을 알아내지 못했어요.')
 
 
+WEAPON_SET_NOTE = ('게임 빌드 파일에는 스킬이 어느 무기 세트에 붙는지 정보가 없어서 모든 스킬을 무기 세트 1로 계산했어요. '
+                   '무기 세트 2를 쓰는 빌드는 DPS·비교를 참고로만 보세요 (실제 PoB2 코드로 불러오면 정확해요).')
+
+
 def to_pob_xml(gb: GameBuild, tree, level: int | None = None) -> tuple:
     """-> (xml bytes, notes list). `tree` is passive.tree.Tree (official 1.0 export)."""
     lo, hi = gb.level_range
@@ -193,6 +219,9 @@ def to_pob_xml(gb: GameBuild, tree, level: int | None = None) -> tuple:
                                          'count': '1'})
     if missing_gems:
         notes.append(f'PoB2가 모르는 젬 {missing_gems}개는 뺐어요.')
+    if any(g.get('slot') in ('Weapon2', 'Offhand2') for g in gb.gear):     # a second weapon set is used
+        # .build skills carry no weapon-set field (checked on real Fubgun exports), so every skill is put on set 1
+        notes.append(WEAPON_SET_NOTE)
     # gear: per slot, the entry meant for this level (else the closest earlier one, else the first)
     items = ET.SubElement(root, 'Items', {'activeItemSet': '1', 'useSecondWeaponSet': 'false'})
     iset = ET.SubElement(items, 'ItemSet', {'id': '1', 'useSecondWeaponSet': 'false'})
