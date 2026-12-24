@@ -1444,3 +1444,21 @@ v1.1.7과 검토 시점 기본 브랜치의 관련 소스 3개가 동일합니�
 - [GGG 1.0.1](https://pathofexile2.com/community/post/24252): 일반 덫 다중 투척과 Weaver 예외, 중독 전파 변경은 위 덫 문서와 일치. Remnants of Kalguur 기본 정신력 비용과 연결 보조젬 비용을 별도 검사(Cadigan's Forge 관련 무료 예약 조건이 보조젬까지 무료라는 가정 금지). 현재 각 원본의 활성 정신력 버프/마나 소비량을 다시 확인. 일식·꿰뚫기 DPS, 중독 전파 변경 전 성능을 최신 패치 검증으로 표기하지 않는다.
 - 각 원본의 Build Planner Export → Download Build File은 단계별 파일에 적힌 실제 트리·젬·장비 권장만 사용. PoB Code 제공 페이지는 실제 코드 복사, PoB2에서 확인 후 해당 참조 프로필 등록. 원본 페이지의 즐겨찾기 및 제목만으로 파일이 다운로드되었다고 판단하지 말 것. 파일 확보 및 import 검증 결과는 별도로 기록. 링크 외에 실데이터를 사용할 때 출처/저자/원본 변형/패치/확보일 보존, 불확실하면 원본 링크+내보내기 안내. 기존 My Build/장비·캐릭터 기록 그대로 유지.
 - 전직/클래스 조건에 맞춰 해당 계열만 노출, 단계별 명시 메타데이터(Act·레벨·아이템·전직·젬)로 구분. 게임 .build에서 재구성한 가이드와 수치가 들어 있는 실제 PoB2를 다르게 표시. 테스트는 위 7절의 자동 단계 전환/무기 세트 문제 우선. 사용자에게 프리셋 목록 + 소스/갱신일/개별 단계와 빌드 전환 체크리스트를 제공하고, 1280×800에서 주요 빌드 찾기 가능하게 표시.
+
+
+### 2026-12-24 · 실제 공개 export 확보 확인 (31개 .build, 쉐도우 전용)
+
+공개 가이드에서 브라우저의 공식 Build Planner Export → Download Build File로 6개 원본 ZIP을 받았고 각 내부 JSON의 형식·작성자·전직·패시브/젬 배열을 확인했다. 31개 원본 파일의 내용은 변경하지 않고 별도 개인용 ZIP으로 묶었으며, 저장소에는 공개 재배포 권한 미확인으로 실제 원본 데이터를 올리지 않는다([Mobalytics 약관 §§4,7,8](https://mobalytics.gg/terms/) 참고). 필요한 경우 사용자가 코치의 일반 .build 가져오기로 직접 사용할 수 있으며, 앱 릴리스/공개 저장소 안에 제3자의 전체 원본 파일을 포함시키지 말 것.
+
+| 원본 | 개수 | 실제 export 전직 ID / 단계명 |
+|---|---:|---|
+| Fubgun 덫 레벨링 | 5 | Shadow2: lvl 1–5, 6–14, 15–30, 31–51, 52+ |
+| Fubgun 덫 엔드게임 | 3 | Shadow2: lvl 65+ Concussive, lvl 75 Cluster Swap, lvl 90 Cluster traps |
+| Fubgun 가스 화살 | 5 | Shadow2: Starter, Midgame, Endgame, Uber endgame, Aspirational |
+| Waggle 칼날 선회 | 3 | Shadow2: endgame, minmax endgame, campaign (원본 순서와 진행 순서 다름) |
+| Scorpius 상시 일식 | 8 | Shadow1: ACT 1, 2, 3, 4, 5&6, ENDGAME, Late Endgame, ASPIRATIONAL |
+| MrRonit 맹독 타격 암살자 | 7 | Shadow1: Endgame, Act 1, 2, 3, 4, 5, 6 |
+
+실제 다운로드된 Fubgun 75/90 단계는 위 7절의 제목 파싱 문제 그대로 재현되는 이름(내보내기 파일명까지 동일 유형)임을 확인. 모든 31개는 같은 가이드 폴더 단위로 가져오고 각 전직 및 단계 별도 유지. 원본 skill entry는 Fubgun 덫 3단계 모두 id/support_skills/선택적인 level_interval만 포함하고 per-skill weapon_set이 없다. 게임 .build 가이드와 PoB2 실제 수치는 분리. Act 번호, 순수 레벨, 예산 변형은 각기 다른 진행 기준이므로 명시적인 정렬/전환 조건을 제공하되, 미확인 단계 이름은 임의 레벨로 변환하지 않는다.
+
+추가 확인: poe.ninja Lv62 참조(2d006)에서 공식 Export Build Planner file로 받은 JSON은 스킬 1개, 아이템 엔트리 0개여서 덫 세팅 완성 파일로 사용 불가; 31개에 제외. 해당 링크를 실제 PoB2 원본 코드로 읽을 경우에도 스킬 세트 선택/아이템/트리를 반드시 확인할 것. Goratha, SiahZ, KingPin, MrRonit 침투자 등 추가 후보는 원본 링크를 위에 유지하되 이번 파일 팩에 포함되지 않았음. Windows 코치 실제 import/게임 테스트는 아직 수행하지 않았다.
