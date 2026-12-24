@@ -42,6 +42,50 @@ def _save_window(d):
         pass
 
 
+def _recent_file():
+    from .. import paths
+    return paths.user_dir() / 'item_recent.json'
+
+
+RECENT_MAX = 8
+
+
+def _load_recent() -> list:
+    import json
+    try:
+        d = json.loads(_recent_file().read_text(encoding='utf-8'))
+        return [t for t in d if isinstance(t, str) and t][:RECENT_MAX]
+    except (OSError, ValueError, TypeError):
+        return []
+
+
+def _save_recent(lst):
+    import json
+    try:
+        f = _recent_file()
+        f.parent.mkdir(parents=True, exist_ok=True)
+        f.write_text(json.dumps(lst[:RECENT_MAX], ensure_ascii=False), encoding='utf-8')
+    except OSError:
+        pass
+
+
+def tidy_window(window: dict, recent: list):
+    """Up to 2.2.2 every evaluated item went into the item window (home 2026-12-24: a found item looked equipped).
+    The window now holds registered gear only: anything else moves to the recent list. Returns (window, recent,
+    moved count). Registered gear itself was never touched by that (only 등록 모드 or a yes on a button saves it)."""
+    try:
+        mine = gear_store.all_texts()
+    except Exception:                                       # noqa: BLE001
+        mine = set()
+    keep = {k: v for k, v in window.items() if v in mine}
+    moved = [v for k, v in window.items() if v not in mine]
+    rec = list(recent)
+    for t in moved:
+        if t not in rec:
+            rec.append(t)
+    return keep, rec[:RECENT_MAX], len(moved)
+
+
 class _DollItem:
     """What the equipment picture needs: PoB-like text (English base, so the art is found for Korean copies)."""
 
@@ -84,13 +128,20 @@ class ItemPage(ttk.Frame):
         mid.pack(fill='both', expand=True, pady=(6, 0))
         left = ttk.Frame(mid)
         left.pack(side='left', anchor='n')
-        ttk.Label(left, text='내 아이템 창 · 칸을 누르면 보기, 오른쪽 클릭 = 칸 비우기', foreground=COLORS['dim']).pack(anchor='w')
+        ttk.Label(left, text='내 장비 창 · 등록한 장비만 · 칸 누르면 보기', foreground=COLORS['dim']).pack(anchor='w')
         self.doll = Paperdoll(left, on_pick=self._picked, on_remove=self._emptied, remove_text='{slot} 칸 비우기',
                               hover_tip=False, width=380, height=380)
         self.doll.pack(anchor='w', pady=(2, 0))
-        self.window = _load_window()                            # slot -> copied text
+        self.window = _load_window()                            # slot -> copied text (registered gear only)
+        self.recent = _load_recent()                            # evaluated items, newest first (never in a slot)
         self._from_window = None
+        self._from_recent = False
+        self._tidy()
+        # evaluated-only items: their own strip under the equipment picture, never in a slot (home 2026-12-24)
+        self.recent_box = tk.Frame(left, bg=COLORS['bg'])
+        self.recent_box.pack(anchor='w', fill='x', pady=(8, 0))
         self._fill_doll()
+        self._fill_recent()
         rc = ttk.Frame(mid)
         rc.pack(side='left', fill='both', expand=True, padx=(16, 0))
         self.rc = rc
@@ -130,7 +181,6 @@ class ItemPage(ttk.Frame):
         self.registering = tk.BooleanVar(value=False)
         ttk.Checkbutton(r1, text='등록 모드 (F7로 복사하는 아이템을 내 장비로 저장)', variable=self.registering,
                         command=self._reg_toggled).pack(side='left')
-        button(r1, '아이템 창 템을 한 번에 내 장비로', self.register_window).pack(side='left', padx=6)
         button(r2, '내 장비를 빌드에 적용', self.apply_gear).pack(side='left')
         button(r2, '내 장비 비우기', self.clear_gear).pack(side='left', padx=6)
         self.use_gear = tk.BooleanVar(value=state.settings.use_my_gear)
@@ -200,7 +250,64 @@ class ItemPage(ttk.Frame):
     def reload_gear(self):
         """The item window / my gear came from the other PC: read them again."""
         self.window = _load_window()
+        self._tidy()
         self._fill_doll()
+        self._fill_recent()
+
+    def _tidy(self):
+        keep, rec, moved = tidy_window(self.window, self.recent)
+        if moved:
+            self.window, self.recent = keep, rec
+            _save_window(self.window)
+            _save_recent(self.recent)
+
+    def _remember(self, text):
+        self.recent = [text] + [t for t in self.recent if t != text]
+        self.recent = self.recent[:RECENT_MAX]
+        _save_recent(self.recent)
+        self._fill_recent()
+
+    def _fill_recent(self):
+        box = getattr(self, 'recent_box', None)
+        if box is None:
+            return
+        for w in box.winfo_children():
+            w.destroy()
+        if not self.recent:
+            return
+        head = tk.Frame(box, bg=COLORS['bg'])
+        head.pack(fill='x')
+        tk.Label(head, text='최근 평가 · 장착 안 됨', bg=COLORS['bg'], fg=COLORS['dim'],
+                 font=(FONT_B[0], FONT_B[1] - 1)).pack(side='left')
+        tk.Button(head, text='비우기', command=self.clear_recent, bg=COLORS['bg'], fg=COLORS['dim'], relief='flat',
+                  bd=0, cursor='hand2', font=(FONT_B[0], FONT_B[1] - 2),
+                  activebackground=COLORS['bg']).pack(side='right')
+        from .paperdoll import RARITY_COL
+        row = FlowFrame(box)
+        row.pack(fill='x', pady=(2, 0))
+        for text in self.recent:
+            try:
+                it = evaluate.read(text).item
+            except Exception:                               # noqa: BLE001
+                continue
+            name = it.name or it.base or '?'
+            if len(name) > 14:
+                name = name[:13] + '…'
+            col = RARITY_COL.get((it.rarity or 'Normal').upper(), RARITY_COL['NORMAL'])
+            tk.Button(row, text=name, command=lambda t=text: self._open_recent(t), bg=COLORS['panel'], fg=col,
+                      activebackground=COLORS['line'], activeforeground=col, relief='flat', bd=0, padx=8, pady=3,
+                      cursor='hand2', highlightthickness=1, highlightbackground=COLORS['line'],
+                      font=(FONT_B[0], FONT_B[1] - 1)).pack(side='left', padx=(0, 4), pady=2)
+
+    def _open_recent(self, text):
+        self._from_recent = True
+        self.inp.set(text)
+        self.run()
+
+    def clear_recent(self):
+        self.recent = []
+        _save_recent(self.recent)
+        self._fill_recent()
 
     def _fill_doll(self):
         items = {}
@@ -374,9 +481,14 @@ class ItemPage(ttk.Frame):
             return
         ev = self.ev
         from_window = self._from_window
-        slot_in = from_window or self._store(text, ev)
-        self._from_window = None
-        if self.registering.get() and not from_window and ev.slots:
+        from_recent = self._from_recent
+        self._from_window, self._from_recent = None, False
+        registering = self.registering.get() and not from_window and not from_recent and bool(ev.slots)
+        # only an item registered as mine goes into a slot; evaluating alone never fills one (home 2026-12-24)
+        slot_in = from_window or (self._store(text, ev) if registering else None)
+        if not from_window and not registering:
+            self._remember(text)
+        if registering:
             # a NEW copy (F7 or paste) while registering = the item I wear there. Clicking a slot of the item window
             # only shows it. This call went missing in 1.1.2, so nothing was ever saved (home 1.8.9).
             self.register(text, slot_in)
@@ -413,9 +525,9 @@ class ItemPage(ttk.Frame):
         o.line(b, ev.verdict, 'bold', big=True)
         if ev.craft_note:                  # the sale verdict is the 판매 line of the card below (no repeat)
             o.line(b, ev.craft_note, 'dim')
-        if not slot_in:
-            o.line(b, '장비 칸에 끼는 아이템이 아니라서 아이템 창에는 안 들어가요 (평가만 해요).', 'dim')
-        self._uses_card(ev, None, slot_in)
+        if not ev.slots:
+            o.line(b, '장비 칸에 끼는 아이템이 아니에요 (평가만 해요).', 'dim')
+        self._uses_card(ev, None, bool(ev.slots))
         if it.flags:
             o.line(b, '상태: ' + ', '.join(sorted(it.flags)), 'warn')
         c = o.card('compare', '지금 장비와 비교 (PoB2)', '#5a6478')

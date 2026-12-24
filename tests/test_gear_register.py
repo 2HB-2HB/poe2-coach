@@ -70,16 +70,37 @@ class RegisterGear(unittest.TestCase):
         self.page._picked('Helmet')                             # only looking at a window slot
         self.assertEqual(gear_store.load(), {})
 
-    def test_whole_window_after_a_yes(self):
+    def test_evaluating_never_fills_a_slot(self):
+        """home 2026-12-24: an item picked up in the field and evaluated showed up in the equipment window."""
         from poe2coach import gear_store
         for s in ('Helmet', 'Gloves', 'Belt'):
-            self.page.receive(COPY[s])               # filled the window earlier, registering off
+            self.page.receive(COPY[s])               # registering off = evaluate only
         self.assertEqual(gear_store.load(), {})
-        self.page.register_window()
-        self.assertEqual(set(gear_store.load()), {'Helmet', 'Gloves', 'Belt'})
-        self.assertEqual(sorted(self.st.gear_slots), ['Belt', 'Gloves', 'Helmet'])
-        self.assertTrue(self.page.doll.owner.get('Helmet'))     # the window shows which slots are registered
+        self.assertEqual(self.page.window, {})
+        self.assertEqual(self.page.recent[0].strip(), COPY['Belt'].strip())     # newest first, in its own list
+        self.assertEqual(len(self.page.recent), 3)
+        self.page._open_recent(COPY['Helmet'])                   # looking again changes nothing
+        self.assertEqual(self.page.window, {})
+        self.assertEqual(gear_store.load(), {})
 
+    def test_registering_fills_slot_and_window(self):
+        from poe2coach import gear_store
+        self.page.registering.set(True)
+        self.page.receive(COPY['Helmet'])
+        self.assertEqual(set(self.page.window), {'Helmet'})
+        self.assertEqual(set(gear_store.load()), {'Helmet'})
+        self.assertTrue(self.page.doll.owner.get('Helmet'))
+
+    def test_old_window_items_move_to_recent(self):
+        """Items an older version put in the window without registering leave it; registered ones stay."""
+        from poe2coach import gear_store
+        from poe2coach.ui import page_item
+        gear_store.put('Helmet', COPY['Helmet'], 'Storm Crown')
+        keep, rec, moved = page_item.tidy_window({'Helmet': COPY['Helmet'], 'Boots': COPY['Boots']}, [])
+        self.assertEqual(keep, {'Helmet': COPY['Helmet']})
+        self.assertEqual(rec, [COPY['Boots']])
+        self.assertEqual(moved, 1)
+        self.assertEqual(set(gear_store.load()), {'Helmet'})       # registered gear untouched
 
 if __name__ == '__main__':
     unittest.main()

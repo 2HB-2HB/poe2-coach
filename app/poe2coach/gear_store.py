@@ -109,6 +109,21 @@ def load(name=None) -> dict:
         return {}
 
 
+def all_texts() -> set:
+    """Every registered item text of every character (gear.json and gear_<slug>.json), backups left out."""
+    out = set()
+    for f in paths.user_dir().glob('gear*.json'):
+        if '.before' in f.name:
+            continue
+        try:
+            d = json.loads(f.read_text(encoding='utf-8'))
+        except (OSError, ValueError):
+            continue
+        if isinstance(d, dict):
+            out.update(v['text'] for v in d.values() if isinstance(v, dict) and isinstance(v.get('text'), str))
+    return out
+
+
 def _save(d, name=None):
     p = _file(name)
     tmp = p.with_suffix('.tmp')
