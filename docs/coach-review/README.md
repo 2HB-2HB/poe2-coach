@@ -1499,3 +1499,8 @@ v2.0.4의 레벨 제목 파싱과 `set_char_level` 전직 확인은 반영됨. �
 - 전직 미확인 시에는 명시적으로 단계 선택하도록 하고, 저장한 수동 참조 선택은 2.0.6처럼 보존. 실제 사용자 파일의 동일 노드 여부와 Windows 게임 동작은 별도 검증.
 
 배포 확인: [v2.0.6 CI](https://github.com/2HB-2HB/poe2-coach/actions/runs/51518469817), [v2.0.7 CI](https://github.com/2HB-2HB/poe2-coach/actions/runs/51519017625) 모두 Tests/Build/Publish 성공 및 EXE/ZIP/체크섬/update.json 존재 확인. [2.0.6 이슈 답변](https://github.com/2HB-2HB/poe2-coach/issues/1#issuecomment-8022162579)은 541개 테스트 통과와 저장 복원 수정 보고. [2.0.7 답변](https://github.com/2HB-2HB/poe2-coach/issues/1#issuecomment-8022253206) 및 소스에서 4장 필수 미확인 섬 2곳과 보상용 히네코라 분리 확인. 무기 세트 2 경고의 비교/경로석 목표 제한은 아직 안내만 적용. 실제 Windows 검증이나 GGG 자체 시세표 첫 배포는 미확인.
+
+
+### 2026-12-24 · v2.0.8 누적 전직 회귀 수정 확인
+
+[v2.0.8](https://github.com/2HB-2HB/poe2-coach/releases/tag/v2.0.8) 6f49fde: `_level_stage_for_new`가 첫 단계에서 각 후보 단계까지의 전직 차이를 확인하도록 변경. 위 65 A / 75 A+X / 90 A+X 합성 fixture, 차이 없는 3단계 대조군, 수동 선택 복원 테스트가 추가되어 기존 지적 반영 확인. [CI](https://github.com/2HB-2HB/poe2-coach/actions/runs/51527309111) Tests/Build/Publish 성공, EXE/ZIP/체크섬/update.json 존재. [이슈 답변](https://github.com/2HB-2HB/poe2-coach/issues/1#issuecomment-8023642307) 544개 테스트 통과 보고. 첫 참조 단계 역시 실제 캐릭터의 전직 획득 증거가 아니며, 실제 Fubgun 파일과 Windows 게임 검증은 대기. 무기 세트가 불완전한 .build 수치를 실제 PoB2 수치와 직접 비교하거나 경로석 목표로 사용하는 제한 역시 미반영. GGG 자체 시세표 최초 배포 미확인.
