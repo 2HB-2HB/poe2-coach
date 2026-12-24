@@ -786,6 +786,9 @@ class App:
             elif ev.kind == 'area':
                 self.state.zone, self.state.zone_level = ev.area, ev.area_level
                 self._zone_status(ev.area)
+                tp = self.pages.get('팁')
+                if tp is not None and hasattr(tp, 'zone_changed'):
+                    tp.zone_changed()                   # "지금 여기" on the act map (no screen read)
                 act = self.clog_maps.on_area(ev)
                 if s.client_log_maps and act:
                     if act[0] == 'start':

@@ -213,5 +213,22 @@ class AmbiguousCutName(unittest.TestCase):
         self.assertEqual(reward_pick.single_list(reward_pick.row_tags(rows, forms, RuneBook.T2, META)), ([], False))
 
 
+class AmbiguousSurvivesRank(unittest.TestCase):
+    """Review 147e86a: a full A row + a cut row guessed as A must not merge; either order, no ★."""
+    def test_both_orders(self):
+        a = {'en': 'A', 'shown': 'A', 'count': 1, 'count_read': True}
+        cut = dict(a, ambiguous=True, fuzzy=0.5)
+        c = {'en': 'C', 'shown': 'C', 'count': 1, 'count_read': True}
+        d = {'en': 'D', 'shown': 'D', 'count': 1, 'count_read': True}
+        table = {'A': (5.0, 'x'), 'C': (0.1, 'x'), 'D': (0.2, 'x')}
+        for rows in ([a, cut, c, d], [cut, a, c, d]):
+            ranked = reward_pick.rank(rows, table)
+            self.assertEqual(len(ranked), 4)
+            self.assertTrue(any(r.get('ambiguous') and r['total'] is None for r in ranked))
+            self.assertTrue(any(r['en'] == 'A' and r['total'] == 5.0 for r in ranked))
+            card = reward_pick.card_rows(ranked, META, near={'A', 'C', 'D'})
+            self.assertFalse(any(r[0].startswith('★') for r in card))
+
+
 if __name__ == '__main__':
     unittest.main()

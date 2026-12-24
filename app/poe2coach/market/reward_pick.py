@@ -223,12 +223,14 @@ def find_choices(text: str, forms) -> list[dict]:
 def rank(choices, table) -> list[dict]:
     """Highest total first. A choice whose count could not be read is not ranked (shown apart, review 1.0.47);
     when the same item was also read WITH a count, the count-less copy is dropped as a duplicate."""
-    counted = {c['en'] for c in choices if c['count_read']}
+    counted = {c['en'] for c in choices if c['count_read'] and not c.get('ambiguous')}
     out, seen = [], set()
     for ch in choices:
-        if not ch['count_read'] and ch['en'] in counted:
+        if not ch['count_read'] and ch['en'] in counted and not ch.get('ambiguous'):
             continue
-        key = (ch['en'], ch['count'], ch['count_read'])
+        # an unnamed (ambiguous) row is its own entry: never merged into, or merging away, a sure row of the same
+        # guessed name, so the card still sees it and gives no ★ (review 147e86a)
+        key = (ch['en'], ch['count'], ch['count_read'], bool(ch.get('ambiguous')))
         if key in seen:
             continue
         seen.add(key)
@@ -468,9 +470,9 @@ def price_choices(text: str, league: str, rows=None):
     if rows:
         tags, sure = single_list(row_tags(rows, forms, table, meta))
         if sure and same_league(league, meta.get('league')):
-            near = {g['en'] for g in tags}
-            listed = [c for c in choices if c['en'] in near]
-            if len({c['en'] for c in listed}) >= 2:
+            near = {g['en'] for g in tags if not g.get('ambiguous')}
+            listed = choices_of_tags(tags)          # the very rows the tags sit on (review 147e86a), not same names
+            if len({c['en'] for c in listed}) >= 2:  # elsewhere on screen
                 return card_rows(rank(listed, table), meta, settings_league=league, near=near), len(listed), tags
     return card_rows(ranked, meta, settings_league=league), len(ranked)
 

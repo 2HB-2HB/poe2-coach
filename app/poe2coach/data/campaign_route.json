@@ -1,0 +1,2111 @@
+{
+ "meta": {
+  "game_version": "1.0",
+  "made": "2026-12-24",
+  "basis": "poe2db.tw 1.0 퀘스트 단계표와 지역 연결, 4장 필수 섬은 1.0 가이드 3곳 대조",
+  "how_to_read": {
+   "route": "위에서부터 진행 순서. any_order 묶음은 lanes 순서 자유, lane 안은 순서대로",
+   "required": "false면 메인에 필요 없는 곳",
+   "sides": "그 지역에서 갈라지는 곁길",
+   "reward_refs": "tips_1.0.json campaign_rewards.acts[act].rewards 의 번호(0부터)",
+   "must_kill_kr": "퀘스트 단계에 처치가 나오는 보스"
+  },
+  "unverified_kr": [
+   "4장 무기 조각 섬 3곳은 가이드 3곳이 일치하지만 게임 안에서 직접 확인한 건 아님. 다른 가이드 1곳은 혈족의 섬, 닻의 만, 죽음의 전당까지 필수로 적음",
+   "뿌리 동혈의 보상 여부",
+   "2장 모둔 채석장 전에 할라니 관문을 먼저 들러야 하는지 (퀘스트 단계상 둘 다 갈 수 있음)"
+  ],
+  "sources": {
+   "quest": "https://poe2db.tw/kr/Quest",
+   "guides": [
+    "https://www.dtgre.com/2026/12/poe-2-act-4-the-search-stuck-hooded-one-fix.html",
+    "https://raiddex.com/en/path-of-exile-2/guides/act-4-walkthrough",
+    "https://pathofexile2guide.com/map/act-4/",
+    "https://conquestcapped.com/guides/path-of-exile-2/act-4/"
+   ]
+  },
+  "act4_order_kr": "4장 섬 추천 순서: 혈족의 섬 → 히네코라의 눈 → 닻의 만 → 와카파누 섬 → 버려진 감옥 → 때까치 섬 → 아라스타스 → 응가카누 (사용자 지정 2026-12-24). 스토리 필수: 와카파누·감옥·때까치 (가이드 3곳 일치), 혈족의 섬·닻의 만은 미확인."
+ },
+ "acts": [
+  {
+   "act": 1,
+   "title": "1장",
+   "town": "G1_town",
+   "route": [
+    {
+     "area": "G1_1",
+     "quest": "클리어펠을 향해",
+     "do_kr": "보스를 잡고 마을로 들어가기",
+     "must_kill_kr": "불어 터진 방아꾼",
+     "note_kr": null,
+     "sides": [],
+     "step": 1,
+     "required": true,
+     "zone_kr": "강둑",
+     "zone_en": "The Riverbank",
+     "level": 1,
+     "town": false,
+     "quest_en": "Reaching Clearfell",
+     "source": "https://poe2db.tw/kr/Reaching_Clearfell",
+     "reward_refs": []
+    },
+    {
+     "area": "G1_town",
+     "quest": "클리어펠을 향해",
+     "do_kr": "렌리와 대화하고 보상 받기",
+     "must_kill_kr": null,
+     "note_kr": null,
+     "sides": [],
+     "step": 2,
+     "required": true,
+     "zone_kr": "클리어펠 야영지",
+     "zone_en": "Clearfell Encampment",
+     "level": null,
+     "town": true,
+     "quest_en": "Reaching Clearfell",
+     "source": "https://poe2db.tw/kr/Reaching_Clearfell",
+     "reward_refs": []
+    },
+    {
+     "area": "G1_2",
+     "quest": "어둠 속의 비밀",
+     "do_kr": "그렐우드로 가는 길 찾기",
+     "must_kill_kr": null,
+     "note_kr": null,
+     "sides": [
+      {
+       "area": "G1_3",
+       "do_kr": "포식자 처치",
+       "why_kr": "장비 보강용. 영구 보상 없음",
+       "when_kr": null,
+       "recommended": false,
+       "then": [],
+       "zone_kr": "진흙 토굴",
+       "zone_en": "Mud Burrow",
+       "level": 3,
+       "then_kr": [],
+       "reward_refs": []
+      }
+     ],
+     "step": 3,
+     "required": true,
+     "zone_kr": "클리어펠",
+     "zone_en": "Clearfell",
+     "level": 2,
+     "town": false,
+     "quest_en": "Secrets in the Dark",
+     "source": "https://poe2db.tw/kr/Secrets_in_the_Dark",
+     "reward_refs": [
+      0
+     ]
+    },
+    {
+     "area": "G1_4",
+     "quest": "어둠 속의 비밀",
+     "do_kr": "영혼의 나무를 찾고 우나를 부르기. 그다음 붉은 계곡 입구 찾기",
+     "must_kill_kr": null,
+     "note_kr": "같은 지역에 두 번 온다",
+     "sides": [],
+     "step": 4,
+     "required": true,
+     "zone_kr": "그렐우드",
+     "zone_en": "The Grelwood",
+     "level": 4,
+     "town": false,
+     "quest_en": "Secrets in the Dark",
+     "source": "https://poe2db.tw/kr/Secrets_in_the_Dark",
+     "reward_refs": [],
+     "from_town": true
+    },
+    {
+     "area": "G1_5",
+     "quest": "어둠 속의 비밀",
+     "do_kr": "녹의 오벨리스크 3개를 작동해 힘의 룬 3개 모으기",
+     "must_kill_kr": "녹왕",
+     "note_kr": null,
+     "sides": [],
+     "step": 5,
+     "required": true,
+     "zone_kr": "붉은 계곡",
+     "zone_en": "The Red Vale",
+     "level": 5,
+     "town": false,
+     "quest_en": "Secrets in the Dark",
+     "source": "https://poe2db.tw/kr/Secrets_in_the_Dark",
+     "reward_refs": []
+    },
+    {
+     "area": "G1_town",
+     "quest": "어둠 속의 비밀",
+     "do_kr": "렌리에게 룬을 주고 룬 가시 받기",
+     "must_kill_kr": null,
+     "note_kr": null,
+     "sides": [],
+     "step": 6,
+     "required": true,
+     "zone_kr": "클리어펠 야영지",
+     "zone_en": "Clearfell Encampment",
+     "level": null,
+     "town": true,
+     "quest_en": "Secrets in the Dark",
+     "source": "https://poe2db.tw/kr/Secrets_in_the_Dark",
+     "reward_refs": [],
+     "from_town": true
+    },
+    {
+     "area": "G1_4",
+     "quest": "어둠 속의 비밀",
+     "do_kr": "영혼의 나무에 룬 가시 3개를 꽂아 두건 쓴 자 풀어주기",
+     "must_kill_kr": null,
+     "note_kr": "두 번째 방문",
+     "sides": [
+      {
+       "area": "G1_10",
+       "do_kr": "썩은 드루이드 처치",
+       "why_kr": "지역 레벨이 15라 이때는 높다. 영구 보상은 확인 안 됨",
+       "when_kr": "1장 끝 무렵",
+       "recommended": false,
+       "then": [],
+       "zone_kr": "뿌리 동혈",
+       "zone_en": "Root Hollow",
+       "level": 15,
+       "then_kr": [],
+       "reward_refs": []
+      }
+     ],
+     "step": 7,
+     "required": true,
+     "zone_kr": "그렐우드",
+     "zone_en": "The Grelwood",
+     "level": 4,
+     "town": false,
+     "quest_en": "Secrets in the Dark",
+     "source": "https://poe2db.tw/kr/Secrets_in_the_Dark",
+     "reward_refs": []
+    },
+    {
+     "area": "G1_6",
+     "quest": "수수께끼의 그늘",
+     "do_kr": "길을 막은 뿌리에서 우나를 불러 걷어내고 통과",
+     "must_kill_kr": null,
+     "note_kr": null,
+     "sides": [],
+     "step": 8,
+     "required": true,
+     "zone_kr": "으스스한 덩굴",
+     "zone_en": "The Grim Tangle",
+     "level": 6,
+     "town": false,
+     "quest_en": "The Mysterious Shade",
+     "source": "https://poe2db.tw/kr/The_Mysterious_Shade",
+     "reward_refs": []
+    },
+    {
+     "area": "G1_7",
+     "quest": "돌들 사이의 슬픔",
+     "do_kr": "추모의 문을 찾고 라클란과 대화",
+     "must_kill_kr": null,
+     "note_kr": null,
+     "sides": [],
+     "step": 9,
+     "required": true,
+     "zone_kr": "영원한 자의 공동묘지",
+     "zone_en": "Cemetery of the Eternals",
+     "level": 7,
+     "town": false,
+     "quest_en": "Sorrow Among Stones",
+     "source": "https://poe2db.tw/kr/Sorrow_Among_Stones",
+     "reward_refs": []
+    },
+    {
+     "any_order": true,
+     "title_kr": "열쇠 조각 2개: 순서 자유",
+     "lanes": [
+      [
+       {
+        "area": "G1_9",
+        "quest": "돌들 사이의 슬픔",
+        "do_kr": "아시니아의 추모 열쇠 조각 얻기",
+        "must_kill_kr": "집정관의 배우자 아시니아",
+        "note_kr": null,
+        "sides": [],
+        "step": 10,
+        "required": true,
+        "zone_kr": "배우자의 무덤",
+        "zone_en": "Tomb of the Consort",
+        "level": 8,
+        "town": false,
+        "quest_en": "Sorrow Among Stones",
+        "source": "https://poe2db.tw/kr/Sorrow_Among_Stones",
+        "reward_refs": []
+       }
+      ],
+      [
+       {
+        "area": "G1_8",
+        "quest": "돌들 사이의 슬픔",
+        "do_kr": "드레이븐의 추모 열쇠 조각 얻기",
+        "must_kill_kr": "영원의 집정관 드레이븐",
+        "note_kr": null,
+        "sides": [],
+        "step": 11,
+        "required": true,
+        "zone_kr": "집정관의 능묘",
+        "zone_en": "Mausoleum of the Praetor",
+        "level": 8,
+        "town": false,
+        "quest_en": "Sorrow Among Stones",
+        "source": "https://poe2db.tw/kr/Sorrow_Among_Stones",
+        "reward_refs": []
+       }
+      ]
+     ],
+     "note_kr": null,
+     "need": "all"
+    },
+    {
+     "area": "G1_7",
+     "quest": "수수께끼의 그늘",
+     "do_kr": "추모의 문을 열고 보스를 잡아 라클란 백작의 반지 얻기",
+     "must_kill_kr": "끝없는 한탄의 라클란",
+     "note_kr": "두 번째 방문. 반지를 마을의 우나에게 준다",
+     "sides": [],
+     "step": 12,
+     "required": true,
+     "zone_kr": "영원한 자의 공동묘지",
+     "zone_en": "Cemetery of the Eternals",
+     "level": 7,
+     "town": false,
+     "quest_en": "The Mysterious Shade",
+     "source": "https://poe2db.tw/kr/The_Mysterious_Shade",
+     "reward_refs": []
+    },
+    {
+     "area": "G1_11",
+     "quest": "타락의 흔적",
+     "do_kr": "오검 농지로 가는 길 찾기",
+     "must_kill_kr": null,
+     "note_kr": null,
+     "sides": [
+      {
+       "area": "G1_12",
+       "do_kr": "연무 속의 왕 처치",
+       "why_kr": "정신력 +30이라 꼭 들르기",
+       "when_kr": "사냥터를 지날 때",
+       "recommended": true,
+       "then": [],
+       "zone_kr": "프레이쏜",
+       "zone_en": "Freythorn",
+       "level": 11,
+       "then_kr": [],
+       "reward_refs": [
+        2
+       ]
+      }
+     ],
+     "step": 13,
+     "required": true,
+     "zone_kr": "사냥터",
+     "zone_en": "Hunting Grounds",
+     "level": 10,
+     "town": false,
+     "quest_en": "The Trail of Corruption",
+     "source": "https://poe2db.tw/kr/The_Trail_of_Corruption",
+     "reward_refs": [
+      1
+     ]
+    },
+    {
+     "area": "G1_13_1",
+     "quest": "타락의 흔적",
+     "do_kr": "오검 마을 입구 찾기",
+     "must_kill_kr": null,
+     "note_kr": null,
+     "sides": [],
+     "step": 14,
+     "required": true,
+     "zone_kr": "오검 농지",
+     "zone_en": "Ogham Farmlands",
+     "level": 12,
+     "town": false,
+     "quest_en": "The Trail of Corruption",
+     "source": "https://poe2db.tw/kr/The_Trail_of_Corruption",
+     "reward_refs": [
+      3
+     ]
+    },
+    {
+     "area": "G1_13_2",
+     "quest": "타락의 흔적",
+     "do_kr": "포로 레이티스를 구하고 마을에서 대화",
+     "must_kill_kr": "사형 집행자",
+     "note_kr": null,
+     "sides": [],
+     "step": 15,
+     "required": true,
+     "zone_kr": "오검 마을",
+     "zone_en": "Ogham Village",
+     "level": 13,
+     "town": false,
+     "quest_en": "The Trail of Corruption",
+     "source": "https://poe2db.tw/kr/The_Trail_of_Corruption",
+     "reward_refs": [
+      4
+     ]
+    },
+    {
+     "area": "G1_14",
+     "quest": "오검의 미친 늑대",
+     "do_kr": "성벽을 지나 저택으로 들어가기",
+     "must_kill_kr": null,
+     "note_kr": null,
+     "sides": [],
+     "step": 16,
+     "required": true,
+     "zone_kr": "저택 성벽",
+     "zone_en": "The Manor Ramparts",
+     "level": 14,
+     "town": false,
+     "quest_en": "The Mad Wolf of Ogham",
+     "source": "https://poe2db.tw/kr/The_Mad_Wolf_of_Ogham",
+     "reward_refs": []
+    },
+    {
+     "area": "G1_15",
+     "quest": "오검의 미친 늑대",
+     "do_kr": "저택 아래로 내려가 백작 처치. 마을에서 두건 쓴 자와 대화하면 2장",
+     "must_kill_kr": "지오너 백작",
+     "note_kr": null,
+     "sides": [],
+     "step": 17,
+     "required": true,
+     "zone_kr": "오검 저택",
+     "zone_en": "Ogham Manor",
+     "level": 15,
+     "town": false,
+     "quest_en": "The Mad Wolf of Ogham",
+     "source": "https://poe2db.tw/kr/The_Mad_Wolf_of_Ogham",
+     "reward_refs": [
+      5
+     ]
+    }
+   ]
+  },
+  {
+   "act": 2,
+   "title": "2장",
+   "town": "G2_town",
+   "route": [
+    {
+     "area": "G2_1",
+     "quest": "통행의 자격",
+     "do_kr": "교역로의 하이에나 두목을 잡고 자르카와 대화",
+     "must_kill_kr": "토성파괴자",
+     "note_kr": null,
+     "sides": [],
+     "step": 1,
+     "required": true,
+     "zone_kr": "바스티리 외곽",
+     "zone_en": "Vastiri Outskirts",
+     "level": 16,
+     "town": false,
+     "quest_en": "Earning Passage",
+     "source": "https://poe2db.tw/kr/Earning_Passage",
+     "reward_refs": []
+    },
+    {
+     "area": "G2_town",
+     "quest": "타락의 흔적",
+     "do_kr": "두건 쓴 자, 세케마 아살라와 대화하면 사막 지도가 열린다",
+     "must_kill_kr": null,
+     "note_kr": null,
+     "sides": [],
+     "step": 2,
+     "required": true,
+     "zone_kr": "아르듀라 카라반",
+     "zone_en": "The Ardura Caravan",
+     "level": null,
+     "town": true,
+     "quest_en": "The Trail of Corruption",
+     "source": "https://poe2db.tw/kr/The_Trail_of_Corruption",
+     "reward_refs": []
+    },
+    {
+     "area": "G2_10_1",
+     "quest": "타락의 흔적",
+     "do_kr": "모둔 광산 입구 찾기",
+     "must_kill_kr": null,
+     "note_kr": null,
+     "sides": [],
+     "step": 3,
+     "required": true,
+     "zone_kr": "모둔 채석장",
+     "zone_en": "Mawdun Quarry",
+     "level": 17,
+     "town": false,
+     "quest_en": "The Trail of Corruption",
+     "source": "https://poe2db.tw/kr/The_Trail_of_Corruption",
+     "reward_refs": []
+    },
+    {
+     "area": "G2_10_2",
+     "quest": "타락의 흔적",
+     "do_kr": "보스를 잡고 파리둔 탈주자 리수를 카라반으로 데려오기",
+     "must_kill_kr": "공포의 기술자 룻자",
+     "note_kr": null,
+     "sides": [],
+     "step": 4,
+     "required": true,
+     "zone_kr": "모둔 광산",
+     "zone_en": "Mawdun Mine",
+     "level": 18,
+     "town": false,
+     "quest_en": "The Trail of Corruption",
+     "source": "https://poe2db.tw/kr/The_Trail_of_Corruption",
+     "reward_refs": []
+    },
+    {
+     "area": "G2_2",
+     "quest": "타락의 흔적",
+     "do_kr": "할라니 관문 위로 올라가는 길 찾기",
+     "must_kill_kr": null,
+     "note_kr": null,
+     "sides": [
+      {
+       "area": "G2_13",
+       "do_kr": "바리야로 도전해서 첫 전직",
+       "why_kr": "전직 포인트 2. 길 위의 배반자 발바라가 바리야를 준다",
+       "when_kr": "발바라를 잡은 뒤 아무 때나",
+       "recommended": true,
+       "then": [],
+       "zone_kr": "세케마의 시련",
+       "zone_en": "Trial of the Sekhemas",
+       "level": 22,
+       "then_kr": [],
+       "reward_refs": []
+      }
+     ],
+     "step": 5,
+     "required": true,
+     "zone_kr": "배반자의 통로",
+     "zone_en": "Traitor's Passage",
+     "level": 19,
+     "town": false,
+     "quest_en": "The Trail of Corruption",
+     "source": "https://poe2db.tw/kr/The_Trail_of_Corruption",
+     "reward_refs": [
+      0
+     ],
+     "from_town": true
+    },
+    {
+     "area": "G2_3",
+     "quest": "타락의 흔적",
+     "do_kr": "아살라를 도와 관문을 열고 보스 처치. 카라반에서 자르카, 아살라와 대화",
+     "must_kill_kr": "일어난 왕 자만라",
+     "note_kr": null,
+     "sides": [],
+     "step": 6,
+     "required": true,
+     "zone_kr": "할라니 관문",
+     "zone_en": "The Halani Gates",
+     "level": 20,
+     "town": false,
+     "quest_en": "The Trail of Corruption",
+     "source": "https://poe2db.tw/kr/The_Trail_of_Corruption",
+     "reward_refs": []
+    },
+    {
+     "any_order": true,
+     "title_kr": "바스티리의 뿔피리 재료 3개: 순서 자유",
+     "lanes": [
+      [
+       {
+        "area": "G2_4_1",
+        "quest": "일곱 갈래 물의 도시",
+        "do_kr": "잃어버린 도시 입구 찾기",
+        "must_kill_kr": null,
+        "note_kr": null,
+        "sides": [],
+        "step": 7,
+        "required": true,
+        "zone_kr": "케스",
+        "zone_en": "Keth",
+        "level": 21,
+        "town": false,
+        "quest_en": "The City of Seven Waters",
+        "source": "https://poe2db.tw/kr/The_City_of_Seven_Waters",
+        "reward_refs": [
+         1
+        ]
+       },
+       {
+        "area": "G2_4_2",
+        "quest": "일곱 갈래 물의 도시",
+        "do_kr": "묻힌 성소 찾기",
+        "must_kill_kr": null,
+        "note_kr": null,
+        "sides": [],
+        "step": 8,
+        "required": true,
+        "zone_kr": "잃어버린 도시",
+        "zone_en": "The Lost City",
+        "level": 22,
+        "town": false,
+        "quest_en": "The City of Seven Waters",
+        "source": "https://poe2db.tw/kr/The_City_of_Seven_Waters",
+        "reward_refs": []
+       },
+       {
+        "area": "G2_4_3",
+        "quest": "일곱 갈래 물의 도시",
+        "do_kr": "물의 여신을 안식에 들게 하고 물의 정수 얻기",
+        "must_kill_kr": "버림받은 아들 아자리안",
+        "note_kr": null,
+        "sides": [],
+        "step": 9,
+        "required": true,
+        "zone_kr": "묻힌 성소",
+        "zone_en": "Buried Shrines",
+        "level": 23,
+        "town": false,
+        "quest_en": "The City of Seven Waters",
+        "source": "https://poe2db.tw/kr/The_City_of_Seven_Waters",
+        "reward_refs": []
+       }
+      ],
+      [
+       {
+        "area": "G2_5_1",
+        "quest": "상아 도둑",
+        "do_kr": "뼈 구덩이 입구 찾기",
+        "must_kill_kr": null,
+        "note_kr": null,
+        "sides": [
+         {
+          "area": "Abyss_Intro",
+          "do_kr": "영혼의 우물까지 가기",
+          "why_kr": "심연 콘텐츠 개방. 영구 보상은 없음",
+          "when_kr": null,
+          "recommended": false,
+          "then": [
+           "Abyss_Hub"
+          ],
+          "zone_kr": "무광의 통로",
+          "zone_en": "Lightless Passage",
+          "level": 22,
+          "then_kr": [
+           "영혼의 우물"
+          ],
+          "reward_refs": []
+         }
+        ],
+        "step": 10,
+        "required": true,
+        "zone_kr": "마스토돈 불모지",
+        "zone_en": "Mastodon Badlands",
+        "level": 21,
+        "town": false,
+        "quest_en": "A Theft of Ivory",
+        "source": "https://poe2db.tw/kr/A_Theft_of_Ivory",
+        "reward_refs": []
+       },
+       {
+        "area": "G2_5_2",
+        "quest": "상아 도둑",
+        "do_kr": "마스토돈 엄니 얻기",
+        "must_kill_kr": "고대의 군상 에크밥, 죽음군주 이크탑",
+        "note_kr": null,
+        "sides": [],
+        "step": 11,
+        "required": true,
+        "zone_kr": "뼈 구덩이",
+        "zone_en": "The Bone Pits",
+        "level": 22,
+        "town": false,
+        "quest_en": "A Theft of Ivory",
+        "source": "https://poe2db.tw/kr/A_Theft_of_Ivory",
+        "reward_refs": []
+       }
+      ],
+      [
+       {
+        "area": "G2_6",
+        "quest": "돌의 왕관",
+        "do_kr": "고대의 봉인을 작동해 거신 석굴 열기",
+        "must_kill_kr": null,
+        "note_kr": null,
+        "sides": [],
+        "step": 12,
+        "required": true,
+        "zone_kr": "거신의 계곡",
+        "zone_en": "Valley of the Titans",
+        "level": 21,
+        "town": false,
+        "quest_en": "A Crown of Stone",
+        "source": "https://poe2db.tw/kr/A_Crown_of_Stone",
+        "reward_refs": [
+         2
+        ]
+       },
+       {
+        "area": "G2_7",
+        "quest": "돌의 왕관",
+        "do_kr": "화염 루비 얻기",
+        "must_kill_kr": "거상 잘마라트",
+        "note_kr": null,
+        "sides": [],
+        "step": 13,
+        "required": true,
+        "zone_kr": "거신 석굴",
+        "zone_en": "The Titan Grotto",
+        "level": 22,
+        "town": false,
+        "quest_en": "A Crown of Stone",
+        "source": "https://poe2db.tw/kr/A_Crown_of_Stone",
+        "reward_refs": []
+       }
+      ]
+     ],
+     "note_kr": "거신의 계곡을 마지막에 가면 좋다. 호신부 슬롯에 필요한 유물 2개가 다른 두 갈래에서 나온다",
+     "need": "all"
+    },
+    {
+     "area": "G2_town",
+     "quest": "타락의 흔적",
+     "do_kr": "자르카에게 바스티리의 뿔피리를 받아 모래 폭풍에서 불기",
+     "must_kill_kr": null,
+     "note_kr": null,
+     "sides": [],
+     "step": 14,
+     "required": true,
+     "zone_kr": "아르듀라 카라반",
+     "zone_en": "The Ardura Caravan",
+     "level": null,
+     "town": true,
+     "quest_en": "The Trail of Corruption",
+     "source": "https://poe2db.tw/kr/The_Trail_of_Corruption",
+     "reward_refs": []
+    },
+    {
+     "area": "G2_8",
+     "quest": "타락의 흔적",
+     "do_kr": "통곡의 길 입구 찾기",
+     "must_kill_kr": null,
+     "note_kr": null,
+     "sides": [],
+     "step": 15,
+     "required": true,
+     "zone_kr": "데샤르",
+     "zone_en": "Deshar",
+     "level": 28,
+     "town": false,
+     "quest_en": "The Trail of Corruption",
+     "source": "https://poe2db.tw/kr/The_Trail_of_Corruption",
+     "reward_refs": [
+      3
+     ]
+    },
+    {
+     "area": "G2_9_1",
+     "quest": "타락의 흔적",
+     "do_kr": "데샤르의 첨탑으로 올라가기",
+     "must_kill_kr": null,
+     "note_kr": null,
+     "sides": [],
+     "step": 16,
+     "required": true,
+     "zone_kr": "통곡의 길",
+     "zone_en": "Path of Mourning",
+     "level": 29,
+     "town": false,
+     "quest_en": "The Trail of Corruption",
+     "source": "https://poe2db.tw/kr/The_Trail_of_Corruption",
+     "reward_refs": []
+    },
+    {
+     "area": "G2_9_2",
+     "quest": "타락의 흔적",
+     "do_kr": "꼭대기에서 보스 처치 후 아살라와 대화",
+     "must_kill_kr": "모독자 토르 굴",
+     "note_kr": null,
+     "sides": [],
+     "step": 17,
+     "required": true,
+     "zone_kr": "데샤르의 첨탑",
+     "zone_en": "The Spires of Deshar",
+     "level": 30,
+     "town": false,
+     "quest_en": "The Trail of Corruption",
+     "source": "https://poe2db.tw/kr/The_Trail_of_Corruption",
+     "reward_refs": [
+      4
+     ]
+    },
+    {
+     "area": "G2_12",
+     "quest": "타락의 흔적",
+     "do_kr": "왕좌까지 가서 보스 처치. 두건 쓴 자, 아살라와 대화하면 3장",
+     "must_kill_kr": "흉물 자만라",
+     "note_kr": null,
+     "sides": [],
+     "step": 18,
+     "required": true,
+     "zone_kr": "드레드노트",
+     "zone_en": "Dreadnought",
+     "level": 31,
+     "town": false,
+     "quest_en": "The Trail of Corruption",
+     "source": "https://poe2db.tw/kr/The_Trail_of_Corruption",
+     "reward_refs": [],
+     "from_town": true
+    }
+   ]
+  },
+  {
+   "act": 3,
+   "title": "3장",
+   "town": "G3_town",
+   "route": [
+    {
+     "area": "G3_1",
+     "quest": "바알의 유산",
+     "do_kr": "지구라트 야영지 찾기",
+     "must_kill_kr": null,
+     "note_kr": null,
+     "sides": [],
+     "step": 1,
+     "required": true,
+     "zone_kr": "모래에 휩쓸린 습지",
+     "zone_en": "Sandswept Marsh",
+     "level": 33,
+     "town": false,
+     "quest_en": "Legacy of the Vaal",
+     "source": "https://poe2db.tw/kr/Legacy_of_the_Vaal",
+     "reward_refs": []
+    },
+    {
+     "area": "G3_town",
+     "quest": "바알의 유산",
+     "do_kr": "두건 쓴 자와 대화",
+     "must_kill_kr": null,
+     "note_kr": null,
+     "sides": [],
+     "step": 2,
+     "required": true,
+     "zone_kr": "지구라트 야영지",
+     "zone_en": "Ziggurat Encampment",
+     "level": null,
+     "town": true,
+     "quest_en": "Legacy of the Vaal",
+     "source": "https://poe2db.tw/kr/Legacy_of_the_Vaal",
+     "reward_refs": []
+    },
+    {
+     "area": "G3_3",
+     "quest": "바알의 유산",
+     "do_kr": "돌 제단을 찾고 들끓는 불모지로 가는 길 찾기",
+     "must_kill_kr": null,
+     "note_kr": null,
+     "sides": [
+      {
+       "area": "G3_4",
+       "do_kr": "시체뱀 독액을 찾아 세르비에게 주기",
+       "why_kr": "영구 보상 하나 고르기",
+       "when_kr": "밀림 유적을 지날 때",
+       "recommended": true,
+       "then": [],
+       "zone_kr": "독액 지하실",
+       "zone_en": "The Venom Crypts",
+       "level": 35,
+       "then_kr": [],
+       "reward_refs": [
+        1
+       ]
+      }
+     ],
+     "step": 3,
+     "required": true,
+     "zone_kr": "밀림 유적",
+     "zone_en": "Jungle Ruins",
+     "level": 34,
+     "town": false,
+     "quest_en": "Legacy of the Vaal",
+     "source": "https://poe2db.tw/kr/Legacy_of_the_Vaal",
+     "reward_refs": [
+      0
+     ]
+    },
+    {
+     "area": "G3_2_1",
+     "quest": "바알의 유산",
+     "do_kr": "돌 제단을 확인하고 키메랄 습지대 찾기",
+     "must_kill_kr": null,
+     "note_kr": "큰 영혼 핵이 필요하다",
+     "sides": [],
+     "step": 4,
+     "required": true,
+     "zone_kr": "들끓는 불모지",
+     "zone_en": "Infested Barrens",
+     "level": 35,
+     "town": false,
+     "quest_en": "Legacy of the Vaal",
+     "source": "https://poe2db.tw/kr/Legacy_of_the_Vaal",
+     "reward_refs": []
+    },
+    {
+     "area": "G3_5",
+     "quest": "바알의 유산",
+     "do_kr": "보스를 잡고 기계실로 들어가기",
+     "must_kill_kr": "키메라 자이클루시언",
+     "note_kr": null,
+     "sides": [
+      {
+       "area": "G3_10_Airlock",
+       "do_kr": "새겨진 결전으로 혼돈의 시련 도전",
+       "why_kr": "전직 포인트 2 추가",
+       "when_kr": "자이클루시언을 잡은 뒤 아무 때나",
+       "recommended": true,
+       "then": [
+        "G3_10"
+       ],
+       "zone_kr": "혼돈의 사원",
+       "zone_en": "The Temple of Chaos",
+       "level": 38,
+       "then_kr": [
+        "혼돈의 시련"
+       ],
+       "reward_refs": []
+      }
+     ],
+     "step": 5,
+     "required": true,
+     "zone_kr": "키메랄 습지대",
+     "zone_en": "Chimeral Wetlands",
+     "level": 36,
+     "town": false,
+     "quest_en": "Legacy of the Vaal",
+     "source": "https://poe2db.tw/kr/Legacy_of_the_Vaal",
+     "reward_refs": [
+      2
+     ]
+    },
+    {
+     "area": "G3_6_1",
+     "quest": "바알의 유산",
+     "do_kr": "작은 영혼 핵으로 돌문을 열고 지성소 찾기",
+     "must_kill_kr": null,
+     "note_kr": null,
+     "sides": [],
+     "step": 6,
+     "required": true,
+     "zone_kr": "지콰니의 기계실",
+     "zone_en": "Jiquani's Machinarium",
+     "level": 37,
+     "town": false,
+     "quest_en": "Legacy of the Vaal",
+     "source": "https://poe2db.tw/kr/Legacy_of_the_Vaal",
+     "reward_refs": [
+      3
+     ]
+    },
+    {
+     "area": "G3_6_2",
+     "quest": "바알의 유산",
+     "do_kr": "발전기 2대를 켜고 보스를 잡아 큰 영혼 핵 얻기",
+     "must_kill_kr": "핵의 간수 지코아틀",
+     "note_kr": null,
+     "sides": [],
+     "step": 7,
+     "required": true,
+     "zone_kr": "지콰니의 지성소",
+     "zone_en": "Jiquani's Sanctum",
+     "level": 38,
+     "town": false,
+     "quest_en": "Legacy of the Vaal",
+     "source": "https://poe2db.tw/kr/Legacy_of_the_Vaal",
+     "reward_refs": []
+    },
+    {
+     "area": "G3_3",
+     "quest": "바알의 유산",
+     "do_kr": "돌 제단에 큰 영혼 핵을 넣어 마틀란 수로 열기",
+     "must_kill_kr": null,
+     "note_kr": "두 번째 방문",
+     "sides": [],
+     "step": 8,
+     "required": true,
+     "zone_kr": "밀림 유적",
+     "zone_en": "Jungle Ruins",
+     "level": 34,
+     "town": false,
+     "quest_en": "Legacy of the Vaal",
+     "source": "https://poe2db.tw/kr/Legacy_of_the_Vaal",
+     "reward_refs": [],
+     "from_town": true
+    },
+    {
+     "area": "G3_2_2",
+     "quest": "바알의 유산",
+     "do_kr": "제어 장치로 물을 빼고 야영지에서 알바와 대화",
+     "must_kill_kr": null,
+     "note_kr": null,
+     "sides": [
+      {
+       "area": "G3_7",
+       "do_kr": "습지대 마녀 이그나그두크 처치",
+       "why_kr": "정신력 +30이라 꼭 들르기",
+       "when_kr": "마틀란 수로를 지날 때",
+       "recommended": true,
+       "then": [],
+       "zone_kr": "아자크 습지대",
+       "zone_en": "The Azak Bog",
+       "level": 40,
+       "then_kr": [],
+       "reward_refs": [
+        4
+       ]
+      }
+     ],
+     "step": 9,
+     "required": true,
+     "zone_kr": "마틀란 수로",
+     "zone_en": "The Matlan Waterways",
+     "level": 39,
+     "town": false,
+     "quest_en": "Legacy of the Vaal",
+     "source": "https://poe2db.tw/kr/Legacy_of_the_Vaal",
+     "reward_refs": []
+    },
+    {
+     "area": "G3_8",
+     "quest": "바알의 유산",
+     "do_kr": "오물의 정점 입구 찾기",
+     "must_kill_kr": null,
+     "note_kr": null,
+     "sides": [
+      {
+       "area": "G3_9",
+       "do_kr": "제련 장인 메크툴 처치",
+       "why_kr": "영구 보상은 없음",
+       "when_kr": null,
+       "recommended": false,
+       "then": [],
+       "zone_kr": "녹아내린 금고",
+       "zone_en": "The Molten Vault",
+       "level": 41,
+       "then_kr": [],
+       "reward_refs": []
+      }
+     ],
+     "step": 10,
+     "required": true,
+     "zone_kr": "물에 잠긴 도시",
+     "zone_en": "The Drowned City",
+     "level": 40,
+     "town": false,
+     "quest_en": "Legacy of the Vaal",
+     "source": "https://poe2db.tw/kr/Legacy_of_the_Vaal",
+     "reward_refs": [],
+     "from_town": true
+    },
+    {
+     "area": "G3_11",
+     "quest": "바알의 유산",
+     "do_kr": "보스를 잡고 사원 문 우상을 알바에게 가져가기",
+     "must_kill_kr": "오물의 여왕",
+     "note_kr": null,
+     "sides": [],
+     "step": 11,
+     "required": true,
+     "zone_kr": "오물의 정점",
+     "zone_en": "Apex of Filth",
+     "level": 41,
+     "town": false,
+     "quest_en": "Legacy of the Vaal",
+     "source": "https://poe2db.tw/kr/Legacy_of_the_Vaal",
+     "reward_refs": []
+    },
+    {
+     "area": "G3_12",
+     "quest": "바알의 유산",
+     "do_kr": "보스를 잡고 알바를 불러 의식 끝내기",
+     "must_kill_kr": "태양의 고위 사제 케출리",
+     "note_kr": null,
+     "sides": [],
+     "step": 12,
+     "required": true,
+     "zone_kr": "코펙의 사원",
+     "zone_en": "Temple of Kopec",
+     "level": 42,
+     "town": false,
+     "quest_en": "Legacy of the Vaal",
+     "source": "https://poe2db.tw/kr/Legacy_of_the_Vaal",
+     "reward_refs": [],
+     "from_town": true
+    },
+    {
+     "area": "G3_14",
+     "quest": "바알의 유산",
+     "do_kr": "시간 포탈로 과거에 가서 보스 처치",
+     "must_kill_kr": "바이퍼 나푸앗지",
+     "note_kr": null,
+     "sides": [],
+     "step": 13,
+     "required": true,
+     "zone_kr": "웃자알",
+     "zone_en": "Utzaal",
+     "level": 43,
+     "town": false,
+     "quest_en": "Legacy of the Vaal",
+     "source": "https://poe2db.tw/kr/Legacy_of_the_Vaal",
+     "reward_refs": [],
+     "from_town": true
+    },
+    {
+     "area": "G3_16",
+     "quest": "바알의 유산",
+     "do_kr": "검은 내실 입구 찾기",
+     "must_kill_kr": null,
+     "note_kr": null,
+     "sides": [],
+     "step": 14,
+     "required": true,
+     "zone_kr": "아고라트",
+     "zone_en": "Aggorat",
+     "level": 44,
+     "town": false,
+     "quest_en": "Legacy of the Vaal",
+     "source": "https://poe2db.tw/kr/Legacy_of_the_Vaal",
+     "reward_refs": [
+      5
+     ]
+    },
+    {
+     "area": "G3_17",
+     "quest": "바알의 유산",
+     "do_kr": "보스를 쓰러뜨리고 야영지에서 게이트웨이를 쓴 뒤 알바와 대화하면 4장",
+     "must_kill_kr": "왕실 마석학자 도리아니",
+     "note_kr": null,
+     "sides": [],
+     "step": 15,
+     "required": true,
+     "zone_kr": "검은 내실",
+     "zone_en": "The Black Chambers",
+     "level": 45,
+     "town": false,
+     "quest_en": "Legacy of the Vaal",
+     "source": "https://poe2db.tw/kr/Legacy_of_the_Vaal",
+     "reward_refs": []
+    }
+   ]
+  },
+  {
+   "act": 4,
+   "title": "4장",
+   "town": "G4_town",
+   "route": [
+    {
+     "area": "G4_town",
+     "quest": "탐색",
+     "do_kr": "도리아니, 알바, 로그, 마코루와 대화해서 배 빌리기",
+     "must_kill_kr": null,
+     "note_kr": null,
+     "sides": [],
+     "step": 1,
+     "required": true,
+     "zone_kr": "킹스마치",
+     "zone_en": "Kingsmarch",
+     "level": null,
+     "town": true,
+     "quest_en": "The Search",
+     "source": "https://poe2db.tw/kr/The_Search",
+     "reward_refs": []
+    },
+    {
+     "any_order": true,
+     "title_kr": "섬 6곳: 순서 자유 · 추천 순서 (영구 보상 먼저)",
+     "lanes": [
+      [
+       {
+        "area": "G4_1_1",
+        "do_kr": "화산 땅굴 찾기",
+        "why_kr": "히네코라의 눈을 여는 길",
+        "when_kr": null,
+        "recommended": true,
+        "then": [],
+        "step": 9,
+        "required": false,
+        "zone_kr": "혈족의 섬",
+        "zone_en": "Isle of Kin",
+        "level": 46,
+        "town": false,
+        "reward_refs": []
+       },
+       {
+        "area": "G4_1_2",
+        "do_kr": "크루톡 처치, 우리에 갇힌 마티키 풀어주기",
+        "why_kr": "마티키가 히네코라의 눈을 열어 준다",
+        "when_kr": null,
+        "recommended": true,
+        "then": [],
+        "step": 10,
+        "required": false,
+        "zone_kr": "화산 땅굴",
+        "zone_en": "Volcanic Warrens",
+        "level": 47,
+        "town": false,
+        "reward_refs": []
+       }
+      ],
+      [
+       {
+        "area": "G4_4_1",
+        "do_kr": "기량 시험 3개를 끝내고 죽음의 전당 열기",
+        "why_kr": "마나 +5%",
+        "when_kr": null,
+        "recommended": true,
+        "then": [],
+        "step": 11,
+        "required": false,
+        "zone_kr": "히네코라의 눈",
+        "zone_en": "Eye of Hinekora",
+        "level": 46,
+        "town": false,
+        "reward_refs": [
+         2
+        ]
+       },
+       {
+        "area": "G4_4_2",
+        "do_kr": "하얀 야마를 잡고 나발리와 대화",
+        "why_kr": "패시브 +2와 능력치 또는 저항",
+        "when_kr": null,
+        "recommended": true,
+        "then": [],
+        "step": 12,
+        "required": false,
+        "zone_kr": "죽음의 전당",
+        "zone_en": "Halls of the Dead",
+        "level": 47,
+        "town": false,
+        "reward_refs": [
+         3,
+         4
+        ]
+       }
+      ],
+      [
+       {
+        "area": "G4_2_1",
+        "do_kr": "여정의 끝 입구 찾기",
+        "why_kr": "어둑한 안개 퀘스트",
+        "when_kr": null,
+        "recommended": true,
+        "then": [],
+        "step": 7,
+        "required": false,
+        "zone_kr": "닻의 만",
+        "zone_en": "Kedge Bay",
+        "level": 46,
+        "town": false,
+        "reward_refs": []
+       },
+       {
+        "area": "G4_2_2",
+        "do_kr": "하틀린 선장을 잡고 대닉에게 다녀온 뒤 프레야 풀어주기",
+        "why_kr": "패시브 +2",
+        "when_kr": null,
+        "recommended": true,
+        "then": [],
+        "step": 8,
+        "required": false,
+        "zone_kr": "여정의 끝",
+        "zone_en": "Journey's End",
+        "level": 47,
+        "town": false,
+        "reward_refs": [
+         0
+        ]
+       }
+      ],
+      [
+       {
+        "area": "G4_3_1",
+        "quest": "탐색",
+        "do_kr": "노래하는 암굴 찾기",
+        "must_kill_kr": null,
+        "note_kr": null,
+        "sides": [],
+        "step": 3,
+        "required": true,
+        "zone_kr": "와카파누 섬",
+        "zone_en": "Whakapanu Island",
+        "level": 46,
+        "town": false,
+        "quest_en": "The Search",
+        "source": "https://poe2db.tw/kr/The_Search",
+        "reward_refs": [
+         1
+        ]
+       },
+       {
+        "area": "G4_3_2",
+        "quest": "탐색",
+        "do_kr": "무기 조각 얻기",
+        "must_kill_kr": "죽음의 노래 디아모라",
+        "note_kr": null,
+        "sides": [],
+        "step": 4,
+        "required": true,
+        "zone_kr": "노래하는 암굴",
+        "zone_en": "Singing Caverns",
+        "level": 47,
+        "town": false,
+        "quest_en": "The Search",
+        "source": "https://poe2db.tw/kr/The_Search",
+        "reward_refs": []
+       }
+      ],
+      [
+       {
+        "area": "G4_5_1",
+        "quest": "탐색",
+        "do_kr": "독방 감금실 찾기",
+        "must_kill_kr": null,
+        "note_kr": null,
+        "sides": [],
+        "step": 5,
+        "required": true,
+        "zone_kr": "버려진 감옥",
+        "zone_en": "Abandoned Prison",
+        "level": 46,
+        "town": false,
+        "quest_en": "The Search",
+        "source": "https://poe2db.tw/kr/The_Search",
+        "reward_refs": [
+         5
+        ]
+       },
+       {
+        "area": "G4_5_2",
+        "quest": "탐색",
+        "do_kr": "무기 조각 얻기",
+        "must_kill_kr": "포로",
+        "note_kr": null,
+        "sides": [],
+        "step": 6,
+        "required": true,
+        "zone_kr": "독방 감금실",
+        "zone_en": "Solitary Confinement",
+        "level": 47,
+        "town": false,
+        "quest_en": "The Search",
+        "source": "https://poe2db.tw/kr/The_Search",
+        "reward_refs": []
+       }
+      ],
+      [
+       {
+        "area": "G4_7",
+        "quest": "탐색",
+        "do_kr": "무기 조각 얻기",
+        "must_kill_kr": "하늘의 재앙",
+        "note_kr": null,
+        "sides": [],
+        "step": 2,
+        "required": true,
+        "zone_kr": "때까치 섬",
+        "zone_en": "Shrike Island",
+        "level": 46,
+        "town": false,
+        "quest_en": "The Search",
+        "source": "https://poe2db.tw/kr/The_Search",
+        "reward_refs": []
+       }
+      ]
+     ],
+     "lane_info": [
+      {
+       "story": "unconfirmed",
+       "note_kr": "가이드마다 다름 · 크루톡 처치, 마티키 구출"
+      },
+      {
+       "story": "no",
+       "note_kr": "영구 보상: 마나 +5%, 문신 3개, 패시브 +2"
+      },
+      {
+       "story": "unconfirmed",
+       "note_kr": "여정의 끝 패시브 +2 때문에 추천"
+      },
+      {
+       "story": "required",
+       "note_kr": "무기 조각"
+      },
+      {
+       "story": "required",
+       "note_kr": "무기 조각"
+      },
+      {
+       "story": "required",
+       "note_kr": "무기 조각"
+      }
+     ],
+     "need": "all",
+     "note_kr": "번호는 추천 순서예요 (영구 보상부터). 순서를 바꿔도 돼요. 무기 조각 섬은 보스를 잡고 두건 쓴 자를 불러야 조각이 들어와요."
+    },
+    {
+     "area": "G4_town",
+     "quest": "탐색",
+     "do_kr": "조각 3개를 모은 뒤 두건 쓴 자, 마코루와 대화",
+     "must_kill_kr": null,
+     "note_kr": null,
+     "sides": [],
+     "step": 13,
+     "required": true,
+     "zone_kr": "킹스마치",
+     "zone_en": "Kingsmarch",
+     "level": null,
+     "town": true,
+     "quest_en": "The Search",
+     "source": "https://poe2db.tw/kr/The_Search",
+     "reward_refs": []
+    },
+    {
+     "area": "G4_8a",
+     "quest": "탐색",
+     "do_kr": "전도사를 따라가고 보스 처치",
+     "must_kill_kr": "구원자의 손 토르비안",
+     "note_kr": null,
+     "sides": [],
+     "step": 14,
+     "required": true,
+     "zone_kr": "아라스타스",
+     "zone_en": "Arastas",
+     "level": 52,
+     "town": false,
+     "quest_en": "The Search",
+     "source": "https://poe2db.tw/kr/The_Search",
+     "reward_refs": []
+    },
+    {
+     "area": "G4_10",
+     "quest": "탐색",
+     "do_kr": "보스를 잡고 발굴 현장 확인. 킹스마치에서 로드리와 대화하고 무기 벼리기",
+     "must_kill_kr": "유토피아의 첫 번째 전령, 베네딕투스",
+     "note_kr": null,
+     "sides": [],
+     "step": 15,
+     "required": true,
+     "zone_kr": "발굴터",
+     "zone_en": "The Excavation",
+     "level": 52,
+     "town": false,
+     "quest_en": "The Search",
+     "source": "https://poe2db.tw/kr/The_Search",
+     "reward_refs": []
+    },
+    {
+     "area": "G4_11_1a",
+     "quest": "탐색",
+     "do_kr": "부족의 심장부 찾기",
+     "must_kill_kr": null,
+     "note_kr": null,
+     "sides": [],
+     "step": 16,
+     "required": true,
+     "zone_kr": "응가카누",
+     "zone_en": "Ngakanu",
+     "level": 53,
+     "town": false,
+     "quest_en": "The Search",
+     "source": "https://poe2db.tw/kr/The_Search",
+     "reward_refs": [],
+     "from_town": true
+    },
+    {
+     "area": "G4_11_2",
+     "quest": "탐색",
+     "do_kr": "보스를 잡고 두건 쓴 자, 마코루와 대화하면 5장",
+     "must_kill_kr": "부족장 타바카이",
+     "note_kr": null,
+     "sides": [],
+     "step": 17,
+     "required": true,
+     "zone_kr": "부족의 심장부",
+     "zone_en": "Heart of the Tribe",
+     "level": 53,
+     "town": false,
+     "quest_en": "The Search",
+     "source": "https://poe2db.tw/kr/The_Search",
+     "reward_refs": []
+    }
+   ]
+  },
+  {
+   "act": 5,
+   "title": "5장",
+   "town": "G5_town",
+   "route": [
+    {
+     "area": "G5_1",
+     "quest": "오리아스 공성전",
+     "do_kr": "조난자 세드루스를 풀어 주고 보스를 잡은 뒤 은신처로",
+     "must_kill_kr": "경계 담당관 오디그",
+     "note_kr": null,
+     "sides": [],
+     "step": 1,
+     "required": true,
+     "zone_kr": "오리아스 항구",
+     "zone_en": "Oriath Harbour",
+     "level": 54,
+     "town": false,
+     "quest_en": "The Siege of Oriath",
+     "source": "https://poe2db.tw/kr/The_Siege_of_Oriath",
+     "reward_refs": []
+    },
+    {
+     "area": "G5_town",
+     "quest": "오리아스 공성전",
+     "do_kr": "세드루스, 두건 쓴 자와 대화",
+     "must_kill_kr": null,
+     "note_kr": null,
+     "sides": [],
+     "step": 2,
+     "required": true,
+     "zone_kr": "은신처",
+     "zone_en": "The Hideaway",
+     "level": null,
+     "town": true,
+     "quest_en": "The Siege of Oriath",
+     "source": "https://poe2db.tw/kr/The_Siege_of_Oriath",
+     "reward_refs": []
+    },
+    {
+     "area": "G5_2",
+     "quest": "오리아스 공성전",
+     "do_kr": "수로 입구 찾기",
+     "must_kill_kr": null,
+     "note_kr": null,
+     "sides": [],
+     "step": 3,
+     "required": true,
+     "zone_kr": "테오폴리스의 빈민가",
+     "zone_en": "Slums of Theopolis",
+     "level": 54,
+     "town": false,
+     "quest_en": "The Siege of Oriath",
+     "source": "https://poe2db.tw/kr/The_Siege_of_Oriath",
+     "reward_refs": []
+    },
+    {
+     "area": "G5_3_1",
+     "quest": "오리아스 공성전",
+     "do_kr": "보스를 잡고 후원자들의 대광장 입구 찾기",
+     "must_kill_kr": "역병동물 군주",
+     "note_kr": "메인은 다시 안 오니 바퀴벌레 둥지를 이때 부수기",
+     "sides": [],
+     "step": 4,
+     "required": true,
+     "zone_kr": "수로",
+     "zone_en": "The Cisterns",
+     "level": 55,
+     "town": false,
+     "quest_en": "The Siege of Oriath",
+     "source": "https://poe2db.tw/kr/The_Siege_of_Oriath",
+     "reward_refs": [
+      0
+     ]
+    },
+    {
+     "area": "G5_5",
+     "quest": "오리아스 공성전",
+     "do_kr": "영원한 판테온 입구 찾기",
+     "must_kill_kr": null,
+     "note_kr": null,
+     "sides": [
+      {
+       "area": "G5_6",
+       "do_kr": "트라투스의 키클롭스 스락스 처치",
+       "why_kr": "패시브 +2라 꼭 들르기",
+       "when_kr": "대광장을 지날 때",
+       "recommended": true,
+       "then": [],
+       "zone_kr": "대 투기장",
+       "zone_en": "The Grand Arena",
+       "level": 56,
+       "then_kr": [],
+       "reward_refs": [
+        1
+       ]
+      }
+     ],
+     "step": 5,
+     "required": true,
+     "zone_kr": "후원자들의 대광장",
+     "zone_en": "Plaza of Patrons",
+     "level": 55,
+     "town": false,
+     "quest_en": "The Siege of Oriath",
+     "source": "https://poe2db.tw/kr/The_Siege_of_Oriath",
+     "reward_refs": []
+    },
+    {
+     "area": "G5_7",
+     "quest": "오리아스 공성전",
+     "do_kr": "이노센스의 사원에서 이노센스와 대화",
+     "must_kill_kr": null,
+     "note_kr": null,
+     "sides": [],
+     "step": 6,
+     "required": true,
+     "zone_kr": "영원한 판테온",
+     "zone_en": "Eternal Pantheon",
+     "level": 56,
+     "town": false,
+     "quest_en": "The Siege of Oriath",
+     "source": "https://poe2db.tw/kr/The_Siege_of_Oriath",
+     "reward_refs": []
+    },
+    {
+     "area": "G5_8_1",
+     "quest": "오리아스 공성전",
+     "do_kr": "세실리아의 정원 입구 찾기",
+     "must_kill_kr": null,
+     "note_kr": null,
+     "sides": [
+      {
+       "area": "G5_8_2",
+       "do_kr": "역병의 근원 파괴",
+       "why_kr": "정신력 +40이라 꼭 들르기",
+       "when_kr": "거룩한 무덤을 지날 때",
+       "recommended": true,
+       "then": [],
+       "zone_kr": "역병 걸린 지하실",
+       "zone_en": "Blighted Crypt",
+       "level": 58,
+       "then_kr": [],
+       "reward_refs": [
+        2
+       ]
+      }
+     ],
+     "step": 7,
+     "required": true,
+     "zone_kr": "거룩한 무덤",
+     "zone_en": "The Hallowed Tombs",
+     "level": 56,
+     "town": false,
+     "quest_en": "The Siege of Oriath",
+     "source": "https://poe2db.tw/kr/The_Siege_of_Oriath",
+     "reward_refs": []
+    },
+    {
+     "area": "G5_9",
+     "quest": "오리아스 공성전",
+     "do_kr": "몰락한 영지 입구 찾기",
+     "must_kill_kr": null,
+     "note_kr": null,
+     "sides": [],
+     "step": 8,
+     "required": true,
+     "zone_kr": "세실리아의 정원",
+     "zone_en": "Gardens of Cecilia",
+     "level": 57,
+     "town": false,
+     "quest_en": "The Siege of Oriath",
+     "source": "https://poe2db.tw/kr/The_Siege_of_Oriath",
+     "reward_refs": []
+    },
+    {
+     "area": "G5_10",
+     "quest": "오리아스 공성전",
+     "do_kr": "문에서 세드루스와 엘위니언을 부르기",
+     "must_kill_kr": null,
+     "note_kr": null,
+     "sides": [
+      {
+       "area": "G5_4",
+       "do_kr": "육신의 극장 보스 처치",
+       "why_kr": "패시브 +2라 꼭 들르기",
+       "when_kr": "몰락한 영지나 둥근 지하실에서",
+       "recommended": true,
+       "then": [],
+       "zone_kr": "쾌락의 굴",
+       "zone_en": "Den of Pleasure",
+       "level": 59,
+       "then_kr": [],
+       "reward_refs": [
+        3
+       ]
+      }
+     ],
+     "step": 9,
+     "required": true,
+     "zone_kr": "몰락한 영지",
+     "zone_en": "Fallen Estates",
+     "level": 57,
+     "town": false,
+     "quest_en": "The Siege of Oriath",
+     "source": "https://poe2db.tw/kr/The_Siege_of_Oriath",
+     "reward_refs": []
+    },
+    {
+     "area": "G5_11",
+     "quest": "오리아스 공성전",
+     "do_kr": "흉상 4개를 모아 식당 주춧돌에 놓고 보스 처치",
+     "must_kill_kr": "고통받는 야수 시로",
+     "note_kr": null,
+     "sides": [],
+     "step": 10,
+     "required": true,
+     "zone_kr": "고위 템플러의 영지",
+     "zone_en": "Estate of the High Templar",
+     "level": 58,
+     "town": false,
+     "quest_en": "The Siege of Oriath",
+     "source": "https://poe2db.tw/kr/The_Siege_of_Oriath",
+     "reward_refs": []
+    },
+    {
+     "area": "G5_12",
+     "quest": "오리아스 공성전",
+     "do_kr": "아홉의 요람 입구 찾기",
+     "must_kill_kr": null,
+     "note_kr": null,
+     "sides": [],
+     "step": 11,
+     "required": true,
+     "zone_kr": "둥근 지하실",
+     "zone_en": "The Undercroft",
+     "level": 58,
+     "town": false,
+     "quest_en": "The Siege of Oriath",
+     "source": "https://poe2db.tw/kr/The_Siege_of_Oriath",
+     "reward_refs": []
+    },
+    {
+     "area": "G5_13",
+     "quest": "오리아스 공성전",
+     "do_kr": "석관까지 가서 보스를 잡고 이노센스와 대화",
+     "must_kill_kr": "아홉의 수호자 파울리우스",
+     "note_kr": null,
+     "sides": [],
+     "step": 12,
+     "required": true,
+     "zone_kr": "아홉의 요람",
+     "zone_en": "Cradle of the Nine",
+     "level": 59,
+     "town": false,
+     "quest_en": "The Siege of Oriath",
+     "source": "https://poe2db.tw/kr/The_Siege_of_Oriath",
+     "reward_refs": []
+    },
+    {
+     "area": "G5_14",
+     "quest": "오리아스 공성전",
+     "do_kr": "보스를 잡고 고귀한 테라스로",
+     "must_kill_kr": "유토피아의 대제사장 네로",
+     "note_kr": null,
+     "sides": [],
+     "step": 13,
+     "required": true,
+     "zone_kr": "행진의 전당",
+     "zone_en": "The Procession Hall",
+     "level": 59,
+     "town": false,
+     "quest_en": "The Siege of Oriath",
+     "source": "https://poe2db.tw/kr/The_Siege_of_Oriath",
+     "reward_refs": []
+    },
+    {
+     "area": "G5_15",
+     "quest": "오리아스 공성전",
+     "do_kr": "보스를 잡고 바다 관문 열기",
+     "must_kill_kr": "구원자의 의사봉 마그누스",
+     "note_kr": null,
+     "sides": [],
+     "step": 14,
+     "required": true,
+     "zone_kr": "고귀한 테라스",
+     "zone_en": "Noble Terraces",
+     "level": 60,
+     "town": false,
+     "quest_en": "The Siege of Oriath",
+     "source": "https://poe2db.tw/kr/The_Siege_of_Oriath",
+     "reward_refs": []
+    },
+    {
+     "area": "G5_16",
+     "quest": "오리아스 공성전",
+     "do_kr": "보스를 잡으면 6장",
+     "must_kill_kr": "구원자 루메리우스",
+     "note_kr": null,
+     "sides": [],
+     "step": 15,
+     "required": true,
+     "zone_kr": "구원자의 광장",
+     "zone_en": "Square of the Saviour",
+     "level": 60,
+     "town": false,
+     "quest_en": "The Siege of Oriath",
+     "source": "https://poe2db.tw/kr/The_Siege_of_Oriath",
+     "reward_refs": []
+    }
+   ]
+  },
+  {
+   "act": 6,
+   "title": "6장",
+   "town": "G6_town",
+   "route": [
+    {
+     "area": "G6_town",
+     "quest": "망각의 끝자락",
+     "do_kr": "두건 쓴 자와 대화",
+     "must_kill_kr": null,
+     "note_kr": null,
+     "sides": [],
+     "step": 1,
+     "required": true,
+     "zone_kr": "남은 모든 것",
+     "zone_en": "All That Remains",
+     "level": null,
+     "town": true,
+     "quest_en": "The Edge of Oblivion",
+     "source": "https://poe2db.tw/kr/The_Edge_of_Oblivion",
+     "reward_refs": []
+    },
+    {
+     "area": "G6_1",
+     "quest": "망각의 끝자락",
+     "do_kr": "타락한 광야를 돌며 꿈 입구 3개 찾기",
+     "must_kill_kr": null,
+     "note_kr": null,
+     "sides": [],
+     "step": 2,
+     "required": true,
+     "zone_kr": "타락한 광야",
+     "zone_en": "Corrupted Expanse",
+     "level": 61,
+     "town": false,
+     "quest_en": "The Edge of Oblivion",
+     "source": "https://poe2db.tw/kr/The_Edge_of_Oblivion",
+     "reward_refs": []
+    },
+    {
+     "any_order": true,
+     "title_kr": "꿈 3개: 순서 자유",
+     "lanes": [
+      [
+       {
+        "area": "G6_2",
+        "quest": "세케마 구하기",
+        "do_kr": "보스를 잡고 고치를 열어 아살라 구하기",
+        "must_kill_kr": "신성의 세케마 아살라",
+        "note_kr": null,
+        "sides": [],
+        "step": 3,
+        "required": true,
+        "zone_kr": "아살라의 꿈",
+        "zone_en": "Asala's Dream",
+        "level": 61,
+        "town": false,
+        "quest_en": "Saving the Sekhema",
+        "source": "https://poe2db.tw/kr/Saving_the_Sekhema",
+        "reward_refs": []
+       }
+      ],
+      [
+       {
+        "area": "G6_3",
+        "quest": "마석학자 구하기",
+        "do_kr": "보스를 잡고 고치를 열어 도리아니 구하기",
+        "must_kill_kr": "비범한 자 도리아니",
+        "note_kr": null,
+        "sides": [],
+        "step": 4,
+        "required": true,
+        "zone_kr": "도리아니의 꿈",
+        "zone_en": "Doryani's Dream",
+        "level": 61,
+        "town": false,
+        "quest_en": "Saving the Thaumaturge",
+        "source": "https://poe2db.tw/kr/Saving_the_Thaumaturge",
+        "reward_refs": []
+       }
+      ],
+      [
+       {
+        "area": "G6_4",
+        "quest": "부족장 구하기",
+        "do_kr": "보스를 잡고 고치를 열어 타바카이 구하기",
+        "must_kill_kr": "나쿠라마코이 타바카이",
+        "note_kr": null,
+        "sides": [],
+        "step": 5,
+        "required": true,
+        "zone_kr": "타바카이의 꿈",
+        "zone_en": "Tavakai's Dream",
+        "level": 61,
+        "town": false,
+        "quest_en": "Saving the Chieftain",
+        "source": "https://poe2db.tw/kr/Saving_the_Chieftain",
+        "reward_refs": []
+       }
+      ]
+     ],
+     "note_kr": null,
+     "need": "all"
+    },
+    {
+     "area": "G6_1",
+     "quest": "망각의 끝자락",
+     "do_kr": "두건 쓴 자와 대화하면 오리아나의 꿈이 열린다",
+     "must_kill_kr": null,
+     "note_kr": "두 번째 방문",
+     "sides": [],
+     "step": 6,
+     "required": true,
+     "zone_kr": "타락한 광야",
+     "zone_en": "Corrupted Expanse",
+     "level": 61,
+     "town": false,
+     "quest_en": "The Edge of Oblivion",
+     "source": "https://poe2db.tw/kr/The_Edge_of_Oblivion",
+     "reward_refs": []
+    },
+    {
+     "area": "G6_5",
+     "quest": "망각의 끝자락",
+     "do_kr": "보스를 잡고 짐승의 영역으로",
+     "must_kill_kr": "분열된 자 오리아나",
+     "note_kr": null,
+     "sides": [],
+     "step": 7,
+     "required": true,
+     "zone_kr": "오리아나의 꿈",
+     "zone_en": "Oriana's Dream",
+     "level": 63,
+     "town": false,
+     "quest_en": "The Edge of Oblivion",
+     "source": "https://poe2db.tw/kr/The_Edge_of_Oblivion",
+     "reward_refs": [
+      0
+     ]
+    },
+    {
+     "area": "G6_6_1",
+     "quest": "망각의 끝자락",
+     "do_kr": "악몽의 연결부 입구 찾기",
+     "must_kill_kr": null,
+     "note_kr": null,
+     "sides": [],
+     "step": 8,
+     "required": true,
+     "zone_kr": "짐승의 영역",
+     "zone_en": "Domain of the Beast",
+     "level": 64,
+     "town": false,
+     "quest_en": "The Edge of Oblivion",
+     "source": "https://poe2db.tw/kr/The_Edge_of_Oblivion",
+     "reward_refs": []
+    },
+    {
+     "area": "G6_6_2",
+     "quest": "망각의 끝자락",
+     "do_kr": "마지막 보스를 잡고 도리아니와 대화",
+     "must_kill_kr": "짐승",
+     "note_kr": null,
+     "sides": [],
+     "step": 9,
+     "required": true,
+     "zone_kr": "악몽의 연결부",
+     "zone_en": "Nexus of Nightmare",
+     "level": 64,
+     "town": false,
+     "quest_en": "The Edge of Oblivion",
+     "source": "https://poe2db.tw/kr/The_Edge_of_Oblivion",
+     "reward_refs": []
+    },
+    {
+     "area": "G_Endgame_Town",
+     "quest": "망각의 끝자락",
+     "do_kr": "도리아니와 대화하고 엔드게임 시작",
+     "must_kill_kr": null,
+     "note_kr": null,
+     "sides": [],
+     "step": 10,
+     "required": true,
+     "zone_kr": "지구라트 피난처",
+     "zone_en": "The Ziggurat Refuge",
+     "level": 65,
+     "town": false,
+     "quest_en": "The Edge of Oblivion",
+     "source": "https://poe2db.tw/kr/The_Edge_of_Oblivion",
+     "reward_refs": [
+      1
+     ]
+    }
+   ]
+  }
+ ],
+ "excluded_zones": [
+  {
+   "area": "ExpeditionSubArea_Kalguur_Act1",
+   "zone_kr": "사라진 지하 묘지",
+   "act": 1,
+   "why_kr": "메인 퀘스트 지역 아님 (리그·탐험 등)"
+  },
+  {
+   "area": "Conquerors_ForestCamp",
+   "zone_kr": "숲 전초기지",
+   "act": 1,
+   "why_kr": "메인 퀘스트 지역 아님 (리그·탐험 등)"
+  },
+  {
+   "area": "Conquerors_Village_Offense",
+   "zone_kr": "타락한 촌락",
+   "act": 1,
+   "why_kr": "메인 퀘스트 지역 아님 (리그·탐험 등)"
+  },
+  {
+   "area": "Conquerors_Village_Defence",
+   "zone_kr": "위협받는 마을",
+   "act": 1,
+   "why_kr": "메인 퀘스트 지역 아님 (리그·탐험 등)"
+  },
+  {
+   "area": "Conquerors_NobleCemetery",
+   "zone_kr": "진홍색 공동묘지",
+   "act": 1,
+   "why_kr": "메인 퀘스트 지역 아님 (리그·탐험 등)"
+  },
+  {
+   "area": "Conquerors_Prison",
+   "zone_kr": "오검 감옥",
+   "act": 1,
+   "why_kr": "메인 퀘스트 지역 아님 (리그·탐험 등)"
+  },
+  {
+   "area": "ExpeditionSubArea_Kalguur_Act2",
+   "zone_kr": "거신의 두개골",
+   "act": 2,
+   "why_kr": "메인 퀘스트 지역 아님 (리그·탐험 등)"
+  },
+  {
+   "area": "Conquerors_Caravan",
+   "zone_kr": "도적 카라반",
+   "act": 2,
+   "why_kr": "메인 퀘스트 지역 아님 (리그·탐험 등)"
+  },
+  {
+   "area": "Conquerors_WaterTemple",
+   "zone_kr": "성스러운 사원",
+   "act": 2,
+   "why_kr": "메인 퀘스트 지역 아님 (리그·탐험 등)"
+  },
+  {
+   "area": "Conquerors_FaridunQimah",
+   "zone_kr": "메마른 저수지",
+   "act": 2,
+   "why_kr": "메인 퀘스트 지역 아님 (리그·탐험 등)"
+  },
+  {
+   "area": "Conquerors_SerpentClan",
+   "zone_kr": "독사 혈족 요새",
+   "act": 2,
+   "why_kr": "메인 퀘스트 지역 아님 (리그·탐험 등)"
+  },
+  {
+   "area": "Conquerors_FaridunGates",
+   "zone_kr": "견고한 관문",
+   "act": 2,
+   "why_kr": "메인 퀘스트 지역 아님 (리그·탐험 등)"
+  },
+  {
+   "area": "ExpeditionSubArea_Kalguur_Act3",
+   "zone_kr": "신비한 피난처",
+   "act": 3,
+   "why_kr": "메인 퀘스트 지역 아님 (리그·탐험 등)"
+  },
+  {
+   "area": "Conquerors_Carver",
+   "zone_kr": "아자크 마을",
+   "act": 3,
+   "why_kr": "메인 퀘스트 지역 아님 (리그·탐험 등)"
+  },
+  {
+   "area": "Conquerors_Ziggurat",
+   "zone_kr": "위험에 처한 야영지",
+   "act": 3,
+   "why_kr": "메인 퀘스트 지역 아님 (리그·탐험 등)"
+  },
+  {
+   "area": "Conquerors_Picts_Ritual",
+   "zone_kr": "위협적인 의식의 장",
+   "act": 3,
+   "why_kr": "메인 퀘스트 지역 아님 (리그·탐험 등)"
+  },
+  {
+   "area": "Conquerors_Picts_Village",
+   "zone_kr": "불길한 마을",
+   "act": 3,
+   "why_kr": "메인 퀘스트 지역 아님 (리그·탐험 등)"
+  },
+  {
+   "area": "G4_13",
+   "zone_kr": "약탈의 거점",
+   "act": 4,
+   "why_kr": "메인 퀘스트 지역 아님 (리그·탐험 등)"
+  },
+  {
+   "area": "Conquerors_GoblinCamp",
+   "zone_kr": "혈족 야수 우리",
+   "act": 4,
+   "why_kr": "메인 퀘스트 지역 아님 (리그·탐험 등)"
+  },
+  {
+   "area": "Conquerors_LostMen_Ritual",
+   "zone_kr": "잊힌 사람들의 의식의 장",
+   "act": 4,
+   "why_kr": "메인 퀘스트 지역 아님 (리그·탐험 등)"
+  },
+  {
+   "area": "Conquerors_Karui_Offence",
+   "zone_kr": "레이더 마을",
+   "act": 4,
+   "why_kr": "메인 퀘스트 지역 아님 (리그·탐험 등)"
+  },
+  {
+   "area": "Conquerors_Karui_Defence",
+   "zone_kr": "교전 중인 부족",
+   "act": 4,
+   "why_kr": "메인 퀘스트 지역 아님 (리그·탐험 등)"
+  },
+  {
+   "area": "Conquerors_EstateSiege",
+   "zone_kr": "병력이 주둔한 영지",
+   "act": 5,
+   "why_kr": "메인 퀘스트 지역 아님 (리그·탐험 등)"
+  },
+  {
+   "area": "Conquerors_Lighthouse",
+   "zone_kr": "황혼의 감시탑",
+   "act": 5,
+   "why_kr": "메인 퀘스트 지역 아님 (리그·탐험 등)"
+  },
+  {
+   "area": "Conquerors_QuarryCamp",
+   "zone_kr": "노예 채석장",
+   "act": 5,
+   "why_kr": "메인 퀘스트 지역 아님 (리그·탐험 등)"
+  },
+  {
+   "area": "Conquerors_Temples",
+   "zone_kr": "이단의 사원",
+   "act": 5,
+   "why_kr": "메인 퀘스트 지역 아님 (리그·탐험 등)"
+  }
+ ]
+}

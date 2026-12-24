@@ -224,3 +224,82 @@ def act_totals(act: dict) -> list:
             tot['고르기'] = tot.get('고르기', 0) + 1
     col = {'패시브': '#e8b64c', '정신력': '#9d7bff', '저항': '#58b4e8', '전직 열쇠': '#c8a2ff', '고르기': '#7fd1a8'}
     return [(k, (f'+{v}' if k in ('패시브', '정신력') else f'{v}개'), col[k]) for k, v in tot.items()]
+
+
+# ------------------------------------------------------------------ main-quest order (data/campaign_route.json)
+
+def route_data() -> dict:
+    """Main-quest order per act (research 2026-12-24, poe2db 1.0 quest steps): {'acts': [...], 'excluded_zones'}."""
+    try:
+        from . import datastore
+        return datastore.load('campaign_route.json')
+    except (OSError, ValueError):
+        return {'acts': []}
+
+
+def route_of(act_no) -> list:
+    """The act's route: steps in order; an any_order group is {'any_order', 'title_kr', 'lanes': [[step...]], 'need'}.
+    Matched by the act number, never by list position."""
+    for a in route_data().get('acts', []):
+        if a.get('act') == act_no:
+            return a.get('route') or []
+    return []
+
+
+def rewards_of(act: dict, refs) -> list:
+    """reward_refs (indexes into this act's tips rewards) -> reward dicts (bad indexes skipped)."""
+    rs = act.get('rewards', [])
+    return [rs[i] for i in refs or () if isinstance(i, int) and 0 <= i < len(rs)]
+
+
+def step_category(st: dict, act: dict, side: bool = False) -> list:
+    """Chips for one map card (user doc 2026-12-24): '영구 보상' / '전직' from its rewards; side trips without a
+    permanent reward are '선택', or '추천 들르기' when the route data recommends them (전직 시련 ...). Story steps
+    are shown by the gold border, not a chip."""
+    out = []                                   # story = the gold card border itself (no chip, less clutter)
+    kinds = {r.get('kind') for r in rewards_of(act, st.get('reward_refs'))}
+    if 'ascend' in kinds:
+        out.append('전직')
+    if kinds - {'ascend', 'unlock'}:
+        out.append('영구 보상')
+    if side and not (kinds - {'unlock'}):
+        out.append('추천 들르기' if st.get('recommended') else '선택')
+    return out
+
+
+def _steps(route):
+    for st in route:
+        if st.get('lanes'):
+            for lane in st['lanes']:
+                yield from lane
+        else:
+            yield st
+
+
+def where_on_route(area: str):
+    """(act number, step, next step or None) for the area the game log says we're in. An area visited twice
+    (그렐우드 ...) matches its first visit; towns don't count (every act passes them)."""
+    for a in route_data().get('acts', []):
+        steps = list(_steps(a.get('route') or []))
+        for i, st in enumerate(steps):
+            if st.get('area') == area and not st.get('town'):
+                return a.get('act'), st, (steps[i + 1] if i + 1 < len(steps) else None)
+            for sd in st.get('sides') or []:
+                if sd.get('area') == area:
+                    return a.get('act'), dict(sd, sides=[], reward_refs=sd.get('reward_refs')), st
+    return None
+
+
+def act_cumulative(act_no) -> dict:
+    """Campaign passive points and spirit gathered up to the end of this act (from the reward list)."""
+    pas = spi = 0
+    for a in tips().get('campaign_rewards', {}).get('acts', []):
+        if a.get('act', 99) > act_no:
+            continue
+        for r in a.get('rewards', []):
+            m = re.search(r'\+(\d+)', r.get('reward_kr', ''))
+            if r.get('kind') == 'passive' and m:
+                pas += int(m.group(1))
+            elif r.get('kind') == 'spirit' and m:
+                spi += int(m.group(1))
+    return {'passive': pas, 'spirit': spi} if (pas or spi) else {}
