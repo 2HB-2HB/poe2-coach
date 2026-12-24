@@ -180,3 +180,61 @@ def level_from_text(text: str, class_words=()):
     top = max(s for s, _ in found)
     levels = [lv for s, lv in found if s == top]
     return max(set(levels), key=levels.count)
+
+
+# ------------------------------------------------------------------ which character is on screen
+_ASC = None
+CLASS_KR = {'Marauder': '머라우더', 'Witch': '위치', 'Ranger': '레인저', 'Duelist': '듀얼리스트', 'Shadow': '쉐도우',
+            'Templar': '템플러', 'Warrior': '워리어', 'Sorceress': '소서리스', 'Huntress': '헌트리스',
+            'Mercenary': '머서너리', 'Monk': '몽크', 'Druid': '드루이드'}
+
+
+def ascendancies() -> dict:
+    """English ascendancy -> {'kr': game Korean name, 'class': base class} (poe2db kr/us, game text)."""
+    global _ASC
+    if _ASC is None:
+        try:
+            _ASC = json.loads((paths.DATA / 'ascendancy_ko.json').read_text(encoding='utf-8'))['ascendancies']
+        except (OSError, ValueError, KeyError):
+            _ASC = {}
+    return _ASC
+
+
+def asc_kr(name: str) -> str:
+    return (ascendancies().get(name or '') or {}).get('kr') or (name or '')
+
+
+def who_from_text(text: str):
+    """{'class': 'Shadow', 'asc': 'Infiltrator' or None} from the words right after "레벨 62" / "Level 62" on the
+    character panel or select screen ("레벨 62 인필트레이터"). None when no class/ascendancy word sits there:
+    never a guess (home 2026-12-24: an alt's level went onto the Ranger build)."""
+    if not text:
+        return None
+    words = []                                   # (squashed word, class, asc)
+    for en, v in ascendancies().items():
+        words += [(v['kr'].replace(' ', ''), v['class'], en), (en.replace(' ', '').casefold(), v['class'], en)]
+    for en, kr in CLASS_KR.items():
+        words += [(kr, en, None), (en.casefold(), en, None)]
+    words.sort(key=lambda w: -len(w[0]))         # longest first: 위치헌터 before 위치
+    found = set()
+    for m in re.finditer(r'(?:레벨|Level|Lv\.?|LV)\s*[:：]?\s*(\d{1,3})', text, re.I):
+        after = re.sub(r'\s+', '', text[m.end():m.end() + 24]).casefold()
+        for w, cls, asc in words:
+            if w and after.startswith(w):
+                found.add((cls, asc))
+                break
+    if len(found) != 1:                          # nothing, or two different characters on one screen: unsure
+        return None
+    cls, asc = found.pop()
+    return {'class': cls, 'asc': asc}
+
+
+def other_character(who, build) -> bool:
+    """True only when the screen surely shows another class/ascendancy than the loaded build."""
+    if not who or build is None:
+        return False
+    cls = (getattr(build, 'class_name', '') or '').strip()
+    asc = (getattr(build, 'ascendancy', '') or '').strip()
+    if cls and who['class'] and cls.casefold() != who['class'].casefold():
+        return True
+    return bool(asc and asc != 'None' and who.get('asc') and asc.casefold() != who['asc'].casefold())

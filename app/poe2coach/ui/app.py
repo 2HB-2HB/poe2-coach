@@ -1235,6 +1235,7 @@ class App:
             where = 'whole' if cands else ''
         tree_open = looks_like_tree_screen(whole) if whole is not None else None
         lv = builds_store.level_from_text(text, words) or (builds_store.level_from_text(whole, words) if whole else None)
+        self._lv_text = '\n'.join(t for t in (text, whole) if t)        # who is on screen: same picture
         note_capture(self, marking={'node_names': [str(getattr(c, 'name', c)) for c in cands[:8]], 'where': where,
                                     'tree_screen': tree_open, 'level_seen': bool(lv), 'marks_before': len(pp.marks)})
         print(f'[read] F6 marking: node name {"found " + where if cands else "not found"}, tree screen {tree_open}, '
@@ -1399,6 +1400,7 @@ class App:
         words = list(CLASS_KO.values()) + list(CLASS_KO.keys())
         lv = builds_store.level_from_text(text, words)
         if lv:
+            self._lv_text = text
             self._level_found(ctx, lv)
             return
         cands = []
@@ -1438,6 +1440,7 @@ class App:
             tree_open = looks_like_tree_screen(whole)
             lv2 = None if (near and tree_open) else builds_store.level_from_text(whole, words)
             if lv2:
+                self._lv_text = whole
                 return lv2, None
             if near and not tree_open:
                 print(f'[read] F6: {len(near)} node name(s) near the mouse but no passive tree window on screen '
@@ -1533,12 +1536,40 @@ class App:
             pp.add_mark(ctx, text, shot, cands)
 
     def _level_found(self, ctx, lv):
+        from .. import builds_store
+        text, self._lv_text = getattr(self, '_lv_text', ''), ''
+        who = builds_store.who_from_text(text)
+        print(f'[read] F6 level {lv}: character {"seen " + who["class"] + "/" + str(who["asc"]) if who else "not read"}',
+              flush=True)
+        if builds_store.other_character(who, self.state.build):
+            self._other_character(ctx, lv, who)
+            return
         title = self.pages['빌드'].set_char_level(lv, source='화면에서 읽음')
         if self.state.settings.advice_card:
             rows = [(f'캐릭터 레벨 {lv}', 'title')]
             rows.append((f'빌드 단계: {title}', 'gold') if title else ('빌드 단계는 그대로예요', 'dim'))
             rows.append(('레벨 가이드도 이 레벨로 바꿨어요', 'body'))
             self.card.show(ctx, rows, 6)
+
+    def _other_character(self, ctx, lv, who):
+        """Another class/ascendancy is on screen: nothing of the loaded build changes (level, stage, guide)."""
+        from .. import builds_store, build_library
+        b = self.state.build
+        seen = ' · '.join(x for x in (builds_store.CLASS_KR.get(who['class'], who['class']),
+                                       builds_store.asc_kr(who['asc']) if who.get('asc') else '') if x)
+        mine = ' · '.join(x for x in (builds_store.CLASS_KR.get(b.class_name, b.class_name),
+                                       builds_store.asc_kr(b.ascendancy) if b.ascendancy not in ('', 'None') else '') if x)
+        guides = [g for g in build_library.entries() if who.get('asc') and g.get('group') == who['asc']]
+        self.state.status(f'다른 캐릭터({seen} {lv}레벨)라서 지금 빌드({mine})의 레벨은 그대로 뒀어요.')
+        if self.state.settings.advice_card:
+            rows = [('다른 캐릭터예요', 'warn'), (f'화면: {seen} · 레벨 {lv}', 'title'),
+                    (f'지금 빌드: {mine}', 'body'), ('레벨·빌드 단계·레벨 가이드는 그대로 뒀어요', 'body')]
+            if guides:
+                rows.append((f'이 캐릭터 빌드: 앱 → 빌드 → 📚 빌드 라이브러리 ({builds_store.asc_kr(who["asc"])} 가이드 {len(guides)}개)',
+                             'gold'))
+            else:
+                rows.append(('이 캐릭터 빌드를 불러오면 그 빌드에 레벨이 들어가요', 'dim'))
+            self.card.show(ctx, rows, 8)
 
     def read_level(self):
         """Character level from the screen (character panel / character select), read once on the hotkey."""
@@ -1556,9 +1587,13 @@ class App:
             shot = winapi.grab(ctx)                       # one screenshot for this press
             if not shot:
                 return None
-            lv = builds_store.level_from_text(winapi.ocr_shot(shot, ctx, lang), words)
+            near = winapi.ocr_shot(shot, ctx, lang)
+            lv = builds_store.level_from_text(near, words)
+            self._lv_text = near
             if lv is None:                                # same picture, whole window
-                lv = builds_store.level_from_text(winapi.ocr_shot(shot, ctx, lang, whole=True), words)
+                whole = winapi.ocr_shot(shot, ctx, lang, whole=True)
+                lv = builds_store.level_from_text(whole, words)
+                self._lv_text = whole
             return lv
 
         def done(lv):

@@ -1,0 +1,112 @@
+{
+ "meta": {
+  "source": "https://poe2db.tw/kr/Ascendancy_class + https://poe2db.tw/us/Ascendancy_class (game text)",
+  "checked": "2026-12-24"
+ },
+ "ascendancies": {
+  "Knight": {
+   "kr": "나이트",
+   "class": "Duelist"
+  },
+  "Master at Arms": {
+   "kr": "마스터 앳 암즈",
+   "class": "Duelist"
+  },
+  "Oracle": {
+   "kr": "오라클",
+   "class": "Druid"
+  },
+  "Shaman": {
+   "kr": "샤먼",
+   "class": "Druid"
+  },
+  "Pathfinder": {
+   "kr": "패스파인더",
+   "class": "Ranger"
+  },
+  "Deadeye": {
+   "kr": "데드아이",
+   "class": "Ranger"
+  },
+  "Tactician": {
+   "kr": "택티션",
+   "class": "Mercenary"
+  },
+  "Witchhunter": {
+   "kr": "위치헌터",
+   "class": "Mercenary"
+  },
+  "Gemling Legionnaire": {
+   "kr": "젬링 리저네어",
+   "class": "Mercenary"
+  },
+  "Martial Artist": {
+   "kr": "마셜 아티스트",
+   "class": "Monk"
+  },
+  "Acolyte of Chayula": {
+   "kr": "애컬라이트 오브 차율라",
+   "class": "Monk"
+  },
+  "Invoker": {
+   "kr": "인보커",
+   "class": "Monk"
+  },
+  "Chronomancer": {
+   "kr": "크로노맨서",
+   "class": "Sorceress"
+  },
+  "Stormweaver": {
+   "kr": "스톰위버",
+   "class": "Sorceress"
+  },
+  "Disciple of Varashta": {
+   "kr": "디사이플 오브 바라시타",
+   "class": "Sorceress"
+  },
+  "Assassin": {
+   "kr": "어쌔신",
+   "class": "Shadow"
+  },
+  "Infiltrator": {
+   "kr": "인필트레이터",
+   "class": "Shadow"
+  },
+  "Titan": {
+   "kr": "타이탄",
+   "class": "Warrior"
+  },
+  "Smith of Kitava": {
+   "kr": "스미스 오브 키타바",
+   "class": "Warrior"
+  },
+  "Warbringer": {
+   "kr": "워브링어",
+   "class": "Warrior"
+  },
+  "Infernalist": {
+   "kr": "인퍼널리스트",
+   "class": "Witch"
+  },
+  "Lich": {
+   "kr": "리치",
+   "class": "Witch"
+  },
+  "Blood Mage": {
+   "kr": "블러드 메이지",
+   "class": "Witch"
+  },
+  "Ritualist": {
+   "kr": "리추얼리스트",
+   "class": "Huntress"
+  },
+  "Spirit Walker": {
+   "kr": "스피릿 워커",
+   "class": "Huntress"
+  },
+  "Amazon": {
+   "kr": "아마존",
+   "class": "Huntress"
+  }
+ }
+}

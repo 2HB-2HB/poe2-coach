@@ -5,7 +5,7 @@
    "id": "fubgun_trap_leveling",
    "group": "Infiltrator",
    "gem": "Freezing Trap",
-   "title_kr": "덫 레벨링 (침투자 스타터)",
+   "title_kr": "덫 레벨링 (인필트레이터 스타터)",
    "authors": [
     "Fubgun"
    ],
@@ -105,7 +105,7 @@
    "id": "mrronit_viper_infiltrator",
    "group": "Infiltrator",
    "gem": "Viper Strike",
-   "title_kr": "맹독 타격 (침투자)",
+   "title_kr": "맹독 타격 (인필트레이터)",
    "authors": [
     "MrRonit"
    ],
@@ -178,7 +178,7 @@
    "id": "mrronit_viper_assassin",
    "group": "Assassin",
    "gem": "Viper Strike",
-   "title_kr": "맹독 타격 (암살자)",
+   "title_kr": "맹독 타격 (어쌔신)",
    "authors": [
     "MrRonit"
    ],

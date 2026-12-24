@@ -12,7 +12,7 @@ from .. import datastore
 from .common import COLORS, FONT, FONT_B, FONT_BIG, px, button
 from .page_tips import _Scroll, _chip, _rrect, _bottom, _icons
 
-GROUPS = (('Infiltrator', '침투자 (Infiltrator)'), ('Assassin', '암살자 (Assassin)'), ('가져온 다른 가이드', '가져온 다른 가이드'))
+GROUPS = (('Infiltrator', '인필트레이터 (Infiltrator)'), ('Assassin', '어쌔신 (Assassin)'), ('가져온 다른 가이드', '가져온 다른 가이드'))
 SMALL = (FONT[0], FONT[1] - 1)
 
 
