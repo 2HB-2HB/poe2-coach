@@ -1497,3 +1497,5 @@ v2.0.4의 레벨 제목 파싱과 `set_char_level` 전직 확인은 반영됨. �
 - 실제 전직 X 미확인 상태에서 최초 가져오기 레벨 75는 65로 돌아가지만, 90은 직전 75와 차이가 없어 바로 90을 선택함. 이는 소스 로직의 반례이며 실제 Fubgun 90 파일의 노드 집합이 동일하거나 사용자 PC에서 발생했다는 주장은 아님.
 - 기존 2단계 `test_new_import_holds_before_new_ascendancy`에 위 3단계 추가해 레벨 75와 90 모두 65 유지 또는 미리보기로 제한되는지 검증. 알려진 전직 기준에 대한 후보 단계의 누적 조건 확인; 앞 단계도 참조 빌드일 뿐 실제 캐릭터의 전직 상태를 의미하지 않음. 전직 차이가 없는 정상 대조군, 검사 실패, 수동 75/90 선택 후 저장·복원 테스트도 유지.
 - 전직 미확인 시에는 명시적으로 단계 선택하도록 하고, 저장한 수동 참조 선택은 2.0.6처럼 보존. 실제 사용자 파일의 동일 노드 여부와 Windows 게임 동작은 별도 검증.
+
+배포 확인: [v2.0.6 CI](https://github.com/2HB-2HB/poe2-coach/actions/runs/51518469817), [v2.0.7 CI](https://github.com/2HB-2HB/poe2-coach/actions/runs/51519017625) 모두 Tests/Build/Publish 성공 및 EXE/ZIP/체크섬/update.json 존재 확인. [2.0.6 이슈 답변](https://github.com/2HB-2HB/poe2-coach/issues/1#issuecomment-8022162579)은 541개 테스트 통과와 저장 복원 수정 보고. [2.0.7 답변](https://github.com/2HB-2HB/poe2-coach/issues/1#issuecomment-8022253206) 및 소스에서 4장 필수 미확인 섬 2곳과 보상용 히네코라 분리 확인. 무기 세트 2 경고의 비교/경로석 목표 제한은 아직 안내만 적용. 실제 Windows 검증이나 GGG 자체 시세표 첫 배포는 미확인.
