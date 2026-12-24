@@ -154,6 +154,20 @@ class Library(unittest.TestCase):
 
 class OpenGuideSafety(unittest.TestCase):
     """Review 2eb6521: a failed open never renames or relinks the build that was open."""
+    def test_saved_builds_never_auto_deleted(self):
+        """Review 6253168: making a new copy past 30 saved builds must not delete the oldest (or any)."""
+        from poe2coach import builds_store
+        import shutil
+        shutil.rmtree(builds_store.folder(), ignore_errors=True)
+        ids = [builds_store.save_code(f'code{i}', f'b{i}') for i in range(30)]
+        builds_store.set_current(ids[0], 2, 'stage', key='abcabcabcabc')
+        new = builds_store.save_files([('x.build', '{}')], 'copy')
+        have = {i['id'] for i in builds_store.items()}
+        self.assertTrue(set(ids) <= have and new in have)
+        self.assertTrue(all(builds_store.load(b) for b in ids))
+        old = next(i for i in builds_store.items() if i['id'] == ids[0])
+        self.assertEqual((old['stage'], old['stage_key']), (2, 'abcabcabcabc'))
+
     def test_failed_apply_keeps_current(self):
         from poe2coach.ui import page_build
         from poe2coach import builds_store
@@ -193,7 +207,7 @@ class OpenGuideSafety(unittest.TestCase):
         pg.open_saved = lambda *a, **k: calls.append('old')
         pg.fill_saved = lambda: None
 
-        def apply(files, stage_title=None):
+        def apply(files, stage_title=None, stage_key=None):
             calls.append(stage_title)
             pg.current_id = builds_store.save_files([('b.build', 'y')], 'new')
             return True

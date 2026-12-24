@@ -13,7 +13,7 @@ from pathlib import Path
 
 from . import paths
 
-MAX_ITEMS = 30
+MAX_ITEMS = 30          # only a hint for the list's look; nothing is deleted past it
 
 
 def folder() -> Path:
@@ -64,12 +64,7 @@ def _add(kind, payload, name, stage=0):
         stage = old.get('stage', stage)
         name = old.get('name') or name
     d['items'].insert(0, {'id': bid, 'name': name, 'kind': kind, 'stage': stage, 'saved': int(time.time())})
-    for gone in d['items'][MAX_ITEMS:]:
-        try:
-            (folder() / f'{gone["id"]}.json').unlink()
-        except OSError:
-            pass
-    d['items'] = d['items'][:MAX_ITEMS]
+    # no cap: saved builds are the user's own records and are only removed by the user (review 6253168)
     d['current'] = bid
     _save_index(d)
     return bid
@@ -93,7 +88,8 @@ def load(bid: str):
         return None
 
 
-def set_current(bid, stage=None, title=None):
+def set_current(bid, stage=None, title=None, key=None):
+    """key = content key of the picked .build stage (two stages can share a title)."""
     d = index()
     for i in d['items']:
         if i['id'] == bid:
@@ -102,6 +98,10 @@ def set_current(bid, stage=None, title=None):
                 i['stage'] = int(stage)
                 if title:
                     i['stage_title'] = title
+                if key:
+                    i['stage_key'] = key
+                else:
+                    i.pop('stage_key', None)
     _save_index(d)
 
 

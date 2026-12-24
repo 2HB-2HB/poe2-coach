@@ -255,7 +255,8 @@ class BuildPage(ttk.Frame):
         builds_store.set_current(bid)
         if data.get('kind') == 'files':
             files = [(f.get('name', ''), str(f.get('text', '')).encode('utf-8')) for f in data.get('files') or []]
-            self.apply_game_builds(files, stage=meta.get('stage', 0), save=False, stage_title=meta.get('stage_title'))
+            self.apply_game_builds(files, stage=meta.get('stage', 0), save=False, stage_title=meta.get('stage_title'),
+                                   stage_key=meta.get('stage_key'))
         else:
             self.code.set(data.get('code', ''))
             self.load(quiet=True, stage=meta.get('stage'), save=False)
@@ -286,7 +287,8 @@ class BuildPage(ttk.Frame):
         if self.current_id:
             i = self.stage.current()
             title = self.stage_rows[i][1] if 0 <= i < len(self.stage_rows) else None
-            builds_store.set_current(self.current_id, i, title=title)
+            key = getattr(self.game_builds[i], 'stage_key', None) if self.game_builds and 0 <= i < len(self.game_builds) else None
+            builds_store.set_current(self.current_id, i, title=title, key=key)
 
     # ------------------------------------------------------------ character level -> stage
     def stage_ranges(self):
@@ -459,7 +461,7 @@ class BuildPage(ttk.Frame):
         if not e:
             return
         sid = e.get('saved_id')
-        keep_title, widen = None, False
+        keep_title, keep_key, widen = None, None, False
         if sid and builds_store.load(sid):
             if e.get('new_files'):
                 ans = messagebox.askyesnocancel(
@@ -472,7 +474,7 @@ class BuildPage(ttk.Frame):
                 if ans:
                     widen = True
                     item = next((i for i in builds_store.items() if i.get('id') == sid), {})
-                    keep_title = item.get('stage_title')
+                    keep_title, keep_key = item.get('stage_title'), item.get('stage_key')
                 else:
                     build_library.clear_new(gid)
             if not widen:
@@ -482,7 +484,8 @@ class BuildPage(ttk.Frame):
         if not files:
             return
         before = self.current_id
-        ok = self.apply_game_builds(files, stage_title=keep_title) if keep_title else self.apply_game_builds(files)
+        ok = self.apply_game_builds(files, stage_title=keep_title, stage_key=keep_key) if (keep_title or keep_key) \
+            else self.apply_game_builds(files)
         if not ok or not self.current_id or self.current_id == before:
             return                     # nothing new was saved: never rename or link the build that was open
         if self.current_id:
@@ -513,13 +516,17 @@ class BuildPage(ttk.Frame):
             messagebox.showwarning('빌드 파일', '읽지 못한 파일:\n' + '\n'.join(bad[:5]), parent=self)
         self.apply_game_builds(files)
 
-    def apply_game_builds(self, files, stage=0, save=True, stage_title=None):
+    def apply_game_builds(self, files, stage=0, save=True, stage_title=None, stage_key=None):
+        import hashlib
         from ..build import game_build
         gbs, bad, kept = [], [], []
         for name, raw in files:
             try:
-                gbs.append(game_build.parse(raw, str(name)))
-                kept.append((name, raw.decode('utf-8-sig', 'replace')))
+                g = game_build.parse(raw, str(name))
+                text = raw.decode('utf-8-sig', 'replace')
+                g.stage_key = hashlib.sha1(text.encode('utf-8')).hexdigest()[:12]   # same as the saved copy's
+                gbs.append(g)
+                kept.append((name, text))
             except ValueError as exc:
                 bad.append(f'{name}: {exc}')
         if bad:
@@ -534,7 +541,12 @@ class BuildPage(ttk.Frame):
             return False
         self.game_builds = gbs
         self.base_xml = None
-        self.stage_rows = [(i, g.stage_title) for i, g in enumerate(gbs, 1)]
+        seen = {}
+        self.stage_rows = []
+        for i, g in enumerate(gbs, 1):            # same title twice (same name, other content): tell them apart
+            seen[g.stage_title] = seen.get(g.stage_title, 0) + 1
+            n = seen[g.stage_title]
+            self.stage_rows.append((i, g.stage_title if n == 1 else f'{g.stage_title} ({n})'))
         self.stage['values'] = [t for _i, t in self.stage_rows]
         self.stage.current(0)
         self.code.set(f'(게임 빌드 파일 {len(gbs)}개를 불러왔어요: {gbs[0].author or ""})')
@@ -549,8 +561,11 @@ class BuildPage(ttk.Frame):
             old = sorted(gbs, key=lambda g: (g.level_range == (1, 100), g.level_range, g.name))
             if 0 <= stage < len(old):
                 stage_title = old[stage].stage_title
+        by_key = [k for k, g in enumerate(gbs) if stage_key and getattr(g, 'stage_key', None) == stage_key]
         by_title = [k for k, (_i, t) in enumerate(self.stage_rows) if stage_title and t == stage_title]
-        if by_title:
+        if by_key:
+            want = by_key[0]                # the exact file that was picked (titles can repeat)
+        elif by_title:
             want = by_title[0]              # the stage saved by name (order may differ between versions)
         elif not save and stage is not None and 0 <= stage < len(gbs):
             want = stage                    # reopening a saved pack: exactly the stage it was left on (review 1b3ed54)

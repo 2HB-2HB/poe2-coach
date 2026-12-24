@@ -162,6 +162,25 @@ class PageStages(unittest.TestCase):
             pg.apply_game_builds(self.files(three=True), save=False, stage=saved)
             self.assertEqual(pg.stage.current(), saved)
 
+    def test_same_title_restores_the_picked_file(self):
+        """Review 6253168: two stages share name/level/author but differ inside; the second one comes back."""
+        d = json.loads(FIX.read_text(encoding='utf-8-sig'))
+        a = dict(d, name='lvl 75 Same')
+        b = dict(d, name='lvl 75 Same', passives=list(d['passives'])[:-1])
+        c = dict(d, name='lvl 90 Later')
+        two = [('Same.build', json.dumps(a).encode()), ('Same (2).build', json.dumps(b).encode())]
+        pg = self.page(75)
+        pg.apply_game_builds(two, save=False, stage=None)
+        titles = [t for _i, t in pg.stage_rows]
+        self.assertEqual(len(set(titles)), 2)                    # told apart on screen
+        k = next(i for i, g in enumerate(pg.game_builds) if len(g.passives) == len(b['passives']))
+        key = pg.game_builds[k].stage_key
+        for files in (list(reversed(two)), two + [('Later.build', json.dumps(c).encode())]):
+            pg = self.page(75)
+            pg.apply_game_builds(files, save=False, stage=0, stage_title='lvl 75 Same', stage_key=key)
+            got = pg.game_builds[pg.stage.current()]
+            self.assertEqual(len(got.passives), len(b['passives']))
+
     def test_failed_check_is_not_a_pass(self):
         pg = self.page(90)
         pg.apply_game_builds(self.files(), save=False, stage=None)
