@@ -1416,3 +1416,31 @@ v1.1.7과 검토 시점 기본 브랜치의 관련 소스 3개가 동일합니�
 - **P1 · 4장 순서 자유와 스토리 필수 여부가 다시 섞이지 않도록:** `campaign_route.json` 4장 묶음은 `need: all`이며 6개 섬 중 `lane_info.story`가 no=히네코라의 눈, unconfirmed=혈족의 섬·닻의 만, required=와카파누·버려진 감옥·때까치 섬이다. 그러나 `_route_group`의 공통 머리말은 모든 묶음에 "갈래는 아무 순서로, 모두 끝내면 아래로 합류"를 붙이고, `where_on_route.after()`와 갈래 끝 메시지는 해금 전 히네코라까지 "아무 데나" 후보로 표시한다. 4장 카드 내부의 정확한 story/unlock 칩과 상단 안내가 서로 모순될 수 있다. 4장은 '무기 조각 3개 확보 후 합류 / 영구 보상 섬은 추천 / 미확인 조건은 확인'으로 분리하고, 히네코라를 해금 전 확정 이동 후보로 취급하지 말 것. 진행 상태 알 수 없다면 조건부 표시만. 1장 열쇠 2개/2장 재료 3개/6장 꿈 3개의 실제 전체 완료 조건은 보존. 테스트: 4장 킹스마치→섬 선택, 화산 땅굴 이전과 구출·대화 이후, 선택 보상 섬과 필수 조각 섬 양쪽 끝, 미확인 상태.
 - **P1 · 고정 헤더가 실제 1280×800에서도 모든 정보를 보이게:** `page_tips._draw_head`는 가로 탭 배치에서 `x > xr - px(40)`이면 남은 탭 그리기를 중단한다. 헤더의 다음 지역 텍스트는 폭 제한 없이 배치하며 보상 텍스트는 `max(px(200), W-x-px(10))`로 최소폭 강제. 4장 6개 섬/6장 꿈 등 긴 후보 문자열, 좁은 창/배율/추적 중 우측 버튼 긴 문구에서 가로 잘림 위험이 있는 소스 구조(실측 아님). 첫 행 모든 장 탭을 반드시 접근 가능하게 유지, 버튼 그룹 줄바꿈 또는 '다음 지역/지금 보상' 분리 행, 긴 후보는 줄바꿈; 헤더 실제 캔버스 폭에 맞춰 좌우 범위 테스트. 기존 테스트는 내용 존재/클릭·선택 상태 중심으로 장 버튼 6개 전체 bbox와 헤더 텍스트 bbox 경계까지 검사하지 않음. 최소 창, 1280×800, 100/125/150% 실제 Windows 환경에서 F6 및 퀘스트 로그 변경 후 확인.
 - GGG 자체 시간 집계 시세표 첫 공개 배포는 아직 확인되지 않음. 별도 검수 대기.
+
+
+## 2026-12-24 · 쉐도우 전용 빌드 라이브러리 (침투자·암살자)
+
+**범위 정정:** 쉐도우(Shadow) 전직 Infiltrator/Assassin 빌드만 코치의 쉐도우 프리셋에 추가. 위 차율라는 수도사이므로 이번 라이브러리에는 포함하지 않는다. 1.0.1 패치 직후 12/24 조사, 원본 1.0 가이드와 현재 패치 수치 검증은 구분한다. 즐겨찾기는 조사 당시 사이트 표시로 인기의 참고값이지 전체 플레이어 점유율/티어가 아니다.
+
+| 우선 | 분류 | 원본(실제 빌드 단계 및 내보내기) | 활용 |
+|---|---|---|---|
+| 1 | 침투자 덫 | [Fubgun 레벨링](https://mobalytics.gg/poe-2/builds/shadow-league-starter-leveling-guide), [Fubgun 엔드게임](https://mobalytics.gg/poe-2/profile/fubgun/builds/1-0-fubgun-endgame-shadow-guide), [Goratha](https://maxroll.gg/poe2/planner/mvb2l207) | 레벨링 1–5/6–14/15–30/31–51/52+, 65/75/90 전환 조건, 물리 꿰뚫기 덫. 위 상세 문서 및 실제 PoB 링크 [62](https://poe.ninja/poe2/pob/2d006) / [86](https://poe.ninja/poe2/pob/2e83f). |
+| 2 | 침투자 가스 화살 | [Fubgun](https://mobalytics.gg/poe-2/profile/fubgun/builds/1-0-fubgun-gas-arrow-shadow), [한글](https://mobalytics.gg/ko/poe-2/builds/gas-arrow-shadow) | 12/23, 약 1.3천 즐겨찾기. Starter/Midgame/Endgame/Uber endgame/Aspirational. |
+| 3 | 침투자 칼날 선회 | [Waggle](https://mobalytics.gg/poe-2/profile/waggle/builds/1-0-impale-daggers-infiltrator), [한글](https://mobalytics.gg/ko/poe-2/builds/waggle-whirling-blades-infiltrator) | 12/23, campaign/endgame/minmax. 양손 단검으로 꿰뚫기 기반 근거리 광역. |
+| 4 | 암살자 상시 일식 | [Scorpius](https://mobalytics.gg/poe-2/builds/scorpius-shadow-league-starter) | 12/23, 약 2.2천 즐겨찾기. ACT1/2/3/4/5&6/ENDGAME/Late Endgame/ASPIRATIONAL. PoB Code와 .build 모두 공개 내보내기 제공. |
+| 5 | 암살자 상시 일식 대안 | [SiahZ](https://mobalytics.gg/poe-2/profile/siahz/builds/siahz-s-perma-eclipse-shadow-league-starter) | 12/23, 약 1.6천 즐겨찾기. ACT1/2/3/4 & Beyond/Early Maps/Day3/Day5/Low Life T16/Juiced Expedition. PoB Code와 .build 제공. Scorpius와 별도 프리셋. |
+| 6 | 암살자 맹독 타격 | [MrRonit](https://mobalytics.gg/poe-2/profile/mrronit/builds/1-0-mrronit-s-shadowcloak-viper-strike-assassin), [한글](https://mobalytics.gg/ko/poe-2/builds/mrronit-shadow-assassin-viper-strike) | 12/20, Act1~6/Endgame. 괴사 중독 누적과 그림자 외투/가드 방어. |
+| 7 | 침투자 맹독 타격 | [MrRonit 침투자](https://mobalytics.gg/poe-2/profile/mrronit/builds/1-0-mrronit-s-viper-strike-infiltrator) | 같은 저자의 다른 전직/트리. 파편 덫의 꿰뚫기와 단검 중독을 이용. 암살자 방어를 공유하지 않음. |
+| 8 | 침투자 밤의 칼날 스피드파밍 | [KingPinUwU](https://mobalytics.gg/poe-2/builds/infinite-eclipse-blade-of-night-speedfarmer) | 12/24 갱신 약 294 즐겨찾기, 저예산/중예산/고예산/특수 변형. PoB Code와 .build 제공, 맵핑 우선. |
+
+### 핵심 전환 및 평가 조건
+- **가스 화살**: Fubgun의 Starter 트리는 Lv76이지만 The Flame of Hope 장착 가능한 Lv50부터 전환할 수 있는 가이드. 실제 Lv50 트리와 Lv76 완성 트리를 같은 할당으로 취급하지 말 것. 가스 화살과 폭발 발동 조건을 검사, 세트 2 저주/서리 폭탄은 고레벨 보스에 필요한 젬 레벨 확인(원본 Lv19 안내). 고가 Headhunter/두 번째 활/Blazing Vortex 구성은 저예산과 별개. 원본 장비·시세는 각 variant마다 다름.
+- **칼날 선회**: 쌍수 물리 단검, 꿰뚫기 부여/적출, 밤의 칼날과 일식은 기동 보조. Waggle의 캠페인 초기에는 덫 또는 장막·천상의 단검·동결의 덫 조합 사용. 전직 Maligaro's Workshop→Stolen Sight 우선. 실제 젬 획득·명중/사거리·치명타·공격속도 검증. 저자는 무기 로컬 공속과 전역 공속 효과를 구분하고 있어 단순 무기 공속 순위로 평가하지 말 것.
+- **일식 암살자**: Scorpius/SiahZ 각각 원본 스킬 세트(밤의 칼날, 장막, 어둠 생성, 그림자 돌진/보스 추가 기술)를 보존. 일식 지속률·어둠 수급과 실제 패시브 전직이 선행. 하이엔드 전제의 상시 일식은 자동으로 저레벨에서도 된다고 가정하지 않음. 이동형 맵핑과 보스 콤보를 분리.
+- **맹독 타격 암살자/침투자**: 물리 단검 및 중독·출혈/전령 조건, Viper's Bite의 괴사 중독 보스 세팅, 암살자는 Dark Fortune 등 방어 발동 전제. 무기 세트별 독/꿰뚫기·명중·지속 시간, 마나 유지 및 실제 확산 범위 확인. 침투자는 별도 전직으로 분리.
+- **KingPinUwU**: 맵핑 속도형, 저예산 견적 5~10D+는 제작자 과거 추정으로 현재 시세 아님. 저예산 생존과 T15+ 희귀/보스 성능은 별도 테스트. 최초 추천 순서를 높이려면 최신 패치에서 실제 유지력 확인.
+
+### 1.0.1 검증 전제 및 등록
+- [GGG 1.0.1](https://pathofexile2.com/community/post/24252): 일반 덫 다중 투척과 Weaver 예외, 중독 전파 변경은 위 덫 문서와 일치. Remnants of Kalguur 기본 정신력 비용과 연결 보조젬 비용을 별도 검사(Cadigan's Forge 관련 무료 예약 조건이 보조젬까지 무료라는 가정 금지). 현재 각 원본의 활성 정신력 버프/마나 소비량을 다시 확인. 일식·꿰뚫기 DPS, 중독 전파 변경 전 성능을 최신 패치 검증으로 표기하지 않는다.
+- 각 원본의 Build Planner Export → Download Build File은 단계별 파일에 적힌 실제 트리·젬·장비 권장만 사용. PoB Code 제공 페이지는 실제 코드 복사, PoB2에서 확인 후 해당 참조 프로필 등록. 원본 페이지의 즐겨찾기 및 제목만으로 파일이 다운로드되었다고 판단하지 말 것. 파일 확보 및 import 검증 결과는 별도로 기록. 링크 외에 실데이터를 사용할 때 출처/저자/원본 변형/패치/확보일 보존, 불확실하면 원본 링크+내보내기 안내. 기존 My Build/장비·캐릭터 기록 그대로 유지.
+- 전직/클래스 조건에 맞춰 해당 계열만 노출, 단계별 명시 메타데이터(Act·레벨·아이템·전직·젬)로 구분. 게임 .build에서 재구성한 가이드와 수치가 들어 있는 실제 PoB2를 다르게 표시. 테스트는 위 7절의 자동 단계 전환/무기 세트 문제 우선. 사용자에게 프리셋 목록 + 소스/갱신일/개별 단계와 빌드 전환 체크리스트를 제공하고, 1280×800에서 주요 빌드 찾기 가능하게 표시.
