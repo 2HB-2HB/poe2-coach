@@ -1504,3 +1504,15 @@ v2.0.4의 레벨 제목 파싱과 `set_char_level` 전직 확인은 반영됨. �
 ### 2026-12-24 · v2.0.8 누적 전직 회귀 수정 확인
 
 [v2.0.8](https://github.com/2HB-2HB/poe2-coach/releases/tag/v2.0.8) 6f49fde: `_level_stage_for_new`가 첫 단계에서 각 후보 단계까지의 전직 차이를 확인하도록 변경. 위 65 A / 75 A+X / 90 A+X 합성 fixture, 차이 없는 3단계 대조군, 수동 선택 복원 테스트가 추가되어 기존 지적 반영 확인. [CI](https://github.com/2HB-2HB/poe2-coach/actions/runs/51527309111) Tests/Build/Publish 성공, EXE/ZIP/체크섬/update.json 존재. [이슈 답변](https://github.com/2HB-2HB/poe2-coach/issues/1#issuecomment-8023642307) 544개 테스트 통과 보고. 첫 참조 단계 역시 실제 캐릭터의 전직 획득 증거가 아니며, 실제 Fubgun 파일과 Windows 게임 검증은 대기. 무기 세트가 불완전한 .build 수치를 실제 PoB2 수치와 직접 비교하거나 경로석 목표로 사용하는 제한 역시 미반영. GGG 자체 시세표 최초 배포 미확인.
+
+
+### 2026-12-24 · 공식 .build 형식 호환성: 문자열 스킬/보조젬 누락 (P1)
+
+[GGG 공식 Build Planner v1 명세](https://www.pathofexile.com/developer/docs/game#buildplanner)는 `skills` 및 `support_skills`의 원소를 문자열 ID 또는 객체로 허용. 공식 예시 자체도 문자열 보조젬을 사용한다. [v2.0.8 parse 105–111행](https://github.com/2HB-2HB/poe2-coach/blob/v2.0.8/app/poe2coach/build/game_build.py#L105-L111)은 두 배열에서 ID 객체만 받아 문자열을 조용히 건너뛴다. 파일 불러오기는 성공하지만 스킬/보조젬이 누락될 수 있으며, 변환 단계의 미등록 젬 카운트에는 이미 버려진 문자열이 포함되지 않는다. 특정 원본 쉐도우 팩 오류라고 판단한 것은 아님.
+
+원본 창작자 파일 없이 아래 독립 합성 fixture로 회귀 테스트 가능. GGG 명세에 공개된 예시 ID만 활용하고 기존 정상 Warrior 클래스/트리 fixture를 공통으로 사용.
+
+1. `skills: ["Metadata/Items/Gems/SkillGemEarthquake"]`와 `skills: [{"id":"Metadata/Items/Gems/SkillGemEarthquake"}]`가 동일한 액티브 젬 1개를 파싱/변환하는지.
+2. 스킬 객체의 `support_skills: ["Metadata/Items/Gems/SupportGemFastForward"]`와 `support_skills: [{"id":"Metadata/Items/Gems/SupportGemFastForward"}]`가 동일한 보조젬 1개 및 연결 관계를 유지하는지. 기존 객체·문자열 혼합 배열에서도 모두 보존.
+3. 패시브 및 보조젬 객체의 `level_interval`도 공식 명세에 존재하나 현재 파서는 보존하지 않음. 범위 예시 [30, 60]을 사용해 29/30/60/61 경계의 실제 할당/보조 활성 여부가 보존되는지, 불가능하면 불완전 변환 경고와 수치 제한이 나타나는지 확인. 단일 정수 형태는 의미를 검증한 뒤 지원하고 임의 해석하지 않음.
+4. 잘못된 ID/타입은 조용히 정상 취급하지 말고 누락 경고로 반영. 위 테스트는 파싱 데이터와 PoB XML 양쪽 검증. 실제 빌드 정확성/Windows 실행은 별도.
