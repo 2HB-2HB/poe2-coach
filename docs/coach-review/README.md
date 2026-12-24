@@ -1598,3 +1598,13 @@ v2.0.4의 레벨 제목 파싱과 `set_char_level` 전직 확인은 반영됨. �
 2.1.9 최종 배포 확인(12/24 22:30 KST): [v2.1.9](https://github.com/2HB-2HB/poe2-coach/releases/tag/v2.1.9) 13f5b52 및 [CI](https://github.com/2HB-2HB/poe2-coach/actions/runs/51592554424) Tests/Build/Publish 성공, EXE/ZIP/SHA256SUMS/update.json 확인. 위 빠른 입력 경계는 여전히 소스 검수 대상. [2.1.8 이슈 답변](https://github.com/2HB-2HB/poe2-coach/issues/1#issuecomment-8033125155) 579개 테스트 통과 보고, 실제 Windows 미확인.
 
 2.2.0 확인(12/24 23:30 KST): [v2.2.0](https://github.com/2HB-2HB/poe2-coach/releases/tag/v2.2.0) badff53, [CI](https://github.com/2HB-2HB/poe2-coach/actions/runs/51595340019) Tests/Build/Publish 성공 및 4개 배포 자산 확인. [18fdbfd 반영 답변](https://github.com/2HB-2HB/poe2-coach/issues/1#issuecomment-8034631936), 584개 테스트 통과 보고. 400ms 입력 무시 제거, 표시 전 눌린 버튼의 해제 이후 입력 및 +160ms 신규 입력·Esc 합성 검증, 게임 포커스 이탈 시 숨김 구현 확인. 화면 재캡처 없음. 80ms보다 짧은 탭·이미 누르고 있던 버튼이 샘플 사이 해제/재입력되는 경우에는 여전히 누락 가능; 최근 입력 하위 비트의 한계 및 25초 대기 종료는 남아 있음. 실제 듀얼 모니터/게임 수락 조건과 GGG 자체 시세·Windows 실기 검증은 별도. 현재 공개 버전의 개선을 확인했으며 추가 자동 입력/캡처나 실제 실패를 확인한 것은 아님.
+
+
+### 2026-12-25 · v2.2.0 F6 처리 중 닫힌 보상 목록의 지연 표시 (P1)
+
+2.2.0의 표시 직후 빠른 클릭/Esc 처리 개선과 별도 시점의 소스 검수. [직접 보상 처리 완료](https://github.com/2HB-2HB/poe2-coach/blob/v2.2.0/app/poe2coach/ui/app.py#L1374-L1391) 및 [같은 화면을 이용한 대체 처리 완료](https://github.com/2HB-2HB/poe2-coach/blob/v2.2.0/app/poe2coach/ui/app.py#L1510-L1517) 콜백은 비동기 결과가 늦게 돌아왔을 때 최초 F6 이후 보상 창 닫기/게임 포커스 변경 여부를 확인하지 않고 카드와 가격 태그를 표시. [PriceTags.tick](https://github.com/2HB-2HB/poe2-coach/blob/v2.2.0/app/poe2coach/win/price_tags.py#L57-L72)은 표시 중에만 확인하고 [show](https://github.com/2HB-2HB/poe2-coach/blob/v2.2.0/app/poe2coach/win/price_tags.py#L121-L126)에서는 이전 키 상태를 비움. F6 캡처 직후 OCR/가격 계산 중 Esc로 보상 창을 닫고 게임이 계속 전면에 있는 경우, 이전 화면의 가격 태그가 지도 위에 뒤늦게 나타날 수 있음.
+
+- 합성 fixture 두 경로 각각: F6 한 번 → 결과 콜백 지연 → 표시 전 Esc 누름·해제(게임 전면 유지) → 정상 보상 2개와 가격 행 반환 → 예전 카드/태그를 표시하지 않고 다른 최신 F6 요청 상태를 지우지 않아야 함. 추가 화면 읽기/OCR/클립보드/입력 전송 0. 무입력 정상 완료 시 출력되는 대조 및 기존 표시 후 빠른 클릭·Esc 회귀 테스트 유지.
+- F6 요청별 ID, 요청 범위에 한정된 태그/결과, 처리 중 확인된 닫기 입력 또는 게임 전면 이탈 시 표시 요청 무효화, 완료 시 현재 요청/실제 게임 전면 상태를 확인하는 방식 검토. 기존 핫키 허용용 front에는 코치 팝업이 포함되므로 실제 게임 전면 상태와 구분. 잡힌 사용자 입력만 이용하고 추가 화면 캡처 금지. 이전 콜백이 새 요청의 태그/카드나 상태를 변경하지 않도록 테스트. 무효화된 요청의 실패/대체 콜백도 불필요한 표시로 이어지지 않아야 함.
+- 실기 수락 조건에 '보상 시세 확인 중...'에서 Esc로 먼저 닫기와 결과 표시 후 닫기를 따로 추가. 모든 짧은 탭이 감지된다고 보장하지 말 것. 실제 Windows 재현/사용자 환경에서 관측한 버그가 아니며, v2.2.0 배포 성공과는 별개의 개선 제안.
+
