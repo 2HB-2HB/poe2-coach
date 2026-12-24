@@ -66,5 +66,83 @@ class Stages(unittest.TestCase):
         self.assertIn(G.WEAPON_SET_NOTE, G.to_pob_xml(b, self.tree)[1])
 
 
+class PageStages(unittest.TestCase):
+    """Review 1b3ed54: a new import and a reopened save never jump past ascendancy nodes nobody confirmed."""
+    @classmethod
+    def setUpClass(cls):
+        cls.tree = _tree()
+        if not cls.tree:
+            raise unittest.SkipTest('tree data missing')
+        from poe2coach.ui import page_build
+        cls.Page = page_build.BuildPage
+
+    def files(self):
+        d = json.loads(FIX.read_text(encoding='utf-8-sig'))
+        asc = [k for k, v in self.tree.raw.items() if v.get('ascendancyId') == 'Ranger1'
+               and self.tree.nodes.get(k) and self.tree.nodes[k].ident
+               and self.tree.nodes[k].ident not in {p if isinstance(p, str) else p.get('id') for p in d['passives']}]
+        a = dict(d, name='lvl 65+ Concussive')
+        b = dict(d, name='lvl 75 Cluster Swap', passives=list(d['passives']) + [{'id': self.tree.nodes[asc[0]].ident}])
+        return [('a.build', json.dumps(a).encode()), ('b.build', json.dumps(b).encode())]
+
+    def page(self, level, tree_ok=True):
+        P = self.Page
+
+        class Box:
+            def __init__(self):
+                self.i, self.vals = -1, []
+
+            def current(self, i=None):
+                if i is None:
+                    return self.i
+                self.i = i
+
+            def __setitem__(self, k, v):
+                self.vals = v
+
+        class Var:
+            def set(self, v):
+                pass
+
+        tree = self.tree
+
+        def get_tree():
+            if not tree_ok:
+                raise RuntimeError('no tree')
+            return tree
+
+        notes = []
+        state = type('S', (), {})()
+        state.settings = type('St', (), {'char_level': level})()
+        state.get_tree = get_tree
+        state.status = notes.append
+        pg = type('Pg', (), {})()
+        pg.state, pg.stage, pg.code, pg.notes = state, Box(), Var(), notes
+        pg.pick_stage = lambda: None
+        pg.fill_saved = lambda: None
+        for name in ('apply_game_builds', 'stage_ranges', '_stage_needs', '_held_text', '_stage_held',
+                     '_level_stage_for_new'):
+            setattr(pg, name, getattr(P, name).__get__(pg))
+        return pg
+
+    def test_new_import_holds_before_new_ascendancy(self):
+        pg = self.page(90)
+        pg.apply_game_builds(self.files(), save=False, stage=None)
+        self.assertEqual(pg.stage.current(), 0)                 # stays on 65+ Concussive
+        self.assertTrue(any('전직 노드' in n for n in pg.notes))
+
+    def test_reopen_keeps_the_saved_stage(self):
+        for saved in (0, 1):                                    # hand-picked either way: restored as is
+            pg = self.page(90)
+            pg.apply_game_builds(self.files(), save=False, stage=saved)
+            self.assertEqual(pg.stage.current(), saved)
+
+    def test_failed_check_is_not_a_pass(self):
+        pg = self.page(90)
+        pg.apply_game_builds(self.files(), save=False, stage=None)
+        pg.state.get_tree = lambda: (_ for _ in ()).throw(RuntimeError('x'))
+        self.assertIn('확인하지 못해서', pg._stage_held(1))
+
+
 if __name__ == '__main__':
     unittest.main()

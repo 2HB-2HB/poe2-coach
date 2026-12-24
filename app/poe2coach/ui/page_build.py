@@ -303,6 +303,21 @@ class BuildPage(ttk.Frame):
             text='미등록 · 게임 캐릭터 창 레벨 숫자에 마우스 올리고 F6 (또는 직접 입력)' if not lv
             else '(게임에서 F6으로 다시 읽을 수 있어요 · 0 = 지우기)')
 
+    def _stage_needs(self, a, b):
+        """Ascendancy passive names stage b takes that stage a doesn't; None when that can't be worked out."""
+        try:
+            from ..build import game_build
+            return game_build.stage_needs(self.game_builds[a], self.game_builds[b], self.state.get_tree())
+        except Exception:
+            return None
+
+    def _held_text(self, i, need) -> str:
+        if need is None:                           # a failed check is never a pass (review 1b3ed54)
+            return f'레벨로는 "{self.stage_rows[i][1]}" 단계지만 전직 조건을 확인하지 못해서 그대로 뒀어요. 맞으면 단계를 직접 고르세요'
+        names = ', '.join(need[:3]) + (f' 외 {len(need) - 3}개' if len(need) > 3 else '')
+        return (f'레벨로는 "{self.stage_rows[i][1]}" 단계지만 전직 노드({names})가 더 필요해서 그대로 뒀어요. '
+                '찍었으면 단계를 직접 고르세요')
+
     def _stage_held(self, i) -> str:
         """Why a level-picked .build stage isn't switched to on its own ('' = fine): it takes ascendancy passives the
         stage in use doesn't, and nothing tells the coach those were taken (review 040d16a: e.g. Cluster swap needs
@@ -310,16 +325,23 @@ class BuildPage(ttk.Frame):
         cur = self.stage.current() if self.stage_rows else -1
         if not self.game_builds or i is None or cur is None or cur < 0 or i <= cur or i >= len(self.game_builds):
             return ''
-        try:
-            from ..build import game_build
-            need = game_build.stage_needs(self.game_builds[cur], self.game_builds[i], self.state.get_tree())
-        except Exception:
-            return ''
-        if not need:
-            return ''
-        names = ', '.join(need[:3]) + (f' 외 {len(need) - 3}개' if len(need) > 3 else '')
-        return (f'레벨로는 "{self.stage_rows[i][1]}" 단계지만 전직 노드({names})가 더 필요해서 그대로 뒀어요. '
-                '찍었으면 단계를 직접 고르세요')
+        need = self._stage_needs(cur, i)
+        return '' if need == [] else self._held_text(i, need)
+
+    def _level_stage_for_new(self):
+        """Stage for a freshly opened .build pack: the one for the saved level, stepping back past every stage
+        that adds ascendancy passives over the one before it (not known to be taken). -> (index, why held)."""
+        want = builds_store.stage_for_level(self.stage_ranges(), self.state.settings.char_level)
+        if want is None:
+            return 0, ''
+        held = ''
+        while want > 0:
+            need = self._stage_needs(want - 1, want)
+            if need == []:
+                break
+            held = held or self._held_text(want, need)
+            want -= 1
+        return want, held
 
     def set_char_level(self, level, source=''):
         """Remember the level and switch to the stage for it. Returns the stage title picked (or '')."""
@@ -468,11 +490,15 @@ class BuildPage(ttk.Frame):
             name = re.sub(r'\s+', ' ', gbs[-1].name)[:40] + (f' 외 {len(gbs) - 1}개' if len(gbs) > 1 else '')
             self.current_id = builds_store.save_files(kept, name)
             self.fill_saved()
-        want = builds_store.stage_for_level(self.stage_ranges(), self.state.settings.char_level)
-        if want is None:
-            want = stage if 0 <= (stage or 0) < len(gbs) else 0
+        held = ''
+        if not save and stage is not None and 0 <= stage < len(gbs):
+            want = stage                    # reopening a saved pack: exactly the stage it was left on (review 1b3ed54)
+        else:
+            want, held = self._level_stage_for_new()
         self.stage.current(want)
         self.pick_stage()
+        if held:
+            self.state.status(held)
 
     def stage_xml(self, i):
         """(xml, note, notes) for stage i, without switching to it. None when it can't be made."""
