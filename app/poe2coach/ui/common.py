@@ -105,6 +105,8 @@ class Settings:
     tips_done: list = field(default_factory=list)   # old (before 1.8.1): ticks of no character; moved only on request
     tips_done_by: dict = field(default_factory=dict)  # 팁 탭: {build profile id: ['area|reward', ...]} (review 2026-12-22)
     tips_hide_optional: bool = False   # 팁 탭 막별 지도: 선택(곁길) 숨기기 (부캐 액트런, user 2026-12-24)
+    tips_act: int = 1                  # 팁 탭 막별 지도: 보고 있는 장 (review 8796a8f)
+    tips_follow: bool = True           # 게임 로그의 지금 지역을 따라 장을 옮길지 (장 탭을 누르면 꺼짐)
     trade_lookup: bool = True           # F7 on a rare/magic: one trade search + one fetch (asking prices)
     pob_dir: str = ''
     luajit: str = ''

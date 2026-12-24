@@ -79,5 +79,85 @@ class Route(unittest.TestCase):
         self.assertEqual(T.step_category(side, act2, side=True), ['선택'])
 
 
+class MapPage(unittest.TestCase):
+    """Review 8796a8f: one act at a time, a picked act stays, following moves with the game log, nothing lost."""
+    @classmethod
+    def setUpClass(cls):
+        import os
+        import tempfile
+        os.environ['LOCALAPPDATA'] = tempfile.mkdtemp()
+        try:
+            import tkinter as tk
+            cls.root = tk.Tk()
+        except Exception as e:                       # no display
+            raise unittest.SkipTest(str(e))
+        from poe2coach.ui import page_tips
+        from poe2coach.ui.common import Settings
+
+        class State:
+            settings = Settings()
+            zone = None
+
+            def on_build(self, fn):
+                pass
+        cls.State = State
+        cls.page_tips = page_tips
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.root.destroy()
+
+    def page(self):
+        st = self.State()
+        st.settings = type(st.settings)()
+        st.settings.save = lambda: None
+        pg = self.page_tips.TipsPage(self.root, st)
+        pg.pack(fill='both', expand=True)
+        self.root.geometry('1100x700')
+        self.root.update()
+        return pg, st
+
+    def texts(self, c):
+        return ' '.join(c.itemcget(i, 'text') for i in c.find_all() if c.type(i) == 'text')
+
+    def test_tabs_follow_and_pick(self):
+        pg, st = self.page()
+        st.zone = 'G4_2_2'
+        pg.zone_changed()
+        self.root.update()
+        self.assertEqual(pg._act_no(), 4)                       # following: moved to act 4
+        self.assertIn('여정의 끝', self.texts(pg.acts.c))
+        self.assertTrue(pg.acts.c.find_withtag('here'))
+        pg.pick_act(2)
+        st.zone = 'G1_11'
+        pg.zone_changed()
+        self.root.update()
+        self.assertEqual(pg._act_no(), 2)                       # picked by hand: stays
+        self.assertIn('사냥터', self.texts(pg.acts_head))       # but the header still says where I am
+        pg.go_here()
+        self.assertEqual(pg._act_no(), 1)
+
+    def test_hide_keeps_rewards_and_ascend(self):
+        pg, st = self.page()
+        pg.pick_act(1)
+        before = self.texts(pg.acts.c)
+        self.assertIn('진흙 토굴', before)
+        pg._toggle_optional()
+        after = self.texts(pg.acts.c)
+        self.assertNotIn('진흙 토굴', after)                     # reward-less side trip hidden
+        self.assertIn('프레이쏜', after)                         # spirit +30 side trip kept
+        pg.pick_act(2)
+        self.assertIn('세케마의 시련', self.texts(pg.acts.c))    # ascendancy trial kept
+
+    def test_reward_click_ticks(self):
+        pg, st = self.page()
+        pg.pick_act(1)
+        self.assertIn('1장 6', self.texts(pg.acts_head))
+        act = pg._acts_list()[0]
+        pg._toggle_done(act['rewards'][0])
+        self.assertIn(pg._done_key(act['rewards'][0]), pg._done())
+        self.assertIn('1장 5', self.texts(pg.acts_head))        # tab count follows the tick
+
+
 if __name__ == '__main__':
     unittest.main()

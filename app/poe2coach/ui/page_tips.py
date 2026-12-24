@@ -5,6 +5,7 @@
 poe.ninja에 써요. 게임 화면·클립보드는 읽지 않아요."""
 from __future__ import annotations
 
+import re
 import time
 import tkinter as tk
 import webbrowser
@@ -18,7 +19,17 @@ PANEL = COLORS['panel']
 LINE = COLORS['line']
 SMALL = (FONT[0], FONT[1] - 1)
 ROAD = '#4a3f22'
-CAT_COL = {'스토리': '#e8b64c', '영구 보상': '#6fd08c', '전직': '#c8a2ff', '선택': '#8a93a6', '추천 들르기': '#6fd08c'}
+CAT_COL = {'스토리': '#e8b64c', '영구 보상': '#6fd08c', '전직': '#b48cff', '선택': '#8fa0b8', '추천 들르기': '#8fc7a4'}
+ROADC = '#8f7f55'                 # the road between cards: muted, so gold stays for "next" (review 8796a8f)
+TITLE = (FONT[0], FONT[1] + 1, 'bold')
+
+
+def _rrect(c, x0, y0, x1, y1, r, **kw):
+    """A rounded rectangle (smoothed polygon)."""
+    r = min(r, (x1 - x0) / 2, (y1 - y0) / 2)
+    pts = [x0 + r, y0, x1 - r, y0, x1, y0, x1, y0 + r, x1, y1 - r, x1, y1, x1 - r, y1, x0 + r, y1, x0, y1,
+           x0, y1 - r, x0, y0 + r, x0, y0]
+    return c.create_polygon(pts, smooth=True, **kw)
 
 
 def _icons(widget):
@@ -141,13 +152,22 @@ class TipsPage(ttk.Frame):
         self.live_from = None         # (league, HH:MM) of those prices
         self.nb = ttk.Notebook(self)
         self.nb.pack(fill='both', expand=True)
-        self.acts = _Scroll(self.nb, self._draw_acts)
-        self.nb.add(self.acts, text='막별 퀘스트 지도')
+        self._open_sides = set()       # side trips opened by a click (details shown)
+        wrap = tk.Frame(self.nb, bg=BG)
+        self.acts_head = tk.Canvas(wrap, bg=BG, highlightthickness=0, height=px(80))
+        self.acts_head.pack(fill='x')
+        self.acts = _Scroll(wrap, self._draw_acts)
+        self.acts.pack(fill='both', expand=True)
+        self.nb.add(wrap, text='막별 퀘스트 지도')
+        self.acts_head.bind('<Configure>', lambda _e: self._draw_head())
+        for w in (self.acts_head, self.acts.c):
+            w.bind('<Key>', self._key)
+            w.bind('<Button-1>', lambda e: e.widget.focus_set(), add='+')
         self.asc = _Scroll(self.nb, self._draw_ascend)
         self.nb.add(self.asc, text='전직 포인트 · 엔드게임 보상')
         self._build_instill()
         self._build_tips()
-        state.on_build(lambda *_a: (self.ins.redraw(), self.acts.redraw()))
+        state.on_build(lambda *_a: (self.ins.redraw(), self._redraw_all()))
 
     # ------------------------------------------------------------------ 막별 퀘스트 지도
     @staticmethod
@@ -196,9 +216,7 @@ class TipsPage(ttk.Frame):
             self.state.settings.save()
         except Exception:
             pass
-        top = self.acts.c.yview()[0]
-        self.acts.redraw()
-        self.acts.c.yview_moveto(top)
+        self._redraw_all(anchor=True)              # header tab counts change too
 
     def _reward_icon(self, c, x, y, r, done, tag, rad=None):
         """A round badge for one reward: game picture when the reward is an item, a coloured stat badge otherwise."""
@@ -217,7 +235,12 @@ class TipsPage(ttk.Frame):
         if img is not None:
             c.create_image(x, y, image=img, tags=tag)
         else:
-            c.create_text(x, y, text=lk['glyph'] or '★', fill=col, font=FONT_B, tags=tag)
+            g = lk['glyph'] or '★'
+            small = rad < px(18)                       # small map badges: shorter glyph + small letters so it fits
+            if small and len(g) > 3:
+                g = g.lstrip('+')
+            c.create_text(x, y, text=g, fill=col, tags=tag,
+                          font=(FONT[0], FONT[1] - (3 if len(g) > 2 else 1), 'bold') if small else FONT_B)
         if lk['choice'] and rad >= px(20):          # small badges: the label beside says "하나 선택"
             c.create_rectangle(x + rad - px(12), y - rad - px(8), x + rad + px(18), y - rad + px(10),
                                fill='#3a3220', outline=COLORS['gold'], tags=tag)
@@ -228,67 +251,577 @@ class TipsPage(ttk.Frame):
             c.create_text(x + rad - px(2), y + rad - px(2), text='✓', fill='#0f141d', font=FONT_B, tags=tag)
         return lk
 
-    def _draw_acts(self, c, W):
-        cr = T.tips().get('campaign_rewards', {})
+    # ---- act tabs, fixed header (review 8796a8f: one act at a time, "지금 → 다음" always on top) -----------------
+    def _acts_list(self):
+        return T.tips().get('campaign_rewards', {}).get('acts', [])
+
+    def _act_no(self):
+        nums = [a.get('act') for a in self._acts_list()]
+        n = getattr(self.state.settings, 'tips_act', 1)
+        return n if n in nums else (nums[0] if nums else 1)
+
+    def _follow(self):
+        return bool(getattr(self.state.settings, 'tips_follow', True))
+
+    def _save(self):
+        try:
+            self.state.settings.save()
+        except Exception:
+            pass
+
+    def _here(self):
+        zone = getattr(self.state, 'zone', None)
+        return T.where_on_route(zone) if zone else None
+
+    def pick_act(self, n):
+        """Act tab click: show that act and stop following the game log until "현재 지역으로" is pressed."""
+        st = self.state.settings
+        st.tips_act, st.tips_follow = n, False
+        self._save()
+        self._redraw_all(anchor=False)
+
+    def go_here(self):
+        pos = self._here()
+        st = self.state.settings
+        st.tips_follow = True
+        if pos:
+            st.tips_act = pos['act']
+        self._save()
+        self._redraw_all(anchor=False)
+        self._scroll_to('here')
+
+    def _scroll_y(self, y):
+        c = self.acts.c
+        try:
+            H = float(str(c.cget('scrollregion')).split()[3])
+        except (IndexError, ValueError):
+            return
+        c.yview_moveto(max(0.0, y) / max(H, 1.0))
+
+    def _scroll_to(self, tag):
+        bb = self.acts.c.bbox(tag)
+        if bb:
+            self._scroll_y(bb[1] - px(50))
+
+    def _redraw_all(self, anchor=True):
+        """Redraw header + map. With anchor, the card at the top of the view stays where it was (a toggle or a zone
+        change that folds rows above must not make the view jump)."""
+        c = self.acts.c
+        keep = None
+        if anchor:
+            top = c.canvasy(0)
+            best = None
+            for item in c.find_withtag('card'):
+                key = next((t for t in c.gettags(item) if t.startswith('k_')), None)
+                bb = c.bbox(item)
+                if key and bb and bb[3] > top and (best is None or bb[1] < best[1]):
+                    best = (key, bb[1])
+            if best:
+                keep = (best[0], best[1] - top)
+        self._draw_head()
+        self.acts.redraw()
+        if keep and c.bbox(keep[0]):
+            self._scroll_y(c.bbox(keep[0])[1] - keep[1])
+        elif not anchor:
+            self._scroll_y(0)
+
+    def _key(self, e):
+        k = (e.char or '').lower()
+        if k.isdigit() and any(a.get('act') == int(k) for a in self._acts_list()):
+            self.pick_act(int(k))
+        elif k == 'h':
+            self._toggle_optional()
+        elif k == 'g':
+            self.go_here()
+
+    def _head_button(self, h, x_right, y, text, col, cmd, tag):
+        """A small framed button drawn right-aligned at x_right; returns its left edge."""
+        t = h.create_text(x_right - px(10), y, anchor='e', text=text, fill=col, font=FONT_B, tags=tag)
+        bb = h.bbox(t)
+        r = _rrect(h, bb[0] - px(10), y - px(13), x_right, y + px(13), px(6), fill=PANEL, outline=LINE, tags=tag)
+        h.tag_raise(t, r)
+        h.tag_bind(tag, '<Button-1>', lambda _e: cmd())
+        h.tag_bind(tag, '<Enter>', lambda _e: h.configure(cursor='hand2'))
+        h.tag_bind(tag, '<Leave>', lambda _e: h.configure(cursor=''))
+        return bb[0] - px(10)
+
+    def _draw_head(self):
+        h = self.acts_head
+        h.delete('all')
+        W = max(h.winfo_width(), px(600))
         done = self._done()
-        y = px(10)
-        who = self._profile()[1]
-        t = c.create_text(px(14), y, anchor='nw', fill=COLORS['gold'], font=SMALL, width=W - px(30),
-                          text=f'✓ 표시는 지금 빌드({who})에만 저장돼요. 다른 캐릭터 빌드로 바꾸면 그 캐릭터 것이 따로 보여요.')
-        y = _bottom(c, t) + px(6)
+        cur = self._act_no()
+        pos = self._here()
+        self._zone_drawn = getattr(self.state, 'zone', None)
+        y = px(20)
+        # right side: buttons
+        xr = W - px(6)
+        xr = self._head_button(h, xr, y, 'ⓘ 도움말', COLORS['dim'], self._toggle_help, 'hb_help') - px(6)
+        label = '☑ 선택 숨김' if self._hide_optional() else '☐ 선택 숨기기'
+        xr = self._head_button(h, xr, y, label, COLORS['blue'], self._toggle_optional, 'hb_opt') - px(6)
+        here_col = COLORS['good'] if pos else '#5c6880'
+        follow = ' (따라가는 중)' if (pos and self._follow()) else ''
+        xr = self._head_button(h, xr, y, '⌖ 현재 지역으로' + follow, here_col, self.go_here, 'hb_here') - px(6)
+        # left side: act tabs with what's still to take
+        x = px(6)
+        for a in self._acts_list():
+            n = a.get('act')
+            rs = a.get('rewards', [])
+            left = sum(1 for r in rs if self._done_key(r) not in done)
+            sel = n == cur
+            tag = f'acttab{n}'
+            t = h.create_text(x + px(12), y, anchor='w', text=f'{n}장', font=FONT_B,
+                              fill=COLORS['gold'] if sel else COLORS['fg'], tags=tag)
+            r = h.bbox(t)[2] + px(6)
+            if left:
+                b = h.create_text(r + px(8), y, text=str(left), font=(FONT[0], FONT[1] - 2, 'bold'), fill='#141923',
+                                  tags=tag)
+                h.create_oval(r, y - px(8), r + px(16), y + px(8), fill='#c9a55a' if sel else '#7d8799', outline='',
+                              tags=tag)
+                h.tag_raise(b)
+                r += px(16)
+            else:
+                h.create_text(r + px(6), y, text='✓', font=FONT_B, fill=COLORS['good'], tags=tag)
+                r += px(12)
+            box = _rrect(h, x, y - px(14), r + px(10), y + px(14), px(7), fill='#2a2414' if sel else PANEL,
+                         outline=COLORS['gold'] if sel else LINE, width=2 if sel else 1, tags=tag)
+            h.tag_lower(box)
+            if pos and pos['act'] == n:                 # the act the character is in
+                h.create_oval(r + px(4), y - px(14), r + px(12), y - px(6), fill=COLORS['good'], outline='', tags=tag)
+            h.tag_bind(tag, '<Button-1>', lambda _e, n=n: self.pick_act(n))
+            h.tag_bind(tag, '<Enter>', lambda _e: h.configure(cursor='hand2'))
+            h.tag_bind(tag, '<Leave>', lambda _e: h.configure(cursor=''))
+            x = r + px(16)
+            if x > xr - px(40):
+                break
+        # second line: where I am -> next, and what to take before leaving
+        y = px(50)
+        width = W - px(30)
+        if pos:
+            act = next((a for a in self._acts_list() if a.get('act') == pos['act']), {})
+            visits = pos['visits']
+            miss, seen = [], set()
+            for v in visits:
+                st = v['step']
+                for refs in [st.get('reward_refs')] + [sd.get('reward_refs') for sd in st.get('sides') or []]:
+                    for r in T.rewards_of(act, refs):
+                        if self._done_key(r) not in done and id(r) not in seen:
+                            seen.add(id(r))
+                            miss.append(r)
+            h.create_text(px(10), y, anchor='w', text='지금', fill=COLORS['good'], font=FONT_B)
+            t = h.create_text(px(48), y, anchor='w', fill=COLORS['fg'], font=(FONT[0], FONT[1] + 1, 'bold'),
+                              text=f'{pos["act"]}장 · {visits[0]["step"].get("zone_kr")}')
+            x = h.bbox(t)[2] + px(12)
+            if len(visits) == 1:
+                nx = self._next_text(visits[0])
+            else:
+                nx = '다음: 퀘스트 진행에 따라 달라요 (게임 퀘스트 표시 확인)'
+            if nx:
+                t = h.create_text(x, y, anchor='w', fill=COLORS['gold'], font=FONT_B, text='→ ' + nx)
+                x = h.bbox(t)[2] + px(16)
+            if miss:
+                t = h.create_text(x, y, anchor='w', fill=COLORS['warn'], font=FONT_B, width=max(px(200), W - x - px(10)),
+                                  text='지금 챙길: ' + ' · '.join(T.reward_look(r)['short'] for r in miss))
+            y = max(y + px(12), _bottom(h, t) + px(2))
+            if len(visits) > 1:                         # same area twice: the log can't tell which visit
+                for k, v in enumerate(visits):
+                    label = '첫 방문' if k == 0 else ('다시 올 때' if len(visits) == 2 else f'{k + 1}번째 방문')
+                    t = h.create_text(px(48), y + px(2), anchor='nw', fill='#c3ccd9', font=SMALL, width=width,
+                                      text=f'{label}: {v["step"].get("do_kr") or ""}  →  {self._next_text(v)}')
+                    y = _bottom(h, t) + px(2)
+            else:
+                y += px(4)
+        else:
+            zone = getattr(self.state, 'zone', None)
+            text = ('지금 지역이 캠페인 지도 밖이에요 (마을·엔드게임). 마지막으로 본 장을 그대로 보여줘요.' if zone else
+                    '게임 로그(Client.txt)로 지금 지역을 알면 여기에 "지금 → 다음 지역"과 지금 챙길 보상이 나와요.')
+            t = h.create_text(px(10), y, anchor='w', fill=COLORS['dim'], font=SMALL, text=text, width=width)
+            y = _bottom(h, t) + px(4)
+        h.create_line(px(6), y + px(4), W - px(6), y + px(4), fill=LINE)
+        h.configure(height=y + px(8))
+
+    @staticmethod
+    def _next_text(v):
+        if v['next']:
+            return '다음: ' + v['next'].get('zone_kr', '') + ('  (마을·순간이동)' if v['next'].get('from_town') else '')
+        return v['next_note'] or ''
+
+    def _toggle_help(self):
+        self._help_open = not getattr(self, '_help_open', False)
+        self.acts.redraw()
+        if self._help_open:
+            self._scroll_y(0)
+
+    # ---- the map of the act picked on top -------------------------------------------------------------------------
+    def _draw_acts(self, c, W):
+        done = self._done()
+        y = px(8)
+        if getattr(self, '_help_open', False):
+            who = self._profile()[1]
+            lines = [f'✓ 표시는 지금 빌드({who})에만 저장돼요. 다른 캐릭터 빌드로 바꾸면 그 캐릭터 것이 따로 보여요.',
+                     '번호 칸 = 메인 퀘스트 순서 (줄 끝에서 꺾인 화살표로 다음 줄에 이어져요). 파란 상자 = 순서 자유 구간: '
+                     '갈래를 아무 순서로 끝내고 아래로 합류. 점선 화살표 + "마을" = 마을·순간이동으로 가는 곳.',
+                     '칸 안 "└" 줄 = 곁길. [영구 보상] [전직]은 숨기지 않고, 보상 없는 곁길만 "선택 숨기기"로 숨겨요. 곁길 이름을 누르면 자세히.',
+                     '☐ 네모 = 실제로 받거나 쓴 보상만 눌러서 ✓ (다시 누르면 취소). 위쪽 장 탭의 숫자 = 아직 안 챙긴 보상 수.',
+                     '장 탭을 누르면 그 장에 머물러요. "현재 지역으로"를 누르면 게임 로그를 따라 지금 장으로 옮겨가요.',
+                     '키보드: 1~6 = 장, H = 선택 숨기기, G = 현재 지역으로 (지도를 한 번 누른 뒤). 리그·탐험 지역은 뺐어요.']
+            top = y
+            y += px(8)
+            for ln in lines:
+                t = c.create_text(px(26), y, anchor='nw', text=ln, fill='#c3ccd9', font=SMALL, width=W - px(60))
+                y = _bottom(c, t) + px(4)
+            b = _rrect(c, px(12), top, W - px(12), y + px(6), px(8), fill='#18202d', outline=LINE)
+            c.tag_lower(b)
+            y += px(16)
         old = list(getattr(self.state.settings, 'tips_done', []) or [])
         if old:
             right = _chip(c, px(14), y + px(10), f'⤵ 예전 ✓ {len(old)}개를 이 빌드로 가져오기', COLORS['blue'])
             c.addtag_overlapping('takeold', px(14), y, right, y + px(20))
             c.tag_bind('takeold', '<Button-1>', lambda _e: self._take_old())
-            y += px(28)
-        t = c.create_text(px(14), y, anchor='nw', fill=COLORS['dim'], font=SMALL, width=W - px(30),
-                          text='막마다 메인 퀘스트 순서대로 번호를 붙였어요 (위→아래, 왼→오른). 파란 상자 = 순서 자유, 점선 칸 = 곁길 '
-                               '(초록 점선 = 보상 때문에 들를 곳), 점선 화살표 = 마을·순간이동으로 가는 곳. 동그라미가 영구 보상이에요: '
-                               '마우스를 올리면 할 일, 누르면 "챙김" ✓ (다시 누르면 취소). 리그·탐험 지역은 뺐어요.')
-        y = _bottom(c, t) + px(10)
-        y = self._route_legend(c, W, y) + px(8)
-        y = self._now_card(c, W, y, cr, done)
-        tot = cr.get('totals') or {}
-        if tot:
-            res = tot.get('res') or {}
-            chips = [('패시브', f'+{tot.get("weapon_set_passive", "?")}', '#e8b64c'),
-                     ('정신력', f'+{tot.get("spirit", "?")}', '#9d7bff'),
-                     ('화염 저항', f'+{res.get("fire", "?")}%', '#e0603a'), ('냉기 저항', f'+{res.get("cold", "?")}%', '#58b4e8'),
-                     ('번개 저항', f'+{res.get("lightning", "?")}%', '#f2cf3a'),
-                     ('생명력', f'+{tot.get("life_flat", "?")}, {tot.get("life_pct", "?")}%', '#e05555'),
-                     ('호신부 슬롯', f'+{tot.get("charm_slots", "?")}', '#7fd1a8')]
-            c.create_text(px(14), y + px(12), anchor='w', text='캠페인 전체 합계', fill=COLORS['gold'], font=FONT_BIG)
-            x = px(170)
-            for name, val, col in chips:
-                if x + px(130) > W:
-                    x, y = px(170), y + px(32)
-                x = _chip(c, x, y + px(12), f'{name} {val}', col, FONT_B) + px(6)
-            y += px(44)
-        for act in cr.get('acts', []):
-            y = self._draw_act(c, W, y, act, done) + px(22)
-        return y
+            y += px(30)
+        n = self._act_no()
+        act = next((a for a in self._acts_list() if a.get('act') == n), None)
+        if not act:
+            return y
+        pos = self._here()
+        self._next_areas = set()                        # the card the road goes to next: the only gold one
+        if pos and len(pos['visits']) == 1 and pos['visits'][0]['next']:
+            self._next_areas.add((pos['visits'][0]['next'].get('area'), pos['visits'][0]['next'].get('step')))
+        y = self._act_summary(c, W, y, act, done)
+        route = T.route_of(n)
+        if route:
+            return self._draw_route(c, W, y, act, route, done) + px(24)
+        return self._draw_act(c, W, y, act, done) + px(24)
 
-    def _draw_act(self, c, W, y, act, done):
-        c.create_rectangle(px(8), y, W - px(8), y + px(40), fill='#202a3b', outline='')
-        c.create_rectangle(px(8), y, px(14), y + px(40), fill=COLORS['gold'], outline='')
-        c.create_text(px(26), y + px(20), anchor='w', text=act.get('title') or f'{act.get("act")}장',
+    def _act_summary(self, c, W, y, act, done):
+        """Act title, this act's rewards, goals up to here vs what I really ticked (never "all done" by guess)."""
+        c.create_text(px(16), y + px(14), anchor='w', text=act.get('title') or f'{act.get("act")}장',
                       fill=COLORS['gold'], font=FONT_BIG)
-        x = px(90)
+        x = px(80)
         for name, val, col in T.act_totals(act):
-            x = _chip(c, x, y + px(20), f'{name} {val}', col) + px(6)
-        cum = T.act_cumulative(act.get('act'))
-        if cum:
-            c.create_text(W - px(120), y + px(20), anchor='e', fill='#c3ccd9', font=SMALL,
-                          text=f'여기까지 누적: 패시브 +{cum["passive"]} · 정신력 {cum["spirit"]}')
+            x = _chip(c, x, y + px(14), f'{name} {val}', col) + px(6)
         rs_all = act.get('rewards', [])
         got = sum(1 for r in rs_all if self._done_key(r) in done)
-        c.create_text(W - px(20), y + px(20), anchor='e', text=f'챙김 {got}/{len(rs_all)}',
+        c.create_text(W - px(18), y + px(14), anchor='e', text=f'챙김 {got}/{len(rs_all)}',
                       fill=COLORS['good'] if rs_all and got == len(rs_all) else COLORS['dim'], font=FONT_B)
-        y += px(52)
-        route = T.route_of(act.get('act'))
-        if route:
-            return self._draw_route(c, W, y, act, route, done)
+        y += px(32)
+        cum = T.act_cumulative(act.get('act')) or {}
+        mine = {'passive': 0, 'spirit': 0}
+        for a in self._acts_list():
+            for r in a.get('rewards', []):
+                m = re.search(r'\+(\d+)', r.get('reward_kr', ''))
+                if m and r.get('kind') in mine and self._done_key(r) in done:
+                    mine[r['kind']] += int(m.group(1))
+        tot = (T.tips().get('campaign_rewards', {}).get('totals') or {})
+        text = (f'이 장까지 목표: 패시브 +{cum.get("passive", 0)} · 정신력 {cum.get("spirit", 0)}      '
+                f'내가 ✓한 것: 패시브 +{mine["passive"]} · 정신력 {mine["spirit"]}      '
+                f'(캠페인 전체: 패시브 +{tot.get("weapon_set_passive", "?")} · 정신력 +{tot.get("spirit", "?")})')
+        t = c.create_text(px(16), y, anchor='nw', text=text, fill='#a7b0bf', font=SMALL, width=W - px(40))
+        y = _bottom(c, t) + px(6)
+        c.create_line(px(12), y, W - px(12), y, fill=LINE)
+        return y + px(14)
+
+    def _draw_route(self, c, W, y, act, route, done):
+        x0, x1 = px(16), W - px(16)
+        gap = px(30)
+        cols = max(2, int((x1 - x0 + gap) // (px(196) + gap)))
+        cw = (x1 - x0 - gap * (cols - 1)) / cols
+        self._lay = {'x0': x0, 'x1': x1, 'gap': gap, 'cols': cols, 'cw': cw}
+        prev, seq = None, []
+        for st in route:
+            if st.get('lanes'):
+                if seq:
+                    y, prev = self._route_rows(c, y, seq, act, done, prev)
+                    y += px(30)
+                    seq = []
+                y, prev = self._route_group(c, y, st, act, done, prev)
+                y += px(30)
+            else:
+                seq.append(st)
+        if seq:
+            y, prev = self._route_rows(c, y, seq, act, done, prev)
+        return y
+
+    def _road(self, c, xa, ya, xb, yb, from_town):
+        """The road from the end of one row (or box) to the start of the next: down, across, down into the card."""
+        ym = yb - px(13)
+        kw = {'fill': ROADC, 'width': 2, 'dash': (4, 3) if from_town else None}
+        if abs(xa - xb) < 2:
+            c.create_line(xa, ya + px(2), xb, yb - px(2), arrow='last', arrowshape=(8, 9, 4), **kw)
+        else:
+            c.create_line(xa, ya + px(2), xa, ym, xb, ym, xb, yb - px(2), arrow='last', arrowshape=(8, 9, 4), **kw)
+        if from_town:
+            c.create_text((xa + xb) / 2, ym - px(8), text='마을', fill=COLORS['dim'], font=(FONT[0], FONT[1] - 2))
+
+    def _route_rows(self, c, y, steps, act, done, prev, x0=None, cw=None, cols=None, gap=None):
+        """Cards left to right in every row; the road turns down at the row end into the next row's first card."""
+        L = self._lay
+        x0 = L['x0'] if x0 is None else x0
+        cw, cols, gap = cw or L['cw'], cols or L['cols'], gap or L['gap']
+        for i in range(0, len(steps), cols):
+            row = steps[i:i + cols]
+            bottom, spots = y, []
+            for j, st in enumerate(row):
+                x = x0 + j * (cw + gap)
+                b = self._route_card(c, x, y, cw, st, act, done)
+                spots.append((x, b, st))
+                bottom = max(bottom, b)
+            if prev:
+                self._road(c, prev[0], prev[1], spots[0][0] + cw / 2, y, spots[0][2].get('from_town'))
+            for (xa, _ba, _sa), (xb, _bb, sb) in zip(spots, spots[1:]):
+                self._route_arrow(c, xa + cw + px(3), xb - px(3), y + px(21), sb.get('from_town'))
+            xl, bl, _s = spots[-1]
+            prev = (xl + cw / 2, bl)
+            y = bottom + px(30)
+        return y - px(30), prev
+
+    def _route_arrow(self, c, xa, xb, y, from_town):
+        if xb - xa < px(8):
+            return
+        c.create_line(xa, y, xb, y, fill=ROADC, width=2, arrow='last', arrowshape=(8, 9, 4),
+                      dash=(4, 3) if from_town else None)
+        if from_town:
+            c.create_text((xa + xb) / 2, y - px(9), text='마을', fill=COLORS['dim'], font=(FONT[0], FONT[1] - 2))
+
+    def _bind_reward(self, c, tag, r):
+        c.tag_bind(tag, '<Motion>', lambda e, r=r: self._act_tip(e, r))
+        c.tag_bind(tag, '<Enter>', lambda e, r=r: (c.configure(cursor='hand2'), self._act_tip(e, r)))
+        c.tag_bind(tag, '<Leave>', lambda _e: (c.configure(cursor=''), self.acts.after(60, self.acts._leave)))
+        c.tag_bind(tag, '<Button-1>', lambda _e, r=r: self._toggle_done(r))
+
+    def _reward_rows(self, c, x, yy, w, act, refs, done, tagbase):
+        """What to do first, then what it gives: "☐ 베이라 처치" / "(icon) 냉기 저항 +10%". The whole block ticks."""
+        for k, r in enumerate(T.rewards_of(act, refs)):
+            tag = f'{tagbase}_{k}'
+            got = self._done_key(r) in done
+            top = yy
+            bs = px(14)
+            c.create_rectangle(x, yy + px(2), x + bs, yy + px(2) + bs, outline=COLORS['good'] if got else '#8a93a6',
+                               width=2, fill=COLORS['good'] if got else PANEL, tags=tag)
+            if got:
+                c.create_text(x + bs / 2, yy + px(2) + bs / 2, text='✓', fill='#141923', font=SMALL, tags=tag)
+            t = c.create_text(x + bs + px(7), yy, anchor='nw', text=r.get('do_kr') or '보상 받기', tags=tag,
+                              fill='#8a93a6' if got else COLORS['fg'], font=FONT, width=w - bs - px(7))
+            yy = _bottom(c, t) + px(3)
+            rad = px(13)
+            cx, cy = x + bs + px(7) + rad, yy + rad
+            lk = self._reward_icon(c, cx, cy, r, got, tag, rad=rad)
+            t = c.create_text(cx + rad + px(6), cy, anchor='w', text=lk['short'], tags=tag,
+                              fill='#8a93a6' if got else lk['color'], font=FONT_B, width=w - bs - 2 * rad - px(20))
+            yy = max(cy + rad, _bottom(c, t)) + px(6)
+            hit = c.create_rectangle(x - px(2), top - px(2), x + w, yy - px(2), outline='', fill='', tags=tag)
+            c.tag_lower(hit)
+            self._bind_reward(c, tag, r)
+        return yy
+
+    def _route_card(self, c, x, y, w, st, act, done):
+        """One zone card: number + name, chips, main goal, must-do actions with their rewards, side trips folded in.
+        Neutral frame; green = where I am, gold = the next stop (review 8796a8f). Returns the bottom."""
+        pad = px(10)
+        town = st.get('town')
+        here = bool(st.get('area')) and st.get('area') == getattr(self.state, 'zone', None)
+        nxt = (st.get('area'), st.get('step')) in getattr(self, '_next_areas', set())
+        key = f'k_{act.get("act")}_{st.get("area")}_{st.get("step")}'
+        tx = x + pad
+        if st.get('step') and not st.get('_no_num'):
+            n = str(st['step'])
+            r = px(10) + px(3) * (len(n) - 1)
+            c.create_oval(tx, y + pad + px(11) - r, tx + 2 * r, y + pad + px(11) + r,
+                          fill='#2b3548' if not (here or nxt) else (COLORS['good'] if here else COLORS['gold']),
+                          outline='')
+            c.create_text(tx + r, y + pad + px(11), text=n, font=(FONT[0], FONT[1] - 1, 'bold'),
+                          fill='#141923' if (here or nxt) else COLORS['fg'])
+            tx += 2 * r + px(7)
+        title = st.get('zone_kr') or st.get('zone_en') or st.get('area', '')
+        t = c.create_text(tx, y + pad + px(11), anchor='w', text=title, font=TITLE,
+                          fill='#a7b0bf' if town else COLORS['fg'], width=x + w - pad - tx)
+        yy = _bottom(c, t) + px(4)
+        chips = []
+        if here:
+            pos = T.where_on_route(st['area'])
+            chips.append(('지금 여기?' if pos and len(pos['visits']) > 1 else '지금 여기', COLORS['good']))
+        elif nxt:
+            chips.append(('다음', COLORS['gold']))
+        if town:
+            chips.append(('마을', '#8a93a6'))
+        chips += [(n, CAT_COL[n]) for n in T.step_category(st, act) if n != '스토리']
+        cx = x + pad
+        for name, col in chips:
+            cx = _chip(c, cx, yy + px(8), name, col, (FONT[0], FONT[1] - 2)) + px(4)
+        if chips:
+            yy += px(20)
+        do = st.get('do_kr') or ''
+        if do:
+            t = c.create_text(x + pad, yy, anchor='nw', text=do, fill='#c9d2df', font=FONT, width=w - 2 * pad)
+            yy = _bottom(c, t) + px(3)
+        if st.get('must_kill_kr'):
+            t = c.create_text(x + pad, yy, anchor='nw', text='보스 · ' + st['must_kill_kr'], fill='#a7b0bf',
+                              font=SMALL, width=w - 2 * pad)
+            yy = _bottom(c, t) + px(3)
+        if st.get('reward_refs'):
+            yy = self._reward_rows(c, x + pad, yy + px(3), w - 2 * pad, act, st.get('reward_refs'), done,
+                                   f'rt_{act.get("act")}_{st.get("step") or st.get("area")}')
+        for sd in st.get('sides') or []:
+            yy = self._side_row(c, x + pad, yy, w - 2 * pad, sd, act, done)
+        bottom = yy + pad - px(2)
+        col = COLORS['good'] if here else (COLORS['gold'] if nxt else '#34405a')
+        rect = _rrect(c, x, y, x + w, bottom, px(8), fill=PANEL, outline=col, width=2 if (here or nxt) else 1,
+                      tags=('card', key) + (('here',) if here else ()))
+        c.tag_lower(rect)
+        c.tag_lower('bgbox')
+        return bottom
+
+    def _side_row(self, c, x, yy, w, sd, act, done):
+        """A side trip folded into its zone card: "└ [영구 보상] 프레이쏜 ▸". Rewards and 전직 always shown;
+        reward-less ones hide with "선택 숨기기"; the name opens the details."""
+        cats = T.step_category(sd, act, side=True)
+        keep = bool(sd.get('reward_refs')) or '전직' in cats
+        if self._hide_optional() and not keep:
+            return yy
+        skey = f'{act.get("act")}_{sd.get("area")}'
+        opened = skey in self._open_sides
+        tag = f'sd_{skey}'
+        c.create_line(x, yy + px(3), x + w, yy + px(3), fill='#2a3346')
+        yy += px(8)
+        t = c.create_text(x, yy + px(9), anchor='w', text='└', fill='#7d8799', font=FONT, tags=tag)
+        cx = c.bbox(t)[2] + px(4)
+        for name in cats:
+            cx = _chip(c, cx, yy + px(9), name, CAT_COL.get(name, '#8a93a6'), (FONT[0], FONT[1] - 2)) + px(4)
+        t = c.create_text(cx + px(2), yy + px(9), anchor='w', tags=tag, font=FONT_B if keep else FONT,
+                          text=(sd.get('zone_kr') or sd.get('area', '')) + (' ▾' if opened else ' ▸'),
+                          fill=COLORS['fg'] if keep else '#a7b0bf')
+        hit = c.create_rectangle(x, yy - px(1), x + w, yy + px(19), outline='', fill='', tags=tag)
+        c.tag_lower(hit)
+        c.tag_bind(tag, '<Button-1>', lambda _e, k=skey: self._toggle_side(k))
+        c.tag_bind(tag, '<Enter>', lambda _e: c.configure(cursor='hand2'))
+        c.tag_bind(tag, '<Leave>', lambda _e: c.configure(cursor=''))
+        yy += px(22)
+        if opened:
+            for text in (sd.get('do_kr'), sd.get('why_kr'),
+                         ('→ ' + ' → '.join(sd['then_kr'])) if sd.get('then_kr') else None,
+                         ('보스 · ' + sd['must_kill_kr']) if sd.get('must_kill_kr') else None):
+                if text:
+                    t = c.create_text(x + px(14), yy, anchor='nw', text=text, fill='#a7b0bf', font=SMALL,
+                                      width=w - px(14))
+                    yy = _bottom(c, t) + px(2)
+        if sd.get('reward_refs'):
+            yy = self._reward_rows(c, x + px(14), yy + px(2), w - px(14), act, sd.get('reward_refs'), done,
+                                   f'rs_{skey}')
+        return yy
+
+    def _toggle_side(self, k):
+        if k in self._open_sides:
+            self._open_sides.discard(k)
+        else:
+            self._open_sides.add(k)
+        self._redraw_all(anchor=True)
+
+    def _hide_optional(self):
+        return bool(getattr(self.state.settings, 'tips_hide_optional', False))
+
+    def _toggle_optional(self):
+        st = self.state.settings
+        st.tips_hide_optional = not self._hide_optional()
+        self._save()
+        self._redraw_all(anchor=True)
+
+    def zone_changed(self):
+        """Client.txt said the character entered another area: move the marks (no screen read). Follows into the
+        new act only while following is on; a hand-picked act stays (review 8796a8f)."""
+        if getattr(self, '_zone_drawn', None) == getattr(self.state, 'zone', None):
+            return
+        try:
+            pos = self._here()
+            if pos and self._follow() and pos['act'] != self._act_no():
+                self.state.settings.tips_act = pos['act']
+                self._save()
+                self._redraw_all(anchor=False)
+                self._scroll_to('here')
+            else:
+                self._redraw_all(anchor=True)
+        except Exception:
+            pass
+
+    def _route_group(self, c, y, g, act, done, prev):
+        """An any-order part: way in -> lanes side by side (each lane keeps its order) -> join. Short lanes share a
+        row so the box isn't mostly empty (review 8796a8f)."""
+        L = self._lay
+        x0, x1, gap, cols = L['x0'], L['x1'], L['gap'], L['cols']
+        optional = g.get('need') == 'optional'
+        col = '#7d8799' if optional else '#5fc3e8'
+        top = y
+        if prev:
+            self._road(c, prev[0], prev[1], x0 + px(40), top, False)
+        y += px(10)
+        t = c.create_text(x0 + px(12), y, anchor='nw', font=FONT_B, fill=col, width=x1 - x0 - px(24),
+                          text=('◌ ' if optional else '⇄ ') + (g.get('title_kr') or '순서 자유')
+                               + '  ·  갈래는 아무 순서로, 모두 끝내면 아래로 합류')
+        y = _bottom(c, t) + px(2)
+        if g.get('note_kr'):
+            t = c.create_text(x0 + px(12), y, anchor='nw', text=g['note_kr'], fill=COLORS['dim'], font=SMALL,
+                              width=x1 - x0 - px(24))
+            y = _bottom(c, t)
+        y += px(10)
+        ix0, ix1 = x0 + px(12), x1 - px(12)
+        cwi = (ix1 - ix0 - gap * (cols - 1)) / cols
+        info = g.get('lane_info') or []
+        used, row_top, row_bottom = 0, y, y
+        for i, lane in enumerate(g.get('lanes') or []):
+            span = min(len(lane), cols)
+            if used and used + span > cols:
+                row_top = row_bottom + px(20)
+                used, row_bottom = 0, row_top
+            lx = ix0 + used * (cwi + gap)
+            lw = span * cwi + (span - 1) * gap
+            if used:
+                c.create_line(lx - gap / 2, row_top, lx - gap / 2, row_top + px(30), fill='#34405a', dash=(3, 3))
+            ly = row_top
+            li = info[i] if i < len(info) else None
+            if li:                                     # recommended order + whether the story needs it (4장 섬)
+                story = {'required': ('스토리 필수', COLORS['gold']), 'no': ('스토리엔 불필요', '#8a93a6'),
+                         'unconfirmed': ('스토리 필수 미확인', '#f0954a')}.get(li.get('story'), ('', COLORS['dim']))
+                r = _chip(c, lx, ly + px(9), f'추천 {i + 1}', '#5fc3e8', FONT_B)
+                if story[0]:
+                    r = _chip(c, r + px(6), ly + px(9), story[0], story[1])
+                ly += px(22)
+                if li.get('unlock_kr'):
+                    t = c.create_text(lx, ly, anchor='nw', text='🔒 ' + li['unlock_kr'], fill=COLORS['warn'],
+                                      font=SMALL, width=lw)
+                    ly = _bottom(c, t) + px(2)
+                if li.get('note_kr'):
+                    t = c.create_text(lx, ly, anchor='nw', text=li['note_kr'], fill=COLORS['dim'], font=SMALL,
+                                      width=lw)
+                    ly = _bottom(c, t) + px(2)
+                ly += px(4)
+            lane_steps = [dict(st, _no_num=True) for st in lane]
+            b, _p = self._route_rows(c, ly, lane_steps, act, done, None, x0=lx, cw=cwi, cols=span, gap=gap)
+            row_bottom = max(row_bottom, b)
+            used += span
+        y = row_bottom + px(14)
+        c.create_text(x0 + px(40) + px(10), y + px(2), anchor='w', text='↓ 합류', fill=col, font=SMALL)
+        y += px(12)
+        box = _rrect(c, x0, top, x1, y, px(10), outline=col, width=1, fill='#161c27', dash=(6, 3) if optional else None,
+                     tags=('bgbox',))
+        c.tag_lower(box)
+        return y, (x0 + px(40), y)
+
+    def _act_tip(self, e, r):
+        rows = [(r.get('zone_kr', ''), 'gold'), ('할 일: ' + r.get('do_kr', ''), ''),
+                ('보상: ' + r.get('reward_kr', ''), 'good')]
+        for o in (r.get('choice') or {}).get('options') or []:
+            rows.append(('   ◇ ' + o, 'blue'))
+        if (r.get('choice') or {}).get('options'):     # 1.0: picked rewards can be swapped later (review 21a7c78)
+            rows.append(('받은 뒤에도 패시브 반환 화면(캐릭터 그림 둘레 아이콘)에서 바꿀 수 있어요', 'dim'))
+        if r.get('note_kr'):
+            rows.append(('※ ' + r['note_kr'], 'dim'))
+        conf = T.conf_label(r.get('confidence'))
+        if conf:
+            rows.append((f'[{conf}]', 'warn'))
+        rows.append(('누르면 챙김 ✓ (실제로 받거나 쓴 것만)', 'dim'))
+        self.acts.show_tip(e, rows)
+
+    def _draw_act(self, c, W, y, act, done):
+        """Acts without route data: the old winding road of reward zones."""
         path = T.act_path(act)
         cols = max(3, int((W - px(40)) // px(140)))
         dx = (W - px(40)) / cols
@@ -331,276 +864,6 @@ class TipsPage(ttk.Frame):
                 yb = _bottom(c, t)
             bottom = max(bottom, yb)
         return bottom
-
-    # ---- main-quest order (data/campaign_route.json): numbered cards in story order, any-order boxes, side trips
-    def _draw_route(self, c, W, y, act, route, done):
-        x0, x1 = px(16), W - px(16)
-        gap = px(30)
-        cols = max(2, int((x1 - x0 + gap) // (px(210) + gap)))
-        cw = (x1 - x0 - gap * (cols - 1)) / cols
-        seq = []                                   # flatten: plain steps go in rows, groups make their own box
-        for st in route:
-            if st.get('lanes'):
-                if seq:
-                    y = self._route_rows(c, x0, y, cw, gap, cols, seq, act, done) + px(16)
-                    seq = []
-                y = self._route_group(c, x0, x1, y, cw, gap, st, act, done) + px(16)
-            else:
-                seq.append(st)
-        if seq:
-            y = self._route_rows(c, x0, y, cw, gap, cols, seq, act, done, arrow_out=False)
-        return y
-
-    def _route_rows(self, c, x0, y, cw, gap, cols, steps, act, done, arrow_out=True):
-        """Cards left to right, wrapping into rows; an arrow between cards (dashed + 마을 when from_town)."""
-        for i in range(0, len(steps), cols):
-            row = steps[i:i + cols]
-            bottom = y
-            spots = []
-            for j, st in enumerate(row):
-                x = x0 + j * (cw + gap)
-                b, mid = self._route_card(c, x, y, cw, st, act, done)
-                spots.append((x, mid, st))
-                bottom = max(bottom, b)
-            for (xa, ma, _a), (xb, mb, sb) in zip(spots, spots[1:]):
-                self._route_arrow(c, xa + cw + px(4), xb - px(4), y + px(18), sb.get('from_town'))
-            last = i + cols >= len(steps)
-            if not last or arrow_out:                  # the road goes on (next row / next box)
-                xe = spots[-1][0] + cw
-                nxt = steps[i + cols] if not last else None
-                self._route_arrow(c, xe + px(4), xe + gap - px(2), y + px(18), (nxt or {}).get('from_town'))
-            y = bottom + px(14)
-        return y - px(14)
-
-    def _route_arrow(self, c, xa, xb, y, from_town):
-        if xb - xa < px(8):
-            return
-        c.create_line(xa, y, xb, y, fill=COLORS['gold'], width=2, arrow='last', arrowshape=(8, 9, 4),
-                      dash=(4, 3) if from_town else None)
-        if from_town:
-            c.create_text((xa + xb) / 2, y - px(9), text='마을', fill=COLORS['dim'], font=(FONT[0], FONT[1] - 2))
-
-    def _route_card(self, c, x, y, w, st, act, done, side=False):
-        """One zone card. Returns (bottom incl. side trips, y of the title line)."""
-        pad = px(9)
-        town = st.get('town')
-        col = '#7d8799' if town else (('#6fd08c' if st.get('recommended') else '#7d8799') if side else COLORS['gold'])
-        items = []
-        tx = x + pad
-        here = bool(st.get('area')) and st.get('area') == getattr(self.state, 'zone', None)
-        if here:
-            col = COLORS['good']
-        if not side and st.get('step') and not st.get('_no_num'):
-            badge = '#5d6a80' if town else COLORS['gold']
-            n = str(st['step'])
-            bw = px(12) + px(7) * len(n)
-            items.append(c.create_rectangle(tx, y + pad, tx + bw, y + pad + px(19), fill=badge, outline=''))
-            items.append(c.create_text(tx + bw / 2, y + pad + px(10), text=n, fill='#141923', font=FONT_B))
-            tx += bw + px(6)
-        title = st.get('zone_kr') or st.get('zone_en') or st.get('area', '')
-        t = c.create_text(tx, y + pad + px(10), anchor='w', text=title, fill=COLORS['fg'], font=FONT_B,
-                          width=x + w - pad - tx)
-        items.append(t)
-        yy = _bottom(c, t) + px(3)
-        cat = T.step_category(st, act, side)          # [스토리] [영구 보상] [전직] [선택]
-        cx = x + pad
-        if here:                                  # an area on the route twice: the log can't tell which visit
-            pos = T.where_on_route(st['area'])
-            here_txt = '지금 여기?' if pos and len(pos['visits']) > 1 else '지금 여기'
-        for name in ([(here_txt, COLORS['good'])] if here else []) + [(n, CAT_COL[n]) for n in cat]:
-            cx = _chip(c, cx, yy + px(8), name[0], name[1], (FONT[0], FONT[1] - 2)) + px(4)
-        if here or cat:
-            yy += px(18)
-        if st.get('must_kill_kr'):
-            t = c.create_text(x + pad, yy, anchor='nw', text='☠ ' + st['must_kill_kr'], fill='#ef7b7b', font=SMALL,
-                              width=w - 2 * pad)
-            yy = _bottom(c, t) + px(2)
-        do = st.get('do_kr') or ''
-        if do:
-            t = c.create_text(x + pad, yy, anchor='nw', text=do, fill=COLORS['dim'] if not side else '#c3ccd9',
-                              font=SMALL, width=w - 2 * pad)
-            yy = _bottom(c, t) + px(2)
-        if side and st.get('why_kr'):
-            t = c.create_text(x + pad, yy, anchor='nw', text=st['why_kr'], fill='#8a93a6', font=SMALL,
-                              width=w - 2 * pad)
-            yy = _bottom(c, t) + px(2)
-        rs = T.rewards_of(act, st.get('reward_refs'))
-        for k, r in enumerate(rs):
-            rad = px(15)
-            cx, cy = x + pad + rad, yy + rad + px(4)
-            tag = f'rt_{act.get("act")}_{st.get("step") or st.get("area")}_{side}_{k}'
-            got = self._done_key(r) in done
-            lk = self._reward_icon(c, cx, cy, r, got, tag, rad=rad)
-            t = c.create_text(cx + rad + px(8), cy, anchor='w', text=lk['short'],
-                              fill='#8a93a6' if got else lk['color'], font=FONT_B, width=w - 2 * pad - 2 * rad - px(8),
-                              tags=tag)
-            c.tag_bind(tag, '<Motion>', lambda e, r=r: self._act_tip(e, r))
-            c.tag_bind(tag, '<Enter>', lambda e, r=r: (c.configure(cursor='hand2'), self._act_tip(e, r)))
-            c.tag_bind(tag, '<Leave>', lambda _e: (c.configure(cursor=''), self.acts.after(60, self.acts._leave)))
-            c.tag_bind(tag, '<Button-1>', lambda _e, r=r: self._toggle_done(r))
-            yy = max(cy + rad, _bottom(c, t)) + px(4)
-        if side and st.get('then_kr'):
-            t = c.create_text(x + pad, yy, anchor='nw', text='→ ' + ' → '.join(st['then_kr']), fill='#8a93a6',
-                              font=SMALL, width=w - 2 * pad)
-            yy = _bottom(c, t) + px(2)
-        bottom = yy + pad - px(2)
-        rect = c.create_rectangle(x, y, x + w, bottom, fill=PANEL, outline=col, width=2,
-                                  dash=(5, 3) if side else None)
-        c.tag_lower(rect)
-        mid = y + pad + px(10)
-        for sd in st.get('sides') or []:               # side trips hang under their zone, dashed
-            if self._hide_optional() and not sd.get('recommended') and not sd.get('reward_refs'):
-                continue
-            c.create_line(x + px(18), bottom, x + px(18), bottom + px(10), fill='#7d8799', dash=(3, 2))
-            sb, _m = self._route_card(c, x, bottom + px(10), w, sd, act, done, side=True)
-            bottom = sb
-        c.tag_lower('bgbox')
-        return bottom, mid
-
-    def _hide_optional(self):
-        return bool(getattr(self.state.settings, 'tips_hide_optional', False))
-
-    def _toggle_optional(self):
-        st = self.state.settings
-        st.tips_hide_optional = not self._hide_optional()
-        try:
-            st.save()
-        except Exception:
-            pass
-        top = self.acts.c.yview()[0]
-        self.acts.redraw()
-        self.acts.c.yview_moveto(top)
-
-    def zone_changed(self):
-        """Client.txt said the character entered another area: move the "지금 여기" mark (no screen read)."""
-        if getattr(self, '_zone_drawn', None) == getattr(self.state, 'zone', None):
-            return
-        try:
-            top = self.acts.c.yview()[0]
-            self.acts.redraw()
-            self.acts.c.yview_moveto(top)
-        except Exception:
-            pass
-
-    def _route_legend(self, c, W, y):
-        x = px(14)
-        for name, key in (('스토리 = 금색 칸', '스토리'), ('영구 보상', '영구 보상'), ('전직', '전직'),
-                          ('선택 = 점선 칸', '선택')):
-            x = _chip(c, x, y + px(10), name, CAT_COL[key]) + px(6)
-        label = '☑ 선택 숨김' if self._hide_optional() else '☐ 선택 숨기기 (부캐 빨리 밀 때)'
-        r = _chip(c, x + px(16), y + px(10), label, COLORS['blue'], FONT_B)
-        c.create_rectangle(x + px(16), y - px(2), r, y + px(22), outline='', fill='', tags=('opt_toggle',))
-        c.addtag_overlapping('opt_toggle', x + px(16), y, r, y + px(20))
-        c.tag_bind('opt_toggle', '<Button-1>', lambda _e: self._toggle_optional())
-        c.tag_bind('opt_toggle', '<Enter>', lambda _e: c.configure(cursor='hand2'))
-        c.tag_bind('opt_toggle', '<Leave>', lambda _e: c.configure(cursor=''))
-        return y + px(22)
-
-    def _now_card(self, c, W, y, cr, done):
-        """Top card from the game log's current area: where I am, the next zone, and rewards here I'd have to come
-        back for if I leave now (user doc 2026-12-24). Nothing when the area isn't on the campaign route."""
-        zone = getattr(self.state, 'zone', None)
-        self._zone_drawn = zone
-        pos = T.where_on_route(zone) if zone else None
-        if not pos:
-            return y
-        act_no, visits = pos['act'], pos['visits']
-        act = next((a for a in cr.get('acts', []) if a.get('act') == act_no), {})
-        miss, seen = [], set()
-        for v in visits:
-            st = v['step']
-            for refs in [st.get('reward_refs')] + [sd.get('reward_refs') for sd in st.get('sides') or []]:
-                for r in T.rewards_of(act, refs):
-                    if self._done_key(r) not in done and id(r) not in seen:
-                        seen.add(id(r))
-                        miss.append(r)
-        top = y
-        c.create_text(px(24), y + px(14), anchor='w', text='지금', fill=COLORS['good'], font=FONT_B)
-        x = px(70)
-        t = c.create_text(x, y + px(14), anchor='w', fill=COLORS['fg'], font=FONT_BIG,
-                          text=f'{act_no}장 · {visits[0]["step"].get("zone_kr")}')
-        x = c.bbox(t)[2] + px(14)
-
-        def next_text(v):
-            if v['next']:
-                return '다음: ' + v['next'].get('zone_kr', '') + ('  (마을·순간이동)' if v['next'].get('from_town') else '')
-            return v['next_note'] or ''
-
-        if len(visits) == 1:                   # one visit: the next zone is known
-            if next_text(visits[0]):
-                c.create_text(x, y + px(14), anchor='w', fill=COLORS['gold'], font=FONT_B, text='→ ' + next_text(visits[0]))
-            y += px(32)
-            if visits[0]['step'].get('do_kr'):
-                t = c.create_text(px(24), y, anchor='nw', text='할 일: ' + visits[0]['step']['do_kr'], fill='#c3ccd9',
-                                  font=SMALL, width=W - px(60))
-                y = _bottom(c, t) + px(4)
-        else:                                  # same area twice: the log can't tell which visit, so show both
-            c.create_text(x, y + px(14), anchor='w', fill=COLORS['gold'], font=FONT_B,
-                          text='→ 다음: 퀘스트 진행에 따라 달라요 (게임 퀘스트 표시 확인)')
-            y += px(32)
-            for k, v in enumerate(visits):
-                label = '첫 방문' if k == 0 else ('다시 올 때' if len(visits) == 2 else f'{k + 1}번째 방문')
-                t = c.create_text(px(24), y, anchor='nw', fill='#c3ccd9', font=SMALL, width=W - px(60),
-                                  text=f'{label}: {v["step"].get("do_kr") or ""}  →  {next_text(v)}')
-                y = _bottom(c, t) + px(3)
-        if miss:
-            t = c.create_text(px(24), y, anchor='nw', fill=COLORS['warn'], font=FONT_B, width=W - px(60),
-                              text='지금 안 챙기면 돌아와야 해요: ' + ' · '.join(T.reward_look(r)['short'] for r in miss))
-            y = _bottom(c, t) + px(4)
-        box = c.create_rectangle(px(10), top - px(4), W - px(10), y + px(6), outline=COLORS['good'], width=2,
-                                 fill='#16241c')
-        c.tag_lower(box)
-        return y + px(16)
-
-    def _route_group(self, c, x0, x1, y, cw, gap, g, act, done):
-        """An any-order group: a framed box, one row per lane (lanes in any order, cards in a lane in order)."""
-        optional = g.get('need') == 'optional'
-        col = '#7d8799' if optional else '#5fc3e8'
-        top = y
-        y += px(10)
-        t = c.create_text(x0 + px(12), y, anchor='nw', text=('◌ ' if optional else '⇄ ') + (g.get('title_kr') or '순서 자유'),
-                          fill=col, font=FONT_B, width=x1 - x0 - px(24))
-        y = _bottom(c, t) + px(2)
-        if g.get('note_kr'):
-            t = c.create_text(x0 + px(12), y, anchor='nw', text=g['note_kr'], fill=COLORS['dim'], font=SMALL,
-                              width=x1 - x0 - px(24))
-            y = _bottom(c, t)
-        y += px(10)
-        inner0 = x0 + px(12)
-        cols = max(2, int((x1 - px(12) - inner0 + gap) // (cw + gap)))
-        info = g.get('lane_info') or []
-        for i, lane in enumerate(g.get('lanes') or []):
-            li = info[i] if i < len(info) else None
-            if li:                                     # recommended order + whether the story needs it (4장 섬)
-                story = {'required': ('스토리 필수', COLORS['gold']), 'no': ('스토리엔 불필요', '#8a93a6'),
-                         'unconfirmed': ('스토리 필수 미확인', '#f0954a')}.get(li.get('story'), ('', COLORS['dim']))
-                r = _chip(c, inner0, y + px(8), f'추천 {i + 1}', '#5fc3e8', FONT_B)
-                if story[0]:
-                    r = _chip(c, r + px(6), y + px(8), story[0], story[1])
-                if li.get('note_kr'):
-                    c.create_text(r + px(8), y + px(8), anchor='w', text=li['note_kr'], fill=COLORS['dim'], font=SMALL)
-                y += px(22)
-                lane = [dict(st, _no_num=True) for st in lane]
-            y = self._route_rows(c, inner0, y, cw, gap, cols, lane, act, done, arrow_out=False) + px(12)
-        box = c.create_rectangle(x0, top, x1, y, outline=col, width=2, fill='#161c27', dash=(6, 3) if optional else None,
-                                 tags=('bgbox',))
-        c.tag_lower(box)
-        return y
-
-    def _act_tip(self, e, r):
-        rows = [(r.get('zone_kr', ''), 'gold'), ('할 일: ' + r.get('do_kr', ''), ''),
-                ('보상: ' + r.get('reward_kr', ''), 'good')]
-        for o in (r.get('choice') or {}).get('options') or []:
-            rows.append(('   ◇ ' + o, 'blue'))
-        if (r.get('choice') or {}).get('options'):     # 1.0: picked rewards can be swapped later (review 21a7c78)
-            rows.append(('받은 뒤에도 패시브 반환 화면(캐릭터 그림 둘레 아이콘)에서 바꿀 수 있어요', 'dim'))
-        if r.get('note_kr'):
-            rows.append(('※ ' + r['note_kr'], 'dim'))
-        conf = T.conf_label(r.get('confidence'))
-        if conf:
-            rows.append((f'[{conf}]', 'warn'))
-        rows.append(('누르면 챙김 표시', 'dim'))
-        self.acts.show_tip(e, rows)
 
     # ------------------------------------------------------------------ 전직 포인트 흐름 · 엔드게임 보상
     def _draw_ascend(self, c, W):

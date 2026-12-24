@@ -262,7 +262,9 @@ def step_category(st: dict, act: dict, side: bool = False) -> list:
         out.append('전직')
     if kinds - {'ascend', 'unlock'}:
         out.append('영구 보상')
-    if side and not (kinds - {'unlock'}):
+    if side and not out and '전직' in (st.get('why_kr') or ''):
+        out.append('전직')                     # an ascendancy trial side trip: say so (review 8796a8f)
+    if side and not out and not (kinds - {'unlock'}):
         out.append('추천 들르기' if st.get('recommended') else '선택')
     return out
 
