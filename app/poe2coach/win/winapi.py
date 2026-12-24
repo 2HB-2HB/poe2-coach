@@ -576,7 +576,8 @@ def grab(ctx):
         print('[read] game window is left of / above the main screen: not read (move it to the main screen '
               'or a monitor to its right / below)', flush=True)
         return None
-    raw = capture_screen(*area)
+    with hidden_from_capture():
+        raw = capture_screen(*area)
     if not raw:
         return None
     shot = Shot(raw)
@@ -914,25 +915,50 @@ def float_on_top(tk_window, x=None, y=None, width=None, height=None, alpha=None,
             f'front={window_class(fg) if fg else "?"}')
 
 
-_EXCLUDED = set()
+_OVERLAYS = set()
 
 
 def exclude_from_capture(hwnd) -> bool:
-    """Our overlay windows stay visible on the monitor but are left out of screen captures (Windows 10 2004+:
-    SetWindowDisplayAffinity WDA_EXCLUDEFROMCAPTURE). So the next F6 picture sees the game, not our arrows or
-    price tags (idea from ePOE's public guide). Older Windows refuses: ignored, the hide-before-capture stays."""
+    """Remember one of our overlay windows. It is left out of OUR screen read only (hidden_from_capture around
+    grab), so the next F6 picture sees the game, not our arrows or cards. The rest of the time the player's own
+    screenshots show it (home 1.9.5: the F7 card could not be captured to send a bug report)."""
     if not IS_WIN or not hwnd:
         return False
-    key = int(hwnd)
-    if key in _EXCLUDED:
-        return True
-    try:
-        ok = bool(user.SetWindowDisplayAffinity(w.HWND(key), 0x11))
-    except Exception:
-        ok = False
-    if ok:
-        _EXCLUDED.add(key)
-    return ok
+    _OVERLAYS.add(int(hwnd))
+    return True
+
+
+class hidden_from_capture:
+    """Around the one capture of a key press: our overlays get WDA_EXCLUDEFROMCAPTURE (Windows 10 2004+), DWM
+    finishes a frame, the picture is taken, then they go back to normal. Older Windows refuses: ignored."""
+
+    def __enter__(self):
+        self.done = []
+        if not IS_WIN:
+            return self
+        for key in list(_OVERLAYS):
+            try:
+                if not user.IsWindow(w.HWND(key)):
+                    _OVERLAYS.discard(key)
+                    continue
+                if user.SetWindowDisplayAffinity(w.HWND(key), 0x11):
+                    self.done.append(key)
+            except Exception:                           # noqa: BLE001
+                pass
+        if self.done:
+            try:
+                ctypes.windll.dwmapi.DwmFlush()         # the next composed frame leaves them out
+            except Exception:                           # noqa: BLE001
+                pass
+        return self
+
+    def __exit__(self, *exc):
+        for key in self.done:
+            try:
+                user.SetWindowDisplayAffinity(w.HWND(key), 0)
+            except Exception:                           # noqa: BLE001
+                pass
+        return False
 
 
 def make_click_through(tk_window, transparent=True) -> bool:

@@ -237,6 +237,27 @@ class Card:
                          width=4, anchor='w').grid(row=i, column=0, sticky='nw')
                 tk.Label(grid, text=text, bg=VPANEL, fg=MOD_COL.get(style, VC['mod']), font=f(14), anchor='center',
                          justify='center', wraplength=card_w - 9 * px).grid(row=i, column=1, sticky='ew')
+        dps = v.get('dps')
+        if dps:                                          # weapon: DPS row, big numbers (home 1.9.5)
+            tk.Frame(head, bg=VLINE, height=1).pack(fill='x', padx=px)
+            row = tk.Frame(head, bg=VPANEL)
+            row.pack(fill='x', padx=px, pady=int(6 * scale))
+            cells = [('물리 DPS', dps['phys'], VC['body'])]
+            if dps.get('ele'):
+                cells.append(('원소 DPS', dps['ele'], '#8fb3ff'))
+            if dps.get('chaos'):
+                cells.append(('카오스 DPS', dps['chaos'], '#c08ae0'))
+            cells.append(('총 DPS', dps['total'], VGOLD))
+            for i, (lab, val, colr) in enumerate(cells):
+                row.columnconfigure(i, weight=1)
+                cell = tk.Frame(row, bg=VPANEL)
+                cell.grid(row=0, column=i, sticky='ew')
+                tk.Label(cell, text=f'{val:.1f}', bg=VPANEL, fg=colr,
+                         font=f(22 if lab == '총 DPS' else 18, 'bold')).pack()
+                tk.Label(cell, text=lab, bg=VPANEL, fg=VC['sub'], font=f(12)).pack()
+            if not dps.get('game'):
+                tk.Label(head, text='계산값 (게임 복사에 DPS 숫자가 없어서 직접 계산)', bg=VPANEL, fg=VC['dim'],
+                         font=f(11)).pack(pady=(0, int(4 * scale)))
         # value box
         box = tk.Frame(root, bg=VPANEL, highlightthickness=1, highlightbackground=VLINE)
         box.pack(fill='x', padx=px, pady=(px, 0))

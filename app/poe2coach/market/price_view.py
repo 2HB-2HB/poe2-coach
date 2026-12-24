@@ -68,6 +68,7 @@ def build(ev, league: str, title: str) -> dict:
         info.append(f'품질: +{it.quality}%')
     view['info'] = info
     view['mods'] = mod_rows(it)
+    view['dps'] = dps_box(it)
     unread = len(ev.unknown or [])
     if unread:
         view['notes'].append((f'못 읽은 줄 {unread}개: 판단 보류 (앱 아이템 평가 탭에서 확인)', 'warn'))
@@ -77,6 +78,19 @@ def build(ev, league: str, title: str) -> dict:
     elif it.rarity in ('Normal', 'Magic') and ev.craft_note:
         view['verdict'] = ('제작 베이스 후보 · ' + ev.craft_note, 'gold')
     return view
+
+
+def dps_box(it):
+    """Weapon DPS for the F7 card (home 1.9.5: the app showed it, the in-game card did not):
+    {'phys', 'ele', 'chaos', 'total', 'aps', 'game'} or None for anything that is not a weapon."""
+    try:
+        from ..craft import weapon_dps as W
+        d = W.weapon_dps(it)
+    except Exception:                                   # noqa: BLE001 (the card must still draw)
+        return None
+    if d is None or not d.total:
+        return None
+    return {'phys': d.phys, 'ele': d.ele, 'chaos': d.chaos, 'total': d.total, 'aps': d.aps, 'game': d.from_game}
 
 
 def mod_rows(it) -> list:
