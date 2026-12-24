@@ -1,0 +1,202 @@
+{
+ "_note": "Guide list for the build library: links and facts only (title, author, page, date seen 2026-12-24). The .build files themselves stay on the player PC (user_dir/build_library), never in the repo or release.",
+ "guides": [
+  {
+   "id": "fubgun_trap_leveling",
+   "group": "Infiltrator",
+   "gem": "Freezing Trap",
+   "title_kr": "덫 레벨링 (침투자 스타터)",
+   "authors": [
+    "Fubgun"
+   ],
+   "asc": [
+    "Shadow2"
+   ],
+   "url": "https://mobalytics.gg/poe-2/builds/shadow-league-starter-leveling-guide",
+   "updated": "2026-12-22",
+   "stages": [
+    "lvl 1-5",
+    "lvl 6-14",
+    "lvl 15-30",
+    "lvl 31-51",
+    "lvl 52+"
+   ],
+   "note_kr": "레벨링 1순위 · 파편/동결의 덫"
+  },
+  {
+   "id": "fubgun_trap_endgame",
+   "group": "Infiltrator",
+   "gem": "Cluster Trap",
+   "title_kr": "덫 엔드게임 (뇌진탕 → 집속 덫)",
+   "authors": [
+    "Fubgun"
+   ],
+   "asc": [
+    "Shadow2"
+   ],
+   "url": "https://mobalytics.gg/poe-2/profile/fubgun/builds/1-0-fubgun-endgame-shadow-guide",
+   "updated": "2026-12-18",
+   "stages": [
+    "lvl 65+ Concussive",
+    "lvl 75 Cluster Swap",
+    "lvl 90 Cluster traps"
+   ],
+   "note_kr": "75 집속 덫 전환은 전직(Maligaro's Workshop) 먼저"
+  },
+  {
+   "id": "goratha_shrapnel_dart",
+   "group": "Infiltrator",
+   "gem": "Shrapnel Trap",
+   "title_kr": "파편 덫 + 화살침 덫",
+   "authors": [
+    "Goratha"
+   ],
+   "asc": [
+    "Shadow2"
+   ],
+   "url": "https://maxroll.gg/poe2/build-guides/shrapnel-and-dart-trap-infiltrator-build-guide",
+   "updated": "",
+   "stages": [],
+   "note_kr": "물리 꿰뚫기 덫 엔드게임 · Maxroll 플래너"
+  },
+  {
+   "id": "fubgun_gas_arrow",
+   "group": "Infiltrator",
+   "gem": "Gas Arrow",
+   "title_kr": "가스 화살",
+   "authors": [
+    "Fubgun"
+   ],
+   "asc": [
+    "Shadow2"
+   ],
+   "url": "https://mobalytics.gg/poe-2/profile/fubgun/builds/1-0-fubgun-gas-arrow-shadow",
+   "updated": "2026-12-23",
+   "stages": [
+    "Starter",
+    "Midgame",
+    "Endgame",
+    "Uber endgame",
+    "Aspirational"
+   ],
+   "note_kr": "The Flame of Hope 착용(Lv50)부터 전환"
+  },
+  {
+   "id": "waggle_whirling_blades",
+   "group": "Infiltrator",
+   "gem": "Whirling Blades",
+   "title_kr": "칼날 선회 (꿰뚫기 단검)",
+   "authors": [
+    "Waggle"
+   ],
+   "asc": [
+    "Shadow2"
+   ],
+   "url": "https://mobalytics.gg/poe-2/profile/waggle/builds/1-0-impale-daggers-infiltrator",
+   "updated": "2026-12-23",
+   "stages": [
+    "campaign",
+    "endgame",
+    "minmax endgame"
+   ],
+   "note_kr": "쌍수 물리 단검 근접"
+  },
+  {
+   "id": "mrronit_viper_infiltrator",
+   "group": "Infiltrator",
+   "gem": "Viper Strike",
+   "title_kr": "맹독 타격 (침투자)",
+   "authors": [
+    "MrRonit"
+   ],
+   "asc": [
+    "Shadow2"
+   ],
+   "url": "https://mobalytics.gg/poe-2/profile/mrronit/builds/1-0-mrronit-s-viper-strike-infiltrator",
+   "updated": "",
+   "stages": [],
+   "note_kr": "파편 덫 꿰뚫기 + 단검 중독"
+  },
+  {
+   "id": "kingpin_blade_of_night",
+   "group": "Infiltrator",
+   "gem": "Blade of Night",
+   "title_kr": "밤의 칼날 스피드파밍",
+   "authors": [
+    "KingPinUwU"
+   ],
+   "asc": [
+    "Shadow2"
+   ],
+   "url": "https://mobalytics.gg/poe-2/builds/infinite-eclipse-blade-of-night-speedfarmer",
+   "updated": "2026-12-24",
+   "stages": [],
+   "note_kr": "맵핑 속도형 · 예산별 변형"
+  },
+  {
+   "id": "scorpius_eclipse",
+   "group": "Assassin",
+   "gem": "Eclipse",
+   "title_kr": "상시 일식",
+   "authors": [
+    "Scorpius"
+   ],
+   "asc": [
+    "Shadow1"
+   ],
+   "url": "https://mobalytics.gg/poe-2/builds/scorpius-shadow-league-starter",
+   "updated": "2026-12-23",
+   "stages": [
+    "ACT 1",
+    "ACT 2",
+    "ACT 3",
+    "ACT 4",
+    "ACT 5&6",
+    "ENDGAME",
+    "Late Endgame",
+    "ASPIRATIONAL"
+   ],
+   "note_kr": "리그 스타터"
+  },
+  {
+   "id": "siahz_eclipse",
+   "group": "Assassin",
+   "gem": "Eclipse",
+   "title_kr": "상시 일식 (대안)",
+   "authors": [
+    "SiahZ"
+   ],
+   "asc": [
+    "Shadow1"
+   ],
+   "url": "https://mobalytics.gg/poe-2/profile/siahz/builds/siahz-s-perma-eclipse-shadow-league-starter",
+   "updated": "2026-12-23",
+   "stages": [],
+   "note_kr": "Scorpius와 다른 트리"
+  },
+  {
+   "id": "mrronit_viper_assassin",
+   "group": "Assassin",
+   "gem": "Viper Strike",
+   "title_kr": "맹독 타격 (암살자)",
+   "authors": [
+    "MrRonit"
+   ],
+   "asc": [
+    "Shadow1"
+   ],
+   "url": "https://mobalytics.gg/poe-2/profile/mrronit/builds/1-0-mrronit-s-shadowcloak-viper-strike-assassin",
+   "updated": "2026-12-20",
+   "stages": [
+    "Act 1",
+    "Act 2",
+    "Act 3",
+    "Act 4",
+    "Act 5",
+    "Act 6",
+    "Endgame"
+   ],
+   "note_kr": "괴사 중독 누적 · 그림자 외투"
+  }
+ ]
+}

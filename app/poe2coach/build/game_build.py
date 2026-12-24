@@ -68,6 +68,25 @@ def level_range_from_name(text: str):
     return None
 
 
+def stage_rank(name: str) -> int:
+    """Order for stage names without a level range: ACT 1..6 / campaign first, then starter, mid, endgame, late,
+    uber, min-max / aspirational (Scorpius, Fubgun gas arrow, Waggle exports)."""
+    t = (name or '').lower()
+    for words, rank in ((('aspirational', 'minmax', 'min max', 'min-max'), 70), (('uber',), 65), (('late',), 60),
+                        (('endgame', 'end game', 'maps', 'mapping'), 50), (('mid',), 40),
+                        (('starter', 'early', 'start'), 30), (('campaign', 'leveling', 'levelling'), 5)):
+        if any(w in t for w in words):
+            return rank
+    m = re.search(r'\bact\s*(\d)', t)
+    if m:
+        return 10 + int(m.group(1))
+    return 55
+
+
+def sort_stages(gbs: list) -> list:
+    return sorted(gbs, key=lambda g: (g.level_range == (1, 100), g.level_range, stage_rank(g.name), g.name))
+
+
 def ascendancy_nodes(gb: 'GameBuild', tree) -> dict:
     """{node key: name} of the ascendancy passives this stage takes (tree raw 'ascendancyId')."""
     out = {}

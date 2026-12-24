@@ -93,13 +93,15 @@ def load(bid: str):
         return None
 
 
-def set_current(bid, stage=None):
+def set_current(bid, stage=None, title=None):
     d = index()
     for i in d['items']:
         if i['id'] == bid:
             d['current'] = bid
             if stage is not None:
                 i['stage'] = int(stage)
+                if title:
+                    i['stage_title'] = title
     _save_index(d)
 
 

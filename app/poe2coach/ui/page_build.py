@@ -88,6 +88,7 @@ class BuildPage(ttk.Frame):
         self.paste_btn.pack(side='left')
         button(irow, '빌드 불러오기', self.load).pack(side='left', padx=6)
         button(irow, '게임 빌드 파일(.build) 열기', self.open_game_builds).pack(side='left')
+        button(irow, '📚 빌드 라이브러리', self.open_library).pack(side='left', padx=(6, 0))
         button(irow, '빌드 찾기 (poe.ninja 열기)', self.find_builds).pack(side='left', padx=6)
         ttk.Label(self.import_box, text='빌드 찾기: poe.ninja에서 캐릭터를 열고 PoB 복사(또는 pobb.in 링크 복사) → '
                   '"복사한 빌드 불러오기"를 누르면 바로 들어와요.', foreground='#8e9aab').pack(anchor='w')
@@ -100,6 +101,7 @@ class BuildPage(ttk.Frame):
         self.import_btn_shown = False
         self.calc_btn = button(row, '빌드 계산 (PoB2)', self.calc)
         self.calc_btn.pack(side='left')
+        button(row, '📚 빌드 라이브러리', self.open_library).pack(side='left', padx=(6, 0))
         ttk.Label(row, textvariable=self.head_var, font=FONT_B).pack(side='left', padx=10)
         srow = FlowFrame(self)
         srow.pack(fill='x', pady=(4, 0))
@@ -253,7 +255,7 @@ class BuildPage(ttk.Frame):
         builds_store.set_current(bid)
         if data.get('kind') == 'files':
             files = [(f.get('name', ''), str(f.get('text', '')).encode('utf-8')) for f in data.get('files') or []]
-            self.apply_game_builds(files, stage=meta.get('stage', 0), save=False)
+            self.apply_game_builds(files, stage=meta.get('stage', 0), save=False, stage_title=meta.get('stage_title'))
         else:
             self.code.set(data.get('code', ''))
             self.load(quiet=True, stage=meta.get('stage'), save=False)
@@ -282,7 +284,9 @@ class BuildPage(ttk.Frame):
 
     def _remember_stage(self):
         if self.current_id:
-            builds_store.set_current(self.current_id, self.stage.current())
+            i = self.stage.current()
+            title = self.stage_rows[i][1] if 0 <= i < len(self.stage_rows) else None
+            builds_store.set_current(self.current_id, i, title=title)
 
     # ------------------------------------------------------------ character level -> stage
     def stage_ranges(self):
@@ -440,6 +444,36 @@ class BuildPage(ttk.Frame):
         if auto_calc:
             self.calc(quiet=True)
 
+    def open_library(self):
+        from .library_view import LibraryWindow
+        w = getattr(self, '_library', None)
+        if w is not None and w.winfo_exists():
+            w.lift()
+            return
+        self._library = LibraryWindow(self.winfo_toplevel(), self.open_library_guide)
+
+    def open_library_guide(self, gid):
+        """Open one library guide: its saved build when it was opened before, else its files as a new build."""
+        from .. import build_library
+        e = next((x for x in build_library.entries() if x['id'] == gid), None)
+        if not e:
+            return
+        sid = e.get('saved_id')
+        if sid and builds_store.load(sid):
+            self.open_saved(sid, auto_calc=True)
+            return
+        files = build_library.files_of(gid)
+        if not files:
+            return
+        self.apply_game_builds(files)
+        if self.current_id:
+            who = ' · '.join(a for a in e.get('authors', []) if a)
+            builds_store.rename(self.current_id, (f'{who} · ' if who else '') + (e.get('title_kr') or gid))
+            build_library.set_saved(gid, self.current_id)
+            self.fill_saved()
+        if self.state.build_xml:
+            self.calc(quiet=True)
+
     def open_game_builds(self):
         """Load one or more game Build Planner files (e.g. Mobalytics 'Build Planner Export'); each file = one stage."""
         from tkinter import filedialog
@@ -460,7 +494,7 @@ class BuildPage(ttk.Frame):
             messagebox.showwarning('빌드 파일', '읽지 못한 파일:\n' + '\n'.join(bad[:5]), parent=self)
         self.apply_game_builds(files)
 
-    def apply_game_builds(self, files, stage=0, save=True):
+    def apply_game_builds(self, files, stage=0, save=True, stage_title=None):
         from ..build import game_build
         gbs, bad, kept = [], [], []
         for name, raw in files:
@@ -473,7 +507,7 @@ class BuildPage(ttk.Frame):
             messagebox.showwarning('빌드 파일', '읽지 못한 파일:\n' + '\n'.join(bad[:5]), parent=self)
         if not gbs:
             return
-        gbs.sort(key=lambda g: (g.level_range == (1, 100), g.level_range, g.name))
+        gbs = game_build.sort_stages(gbs)
         try:
             self.state.get_tree()
         except Exception as exc:
@@ -491,7 +525,15 @@ class BuildPage(ttk.Frame):
             self.current_id = builds_store.save_files(kept, name)
             self.fill_saved()
         held = ''
-        if not save and stage is not None and 0 <= stage < len(gbs):
+        if not save and not stage_title and stage is not None:
+            # saved before 2.0.9: the index was into the old name order; find that stage's title there
+            old = sorted(gbs, key=lambda g: (g.level_range == (1, 100), g.level_range, g.name))
+            if 0 <= stage < len(old):
+                stage_title = old[stage].stage_title
+        by_title = [k for k, (_i, t) in enumerate(self.stage_rows) if stage_title and t == stage_title]
+        if not save and by_title:
+            want = by_title[0]              # the stage saved by name (order may differ between versions)
+        elif not save and stage is not None and 0 <= stage < len(gbs):
             want = stage                    # reopening a saved pack: exactly the stage it was left on (review 1b3ed54)
         else:
             want, held = self._level_stage_for_new()
