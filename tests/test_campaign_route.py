@@ -40,6 +40,9 @@ class Route(unittest.TestCase):
         g = next(r for r in T.route_of(4) if r.get('lanes'))
         self.assertIn('스토리 필수 갈래 3곳', T.group_rule(g))
         self.assertNotIn('모두 끝내면', T.group_rule(g))
+        self.assertIn('필수인지 미확인: 혈족의 섬, 닻의 만', T.group_rule(g))
+        self.assertIn('보상용: 히네코라의 눈', T.group_rule(g))
+        self.assertNotIn('나머지', T.group_rule(g))
         self.assertIn('와카파누 섬', T.group_join(g))
         self.assertNotIn('히네코라', T.group_join(g))
         for area in ('G4_1_2', 'G4_5_2', 'G4_7'):                 # lane ends: optional + story islands

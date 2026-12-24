@@ -303,7 +303,15 @@ def group_rule(g) -> str:
     need = _story_lanes(g)
     if need is None:
         return '갈래는 아무 순서로, 모두 끝내면 아래로 합류'
-    return f'스토리 필수 갈래 {len(need)}곳을 끝내면 합류 · 나머지는 보상용'
+    info = g.get('lane_info') or []
+    unsure = [_lane_name(g, i) for i, li in enumerate(info) if li.get('story') == 'unconfirmed']
+    extra = [_lane_name(g, i) for i, li in enumerate(info) if li.get('story') == 'no']
+    out = f'스토리 필수 갈래 {len(need)}곳을 끝내면 합류'
+    if unsure:                                   # never call these reward-only before it's known (review 5da5a6f)
+        out += ' · 필수인지 미확인: ' + ', '.join(unsure)
+    if extra:
+        out += ' · 보상용: ' + ', '.join(extra)
+    return out
 
 
 def group_join(g) -> str:
