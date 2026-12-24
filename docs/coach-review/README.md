@@ -1557,3 +1557,16 @@ v2.0.4의 레벨 제목 파싱과 `set_char_level` 전직 확인은 반영됨. �
 - 소스 경로와 합성 조건에 대한 검수이며 사용자 저장 목록이 30개 찼거나 기록이 삭제됐다는 뜻은 아님. 실제 Windows・게임 검증 별도.
 
 배포 확인: [2.1.2 CI](https://github.com/2HB-2HB/poe2-coach/actions/runs/51556313905), [2.1.3 최종 CI](https://github.com/2HB-2HB/poe2-coach/actions/runs/51559516116) Tests/Build/Publish 성공, 각 설치 EXE/ZIP/체크섬/update.json 확인. 2.1.3 초기 856e234 실패와 최종 9509fb0 성공은 별개. Tk 종료 회귀 테스트 수정 후 최종 배포 성공(563개 통과 [이슈 답변](https://github.com/2HB-2HB/poe2-coach/issues/1#issuecomment-8028860794)). 2.1.2 응가카누/킹스마치 반납 및 가르침 실제 사용 표시, 정상·깨진 ZIP 오류 격리, 저장 연결 유지/확장 선택 반영; 위치의 세부 랜드마크와 상태별 추적은 미반영. 2.1.3 단일 정수 구간 전체 레벨로 간주하는 경고 확인(실제 정수 의미를 검증한 것은 아님). 위 저장상한·중복 제목 검수는 별도. 무기 세트 수치 제한과 GGG 자체 시세표 첫 배포, 실제 Windows 검증은 미확인.
+
+
+### 2026-12-24 · v2.1.6 캐릭터와 참고 빌드 분리 / 이전 장비 보존 (P1)
+
+2.1.4에서 저장 상한 자동 삭제 제거 및 단계 내용 키 복원, 2.1.5에서 다른 캐릭터 F6 레벨 오염 방지, 2.1.6에서 직업·전직별 장비·레벨 및 빌드 전환을 구현. [v2.1.6 배포](https://github.com/2HB-2HB/poe2-coach/releases/tag/v2.1.6) dd6d536, [CI](https://github.com/2HB-2HB/poe2-coach/actions/runs/51569151092) Tests/Build/Publish 성공. 사용자 실제 설치·실기 확인은 아직 없음.
+
+- **이전 단일 프로필의 소유권을 참고 빌드가 가져갈 수 있음.** [pick_stage](https://github.com/2HB-2HB/poe2-coach/blob/v2.1.6/app/poe2coach/ui/page_build.py#L634-L648) → [set_build](https://github.com/2HB-2HB/poe2-coach/blob/v2.1.6/app/poe2coach/ui/common.py#L261-L287)에서 내 장비 적용 조건과 무관하게 chars.switch 및 gear_store.set_owner가 실행됨. [chars.switch](https://github.com/2HB-2HB/poe2-coach/blob/v2.1.6/app/poe2coach/chars.py#L59-L74)는 첫 레코드에 기존 레벨을, [gear_store](https://github.com/2HB-2HB/poe2-coach/blob/v2.1.6/app/poe2coach/gear_store.py#L21-L69)는 첫 소유자에 기존 gear.json을 배정. 레거시 장비가 Ranger인 상태에서 Shadow 참고 가이드를 먼저 열면 Ranger의 장비와 레벨이 Shadow로 귀속될 수 있음. 파일 삭제와는 다른 문제. 기존 Ranger 자동 열기가 먼저 실행되면 해당 분기는 피할 수 있음.
+  - 임시 프로필 fixture: 이전 Ranger 레벨, 구별되는 테스트 투구, gear.json, 소유자 기록 없음. 내 캐릭터 체크 해제 → Shadow 참고 가이드 단계 열기 → 내 Ranger 확인 및 전환. 참고 열기만으로 legacy owner/level/last-build를 기록하거나 기존 장비를 다른 소유자로 변경하지 않으며 Ranger의 원본 투구·레벨·빌드가 유지되어야 함. 반대 순서, 앱 재시작, 전직 전·후 단계, F6 확인, 실제 Shadow 등록 후 독립 장비 보존도 대조. 기존 [전환 테스트](https://github.com/2HB-2HB/poe2-coach/blob/v2.1.6/tests/test_other_character.py#L89-L132)는 참고 우선 레거시 소유권 확인을 추가할 것.
+  - 참고 빌드 조회와 실제 캐릭터 선택/장비 저장을 분리. 기존 확정된 소유자 정보가 없으면 최초 1회 명시적 선택, 기존 파일 백업 및 미확정 상태에서 비파괴적으로 대기. 이미 잘못 귀속된 기록도 원본을 덮어쓰지 않고 복구 선택 가능하게. 저장/불러오기 동작은 실제 소유자의 안정적 식별자에 연결.
+- **현재 식별자는 직업·전직 조합이지 개별 캐릭터가 아님:** [char_key](https://github.com/2HB-2HB/poe2-coach/blob/v2.1.6/app/poe2coach/gear_store.py#L29-L32), [chars.find](https://github.com/2HB-2HB/poe2-coach/blob/v2.1.6/app/poe2coach/chars.py#L77-L83). 같은 전직 두 캐릭터의 별도 레벨/장비 보존은 미지원. 현 UI는 직업·전직별로 설명하고 추후 사용자 지정 캐릭터/리그/프로필 ID 도입. 불확실한 화면 인식은 기록 변경 금지.
+- **선택적 PC 동기화는 첫 소유자 불일치 시 혼합 위험:** [sync.collect](https://github.com/2HB-2HB/poe2-coach/blob/v2.1.6/app/poe2coach/sync.py#L97-L102)는 소유자 없는 gear/slot 키를 보내고 [sync.apply](https://github.com/2HB-2HB/poe2-coach/blob/v2.1.6/app/poe2coach/sync.py#L138-L151)는 수신자의 기본 gear.json에 쓰거나 지움. 서로 다른 첫 소유자의 임시 프로필 2개에 구별되는 장비/삭제를 설정하고 교환 → 잘못된 캐릭터에 적용/삭제하지 않아야 함. 같은 소유자의 정상 동기화 대조. 소유자 ID를 포함하거나 미확정 기존 레코드의 자동 병합을 보류. 실제 동기화 사용/오염 확인은 아님.
+
+이 항목은 소스 경로와 합성 회귀 조건에 대한 검수다. 사용자의 장비 손실 또는 실제 업데이트 실행을 확인한 것은 아니다. 원본 장비 재등록을 요구하기 전에 소유권과 데이터 보존을 먼저 확인. 실제 Windows 테스트 및 GGG 자체 시세표 첫 배포 검증은 계속 별도.
