@@ -48,6 +48,13 @@ def name_forms(english_names) -> list[tuple[str, str, str]]:
     ko = {}
     for k, v in (datastore.ko_names().get('bases') or {}).items():
         ko.setdefault(v, []).append(k)
+    # 1.0 items the old base list lacks (runes like Rune of Liberation = 해방의 룬, home 2026-12-24): official
+    # Korean names from poe2db bases + Exiled-Exchange-2 data
+    for en in english_names:
+        if en not in ko:
+            k = datastore.en_to_ko_names().get(en)
+            if k and k != en:
+                ko[en] = [k]
     for ko_name, en in ALIASES.items():
         if en in english_names:
             ko.setdefault(en, []).append(ko_name)
@@ -65,7 +72,16 @@ _COUNT_AFTER = re.compile(r'^\s*(?:[x×X*]\s*(\d{1,4})|(\d{1,4})\s*(?:개|[x×X]
 _COUNT_BEFORE = re.compile(r'(?:(\d{1,4})\s*[x×X*]|[x×X]\s*(\d{1,4})|(\d{1,4}))\s*$')
 
 
+# Windows OCR reads the game's "1x" as "lx", "Ix", "|x" or "1)(" (home 2026-12-24, expedition rune book)
+
+
+def _fix_count(s: str) -> str:
+    s = re.sub(r'(?<=\d)\)\(', 'x', s)
+    return re.sub(r'(?:^|(?<=[^0-9a-z]))[li|!](?=[x×](?:[^a-z]|$))', '1', s)
+
+
 def _count(before: str, after: str) -> int | None:
+    before, after = _fix_count(before), _fix_count(after)
     m = _COUNT_AFTER.match(after)
     if m:
         return int(m.group(1) or m.group(2))
@@ -140,6 +156,27 @@ def fuzzy_name(flat: str, forms):
     return best
 
 
+_LEAD = re.compile(r'^(?:\d{1,4}[x×*]|[x×]\d{1,4})')
+
+
+def cut_name(flat: str, forms):
+    """(text before the name, en, shown) when the line is a name with its LAST one or two letters missing and no other name starts
+    the same way: Windows OCR drops a lone last syllable ("1x 공동화의 수호하는 룬" read as "lx 공동화의 수호하는",
+    home 2026-12-24). Only Korean names of 4+ letters; a name with a level never (wrong level = wrong price)."""
+    fixed = _fix_count(flat)
+    m = _LEAD.match(fixed)
+    core = fixed[m.end():] if m else fixed
+    if len(core) < 4 or not _HANGUL.search(core) or '레벨' in core:
+        return None
+    hits = {(en, shown) for n, en, shown in forms if n.startswith(core) and 1 <= len(n) - len(core) <= 2
+            and _HANGUL.search(n)}
+    whole = {en for n, en, shown in forms if n.startswith(core)}
+    if len(hits) != 1 or len(whole) != 1:
+        return None
+    en, shown = hits.pop()
+    return (fixed[:len(fixed) - len(core)], en, shown)
+
+
 def find_choices(text: str, forms) -> list[dict]:
     """Every known name in the text, one entry per line it appears on: {'en', 'shown', 'count', 'count_read'}.
     A line with no exact name may match one fuzzily ('fuzzy': score); below FUZZY_SURE it is shown as a guess."""
@@ -164,6 +201,12 @@ def find_choices(text: str, forms) -> list[dict]:
             c = _count(before, after)
             found.append({'en': en, 'shown': shown, 'count': c or 1, 'count_read': c is not None})
         if not hits:
+            cut = cut_name(flat, forms)
+            if cut:
+                before, en, shown = cut
+                c = _count(before, '')
+                found.append({'en': en, 'shown': shown, 'count': c or 1, 'count_read': c is not None})
+                continue
             fz = fuzzy_name(flat, forms)
             if fz:
                 c = _count(flat, '')
@@ -289,11 +332,14 @@ def one_list(tags, mouse, gap=2.5, reach=300):
 def single_list(tags):
     """F6 away from the list: the priced rows count as the reward list only when ALL of them stack in one column
     (nothing priced elsewhere on screen, e.g. an inventory). Returns (tags with best marked, sure)."""
-    if len(tags) < 2:
+    priced = [g for g in tags if g['total'] is not None]
+    if len(priced) < 2:
         return [], False
-    l, t, r, b = tags[0]['box']
+    l, t, r, b = priced[0]['box']
     col, ok = one_list(tags, ((l + r) / 2, (t + b) / 2))
-    if ok and len(col) == len(tags):
+    # a no-price name elsewhere (zone name "대광장" holds 광장 = Expanse, home 2026-12-24) doesn't spoil the list;
+    # a PRICED name elsewhere (inventory) still does
+    if ok and all(any(g is c for c in col) for g in priced):
         return col, True
     return [], False
 
@@ -304,8 +350,25 @@ _offline = None
 def _offline_forms():
     global _offline
     if _offline is None:
-        _offline = name_forms(set((datastore.ko_names().get('bases') or {}).values()) | set(ALIASES.values()))
+        names = set((datastore.ko_names().get('bases') or {}).values()) | set(ALIASES.values())
+        names |= set(datastore.poe2db_bases()) | _ee2_items()
+        _offline = name_forms(names)
     return _offline
+
+
+def _ee2_items() -> set:
+    """English names of the EE2 Korean list minus uniques/gems (currency, runes, omens, alloys...)."""
+    try:
+        names = datastore.load('ko_ee2_names.json')['names']
+    except (OSError, KeyError):
+        return set()
+    k = datastore.ko_names()
+    skip = set((k.get('uniques') or {}).values()) | set((k.get('gems') or {}).values())
+    try:
+        skip |= set(datastore.load('unique_names_ko.json'))
+    except (OSError, ValueError):
+        pass
+    return {en for en in names if en not in skip and not en.startswith('_')}
 
 
 def maybe_reward_text(text: str) -> bool:

@@ -177,6 +177,37 @@ def copy_item_once(root, ctx, restore, then, wait_ms=80, tries=14, advanced=True
     send()
 
 
+def start_watchdog(app, limit=5.0):
+    """Home 2026-12-24 (1.9.5): F6/F7 presses sat unhandled for ~70 s, then ran all at once. When the window loop
+    stops ticking for `limit` s, log once where it is stuck (code lines only, never screen/clipboard text) and how
+    long it lasted."""
+    import sys
+    import threading
+    import time
+    import traceback
+    main = threading.main_thread().ident
+
+    def run():
+        stuck_since = None
+        while True:
+            time.sleep(1.0)
+            last = getattr(app, '_alive', None)
+            if last is None:
+                continue
+            idle = time.monotonic() - last
+            if idle >= limit and stuck_since is None:
+                stuck_since = last
+                frame = sys._current_frames().get(main)
+                where = ''.join(traceback.format_stack(frame)[-8:]) if frame else '?'
+                print(f'[ui] window loop busy {idle:.0f}s, stuck at:\n{where}', flush=True)
+            elif idle < 1.0 and stuck_since is not None:
+                print(f'[ui] window loop back after {time.monotonic() - stuck_since:.0f}s', flush=True)
+                stuck_since = None
+    t = threading.Thread(target=run, name='ui-watchdog', daemon=True)
+    t.start()
+    return t
+
+
 TAG_KEYS = ('en', 'label', 'box', 'count', 'count_read', 'guess', 'score', 'total', 'price', 'best')
 
 
@@ -545,6 +576,10 @@ class App:
 
     # ------------------------------------------------------------ hotkeys
     def _poll(self):
+        import time as _time
+        self._alive = _time.monotonic()
+        if not getattr(self, '_watchdog', None):
+            self._watchdog = start_watchdog(self)
         pump_results()
         self._ticks = getattr(self, '_ticks', 0) + 1
         if self._ticks % 25 == 0:
