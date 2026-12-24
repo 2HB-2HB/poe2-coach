@@ -53,6 +53,44 @@ class PriceTags:
         self.shown_at = 0.0
         self.states = winapi.key_states           # key-state check (tests swap it)
         self._held = set()                        # buttons already down when the tags came up
+        self.token = 0                            # one per F6 press
+        self._pending = None                      # {'token', 'held', 'cancelled'} while that press is read
+
+    # ------------------------------------------------------------ an F6 press still being read (review 4a3af22)
+    def begin(self):
+        """F6 pressed: a new request. While its picture is read and priced, a new click / Esc or the game leaving
+        the front means the reward window is gone, so its card and tags are not shown when the answer comes."""
+        self.token += 1
+        held = {vk for vk, (down, _s) in self.states().items() if down}   # also clears old 'since' bits
+        self._pending = {'token': self.token, 'held': held, 'cancelled': False}
+        return self.token
+
+    def cancel_pending(self, why=''):
+        if self._pending and not self._pending['cancelled']:
+            self._pending['cancelled'] = True
+            print(f'[card] reward answer dropped: {why}', flush=True)
+
+    def still_wanted(self, token) -> bool:
+        """The answer of press `token` may be shown: it's the newest press and nothing closed its window."""
+        p = self._pending
+        return bool(p and p['token'] == token and not p['cancelled'])
+
+    def done(self, token):
+        if self._pending and self._pending['token'] == token:
+            self._pending = None
+
+    def _watch_pending(self):
+        p = self._pending
+        if not p or p['cancelled']:
+            return
+        for vk, (down, since) in self.states().items():
+            if vk in p['held']:
+                if not down:
+                    p['held'].discard(vk)
+                continue
+            if down or since:
+                self.cancel_pending('click/Esc while reading')
+                return
 
     def tick(self):
         """Called often by the app. The tags go away on the first NEW click or Esc after they appear: picking a
@@ -60,6 +98,9 @@ class PriceTags:
         over the map after the expedition window closed). A button already held when they appeared counts only
         after it is let go; a quick new press right after is not thrown away (review 18fdbfd). Only key state is
         looked at; the screen is never read again."""
+        if self._pending is not None and not self.shown:
+            self._watch_pending()
+            return
         if not self.shown:
             return
         for vk, (down, since) in self.states().items():

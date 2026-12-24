@@ -608,8 +608,10 @@ class App:
                     if not self.hotkeys.failed:
                         self.hk_label.configure(text=getattr(self, '_hk_text', '').replace('게임 창 못 찾음 · ', '', 1))
                 self.hotkeys.set_game_front(front)
-                if not front and self.price_tags is not None and self.price_tags.shown:
-                    self.price_tags.hide()             # Alt-Tab / another window: the reward window isn't in view
+                if not front and self.price_tags is not None:
+                    if self.price_tags.shown:
+                        self.price_tags.hide()         # Alt-Tab / another window: the reward window isn't in view
+                    self.price_tags.cancel_pending('game left the front')
                 if self.hotkeys.failed and not getattr(self, '_fail_shown', False):
                     self._fail_shown = True                # a bare F-key another program holds: say so on screen
                     self.hk_label.configure(text='등록 실패한 단축키: ' + ', '.join(self.hotkeys.failed)
@@ -1145,6 +1147,7 @@ class App:
         self.card.hide()
         if self.price_tags is not None:
             self.price_tags.hide()                 # nor our price tags
+            self._f6_token = self.price_tags.begin()   # closes on click / Esc / leaving the game while read
         self.root.after(160, lambda: self._smart_capture(ctx))
 
     def _whole_text(self, shot, ctx, lang):
@@ -1298,6 +1301,19 @@ class App:
             return
         self._reward_check(ctx, tree, shot, text)
 
+    def _reward_gone(self, token) -> bool:
+        """The reward window of this F6 press was closed (click/Esc/left the game) while it was being read, or a
+        newer press came: its answer is not shown (review 4a3af22). No new screen read."""
+        pt = self.price_tags
+        if pt is None or token is None:
+            return False
+        if pt.still_wanted(token):
+            pt.done(token)
+            return False
+        self.state.status('보상 창이 닫혀서 시세는 안 띄웠어요. 다시 보려면 창을 열고 F6.')
+        print('[card] reward answer not shown: window closed or newer press', flush=True)
+        return True
+
     def _reward_check(self, ctx, tree, shot, text):
         """A "pick one reward" list (expedition remnant recipes etc.) on screen? Rank the choices by poe.ninja price.
         Uses the SAME picture as this key press (whole-window OCR of it); no second screen read."""
@@ -1371,8 +1387,13 @@ class App:
             return reward_pick.card_rows(reward_pick.rank(choices, table), meta, settings_league=settings.league,
                                          near=near_names, unsure=unsure)
 
+        token = getattr(self, '_f6_token', None)
+
         def done(rows):
             if rows:
+                if self._reward_gone(token):
+                    self._reward_tags = []
+                    return
                 self._note_capture(card=[r[0] for r in rows])
                 self.state.status('보상 시세를 비교했어요 (게임 위 카드).')
                 tags = getattr(self, '_reward_tags', None) or []
@@ -1391,6 +1412,7 @@ class App:
         run_bg(self.root, work, done, fail=fail, state=self.state, busy='보상 시세 확인 중...')
 
     def _smart_rest(self, ctx, tree, shot, text):
+        token = getattr(self, '_f6_token', None)       # this press (a newer one must not get its answer)
         from .. import builds_store
         from ..passive.tree import CLASS_KO
         card = self.state.settings.advice_card
@@ -1508,6 +1530,9 @@ class App:
                 pp.read_fixed(shot, marks)
                 return
             if rows:
+                if self._reward_gone(token):
+                    self._reward_tags = []
+                    return
                 self.state.status('보상 시세를 비교했어요 (게임 위 카드).')
                 tags = getattr(self, '_reward_tags', None) or []
                 self._reward_tags = []

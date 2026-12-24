@@ -25,7 +25,7 @@ def st(down=(), since=()):
 class Close(unittest.TestCase):
     def tags(self, at_show, ticks):
         t = P.PriceTags.__new__(P.PriceTags)
-        t.root, t.pool, t._job = FakeRoot(), [], None
+        t.root, t.pool, t._job, t._pending, t.token = FakeRoot(), [], None, None, 0
         seq = iter([at_show] + ticks)
         t.states = lambda: next(seq, st())
         t.shown = True
@@ -62,9 +62,59 @@ class Close(unittest.TestCase):
 
     def test_no_screen_read_in_tick(self):
         src = Path(P.__file__).read_text(encoding='utf-8')
-        body = src[src.index('def tick'):src.index('def _window')]
+        body = src[src.index('def begin'):src.index('def _window')]
         self.assertNotIn('grab', body)
         self.assertNotIn('ocr', body)
+
+
+class WhileReading(unittest.TestCase):
+    """Review 4a3af22: Esc / a click / leaving the game while F6's picture is still being priced means the window
+    is gone: the late answer is not shown, and an old press never shows over a newer one."""
+    def tags(self, seq):
+        t = P.PriceTags.__new__(P.PriceTags)
+        t.root, t.pool, t._job, t.shown, t._held, t.token, t._pending = FakeRoot(), [], None, False, set(), 0, None
+        it = iter(seq)
+        t.states = lambda: next(it, st())
+        return t
+
+    def test_esc_while_reading_drops_the_answer(self):
+        t = self.tags([st(), st(), st(down=[ESC]), st()])
+        tok = t.begin()
+        t.tick()
+        self.assertTrue(t.still_wanted(tok))
+        t.tick()
+        self.assertFalse(t.still_wanted(tok))
+
+    def test_nothing_pressed_shows(self):
+        t = self.tags([st()] * 5)
+        tok = t.begin()
+        for _ in range(4):
+            t.tick()
+        self.assertTrue(t.still_wanted(tok))
+        t.done(tok)
+        self.assertIsNone(t._pending)
+
+    def test_held_f6_click_ignored_until_released(self):
+        t = self.tags([st(down=[L]), st(down=[L]), st(), st(down=[L])])
+        tok = t.begin()
+        t.tick()
+        t.tick()
+        self.assertTrue(t.still_wanted(tok))
+        t.tick()
+        self.assertFalse(t.still_wanted(tok))
+
+    def test_newer_press_wins(self):
+        t = self.tags([st()] * 4)
+        old = t.begin()
+        new = t.begin()
+        self.assertFalse(t.still_wanted(old))
+        self.assertTrue(t.still_wanted(new))
+
+    def test_left_the_game(self):
+        t = self.tags([st()] * 3)
+        tok = t.begin()
+        t.cancel_pending('game left the front')
+        self.assertFalse(t.still_wanted(tok))
 
 
 if __name__ == '__main__':
