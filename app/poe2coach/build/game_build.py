@@ -163,7 +163,26 @@ def parse(raw: bytes, source: str = '') -> GameBuild:
                    passives, skills, gear, source, rng, passive_ranges=ranges)
     if bad:
         gb.notes.append(f'빌드 파일에서 읽지 못한 항목 {bad}개는 뺐어요 (형식이 달라요).')
+    odd = _odd_intervals(d)
+    if odd:
+        gb.notes.append(f'레벨 구간 {odd}개는 해석하지 못해서 전체 레벨(1-100)로 봤어요 (예: 숫자 하나만 있음).')
     return gb
+
+
+def _odd_intervals(d) -> int:
+    """level_interval values that are present but not a [lo, hi] pair of whole numbers (review b106a8e)."""
+    def odd(v):
+        return v is not None and not (isinstance(v, (list, tuple)) and len(v) == 2 and all(isinstance(x, int) for x in v))
+    n = 0
+    for p in d.get('passives') or []:
+        n += isinstance(p, dict) and odd(p.get('level_interval'))
+    for s in d.get('skills') or []:
+        if isinstance(s, dict):
+            n += odd(s.get('level_interval'))
+            n += sum(isinstance(x, dict) and odd(x.get('level_interval')) for x in s.get('support_skills') or [])
+    for g in d.get('inventory_slots') or []:
+        n += isinstance(g, dict) and odd(g.get('level_interval'))
+    return n
 
 
 def load(path: Path) -> GameBuild:

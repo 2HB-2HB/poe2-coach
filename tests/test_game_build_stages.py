@@ -200,6 +200,14 @@ class OfficialFormat(unittest.TestCase):
         g = self.gb([123, {'id': 'Metadata/Items/Gems/SkillGemEarthquake', 'support_skills': [5]}])
         self.assertTrue(any('읽지 못한 항목 2개' in n for n in g.notes))
 
+    def test_single_number_interval_warned(self):
+        eq, ff = 'Metadata/Items/Gems/SkillGemEarthquake', 'Metadata/Items/Gems/SupportGemFastForward'
+        g = self.gb([{'id': eq, 'level_interval': 30, 'support_skills': [{'id': ff, 'level_interval': [30, 60]}]}])
+        self.assertTrue(any('레벨 구간 1개' in n for n in g.notes))
+        self.assertEqual(g.skills[0]['level_interval'], (1, 100))
+        ok = self.gb([{'id': eq, 'level_interval': [10, 20]}])
+        self.assertFalse(any('레벨 구간' in n for n in ok.notes))
+
     def test_level_windows(self):
         if not self.tree:
             self.skipTest('tree data missing')
