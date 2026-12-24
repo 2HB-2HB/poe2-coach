@@ -340,6 +340,7 @@ class TipsPage(ttk.Frame):
         bb = h.bbox(t)
         r = _rrect(h, bb[0] - px(10), y - px(13), x_right, y + px(13), px(6), fill=PANEL, outline=LINE, tags=tag)
         h.tag_raise(t, r)
+        h.addtag_withtag('hbtn', tag)
         h.tag_bind(tag, '<Button-1>', lambda _e: cmd())
         h.tag_bind(tag, '<Enter>', lambda _e: h.configure(cursor='hand2'))
         h.tag_bind(tag, '<Leave>', lambda _e: h.configure(cursor=''))
@@ -392,10 +393,12 @@ class TipsPage(ttk.Frame):
             h.tag_bind(tag, '<Enter>', lambda _e: h.configure(cursor='hand2'))
             h.tag_bind(tag, '<Leave>', lambda _e: h.configure(cursor=''))
             x = r + px(16)
-            if x > xr - px(40):
-                break
-        # second line: where I am -> next, and what to take before leaving
+        # every act tab stays reachable: when the buttons don't fit beside the tabs, they get their own row
+        # (review a6bc89a)
         y = px(50)
+        if x > xr:
+            h.move('hbtn', 0, px(32))
+            y += px(32)
         width = W - px(30)
         if pos:
             act = next((a for a in self._acts_list() if a.get('act') == pos['act']), {})
@@ -416,12 +419,27 @@ class TipsPage(ttk.Frame):
                 nx = self._next_text(visits[0])
             else:
                 nx = '다음: 퀘스트 진행에 따라 달라요 (게임 퀘스트 표시 확인)'
+            if h.bbox(t)[2] > W - px(10):           # long zone name: next goes on its own line
+                x, y = px(48), _bottom(h, t) + px(10)
             if nx:
-                t = h.create_text(x, y, anchor='w', fill=COLORS['gold'], font=FONT_B, text='→ ' + nx)
-                x = h.bbox(t)[2] + px(16)
+                t = h.create_text(x, y, anchor='w', fill=COLORS['gold'], font=FONT_B, text='→ ' + nx,
+                                  width=W - x - px(10))
+                if h.bbox(t)[3] - h.bbox(t)[1] > px(24):   # wrapped: keep it below, starting at the left
+                    h.delete(t)
+                    y = y + px(18)
+                    t = h.create_text(px(48), y, anchor='nw', fill=COLORS['gold'], font=FONT_B, text='→ ' + nx,
+                                      width=W - px(58))
+                    x, y = px(48), _bottom(h, t) + px(10)
+                else:
+                    x = h.bbox(t)[2] + px(16)
             if miss:
-                t = h.create_text(x, y, anchor='w', fill=COLORS['warn'], font=FONT_B, width=max(px(200), W - x - px(10)),
-                                  text='지금 챙길: ' + ' · '.join(T.reward_look(r)['short'] for r in miss))
+                text = '지금 챙길: ' + ' · '.join(T.reward_look(r)['short'] for r in miss)
+                t = h.create_text(x, y, anchor='w', fill=COLORS['warn'], font=FONT_B, text=text)
+                if h.bbox(t)[2] > W - px(10):           # doesn't fit after the next zone: its own line
+                    h.delete(t)
+                    y = _bottom(h, h.find_all()[-1]) + px(10)
+                    t = h.create_text(px(48), y, anchor='w', fill=COLORS['warn'], font=FONT_B, text=text,
+                                      width=W - px(58))
             y = max(y + px(12), _bottom(h, t) + px(2))
             if len(visits) > 1:                         # same area twice: the log can't tell which visit
                 for k, v in enumerate(visits):
@@ -755,7 +773,7 @@ class TipsPage(ttk.Frame):
         y += px(10)
         t = c.create_text(x0 + px(12), y, anchor='nw', font=FONT_B, fill=col, width=x1 - x0 - px(24),
                           text=('◌ ' if optional else '⇄ ') + (g.get('title_kr') or '순서 자유')
-                               + '  ·  갈래는 아무 순서로, 모두 끝내면 아래로 합류')
+                               + '  ·  ' + T.group_rule(g))
         y = _bottom(c, t) + px(2)
         if g.get('note_kr'):
             t = c.create_text(x0 + px(12), y, anchor='nw', text=g['note_kr'], fill=COLORS['dim'], font=SMALL,
@@ -798,7 +816,7 @@ class TipsPage(ttk.Frame):
             row_bottom = max(row_bottom, b)
             used += span
         y = row_bottom + px(14)
-        c.create_text(x0 + px(40) + px(10), y + px(2), anchor='w', text='↓ 합류', fill=col, font=SMALL)
+        c.create_text(x0 + px(40) + px(10), y + px(2), anchor='w', text='↓ ' + T.group_join(g), fill=col, font=SMALL)
         y += px(12)
         box = _rrect(c, x0, top, x1, y, px(10), outline=col, width=1, fill='#161c27', dash=(6, 3) if optional else None,
                      tags=('bgbox',))

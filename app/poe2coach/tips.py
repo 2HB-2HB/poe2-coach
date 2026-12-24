@@ -278,8 +278,39 @@ def _steps(route):
             yield st
 
 
+def _lane_name(g, i) -> str:
+    lane = (g.get('lanes') or [])[i]
+    info = (g.get('lane_info') or [])
+    li = info[i] if i < len(info) else {}
+    name = lane[0].get('zone_kr', '') if lane else ''
+    return name + (f' ({li["unlock_short_kr"]})' if li.get('unlock_short_kr') else '')
+
+
 def _group_names(g) -> str:
-    return ' · '.join(lane[0].get('zone_kr', '') for lane in g.get('lanes') or [] if lane)
+    return ' · '.join(_lane_name(g, i) for i, lane in enumerate(g.get('lanes') or []) if lane)
+
+
+def _story_lanes(g):
+    """Lanes the story needs when the group says so per lane (4장 섬); None = every lane counts."""
+    info = g.get('lane_info') or []
+    if not info or all(li.get('story') == 'required' for li in info):
+        return None
+    return [i for i, li in enumerate(info) if li.get('story') == 'required']
+
+
+def group_rule(g) -> str:
+    """What closes an any-order part, said apart from the recommended order (review a6bc89a)."""
+    need = _story_lanes(g)
+    if need is None:
+        return '갈래는 아무 순서로, 모두 끝내면 아래로 합류'
+    return f'스토리 필수 갈래 {len(need)}곳을 끝내면 합류 · 나머지는 보상용'
+
+
+def group_join(g) -> str:
+    need = _story_lanes(g)
+    if need is None:
+        return '합류'
+    return '합류: ' + ' · '.join(_lane_name(g, i) for i in need) + ' 끝낸 뒤'
 
 
 def where_on_route(area: str):
@@ -295,7 +326,9 @@ def where_on_route(area: str):
         def after(i):
             nxt = route[i + 1] if i + 1 < len(route) else None
             if nxt and nxt.get('lanes'):
-                return None, '순서 자유: ' + _group_names(nxt) + ' 중 아무 데나'
+                need = _story_lanes(nxt)
+                return None, ('순서 자유: ' + _group_names(nxt) + ' 중 아무 데나'
+                              + (' · 스토리 필수: ' + ', '.join(_lane_name(nxt, k) for k in need) if need else ''))
             return nxt, None
 
         for i, st in enumerate(route):
@@ -308,8 +341,13 @@ def where_on_route(area: str):
                             else:
                                 nx, _ = after(i)
                                 rest = '순서 자유: 아직 안 간 곳 아무 데나'
+                                locked = [_lane_name(st, k) for k, li in enumerate(st.get('lane_info') or [])
+                                          if li.get('unlock_short_kr')]
+                                if locked:
+                                    rest += ' · 조건: ' + ', '.join(locked)
                                 if nx:
-                                    rest += f' (다 끝났으면 {nx.get("zone_kr")})'
+                                    done_when = '스토리 필수 갈래를 끝냈으면' if _story_lanes(st) else '다 끝났으면'
+                                    rest += f' ({done_when} {nx.get("zone_kr")})'
                                 visits.append({'step': ls, 'next': None, 'next_note': rest})
                         for sd in ls.get('sides') or []:
                             if sd.get('area') == area:

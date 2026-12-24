@@ -35,6 +35,20 @@ class Route(unittest.TestCase):
         after = [st['zone_kr'] for st in T.route_of(4)[T.route_of(4).index(g) + 1:]]
         self.assertLess(after.index('아라스타스'), after.index('응가카누'))
 
+    def test_act4_rule_keeps_order_and_story_apart(self):
+        """Review a6bc89a: 4장 joins after the story islands; 히네코라 is never an open pick before Matiki."""
+        g = next(r for r in T.route_of(4) if r.get('lanes'))
+        self.assertIn('스토리 필수 갈래 3곳', T.group_rule(g))
+        self.assertNotIn('모두 끝내면', T.group_rule(g))
+        self.assertIn('와카파누 섬', T.group_join(g))
+        self.assertNotIn('히네코라', T.group_join(g))
+        for area in ('G4_1_2', 'G4_5_2', 'G4_7'):                 # lane ends: optional + story islands
+            (v,) = T.where_on_route(area)['visits']
+            self.assertIn('히네코라의 눈 (마티키 구출·대화 후)', v['next_note'])
+            self.assertIn('스토리 필수 갈래를 끝냈으면 킹스마치', v['next_note'])
+        cem = next(r for r in T.route_of(1) if r.get('lanes'))   # all-lanes groups keep the old rule
+        self.assertIn('모두 끝내면', T.group_rule(cem))
+
     def test_cumulative_points(self):
         self.assertEqual([T.act_cumulative(i)['passive'] for i in range(1, 7)], [4, 8, 12, 16, 20, 24])
         self.assertEqual(T.act_cumulative(6)['spirit'], 100)
@@ -136,6 +150,26 @@ class MapPage(unittest.TestCase):
         self.assertIn('사냥터', self.texts(pg.acts_head))       # but the header still says where I am
         pg.go_here()
         self.assertEqual(pg._act_no(), 1)
+
+    def test_header_fits_narrow(self):
+        """Review a6bc89a: all six act tabs and the header lines stay inside the header at a narrow width."""
+        pg, st = self.page()
+        st.zone = 'G4_7'
+        for w in (700, 1100):
+            self.root.geometry(f'{w}x700')
+            self.root.update()
+            pg._draw_head()
+            h = pg.acts_head
+            W = h.winfo_width()
+            for n in range(1, 7):
+                bb = h.bbox(f'acttab{n}')
+                self.assertTrue(bb and bb[2] <= W, (w, n, bb, W))
+            for i in h.find_all():
+                if h.type(i) == 'text':
+                    self.assertLessEqual(h.bbox(i)[2], W + 2, (w, h.itemcget(i, 'text')))
+            tabs = h.bbox('acttab6')
+            btn = h.bbox('hbtn')
+            self.assertFalse(btn[0] < tabs[2] and btn[1] < tabs[3], (w, tabs, btn))   # no overlap
 
     def test_hide_keeps_rewards_and_ascend(self):
         pg, st = self.page()
