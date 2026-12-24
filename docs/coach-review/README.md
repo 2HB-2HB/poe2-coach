@@ -1570,3 +1570,16 @@ v2.0.4의 레벨 제목 파싱과 `set_char_level` 전직 확인은 반영됨. �
 - **선택적 PC 동기화는 첫 소유자 불일치 시 혼합 위험:** [sync.collect](https://github.com/2HB-2HB/poe2-coach/blob/v2.1.6/app/poe2coach/sync.py#L97-L102)는 소유자 없는 gear/slot 키를 보내고 [sync.apply](https://github.com/2HB-2HB/poe2-coach/blob/v2.1.6/app/poe2coach/sync.py#L138-L151)는 수신자의 기본 gear.json에 쓰거나 지움. 서로 다른 첫 소유자의 임시 프로필 2개에 구별되는 장비/삭제를 설정하고 교환 → 잘못된 캐릭터에 적용/삭제하지 않아야 함. 같은 소유자의 정상 동기화 대조. 소유자 ID를 포함하거나 미확정 기존 레코드의 자동 병합을 보류. 실제 동기화 사용/오염 확인은 아님.
 
 이 항목은 소스 경로와 합성 회귀 조건에 대한 검수다. 사용자의 장비 손실 또는 실제 업데이트 실행을 확인한 것은 아니다. 원본 장비 재등록을 요구하기 전에 소유권과 데이터 보존을 먼저 확인. 실제 Windows 테스트 및 GGG 자체 시세표 첫 배포 검증은 계속 별도.
+
+
+### 2026-12-24 · v2.1.7 참고 빌드 소유권 개선 및 실패 시 상태 보존
+
+[v2.1.7](https://github.com/2HB-2HB/poe2-coach/releases/tag/v2.1.7) fd26fa9, [CI](https://github.com/2HB-2HB/poe2-coach/actions/runs/51576243886) Tests/Build/Publish 성공 및 네 배포 자산 확인. [claim_character](https://github.com/2HB-2HB/poe2-coach/blob/v2.1.7/app/poe2coach/ui/common.py#L261-L292)는 내 캐릭터 체크일 때만 소유자를 배정하고, [합성 회귀 테스트](https://github.com/2HB-2HB/poe2-coach/blob/v2.1.7/tests/test_other_character.py#L133-L177)에서 참고 Shadow 우선→내 Ranger 장비/레벨 유지, 잘못된 최초 장비 소유자 복구, 서로 다른 명시 소유자 동기화 차단을 확인하는 경로가 추가됨. 일반 참고 우선 분기는 개선됨. 장비 복구 메뉴는 레벨 복구까지 보장하지 않으며 실제 Windows 및 기존 설치의 장비 상태는 미확인.
+
+- **P1 실패한 확장 가져오기의 소유권 의도가 다음 가져오기에 남음:** [open_library_guide](https://github.com/2HB-2HB/poe2-coach/blob/v2.1.7/app/poe2coach/ui/page_build.py#L534-L569)는 내 빌드의 확장 사본 선택 시 공유 `_next_mine`을 설정. 파일 없음 또는 [모두 파싱 실패](https://github.com/2HB-2HB/poe2-coach/blob/v2.1.7/app/poe2coach/ui/page_build.py#L597-L638)로 반환하면 다음 일반 가져오기가 이 값을 소비해 참고 빌드를 의도치 않게 내 캐릭터로 등록할 수 있음. 정상 참고 우선 수정과 별개.
+  - 합성 fixture: 내 캐릭터로 저장한 가이드, 신규 단계 있음 → 확장 사본 '예' → 파일 없음/모두 잘못된 파일 각각 → 별개 직업의 유효 .build/PoB 참고 가져오기. 내 캐릭터 체크가 자동으로 켜지지 않고 기존 소유자/레벨/장비/저장 연결 유지. 정상 확장 사본은 내 캐릭터 연결 유지.
+  - 파싱 성공 후 `get_tree()` 예외도 확인: 현재 `_mine_flag`가 트리 검증보다 앞서 실행되므로 실패인데 기존 활성 체크 상태가 바뀔 수 있음. 실패 전후 활성 빌드/체크/레벨/소유자/파일 상태 동일. 가져오기별 명시 인자에 의도를 전달하고 전체 검증 후에 상태 확정(또는 실패 시 완전 복원), 다른 시도에 공유 플래그를 남기지 않기.
+- **F6 레벨만 인식되는 경우:** [other_character](https://github.com/2HB-2HB/poe2-coach/blob/v2.1.7/app/poe2coach/builds_store.py#L243-L251)는 직업 정보가 없으면 False, [F6 핸들러](https://github.com/2HB-2HB/poe2-coach/blob/v2.1.7/app/poe2coach/ui/app.py#L1538-L1558)는 곧바로 [현재 소유자 레벨 저장/단계 전환](https://github.com/2HB-2HB/poe2-coach/blob/v2.1.7/app/poe2coach/ui/page_build.py#L423-L450). 화면 캐릭터를 전환했지만 숫자만 OCR 성공 시 기존 캐릭터 레벨 오염 가능. 숫자 후보는 표시하되 소유권 일치 또는 사용자 확인 전 레벨/단계/가이드 기록 변경 금지. 추가 캡처나 자동 폴링 제안 아님. 레벨 숫자만/직업만(전직 불명확)/다른 직업 확실/같은 직업·전직 확실/수동 입력 대조 테스트.
+- 동기화는 명시 소유자가 서로 다른 경우 차단됨. [sync.apply](https://github.com/2HB-2HB/poe2-coach/blob/v2.1.7/app/poe2coach/sync.py#L139-L156)에서 소유자 없는 구버전 레코드, 미확정 수신자 및 삭제만 수신하는 경우에는 여전히 소유권 확인이 없음. 해당 레거시 경계와 소유자 단위 삭제 검증은 후속 테스트로 남김. 같은 직업·전직의 여러 캐릭터 구분도 별도.
+
+소스 및 배포 검사이며 실제 사용자의 실패/손실을 의미하지 않음. 무기 세트 불완전 수치 제한·GGG 자체 시세표·Windows 실기 검증 미확인.
