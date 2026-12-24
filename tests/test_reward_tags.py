@@ -167,7 +167,10 @@ class SmallUnits(unittest.TestCase):
     def test_say_price(self):
         self.assertEqual(prices.say_price(0.03728, 'divine', self.R), '11.8 엑잘')
         self.assertTrue(prices.say_price(2.0, 'divine', self.R).startswith('2 디바인'))
-        self.assertIn('카오스', prices.say_price(0.0002, 'divine', self.R))
+        # a chaos is worth ~12 exalted in POE2: tiny prices stay in exalted, never chaos (review 2026-12-24)
+        self.assertEqual(prices.say_price(0.0002, 'divine', self.R), '0.1 엑잘 미만')
+        self.assertEqual(prices.say_short(0.0002, 'divine', self.R), '0.1 ex 미만')
+        self.assertEqual(prices.to_small(0.0002, 'divine', self.R)[1], 'exalted')
 
     def test_card_box_in_exalted(self):
         from poe2coach.market import price_view

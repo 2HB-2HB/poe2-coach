@@ -181,21 +181,17 @@ def to_small(value, unit: str, rates: dict):
     """(value, 'exalted'|'chaos') for a divine amount under 1 when the rates are known, else None."""
     if unit != 'divine' or value is None or value >= 1 or not rates:
         return None
+    # always exalted: in POE2 a chaos orb is worth MORE than an exalted (~12 ex), so chaos would give a smaller,
+    # harder number (review 2026-12-24)
     ex = rates.get('exalted')
-    if ex and value * ex >= 0.1:
-        return value * ex, 'exalted'
-    ch = rates.get('chaos')
-    if ch:
-        return value * ch, 'chaos'
     return (value * ex, 'exalted') if ex else None
 
 
 def say_price(value: float, unit: str, rates: dict) -> str:
-    """'1.2 디바인 (≈ 380 엑잘)'; under 1 divine the price is said in exalted ('11.8 엑잘'), or chaos when even that
-    is tiny (user 2026-12-24: below 1 div show the smaller currency)."""
+    """'1.2 디바인 (≈ 380 엑잘)'; under 1 divine the price is said in exalted ('11.8 엑잘'), user 2026-12-24."""
     small = to_small(value, unit, rates)
     if small:
-        return f'{_num(small[0])} {UNIT_KO.get(small[1], small[1])}'
+        return f'{_num(small[0])} 엑잘' if small[0] >= 0.1 else '0.1 엑잘 미만'
     main = f'{_num(value)} {UNIT_KO.get(unit, unit)}'
     ex = rates.get('exalted') if unit != 'exalted' else None
     if ex and value * ex >= 0.1:
@@ -211,10 +207,7 @@ def say_short(value: float, unit: str, rates: dict) -> str:
             return f'{_num(value)} div' + (f' ({_num(value * ex)} ex)' if ex else '')
         if ex:
             v = value * ex
-            if v >= 0.1:
-                return f'{_num(v)} ex'
-            ch = rates.get('chaos')
-            return f'{_num(value * ch)} c' if ch else f'{_num(v)} ex'
+            return f'{_num(v)} ex' if v >= 0.1 else '0.1 ex 미만'
     return f'{_num(value)} {UNIT_KO.get(unit, unit)}'
 
 
