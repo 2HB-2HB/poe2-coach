@@ -329,19 +329,19 @@ class BuildPage(ttk.Frame):
         return '' if need == [] else self._held_text(i, need)
 
     def _level_stage_for_new(self):
-        """Stage for a freshly opened .build pack: the one for the saved level, stepping back past every stage
-        that adds ascendancy passives over the one before it (not known to be taken). -> (index, why held)."""
+        """Stage for a freshly opened .build pack: the one for the saved level, but never past a stage that takes
+        ascendancy passives the first stage doesn't (counted from the first stage, not step by step: review 91a1895,
+        65 A / 75 A+X / 90 A+X must stop at 65 for both 75 and 90). -> (index, why held)."""
         want = builds_store.stage_for_level(self.stage_ranges(), self.state.settings.char_level)
         if want is None:
             return 0, ''
         held = ''
-        while want > 0:
-            need = self._stage_needs(want - 1, want)
+        for j in range(want, 0, -1):
+            need = self._stage_needs(0, j)
             if need == []:
-                break
+                return j, held
             held = held or self._held_text(want, need)
-            want -= 1
-        return want, held
+        return 0, held
 
     def set_char_level(self, level, source=''):
         """Remember the level and switch to the stage for it. Returns the stage title picked (or '')."""

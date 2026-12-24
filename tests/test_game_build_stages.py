@@ -76,14 +76,18 @@ class PageStages(unittest.TestCase):
         from poe2coach.ui import page_build
         cls.Page = page_build.BuildPage
 
-    def files(self):
+    def files(self, three=False):
         d = json.loads(FIX.read_text(encoding='utf-8-sig'))
         asc = [k for k, v in self.tree.raw.items() if v.get('ascendancyId') == 'Ranger1'
                and self.tree.nodes.get(k) and self.tree.nodes[k].ident
                and self.tree.nodes[k].ident not in {p if isinstance(p, str) else p.get('id') for p in d['passives']}]
         a = dict(d, name='lvl 65+ Concussive')
         b = dict(d, name='lvl 75 Cluster Swap', passives=list(d['passives']) + [{'id': self.tree.nodes[asc[0]].ident}])
-        return [('a.build', json.dumps(a).encode()), ('b.build', json.dumps(b).encode())]
+        out = [('a.build', json.dumps(a).encode()), ('b.build', json.dumps(b).encode())]
+        if three:                                    # 90 takes the same ascendancy as 75 (review 91a1895)
+            c = dict(b, name='lvl 90 Cluster traps')
+            out.append(('c.build', json.dumps(c).encode()))
+        return out
 
     def page(self, level, tree_ok=True):
         P = self.Page
@@ -135,6 +139,27 @@ class PageStages(unittest.TestCase):
         for saved in (0, 1):                                    # hand-picked either way: restored as is
             pg = self.page(90)
             pg.apply_game_builds(self.files(), save=False, stage=saved)
+            self.assertEqual(pg.stage.current(), saved)
+
+    def test_new_import_counts_from_the_first_stage(self):
+        for level in (75, 90):
+            pg = self.page(level)
+            pg.apply_game_builds(self.files(three=True), save=False, stage=None)
+            self.assertEqual(pg.stage.current(), 0, level)
+            self.assertTrue(any('전직 노드' in n for n in pg.notes), level)
+
+    def test_no_new_ascendancy_goes_to_the_level_stage(self):
+        d = json.loads(FIX.read_text(encoding='utf-8-sig'))
+        files = [(f'{n}.build', json.dumps(dict(d, name=f'lvl {n}+ x')).encode()) for n in (65, 75, 90)]
+        pg = self.page(90)
+        pg.apply_game_builds(files, save=False, stage=None)
+        self.assertEqual(pg.stage.current(), 2)
+        self.assertFalse(pg.notes)
+
+    def test_reopen_three_stage_keeps_pick(self):
+        for saved in (1, 2):
+            pg = self.page(65)
+            pg.apply_game_builds(self.files(three=True), save=False, stage=saved)
             self.assertEqual(pg.stage.current(), saved)
 
     def test_failed_check_is_not_a_pass(self):
