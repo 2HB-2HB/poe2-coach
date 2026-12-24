@@ -37,6 +37,7 @@ class GameBuild:
     source: str = ''
     level_range: tuple = (1, 100)
     notes: list = field(default_factory=list)
+    passive_ranges: dict = field(default_factory=dict)   # node ident -> (lo, hi) when the file gives level_interval
 
     @property
     def stage_title(self):
@@ -114,20 +115,38 @@ def parse(raw: bytes, source: str = '') -> GameBuild:
         raise ValueError('게임 빌드 플래너 파일(.build)이 아니에요.') from exc
     if not isinstance(d, dict) or not ('passives' in d or 'skills' in d):
         raise ValueError('게임 빌드 플래너 파일(.build) 형식이 아니에요.')
-    passives = []
+    # the official Build Planner format allows a plain id string or an object for passives, skills and supports
+    # (review c597b02); entries of any other shape are counted and reported, never dropped silently
+    passives, ranges, bad = [], {}, 0
     for p in d.get('passives') or []:
         if isinstance(p, str):
             passives.append((p, None, ''))
         elif isinstance(p, dict) and isinstance(p.get('id'), str):
             ws = p.get('weapon_set')
             passives.append((p['id'], ws if ws in (1, 2) else None, str(p.get('additional_text') or '')))
+            if p.get('level_interval') is not None:
+                ranges[p['id']] = _range(p.get('level_interval'))
+        else:
+            bad += 1
     skills = []
     for s in d.get('skills') or []:
+        if isinstance(s, str):
+            s = {'id': s}
         if not isinstance(s, dict) or not isinstance(s.get('id'), str):
+            bad += 1
             continue
-        sup = [x['id'] for x in s.get('support_skills') or [] if isinstance(x, dict) and isinstance(x.get('id'), str)]
+        sup, sup_rng = [], []
+        for x in s.get('support_skills') or []:
+            if isinstance(x, str):
+                sup.append(x)
+                sup_rng.append((1, 100))
+            elif isinstance(x, dict) and isinstance(x.get('id'), str):
+                sup.append(x['id'])
+                sup_rng.append(_range(x.get('level_interval')) if x.get('level_interval') is not None else (1, 100))
+            else:
+                bad += 1
         skills.append({'id': s['id'], 'level_interval': _range(s.get('level_interval')), 'supports': sup,
-                       'text': str(s.get('additional_text') or '')})
+                       'support_ranges': sup_rng, 'text': str(s.get('additional_text') or '')})
     gear = []
     for g in d.get('inventory_slots') or []:
         if not isinstance(g, dict):
@@ -140,8 +159,11 @@ def parse(raw: bytes, source: str = '') -> GameBuild:
                      'base': base, 'mods': mods, 'text': text})
     name = str(d.get('name') or Path(source).stem or '게임 빌드')
     rng = level_range_from_name(name) or level_range_from_name(Path(source).name) or (1, 100)
-    return GameBuild(name, str(d.get('author') or ''), str(d.get('link') or ''), str(d.get('ascendancy') or ''),
-                     passives, skills, gear, source, rng)
+    gb = GameBuild(name, str(d.get('author') or ''), str(d.get('link') or ''), str(d.get('ascendancy') or ''),
+                   passives, skills, gear, source, rng, passive_ranges=ranges)
+    if bad:
+        gb.notes.append(f'빌드 파일에서 읽지 못한 항목 {bad}개는 뺐어요 (형식이 달라요).')
+    return gb
 
 
 def load(path: Path) -> GameBuild:
@@ -193,7 +215,12 @@ def to_pob_xml(gb: GameBuild, tree, level: int | None = None) -> tuple:
     notes = []
     main, sets = [], {1: [], 2: []}
     unknown = 0
+    late = 0
     for pid, ws, _t in gb.passives:
+        lo_p, hi_p = gb.passive_ranges.get(pid, (1, 100))
+        if not lo_p <= level <= hi_p:              # this passive belongs to another level window of the stage
+            late += 1
+            continue
         key = ident.get(pid)
         if not key:
             unknown += 1
@@ -201,6 +228,9 @@ def to_pob_xml(gb: GameBuild, tree, level: int | None = None) -> tuple:
         (sets[ws] if ws else main).append(key)
     if unknown:
         notes.append(f'1.0 트리에 없는 패시브 {unknown}개는 뺐어요.')
+    if late:
+        notes.append(f'레벨 {level}에 아직(또는 더 이상) 안 찍는 패시브 {late}개는 뺐어요 (파일의 레벨 구간).')
+    notes = list(gb.notes) + notes
     cls_idx, cls_name, asc_idx, asc_name, asc_id = _class_for(tree, gb, main)
     root = ET.Element('PathOfBuilding2')
     ET.SubElement(root, 'Build', {'className': cls_name, 'ascendClassName': asc_name or 'None', 'level': str(level),
@@ -225,7 +255,10 @@ def to_pob_xml(gb: GameBuild, tree, level: int | None = None) -> tuple:
         enabled = a <= level <= b
         skill = ET.SubElement(sset, 'Skill', {'enabled': 'true' if enabled else 'false', 'slot': '', 'label': '',
                                               'mainActiveSkill': '1', 'includeInFullDPS': 'false'})
+        rngs = [(1, 100)] + list(s.get('support_ranges') or [(1, 100)] * len(s['supports']))
         for i, gid in enumerate([s['id']] + s['supports']):
+            if i and not rngs[i][0] <= level <= rngs[i][1]:   # support not used at this level yet / any more
+                continue
             g = gems.get(_norm_gem(gid))
             if not g:
                 missing_gems += 1

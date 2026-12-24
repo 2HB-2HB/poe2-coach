@@ -169,5 +169,54 @@ class PageStages(unittest.TestCase):
         self.assertIn('확인하지 못해서', pg._stage_held(1))
 
 
+class OfficialFormat(unittest.TestCase):
+    """Review c597b02: the Build Planner format allows id strings or objects for skills / supports, and
+    level_interval on passives and supports."""
+    @classmethod
+    def setUpClass(cls):
+        cls.tree = _tree()
+
+    def gb(self, skills, passives=None):
+        d = json.loads(FIX.read_text(encoding='utf-8-sig'))
+        d['skills'] = skills
+        if passives is not None:
+            d['passives'] = passives
+        return G.parse(json.dumps(d).encode(), 'x.build')
+
+    def test_strings_and_objects_same(self):
+        eq, ff = 'Metadata/Items/Gems/SkillGemEarthquake', 'Metadata/Items/Gems/SupportGemFastForward'
+        a = self.gb([{'id': eq, 'support_skills': [ff]}])
+        b = self.gb([{'id': eq, 'support_skills': [{'id': ff}]}])
+        c = self.gb([eq])
+        self.assertEqual(a.skills[0]['supports'], [ff])
+        self.assertEqual(a.skills[0]['supports'], b.skills[0]['supports'])
+        self.assertEqual(c.skills[0]['id'], eq)
+        if self.tree:
+            xa, xb = G.to_pob_xml(a, self.tree, level=40)[0], G.to_pob_xml(b, self.tree, level=40)[0]
+            self.assertEqual(xa, xb)
+            self.assertIn(b'Earthquake', G.to_pob_xml(c, self.tree, level=40)[0])
+
+    def test_bad_entries_reported(self):
+        g = self.gb([123, {'id': 'Metadata/Items/Gems/SkillGemEarthquake', 'support_skills': [5]}])
+        self.assertTrue(any('읽지 못한 항목 2개' in n for n in g.notes))
+
+    def test_level_windows(self):
+        if not self.tree:
+            self.skipTest('tree data missing')
+        d = json.loads(FIX.read_text(encoding='utf-8-sig'))
+        pid = d['passives'][-1] if isinstance(d['passives'][-1], str) else d['passives'][-1]['id']
+        passives = [p for p in d['passives'] if (p if isinstance(p, str) else p['id']) != pid]
+        passives.append({'id': pid, 'level_interval': [30, 60]})
+        eq, ff = 'Metadata/Items/Gems/SkillGemEarthquake', 'Metadata/Items/Gems/SupportGemFastForward'
+        g = self.gb([{'id': eq, 'support_skills': [{'id': ff, 'level_interval': [30, 60]}]}], passives)
+        key = self.tree.ident_to_key[pid]
+        for level, inside in ((29, False), (30, True), (60, True), (61, False)):
+            xml = G.to_pob_xml(g, self.tree, level=level)[0].decode()
+            nodes = G.ET.fromstring(xml).find('Tree/Spec').get('nodes').split(',')
+            self.assertEqual(key in nodes, inside, level)
+            names = [x.get('nameSpec') for x in G.ET.fromstring(xml).iter('Gem')]
+            self.assertEqual(len(names), 2 if inside else 1, (level, names))        # support only inside 30-60
+
+
 if __name__ == '__main__':
     unittest.main()
