@@ -1399,3 +1399,12 @@ v1.1.7과 검토 시점 기본 브랜치의 관련 소스 3개가 동일합니�
 - 1280×800에서 기존 Ice Shot 빌드와 등록 장비/기록 보호, 덫 프리셋 전환 시 별도 캐릭터·전직·장비와 단계 표시; 원소 저항 실제 수치와 목표 참고값 구분. 테스트: 원본 단계별 import 성공/누락 목록, 무기 세트 검사, 기본 덫과 Weaver 다중투척 예외, 충전 0/번개 플랫 누락/동결되지 않은 보스/마나 부족 검출, 동일 PoB2 구성에서 비교. 최신 1.0.1 실제 게임 테스트 전 임포트 성공만으로 완료 판정하지 않음.
 
 이 문서는 창작자 링크·실제 PoB 주소·단계/전환 조건·패치 차이의 인수인계이며, 코치 코드 수정 또는 빌드 파일 다운로드/실행/배포를 수행한 결과가 아니다.
+
+
+### 7. 추가 소스 QA · 덫 프리셋 단계 선택 및 무기 세트 (v2.0.3, 12/24)
+
+소스 기준: [game_build.py](https://github.com/2HB-2HB/poe2-coach/blob/2349a71d2797db49c6373517031fb0ff8d69d9d1/app/poe2coach/build/game_build.py#L54-L64), [builds_store.py](https://github.com/2HB-2HB/poe2-coach/blob/2349a71d2797db49c6373517031fb0ff8d69d9d1/app/poe2coach/builds_store.py), [page_build.py](https://github.com/2HB-2HB/poe2-coach/blob/2349a71d2797db49c6373517031fb0ff8d69d9d1/app/poe2coach/ui/page_build.py). 실제 .build export 이름/내용 및 Windows 동작은 미검증.
+
+- **P0 단계 메타데이터와 전환 자격 분리:** Fubgun 원본 화면의 `lvl 65+ Concussive`는 인식되지만 `lvl 75 Cluster Swap`, `lvl 90 Cluster traps`는 제목만으로 현재 `level_range_from_name()`이 인식하지 못한다(파일명에 범위가 있으면 예외). 실패 시 (1,100), UI `stage_ranges()`에서 None, 정렬 후 자동 전환 누락. 실제 파일을 검증하고 안정적 stage ID, 최소 레벨, 필요 전직/노드/장비, 원본 제목을 명시 저장. 75+/90+로 제목만 보정하는 것은 충분치 않다. 기존 `stage_for_level()` 및 `set_char_level()`은 레벨만 보고 좁은 범위를 자동 선택하므로 Maligaro's Workshop을 아직 찍지 않은 캐릭터도 Cluster로 넘어갈 수 있다. 65~74, Lv75~89, Lv90+ 참조 단계를 분리하되 전직 6포인트 및 해당 실제 전직 노드가 미충족이면 Concussive 유지 + 이유 표시. 실제 할당 미확인 시 '조건 확인 필요' 및 수동 참조 허용, 자동 전환/완료 판단 금지. 동일 프로필 내 현재 장비/체크 기록 보존. 테스트: Lv75/90 전직 미획득·획득·미확인 3종, 실제 제목/파일명 변형, 저장 후 재실행, 기존 다단계 Ice Shot 유지.
+- **P0 무기 세트/스킬 계산 신뢰도:** `game_build.parse()`의 skill dict에는 무기 세트 필드가 없고 `to_pob_xml()`은 Skill slot 빈 값, Gem enableGlobal1=true/enableGlobal2=false, ItemSet useSecondWeaponSet=false로 생성한다. 패시브의 weapon_set 및 무기 교체 슬롯은 처리하지만 스킬 바인딩 자체는 원본대로 복원됐다고 볼 수 없다(실제 export에 해당 정보 존재 여부 미확인). Shroud 단검 세트 2와 실제 덫 세트 1이 핵심인 빌드에서 .build→PoB2 변환값으로 실장비 DPS/단계 목표 단정 금지. 원본 .build는 성장 가이드로 유지; 진짜 PoB2에서 스킬 세트·weaponSet·활성 장비·주 스킬 및 보스/맵 Config 확인 후 비교 계산에 사용. 실제 export에서 제공하지 않는 값은 추정하지 않음. 테스트: 두 무기 세트와 스킬 사용 조건이 서로 다른 원본 PoB, 변환 결과 차이 및 제한 안내, 없는 슬롯/전직의 DPS 제안 차단.
+- 한국어 표기 정정: [뇌진탕 덫](https://poe2db.tw/kr/Concussive_Trap), [동결의 덫](https://poe2db.tw/kr/Freezing_Trap), [집속 덫](https://poe2db.tw/kr/Cluster_Trap), [무의 덫](https://poe2db.tw/kr/Null_Trap). 위 문단의 충격 덫/동결 덫/무효 덫은 검색용 통칭으로만 취급, UI에는 게임 명칭 사용하고 영문·통칭은 별칭 검색 지원. 실제 게임 데이터 ID와 매칭하여 동명이인/번역 혼용 방지.
