@@ -1360,3 +1360,42 @@ v1.1.7과 검토 시점 기본 브랜치의 관련 소스 3개가 동일합니�
  배우자의 무덤 ─┐
  집정관의 능묘 ─┴→ 두 조각 확보 → 공동묘지 라클란
 ```
+
+
+## 2026-12-24 · 1.0.1 유명 덫 빌드 후보 / 코치 빌드 라이브러리 인수인계
+
+**추천 우선순위:** 섀도우 침투자(물리 꿰뚫기 덫) → Fubgun 레벨링/동결 덫 → 별도 수도사 차율라 무효 덫. 12/24 KST 조사. 현재 리그 Conquerors of Wraeclast, 1.0.1(+Hotfix 3). 아래 창작자 가이드와 PoB는 대부분 1.0.0 시기 공개 자료이므로 **패치 후 실전 검증 전** 표시. 패치가 유리하게 바뀌었어도 티어·커런시 비용·DPS·클리어 시간 보장 금지. 단검/활 빌드로 바꾼 창작자의 현재 캐릭터를 덫 프리셋으로 잘못 가져오지 말 것.
+
+### 1. Fubgun — 침투자 덫 스타터 → 집속 덫 (레벨링 1순위)
+- [레벨링 원본](https://mobalytics.gg/poe-2/builds/shadow-league-starter-leveling-guide) (12/22 갱신, 사이트 표시 즐겨찾기 약 5.9천) / [엔드게임 원본](https://mobalytics.gg/poe-2/profile/fubgun/builds/1-0-fubgun-endgame-shadow-guide) (12/18 갱신, 745 즐겨찾기) / [한국어 엔드게임](https://mobalytics.gg/ko/poe-2/builds/fubgun-shadow-endgame-build-guide).
+- 실제 레벨 구간: 1–5, 6–14, 15–30, 31–51, 52+ / 별도 엔드게임 65+ Concussive, 75 Cluster 전환, 90 Cluster. 제작자 전체 단계 .build 내보내기 제공. 웹 텍스트에서 다른 variant의 젬/노드가 모두 확인되지는 않아 각 파일을 해당 구간과 대조할 것.
+- 동결형: 파편 덫(Shrapnel)로 꿰뚫기, 동결 덫(Freezing)으로 동결, 충격 덫(Concussive)으로 동결된 보스 폭딜. 서리 폭탄/동결 징표/원소 약화, 장막(Shroud)은 보조. 무기 세트 2 단검 유지. 물리 꿰뚫기형 전환은 전직 6포인트 및 Maligaro's Workshop 확보 후. 전직은 Expert Planning → Target: The Lord's Labyrinth → Target: Maligaro's Workshop 순서(원본). 단순히 Lv75 도달만으로 전환 권유 금지.
+- 덫 무기는 높은 물리 DPS, 물리%/공격 물리 플랫/덫 스킬 레벨, 이후 치명타. 장화 이동속도/저항, 장갑·반지 물리 플랫, 목걸이 +덫 레벨, 생명력·능력치·저항, 회피/ES 방어구. Subterfuge Mask 사용 시 높은 ES 투구. **Living Lightning II를 사용하는 Dart Traps에는 번개 플랫 피해가 실제 적중에 포함되는지 확인**(반지/룬/Lightning Attunement). 원소 피해 불가 보조와 충돌 여부 확인. 덫은 공격 기반, 주문 피해로 평가하지 않음.
+- Fubgun은 [가스 화살 엔드게임](https://mobalytics.gg/poe-2/builds/gas-arrow-shadow)도 공개했으므로 최신 덫 전용 플레이 검증과 구분. 빌드 가이드 자체와 원본 단계가 존재한다는 뜻이지, 최신 패치에서 저자도 이 덫 빌드를 계속 쓰고 있다는 뜻이 아님.
+
+### 2. Goratha — Shrapnel + Dart Traps 침투자 (물리 덫 엔드게임 1순위)
+- [창작자 Maxroll 가이드](https://maxroll.gg/poe2/build-guides/shrapnel-and-dart-trap-infiltrator-build-guide), [단계별 플래너](https://maxroll.gg/poe2/planner/mvb2l207), [실전 1일차 영상](https://www.youtube.com/watch?v=zk3FPfCBkfs) (12/12, 조회 51,294 당시), [출처/단계 확인용 색인](https://poebuilds.app/builds/shrapnel-dart-trap-infiltrator/) (12/23 확인 표기). Maxroll 직접 페이지는 이 조사 도구에서 차단; 원본 플래너 주소는 색인에서 확인, 파일/노드 추출 및 최신화는 아직 검증하지 않음.
+- 캠페인 → Maps → Endgame → Min Max 별도 단계. Shrapnel로 꿰뚫기 부여, Dart Traps 연쇄 적출/광역 정리, Cluster 보강. 동결은 보스 제어. 물리 무기·높은 꿰뚫기 효과·실제 적중 및 회복을 우선. 엔드게임에서는 공격 마나 유지, 장막 및 무기 세트, 방어구 회피/ES, 명중·치명타 조건 확인. 덫에 맞춘 별도 평가가 필요.
+- 장비 예시(필수 아님): Maps의 Amphora Trap, Decree of Acuity + Stolen Sight의 실명 상호작용, 앞 단계 Vestige of Darkness. 고가 Min Max는 저예산/초반 프리셋과 분리. 실제 플래너의 능력치/실명 조건과 마나 수급을 확인 전 자동 추천 금지. 보스/맵 스킬 세트는 별도 저장.
+
+### 3. 실제 PoB 주소가 있는 침투자 보완 자료 (바로 가져오기 후보)
+- Full Moon Secret Club [Lv62 동결 덫 PoB2](https://poe.ninja/poe2/pob/2d006), [작성자 영상](https://www.youtube.com/watch?v=kh7iR3FQww4).
+- Zyraan [Lv86 물리 꿰뚫기 덫 PoB2](https://poe.ninja/poe2/pob/2e83f), [작성자 영상](https://www.youtube.com/watch?v=maOJQIFcH8E). Weaver's Trap에 Cluster/Fire 조합을 쓰는 별도 변형. [두 원본을 구분해 놓은 단계별 가이드/PoB XML export](https://ninthskygames.com/en/poe2/guides/freezing-trap-infiltrator) 12/22 갱신. 9SKY 원본은 Lv62 성장 자료와 Lv86 다른 저자 자료를 합친 것: 두 저자의 실제 패시브 진행을 하나의 창작자 순서로 표기 금지. PoB 주소와 레벨 제목 확인, JS 페이지에서 코드 본문은 미확인. 실제 PoB2에서 import 및 XML 내 노드/스킬/아이템 세트 확인 후 채택. Lv86 예시의 미완성 저항/카오스 저항을 종결 방어 기준으로 사용하지 말 것.
+- [poe.ninja 침투자 Cluster Trap 필터](https://poe.ninja/poe2/builds/conquerorsofwraeclast?class=Infiltrator&skills=Cluster+Trap), [Lv97 체포하겠어](https://poe.ninja/poe2/builds/conquerorsofwraeclast/character/%EA%B8%80%EB%A6%BF-3162/%EC%B2%B4%ED%8F%AC%ED%95%98%EA%B2%A0%EC%96%B4), [Lv94 Kowal_NINJA](https://poe.ninja/poe2/builds/conquerorsofwraeclast/character/KowalPoe-3978/Kowal_NINJA). 검색 캐시에서 Null/Cluster/Dart 조합 확인, 캐릭터 링크는 변동되므로 스냅샷 날짜·실제 스킬과 클래스 검증 필수. 현재 패치 직후 실제 승률이나 성능 순위를 뜻하지 않는다.
+
+### 4. Jungroan — 차율라 Null Trap (별도 수도사 빌드)
+- [원본](https://mobalytics.gg/poe-2/profile/jungroan/builds/null-trap-chayula) (12/13 갱신, 즐겨찾기 약 1.7천) / [한국어](https://mobalytics.gg/ko/poe-2/profile/jungroan/builds/null-trap-chayula).
+- 섀도우가 아닌 Monk → Acolyte of Chayula. Lv41 Embitter/Null Trap 전환 variant. 카오스 피해로 동결 가능한 전직 조건을 기반으로 Null Trap 광역, 동결 후 Concussive 단일 대상. 보라색 잔재 수급/쿨다운 회복 조건(특히 Waking Dream/Lucid Dreaming, Scrap Collector 관련) 및 CI 변형의 실제 회복 확인. 레벨링 전직 재할당이 있는 가이드. 원버튼 맵핑 가능성은 보조 스킬·전직·장비 충족 시에만, 보스에서는 추가 조작 필요. 최신 캐릭터 링크가 다른 빌드로 전환됐을 수 있으므로 공개된 덫 variant 사용. 침투자와 같은 프리셋으로 합치지 않음.
+
+### 5. 1.0.1 적용 검토
+[GGG 공식 1.0.1](https://pathofexile2.com/community/post/24252) / [원문 병기 번역](https://poe2dictionary.com/ko/patch-notes/release/24252/) / [12/24 Hotfix 3](https://pathofexile2.com/community/post/25208) ([텍스트](https://poe2dictionary.com/ko/patch-notes/release/25208/)).
+- 활성 덫 기본 5→7; 일반 다중 투척은 한 번의 충전만 소비, 착지점 분산. **Weaver's Trap은 예외**(각 덫 스킬 충전, 밀집 투척). Multitrap +2 투척, 피해 감폭 20%, 충전 -1(0이면 스킬 사용 불가). Contingency Plan +2. Cluster 폭탄 즉시 기폭, Freezing 추가 꿰뚫기 적출마다 얼음 파편 증가. Detonate는 지정 지점 반경 주문으로 변경. 재무장 기폭 개선에는 Izaro's Prototype 예외. Hotfix 3에서 적의 꿰뚫기 적출 오류 수정. 새 폭발물 전문가(Explosives Expert) 노드 및 기폭 시간 감소 이전 연결 노드도 최신 트리에서 검증.
+- 분산 투척 덫 3개를 보스에게 모두 맞는다고 단정하거나 기존 동결 횟수/기폭 개수를 최신 필수 콤보로 고정하지 않음. 물리 꿰뚫기 적출, Dart/Living Lightning 트리거, 동결 소비, 쿨다운 단위, 마나와 실제 명중/범위를 별도 실측. 직접 확인되지 않은 퍼포먼스는 미검증 표시.
+
+### 6. Claude 반영 방법 / 완료 조건
+- 현재 코드에는 Mobalytics 게임 .build 다중 파일 변환(`build/game_build.py`), PoB 코드와 pobb.in 지원(`build/pob_code.py`), 단계 저장(`builds_store.py`), 붙여넣기 및 .build 불러오기(`ui/page_build.py`)가 있음. Fubgun 5+3 원본 .build 내보내기 각각 다운로드 후 **동일 저자/단계 순서대로** 별도 참조 빌드로 등록. Goratha 원본 planner는 공식 export가 허용되는 형태로 확보, 불가하면 링크로 제공. Lv62와 Lv86 PoB는 별도 원본 링크에서 PoB2의 import code 복사하여 코치에 넣기. Jungroan은 Monk 프로필 별도 등록. 외부 페이지를 임의 scrape하거나 원본 제작자 자료를 재배포하기보다 출처 링크/사용자가 허용한 export 이용.
+- .build는 옵션 수치가 없다는 기존 안내 유지: 실제 장비 수치 없는 참조는 DPS/생존/목표 경로석 비교에 쓰지 말고, 수치 있는 PoB 참조와 구분. 임의로 패시브 노드 번호/이름·보조 젬·장비 숫자 생성 금지. 레벨별 트리·스킬·아이템 variant가 모두 일치하는지, 무기 세트 1/2 및 트리 스냅샷별 차이 확인. 패시브 찍는 순서가 원본에 없으면 단계 간 연결 최단경로로 추천(작성자 순서가 아닌 코치 추천 표기).
+- 빌드 선택 카드: 클래스/전직, 제작자, 성장·맵핑·보스 세팅, 필요 전직/스킬/장비/커런시 조건, 마지막 원본 갱신 및 검증 패치, 원본 열기. Lv65 저예산과 Lv75/90 전환을 각각 분리하고 현재 기준으로 다음 장비 개선을 제시. 미확인 비용은 공란; 현재 시세로 실시간 산출할 때만 수치 노출. 덫 레벨·물리 DPS·번개 플랫·충전/기폭·마나·저항/방어를 장비 진단 체크리스트에 추가.
+- 1280×800에서 기존 Ice Shot 빌드와 등록 장비/기록 보호, 덫 프리셋 전환 시 별도 캐릭터·전직·장비와 단계 표시; 원소 저항 실제 수치와 목표 참고값 구분. 테스트: 원본 단계별 import 성공/누락 목록, 무기 세트 검사, 기본 덫과 Weaver 다중투척 예외, 충전 0/번개 플랫 누락/동결되지 않은 보스/마나 부족 검출, 동일 PoB2 구성에서 비교. 최신 1.0.1 실제 게임 테스트 전 임포트 성공만으로 완료 판정하지 않음.
+
+이 문서는 창작자 링크·실제 PoB 주소·단계/전환 조건·패치 차이의 인수인계이며, 코치 코드 수정 또는 빌드 파일 다운로드/실행/배포를 수행한 결과가 아니다.
