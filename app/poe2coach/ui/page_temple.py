@@ -96,6 +96,12 @@ class TemplePage(ttk.Frame):
                 if T.types()[t]['kind'] == kind:
                     self._pal_tile(grid, t, i)
                     i += 1
+            if kind == 'restricted':
+                # 1.0.1 (atlas "Secrets of the Ancients"): one more restricted room per Terraforming Research Room
+                tk.Label(inner, text='1.0.1: 아틀라스 "고대인의 비밀"을 찍으면 건축가에게서 얻은 Terraforming Research '
+                                     '방 하나당 제한된 방을 하나 더 놓을 수 있어요 (다른 제한된 방에 써도 돼요).',
+                         bg=COLORS['panel'], fg='#f0954a', font=FONT, anchor='w', justify='left',
+                         wraplength=px(200)).pack(fill='x', pady=(4, 2), padx=4)
         # ---- right: cards + suggestions
         outer, side = side_panel(body, width=360, title='받은 방 카드')
         outer.pack(side='right', fill='y')

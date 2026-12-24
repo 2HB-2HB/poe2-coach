@@ -1,6 +1,8 @@
 """Patch notes filtered to a build. Source: poe2db.tw version pages (they mirror GGG's official patch notes,
 newest version first on the poe2db front page). Network only on the button press; pages are cached on disk.
-No game reads. Lines stay in English (the original wording); names that hit the build get Korean labels."""
+No game reads. Lines are shown in Korean when the app ships a translation for that version (data/patch_ko/<v>.json,
+our own unofficial translation: official Korean names only, other names kept in English); otherwise the original
+English with a "아직 번역 없음" badge."""
 from __future__ import annotations
 
 import html
@@ -52,7 +54,54 @@ class Note:
 
     @property
     def section_ko(self):
-        return ' · '.join(SECTION_KO.get(p.strip().lower(), p) for p in self.section.split(' · '))
+        whole = ko_line(self.version, self.section)
+        if whole:
+            return whole
+        return ' · '.join(ko_line(self.version, p.strip()) or SECTION_KO.get(p.strip().lower(), p)
+                          for p in self.section.split(' · '))
+
+    @property
+    def text_ko(self):
+        """Korean line (our translation) or None."""
+        return ko_line(self.version, self.text)
+
+    @property
+    def parent_ko(self):
+        return ko_line(self.version, self.parent) if self.parent else ''
+
+
+_KO = {}
+
+
+def translation(version: str) -> dict:
+    """{'_source', 'lines': {english: korean}} for a version, {} when the app has none."""
+    if version not in _KO:
+        try:
+            d = datastore.load(f'patch_ko/{version}.json')
+            _KO[version] = d if isinstance(d.get('lines'), dict) else {}
+        except (OSError, ValueError):
+            _KO[version] = {}
+    return _KO[version]
+
+
+def has_korean(version: str) -> bool:
+    return bool(translation(version).get('lines'))
+
+
+def ko_line(version: str, english: str):
+    if not english:
+        return None
+    return (translation(version).get('lines') or {}).get(re.sub(r'\s+', ' ', english).strip())
+
+
+def newest(notes) -> str | None:
+    """The newest version among the notes ('1.0.1' > '1.0.0c' > '1.0.0')."""
+    vs = {n.version for n in notes}
+    return max(vs, key=lambda v: _vkey('Version_' + v)) if vs else None
+
+
+def ordered_versions(notes) -> list:
+    return sorted({n.version for n in notes}, key=lambda v: _vkey('Version_' + v), reverse=True)
 
 
 class _Parser(HTMLParser):
@@ -232,9 +281,16 @@ def _ko_lookup():
     return out
 
 
+def _triggers() -> dict:
+    try:
+        return datastore.load('skill_triggers.json').get('triggers') or {}
+    except (OSError, ValueError):
+        return {}
+
+
 def build_terms(summary, tree=None, raw_classes=()) -> list:
-    """[(kind, English name, Korean label)] the build uses: skills, supports, uniques, ascendancy, class,
-    allocated keystones / notables."""
+    """[(kind, English name, Korean label)] the build uses: skills, supports, skills they trigger, uniques,
+    ascendancy, class, allocated keystones / notables."""
     ko = _ko_lookup()
     terms = []
 
@@ -242,11 +298,17 @@ def build_terms(summary, tree=None, raw_classes=()) -> list:
         en = (en or '').strip()
         if len(en) < 4 or any(t[1].lower() == en.lower() for t in terms):
             return
-        terms.append((kind, en, ko.get(en.lower(), en)))
+        terms.append((kind, en, ko.get(en.lower()) or datastore.en_to_ko_names().get(en, en)))
+    trig = _triggers()
     for g in getattr(summary, 'groups', []) or []:
         for gem in g.gems:
             name = re.sub(r'\s+Support$', '', gem.name or '')
             add('보조 젬' if gem.support else '스킬', name)
+    for g in getattr(summary, 'groups', []) or []:
+        for gem in g.gems:
+            if not gem.support:
+                for t in trig.get(gem.name or '', ()):         # Ice-Tipped Arrows -> Ice Fragments (1.0.1 fix)
+                    add('발동 스킬', t)
     for it in (getattr(summary, 'items', {}) or {}).values():
         lines = [x.strip() for x in (it.text or '').splitlines() if x.strip()]
         if any(x.lower() == 'rarity: unique' for x in lines):

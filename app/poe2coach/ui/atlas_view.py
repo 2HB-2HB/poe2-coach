@@ -23,6 +23,24 @@ TREE_COLOUR = {'core': '#d9b26c', 'abyss': '#9d7ddc', 'breach': '#d86ad0', 'deli
 KIND_KO = {'small': '일반', 'notable': '특출', 'keystone': '핵심'}
 
 
+C_PATCH = '#f0954a'
+
+
+def patch_notes() -> dict:
+    """Atlas nodes changed by the newest patch (our note; tree data itself may still be older)."""
+    global _PATCH
+    if _PATCH is None:
+        try:
+            from .. import datastore
+            _PATCH = datastore.load('atlas_patch_notes.json')
+        except (OSError, ValueError):
+            _PATCH = {}
+    return _PATCH
+
+
+_PATCH = None
+
+
 def node_r(kind):
     return {'keystone': 60, 'notable': 44, 'small': 26}.get(kind, 26)
 
@@ -79,7 +97,7 @@ class AtlasTreeView:
         self.show_nums = tk.BooleanVar(value=True)
         ttk.Checkbutton(side, text='트리 위에 찍는 순서 번호 보이기', variable=self.show_nums,
                         command=self._draw_nums).pack(anchor='w')
-        legend = tk.Canvas(side, height=62, bg=BG, highlightthickness=0)
+        legend = tk.Canvas(side, height=82, bg=BG, highlightthickness=0)
         legend.pack(fill='x', pady=(4, 0))
         legend.create_oval(6, 4, 18, 16, fill='#232a35', outline=C_ON, width=3)
         legend.create_text(26, 10, text='찍은 노드 (금색 실선)', anchor='w', fill='#e8edf3', font=FONT)
@@ -89,6 +107,12 @@ class AtlasTreeView:
         legend.create_oval(4, 40, 20, 56, fill=C_NUM, outline='#ffffff')
         legend.create_text(12, 48, text='1', fill='#ffffff', font=(FONT[0], 8, 'bold'))
         legend.create_text(26, 48, text='찍는 순서 (파란 번호, 확대하면 보여요)', anchor='w', fill='#e8edf3', font=FONT)
+        pn = patch_notes()
+        if pn.get('nodes'):
+            legend.create_rectangle(2, 60, 22, 76, fill=C_PATCH, outline='')
+            legend.create_text(12, 68, text='new', fill='#1b1b1b', font=(FONT[0], 7, 'bold'))
+            legend.create_text(26, 68, text=f'{pn["version"]} 패치로 바뀐 노드 (눌러서 내용 보기)', anchor='w',
+                               fill='#e8edf3', font=FONT)
         self.out = TextBox(side, height=10)
         self.out.pack(fill='both', expand=True, pady=(6, 0))
         self.hover_var = tk.StringVar(value='')
@@ -326,6 +350,7 @@ class AtlasTreeView:
         self._apply_art()
         self._draw_can()
         self._draw_nums()
+        self._draw_patch()
         if getattr(self, '_touched', False):
             self._keep_view_soon()
 
@@ -451,6 +476,27 @@ class AtlasTreeView:
                           tags=('num',))
         c.tag_raise('num')
 
+    def _draw_patch(self):
+        """Small orange tag on nodes the newest patch changed (data/atlas_patch_notes.json), top-left of the node."""
+        c = self.c
+        c.delete('patch')
+        if self.scale < 0.05:
+            return
+        size = max(7, min(11, int(8 * self.scale / 0.14)))
+        for k, txt in (patch_notes().get('nodes') or {}).items():
+            n = self.t.nodes.get(k)
+            if n is None:
+                continue
+            x, y = self.to_screen(n.x, n.y)
+            r = node_r(n.kind) * 1.1 * self.scale + 3
+            bx, by = x - r * 0.71 - size * 1.4, y - r * 0.71 - size
+            t = c.create_text(bx, by, text='new', fill='#1b1b1b', font=(FONT[0], size, 'bold'), tags=('patch',))
+            bb = c.bbox(t)
+            rect = c.create_rectangle(bb[0] - 3, bb[1] - 1, bb[2] + 3, bb[3] + 1, fill=C_PATCH, outline='',
+                                      tags=('patch',))
+            c.tag_raise(t, rect)
+        c.tag_raise('patch')
+
     def order_of(self, k):
         n = self.t.nodes[k]
         same = [x for x in self.order if self.t.nodes[x].tree == n.tree]
@@ -488,6 +534,10 @@ class AtlasTreeView:
             lines.append(f'잠금: {n.unlock}')
         if n.area_level:
             lines.append(f'지역 레벨 {n.area_level} 이상에서만 효과')
+        pn = patch_notes()
+        if k in (pn.get('nodes') or {}):
+            lines.append(f'{pn["version"]} 변경: {pn["nodes"][k]}')
+            lines.append(f'(위 효과 글은 {pn.get("data_version", "이전")} 자료예요)')
         return title, kind, '\n'.join(lines) or '(효과 없음)'
 
     def show_info(self, k):
@@ -559,6 +609,13 @@ class AtlasTreeView:
                 self.out.line(f"     {st['note']}", 'dim')
         if p.get('then'):
             self.out.line(p['then'], 'dim')
+        pn = patch_notes()
+        changed = [self.t.nodes[st['skill']].name for st in p['steps']
+                   if st['skill'] in (pn.get('nodes') or {}) and st['skill'] in self.t.nodes]
+        if pn.get('general'):
+            self.out.line(f'{pn["version"]}: {pn["general"]}', 'warn')
+        if changed:
+            self.out.line(f'이 추천에서 {pn["version"]}에 바뀐 노드: {", ".join(changed)} (노드를 눌러 내용 확인)', 'warn')
         for cs in R.choice_sets(p['tree']):
             self.out.line(cs['title'], 'bold')
             if cs.get('purpose'):

@@ -1,0 +1,13 @@
+{
+ "_source": "GGG 1.0.1 patch notes (poe2db.tw/us/Version_1.0.1), coach translation. The atlas tree data in data/atlas_tree.json is still 1.0.0 (poe2db had no 1.0.1 atlas data on 2026-12-24).",
+ "version": "1.0.1",
+ "data_version": "1.0.0",
+ "general": "1.0.1에서 아틀라스 노드 연결 일부가 고쳐졌어요(잘못되거나 빠진 연결). 앱의 트리 자료는 아직 1.0.0이라 연결·찍는 순서가 게임과 조금 다를 수 있어요.",
+ "nodes": {
+  "45795": "새 선택지: 아즈메리 영혼을 가시덤불에 가둬, 풀어줄 때까지 어떤 몬스터에도 영향을 주지 않게 할 수 있어요.",
+  "32210": "건축가를 처치해 얻은 Terraforming Research Room 하나당 제한 방(Restricted Room)을 하나 더 놓을 수 있어요. 이 추가 자리는 다른 방에 써도 돼요.",
+  "59874": "다중 선택 노드가 됐어요. 심연 몬스터가 떨어뜨린 5티어 희귀 아이템에 다음 중 하나: 훼손된 옵션 1개 / 10% 확률로 훼손된 옵션 2개 / 최대 소켓. (앱 자료엔 아직 선택지가 없어요)",
+  "28472": "침공한 Citadel 보스가 맵 보스와 싸우다 죽어도 다시 나오지 않아요.",
+  "47296": "버그 수정: 이제 Sacred Fox를 제대로 켜요."
+ }
+}

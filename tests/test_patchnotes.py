@@ -106,9 +106,12 @@ class Tab(unittest.TestCase):
                 page.view.set(MINE)
                 page.render()
                 text = page.out.text.get('1.0', 'end')
-                self.assertIn('내 빌드에 영향 있는 변경', text)
-                self.assertIn('Ice Shot: Now deals', text)
-                self.assertNotIn('Rain of Arrows', text)
+                self.assertIn('9.9.9 · 내 빌드 관련 4줄', text)
+                # my build's lines first, then the newest patch in full (latest first, 2026-12-24)
+                self.assertLess(text.index('Ice Shot: Now deals'), text.index('9.9.9 전체'))
+                self.assertLess(text.index('9.9.9 전체'), text.index('Rain of Arrows'))
+                self.assertEqual(page._head_info['hits'], 4)
+                self.assertFalse(page._head_info['ko'])           # no translation for 9.9.9: original + badge
         finally:
             root.destroy()
 

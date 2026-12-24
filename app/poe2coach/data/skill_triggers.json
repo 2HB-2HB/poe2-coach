@@ -1,0 +1,102 @@
+{
+ "_source": "Path of Building 2 Data/Skills descriptions",
+ "triggers": {
+  "Ancestral Cry": [
+   "Volcanic Steps",
+   "Volcanic Eruption"
+  ],
+  "Arohongui's Bloodmoon": [
+   "Ice Fragments"
+  ],
+  "Blade Eruption": [
+   "Buried Blade"
+  ],
+  "Blade Plunge": [
+   "Buried Blade"
+  ],
+  "Bloodhound's Mark": [
+   "Blood Explosion"
+  ],
+  "Decaying Hex": [
+   "Profane Decay"
+  ],
+  "Doedre's Undoing": [
+   "Dark Consequences"
+  ],
+  "Escape Shot": [
+   "Ice Fragments"
+  ],
+  "Fragments of the Past": [
+   "Ice Fragments"
+  ],
+  "Freezing Trap": [
+   "Ice Fragments"
+  ],
+  "Frozen Spite": [
+   "Ice Fragments"
+  ],
+  "Grounding Rod": [
+   "Lightning Burst"
+  ],
+  "Hayoxi's Fulmination": [
+   "Annihilation"
+  ],
+  "Ice-Tipped Arrows": [
+   "Ice Fragments"
+  ],
+  "Lightless Stalker": [
+   "Foul Eye"
+  ],
+  "Living Lightning I": [
+   "Living Lightning"
+  ],
+  "Living Lightning II": [
+   "Living Lightning"
+  ],
+  "Lundara's Gale": [
+   "Gale"
+  ],
+  "Poison Spores": [
+   "Poison Pustule"
+  ],
+  "Predator's Mark": [
+   "Summon Wolf"
+  ],
+  "Shard of Winter": [
+   "Ice Fragments"
+  ],
+  "Shred": [
+   "Ice Fragments"
+  ],
+  "Skittering Stone I": [
+   "Skittering Stone"
+  ],
+  "Skittering Stone II": [
+   "Skittering Stone"
+  ],
+  "The Stars Answer": [
+   "Starfall"
+  ],
+  "Toxic Domain": [
+   "Toxic Pustule"
+  ],
+  "Trickster's Shard": [
+   "Fragment Self"
+  ],
+  "Viper Strike": [
+   "Virulent Burst"
+  ],
+  "Voltaic Barrier": [
+   "Voltaic Beam"
+  ],
+  "Wasting Hex": [
+   "Wasting Torment"
+  ],
+  "Wind Dancer": [
+   "Gale"
+  ],
+  "Xibaqua's Rending": [
+   "Fiery Reclamation"
+  ]
+ }
+}
