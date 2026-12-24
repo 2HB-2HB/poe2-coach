@@ -1545,3 +1545,13 @@ v2.0.4의 레벨 제목 파싱과 `set_char_level` 전직 확인은 반영됨. �
 - 소스 검수이며 실제 Windows 재현 또는 지급된 ZIP의 오류 확인은 아님.
 
 배포 검증: [v2.1.0](https://github.com/2HB-2HB/poe2-coach/releases/tag/v2.1.0) 5e4e8c1, [v2.1.1](https://github.com/2HB-2HB/poe2-coach/releases/tag/v2.1.1) c304753, [CI 2.1.0](https://github.com/2HB-2HB/poe2-coach/actions/runs/51546276736)·[CI 2.1.1](https://github.com/2HB-2HB/poe2-coach/actions/runs/51547333242) 모두 Tests/Build/Publish 성공과 각 설치 EXE/ZIP/체크섬/update.json 확인. [553개 테스트 보고](https://github.com/2HB-2HB/poe2-coach/issues/1#issuecomment-8026761251), [559개 테스트 보고](https://github.com/2HB-2HB/poe2-coach/issues/1#issuecomment-8026917215). 2.1.0 문자열 젬·보조젬 및 2원소 레벨 구간 보존, 형식 오류 안내 반영됨. 단일 정수 구간은 여전히 전체 구간으로 처리하므로 미해석임을 경고할 것. 2.1.1 기존 파일·inbox 원본 보존/다중 선택/실패 시 기존 프로필 재연결 방지 확인. 남은 저장 연결/혼합 오류 검수는 위 항목. 무기 세트 불완전 수치 제한 및 GGG 자체 시세표는 미반영/미확인. 실제 31개 원본 ZIP과 Windows 게임 검증은 아직 없음.
+
+
+### 2026-12-24 · v2.1.3 저장 빌드 보호: 30개 상한과 중복 제목 복원 (P1)
+
+[2.1.2](https://github.com/2HB-2HB/poe2-coach/releases/tag/v2.1.2)에서 상어 지느러미 반납 위치, 기존 빌드 유지/확장 사본 선택, 정상+깨진 다중 ZIP 가져오기 보완. 아래는 [2.1.3](https://github.com/2HB-2HB/poe2-coach/releases/tag/v2.1.3) 소스 검수 결과.
+
+- **저장 빌드 수 상한의 자동 삭제:** [open_library_guide 455–495행](https://github.com/2HB-2HB/poe2-coach/blob/v2.1.3/app/poe2coach/ui/page_build.py#L455-L495)은 확장 사본을 만들 때 기존 빌드를 그대로 둔다고 안내. 그러나 [builds_store._add 56–84행](https://github.com/2HB-2HB/poe2-coach/blob/v2.1.3/app/poe2coach/builds_store.py#L56-L84)은 저장 개수 30개 초과 시 오래된 항목 파일을 unlink한다. 기존 연결 빌드가 가장 오래된 항목일 때 새 사본 생성이 바로 그 기존 빌드를 삭제함. 다른 오래된 개인 빌드도 삭제 대상. 31개의 원본 .build 파일은 저장 빌드 엔트리 31개를 의미하지 않음.
+  - 임시 저장소에서 서로 다른 30개 저장 빌드, 가장 오래된 항목에 라이브러리 연결과 비기본 단계 선택, 새 단계 추가 후 확장 사본 선택 → 기존 30개 ID/내용/선택 유지 또는 상한 안내와 명시적인 정리 선택 전까지 저장 중단. 가장 오래된 항목이 다른 개인 빌드인 조건도 같은 검사. 29개에서 새 사본 성공 대조, 저장 실패 전후 파일/인덱스 일치. 사용자 자료 자동 삭제 금지.
+- **중복 단계 제목:** 같은 이름·다른 내용의 원본 파일을 둘 다 보존하는 정책과 [page_build.py 542–560행](https://github.com/2HB-2HB/poe2-coach/blob/v2.1.3/app/poe2coach/ui/page_build.py#L542-L560)의 첫 제목 일치 복원이 충돌. 두 개의 같은 내부 name/레벨/저자이지만 젬 또는 장비 내용이 다른 합성 단계에서 두 번째를 선택 후 저장·재열기 및 제3단계 추가 후 확장 사본으로 열기 → 두 번째 실제 내용이 그대로 선택되어야 함. 내용 기반 안정적 식별자(원본 해시 등)와 UI에서 버전 구별 표기. 기존 저장 제목이 모호하면 인덱스/원본 확인 후 결정, 일치하지 않으면 사용자 선택.
+- 소스 경로와 합성 조건에 대한 검수이며 사용자 저장 목록이 30개 찼거나 기록이 삭제됐다는 뜻은 아님. 실제 Windows・게임 검증 별도.
