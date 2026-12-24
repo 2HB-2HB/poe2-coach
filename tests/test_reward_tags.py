@@ -183,5 +183,35 @@ class SmallUnits(unittest.TestCase):
         self.assertEqual(big['value']['unit'], 'divine')
 
 
+class AmbiguousCutName(unittest.TestCase):
+    """Review ec8bcf7: a cut name is sure only when NO known name (priced or offline) shares that start."""
+    def test_unpriced_lookalike_blocks_the_guess(self):
+        from unittest import mock
+        offline = reward_pick.name_forms({'Rune of Testing A', 'Rune of Testing B'})
+        offline = [(n, en, shown) for n, en, shown in offline]
+        # two made-up items: '시험하는 룬가' (priced) and '시험하는 룬나' (no price), OCR read '1x 시험하는 룬'
+        priced = [('시험하는룬가', 'Rune of Testing A', '시험하는 룬가')]
+        every = priced + [('시험하는룬나', 'Rune of Testing B', '시험하는 룬나')]
+        with mock.patch.object(reward_pick, '_offline_forms', return_value=every):
+            found = reward_pick.find_choices('1x 시험하는 룬', priced)
+            self.assertTrue(found and found[0].get('ambiguous'))
+            table = {'Rune of Testing A': (5.0, 'Runes'), 'Rune of Testing C': (0.01, 'Runes'),
+                     'Rune of Testing D': (0.02, 'Runes')}
+            forms = priced + [('값싼룬다', 'Rune of Testing C', '값싼 룬다'), ('값싼룬라', 'Rune of Testing D', '값싼 룬라')]
+            rows = [(480, 200, 715, 230, '1x 시험하는 룬'), (480, 263, 715, 293, '1x 값싼 룬다'),
+                    (480, 326, 715, 356, '1x 값싼 룬라')]
+            tags = reward_pick.row_tags(rows, forms, table, META)
+            self.assertEqual(tags[0]['price'], '미확인')
+            self.assertFalse(any(t.get('best') for t in tags))          # no gold mark while a row is unnamed
+            card = reward_pick.card_rows(reward_pick.rank(reward_pick.choices_of_tags(tags), table), META,
+                                         near={t['en'] for t in tags})
+            self.assertFalse(any(r[0].startswith('★') for r in card))
+
+    def test_two_priced_rows_away_from_mouse_are_not_a_list(self):
+        forms = reward_pick.name_forms(RuneBook.T2)
+        rows = RuneBook().rows(RuneBook.L2[:2])
+        self.assertEqual(reward_pick.single_list(reward_pick.row_tags(rows, forms, RuneBook.T2, META)), ([], False))
+
+
 if __name__ == '__main__':
     unittest.main()

@@ -112,6 +112,17 @@ class Tab(unittest.TestCase):
                 self.assertLess(text.index('9.9.9 전체'), text.index('Rain of Arrows'))
                 self.assertEqual(page._head_info['hits'], 4)
                 self.assertFalse(page._head_info['ko'])           # no translation for 9.9.9: original + badge
+                # review ec8bcf7: a search that hides every hit says "under this filter", with the full count
+                page.q.set('Rain of Arrows')
+                page.render()
+                self.assertEqual(page._head_info['hits'], 0)
+                self.assertTrue(page._head_info['filtered'])
+                self.assertEqual(page._head_info['unfiltered'], 4)
+                page.q.set('')
+                page.fix.set(False)
+                page.render()
+                self.assertEqual(page._head_info['hits'], 3)
+                self.assertEqual(page._head_info['unfiltered'], 4)
         finally:
             root.destroy()
 

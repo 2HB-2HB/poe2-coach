@@ -208,7 +208,7 @@ def start_watchdog(app, limit=5.0):
     return t
 
 
-TAG_KEYS = ('en', 'label', 'box', 'count', 'count_read', 'guess', 'score', 'total', 'price', 'best')
+TAG_KEYS = ('en', 'label', 'box', 'count', 'count_read', 'guess', 'score', 'total', 'price', 'best', 'ambiguous')
 
 
 def _region(tags):

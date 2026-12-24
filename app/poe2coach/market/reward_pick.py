@@ -160,9 +160,11 @@ _LEAD = re.compile(r'^(?:\d{1,4}[x×*]|[x×]\d{1,4})')
 
 
 def cut_name(flat: str, forms):
-    """(text before the name, en, shown) when the line is a name with its LAST one or two letters missing and no other name starts
-    the same way: Windows OCR drops a lone last syllable ("1x 공동화의 수호하는 룬" read as "lx 공동화의 수호하는",
-    home 2026-12-24). Only Korean names of 4+ letters; a name with a level never (wrong level = wrong price)."""
+    """(text before the name, en, shown, sure) when the line is a name with its LAST one or two letters missing:
+    Windows OCR drops a lone last syllable ("1x 공동화의 수호하는 룬" read as "lx 공동화의 수호하는", home 2026-12-24).
+    sure=False when ANY known name (the priced list AND every offline name, review ec8bcf7) also starts that way:
+    then the row is "이름 확인 필요", never priced, never the gold mark. Only Korean names of 4+ letters; a name with
+    a level never (wrong level = wrong price)."""
     fixed = _fix_count(flat)
     m = _LEAD.match(fixed)
     core = fixed[m.end():] if m else fixed
@@ -170,11 +172,11 @@ def cut_name(flat: str, forms):
         return None
     hits = {(en, shown) for n, en, shown in forms if n.startswith(core) and 1 <= len(n) - len(core) <= 2
             and _HANGUL.search(n)}
-    whole = {en for n, en, shown in forms if n.startswith(core)}
-    if len(hits) != 1 or len(whole) != 1:
+    if not hits:
         return None
-    en, shown = hits.pop()
-    return (fixed[:len(fixed) - len(core)], en, shown)
+    every = {en for n, en, shown in list(forms) + list(_offline_forms()) if n.startswith(core)}
+    en, shown = sorted(hits)[0]
+    return (fixed[:len(fixed) - len(core)], en, shown, len(hits) == 1 and len(every) == 1)
 
 
 def find_choices(text: str, forms) -> list[dict]:
@@ -203,9 +205,12 @@ def find_choices(text: str, forms) -> list[dict]:
         if not hits:
             cut = cut_name(flat, forms)
             if cut:
-                before, en, shown = cut
+                before, en, shown, sure = cut
                 c = _count(before, '')
-                found.append({'en': en, 'shown': shown, 'count': c or 1, 'count_read': c is not None})
+                ch = {'en': en, 'shown': shown, 'count': c or 1, 'count_read': c is not None}
+                if not sure:
+                    ch.update(fuzzy=0.5, ambiguous=True)
+                found.append(ch)
                 continue
             fz = fuzzy_name(flat, forms)
             if fz:
@@ -227,7 +232,7 @@ def rank(choices, table) -> list[dict]:
         if key in seen:
             continue
         seen.add(key)
-        value = table.get(ch['en'], (None, None))[0]
+        value = None if ch.get('ambiguous') else table.get(ch['en'], (None, None))[0]
         out.append(dict(ch, each=value, total=value * ch['count'] if value is not None else None))
     out.sort(key=lambda r: (r['total'] is None, not r['count_read'], -(r['total'] or 0)))
     return out
@@ -250,6 +255,8 @@ def choices_of_tags(tags) -> list[dict]:
              'count_read': g['count_read']}
         if g.get('guess'):
             c['fuzzy'] = g.get('score', 0)
+        if g.get('ambiguous'):
+            c['ambiguous'] = True
         out.append(c)
     return out
 
@@ -274,6 +281,11 @@ def row_tags(rows, forms, table, meta, unpriced=True) -> list[dict]:
         if not found:
             continue
         ch = found[0]                                   # one reward per row
+        if ch.get('ambiguous'):                         # cut name that more than one item starts with
+            tags.append({'box': (l, t, r, b), 'en': ch['en'], 'count': ch['count'], 'count_read': ch['count_read'],
+                         'shown': ch['shown'], 'total': None, 'guess': True, 'ambiguous': True, 'score': 0.5,
+                         'label': '이름 확인 필요', 'price': '미확인'})
+            continue
         each = table.get(ch['en'], (None, None))[0]
         total = each * ch['count'] if each is not None else None
         cnt = f'{ch["count"]}x ' if ch['count_read'] and ch['count'] > 1 else ''
@@ -291,6 +303,8 @@ def mark_best(tags):
     for g in tags:
         g.pop('best', None)
     sure = [g for g in tags if g['total'] is not None and g['count_read'] and not g.get('guess')]
+    if any(g.get('ambiguous') for g in tags):
+        return tags                                 # a row we can't name could be the priciest: no gold mark
     if len(tags) >= 2 and sure:
         best = max(sure, key=lambda g: g['total'])
         # a guessed name priced higher than the best sure one: nobody gets the mark (could be the real best)
@@ -333,8 +347,9 @@ def single_list(tags):
     """F6 away from the list: the priced rows count as the reward list only when ALL of them stack in one column
     (nothing priced elsewhere on screen, e.g. an inventory). Returns (tags with best marked, sure)."""
     priced = [g for g in tags if g['total'] is not None]
-    if len(priced) < 2:
-        return [], False
+    if len(priced) < 3:              # away from the mouse, two priced lines are too little to call it a list
+        return [], False             # (review ec8bcf7); hover the list for short ones
+
     l, t, r, b = priced[0]['box']
     col, ok = one_list(tags, ((l + r) / 2, (t + b) / 2))
     # a no-price name elsewhere (zone name "대광장" holds 광장 = Expanse, home 2026-12-24) doesn't spoil the list;
@@ -394,11 +409,14 @@ def card_rows(ranked, meta, limit=8, settings_league=None, near=None, unsure=Fal
     unsure = the reward list's edges were not found (review 2026-12-19): no ★, a plain numbered list."""
     unit, rates = meta.get('unit') or 'divine', meta.get('rates') or {}
     rows = [('보상 시세 비교 (참고값)', 'title')]
+    unclear = [r for r in ranked if r.get('ambiguous')]
+    if unclear:
+        rows.append((f'이름을 확실히 못 읽은 줄 {len(unclear)}개가 있어서 추천 표시 없이 보여줘요.', 'warn'))
     other = settings_league is not None and not same_league(settings_league, meta.get('league'))
     if other:
         rows.append((f'설정 리그({settings_league})와 다른 리그 시세라 추천 표시 없이 참고만 하세요. 시세 탭에서 리그를 바꿔 주세요.',
                      'warn'))
-    if unsure:
+    if unsure and not unclear:
         rows.append(('보상 목록 범위를 확실히 못 찾아서 추천 표시 없이 읽은 이름만 보여줘요.', 'warn'))
     sure = [r for r in ranked if r['total'] is not None and r['count_read']]
     single = [r for r in ranked if r['total'] is not None and not r['count_read']]
@@ -411,7 +429,7 @@ def card_rows(ranked, meta, limit=8, settings_league=None, near=None, unsure=Fal
         cnt = f' ×{r["count"]}' if r['count'] > 1 else ''
         price = prices.say_price(r['total'], unit, rates)
         guess = r.get('fuzzy') and r['fuzzy'] < FUZZY_SURE
-        if n == 1 and not other and not unsure and near and r['en'] in near and not guess:
+        if n == 1 and not other and not unsure and not unclear and near and r['en'] in near and not guess:
             rows.append((f'★ 개수까지 읽은 것 중 제일 비쌈: {r["shown"]}{cnt} = {price}{tier_note(r["en"])}', 'good'))
         else:
             away = '' if (near is None or r['en'] in near) else ' (마우스 근처 아님)'

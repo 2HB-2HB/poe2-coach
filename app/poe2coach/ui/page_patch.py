@@ -149,9 +149,17 @@ class PatchPage(ttk.Frame):
         other = [n for n in hit if P.other_ascendancy(n, mine, every)]
         new_all = [n for n in notes if n.version == latest]
         new_hits = [n for n in main if n.version == latest]
+        filtered = bool(q) or not self.fix.get()
+        unfiltered = 0
+        if terms and filtered:
+            # review ec8bcf7: 0 lines under a search / without bug fixes is not "this patch didn't touch my build"
+            # (match only sets .hits on lines it hits, with the same terms: shown lines keep the same marks)
+            every_new = [n for n in self.notes if n.version == latest]
+            unfiltered = len([n for n in P.match(every_new, terms) if not P.other_ascendancy(n, mine, every)])
         old_hits = [n for n in main if n.version != latest]
         self._head_info = {'version': latest, 'ko': P.has_korean(latest), 'total': len(new_all),
                            'hits': len(new_hits), 'terms': bool(terms), 'no_build': no_build,
+                           'filtered': filtered, 'unfiltered': unfiltered,
                            'view': self.view.get(), 'sections': _sections(new_all)}
         self._draw_head()
 
@@ -206,14 +214,22 @@ class PatchPage(ttk.Frame):
         # my build block
         if info['terms']:
             n = info['hits']
-            col = gold if n else good
-            mark = '!' if n else '✓'
+            who = '내 빌드' if info['view'] == MINE else info['view']
+            if n:
+                col, mark, big, sub = gold, '!', f'{who} 관련 {n}줄', '아래 맨 위에 모아 뒀어요'
+            elif info.get('filtered'):
+                # a search / hidden bug fixes made it 0: say so, with the count without filters (review ec8bcf7)
+                col, mark = dim, '–'
+                big = '지금 필터에서 관련 줄 없음'
+                sub = (f'필터 없이 보면 {who} 관련 {info["unfiltered"]}줄' if info.get('unfiltered')
+                       else f'필터 없이도 {who}가 쓰는 이름이 나온 줄은 없어요')
+            else:
+                # no name match is not proof of no effect (general changes can still matter): neutral mark
+                col, mark, big = dim, '0', f'{who} 이름이 나온 줄 없음'
+                sub = '스킬·젬·고유·전직·노드 이름 기준이에요. 일반 변경은 직접 훑어보세요'
             c.create_oval(x, px(42), x + px(40), px(82), outline=col, width=2)
             c.create_text(x + px(20), px(62), text=mark, fill=col, font=(FONT[0], FONT[1] + 6, 'bold'))
-            who = '내 빌드' if info['view'] == MINE else info['view']
-            big = f'{who} 관련 {n}줄' if n else f'{who}에 걸린 줄 없음'
             c.create_text(x + px(50), px(54), anchor='w', text=big, fill=col, font=(FONT[0], FONT[1] + 5, 'bold'))
-            sub = '아래 맨 위에 모아 뒀어요' if n else '이번 패치는 이 빌드가 쓰는 이름을 안 건드렸어요'
             c.create_text(x + px(50), px(76), anchor='w', text=sub, fill=dim, font=FONT)
         elif info['no_build']:
             c.create_text(x, px(62), anchor='w', text='빌드를 불러오면 내 빌드 관련 줄을 세어 줘요', fill=dim,

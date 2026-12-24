@@ -255,9 +255,11 @@ class Card:
                 tk.Label(cell, text=f'{val:.1f}', bg=VPANEL, fg=colr,
                          font=f(22 if lab == '총 DPS' else 18, 'bold')).pack()
                 tk.Label(cell, text=lab, bg=VPANEL, fg=VC['sub'], font=f(12)).pack()
+            note = '무기 자체 DPS (내 캐릭터 DPS는 앱 PoB2 비교)'      # review ec8bcf7: not the build's DPS
             if not dps.get('game'):
-                tk.Label(head, text='계산값 (게임 복사에 DPS 숫자가 없어서 직접 계산)', bg=VPANEL, fg=VC['dim'],
-                         font=f(11)).pack(pady=(0, int(4 * scale)))
+                note += ' · 게임 복사에 숫자가 없어 직접 계산'
+            tk.Label(head, text=note, bg=VPANEL, fg=VC['dim'], font=f(11),
+                     wraplength=card_w - 4 * px).pack(pady=(0, int(4 * scale)))
         # value box
         box = tk.Frame(root, bg=VPANEL, highlightthickness=1, highlightbackground=VLINE)
         box.pack(fill='x', padx=px, pady=(px, 0))
