@@ -617,9 +617,10 @@ class PassivePage(ttk.Frame):
         except RuntimeError as exc:
             messagebox.showinfo('내 트리 읽기', str(exc), parent=self)
 
-    def read_fixed(self, shot, on_fail, min_nodes=8):
+    def read_fixed(self, shot, on_fail, min_nodes=8, still=None):
         """F6 on the open game tree with nothing lined up: find the tree at the fixed zoom on THIS picture (no
-        new capture) and read the taken nodes. on_fail() when the tree can't be found (then ask for marks)."""
+        new capture) and read the taken nodes. on_fail() when the tree can't be found (then ask for marks).
+        still() False = a newer F6 press came meanwhile: nothing is saved or shown."""
         from ..passive import snap
         t = self.tree()
         cls = self._read_class() if t else None
@@ -633,7 +634,7 @@ class PassivePage(ttk.Frame):
         def current():
             # review c78d6e3: a slow read for build A must not land in B's tree after a switch (A->B->A included)
             return getattr(self, '_read_token', 0) == token and self.tree_key() == key0 \
-                and getattr(self, '_saved_cls', key0) == key0
+                and getattr(self, '_saved_cls', key0) == key0 and (still is None or still())
 
         def work():
             f = snap.locate_fixed(t, shot)
@@ -657,7 +658,7 @@ class PassivePage(ttk.Frame):
                 self.marks = []
             self._read_finish(cls, shot, res, before, whole=True)
         run_bg(self, work, done, fail=lambda m: on_fail() if current() else None, state=self.state,
-               busy='게임 화면에서 트리 읽는 중... (몇 초)')
+               busy='게임 화면에서 트리 읽는 중... (몇 초)', alive=current)
 
     def _reader_wait(self):
         """Enter was pressed in the align screen: the read itself happens on the next F6 in the game."""

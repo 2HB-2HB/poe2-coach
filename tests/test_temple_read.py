@@ -269,6 +269,37 @@ class OlderPress(unittest.TestCase):
         self.assertEqual(self.run_check('found', newer=False), ['found'])
 
 
+class LevelTextPerPress(unittest.TestCase):
+    """Review 71518b9: the character text read by press A's worker never meets press B's level."""
+
+    def test_level_text_set_with_its_own_answer(self):
+        import types
+        from poe2coach.ui import app as appmod
+        seen = []
+        pp = types.SimpleNamespace(overlay=None, tree=lambda: None)
+        app = types.SimpleNamespace(
+            _f6_seq=1, _f6_token=None, root=None, pages={'패시브 길': pp}, active_overlay=None, card=None,
+            state=types.SimpleNamespace(build=None, status=lambda m: None,
+                                        settings=types.SimpleNamespace(advice_card=False, passive_read=False,
+                                                                       ocr_language='ko', league='L',
+                                                                       send_copy=True, hotkeys={})),
+            _whole_text=lambda shot, ctx, lang: '레벨 70 레인저 디드아이',
+            _level_found=lambda ctx, lv: seen.append((lv, app._lv_text)))
+        app._press_stale = lambda seq, what: appmod.App._press_stale(app, seq, what)
+
+        def fake_run_bg(root, work, done, fail=None, **k):
+            res = work()
+            app._lv_text = '레벨 12 위치 다른 캐릭터'          # another press wrote meanwhile
+            done(res)
+        old = appmod.run_bg
+        appmod.run_bg = fake_run_bg
+        try:
+            appmod.App._smart_rest(app, (0, 0, 0, 0, 10, 10, 1), None, ('shot',), '')
+        finally:
+            appmod.run_bg = old
+        self.assertEqual(seen, [(70, '레벨 70 레인저 디드아이')])
+
+
 class PinnedTags(unittest.TestCase):
     def test_one_tag_per_cell(self):
         from poe2coach.ui.app import temple_tags

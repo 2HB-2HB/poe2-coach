@@ -63,7 +63,7 @@ class KakaoTrade(unittest.TestCase):
 class StaleTreeRead(unittest.TestCase):
     """Review c78d6e3: a slow F6 read for build A never lands in B's tree (switch, A->B->A, newer read)."""
 
-    def _run(self, change):
+    def _run(self, change, still=None):
         import threading, time
         from poe2coach.ui import page_passive, common
         from poe2coach.passive import snap
@@ -80,7 +80,7 @@ class StaleTreeRead(unittest.TestCase):
         try:
             snap.locate_fixed = lambda t, shot: (slow.wait(2), 'fit')[1]
             snap.read_tree = lambda *a, **k: (set(range(30)), 'fit')
-            page_passive.PassivePage.read_fixed(pg, ('shot',), lambda: fails.append(1))
+            page_passive.PassivePage.read_fixed(pg, ('shot',), lambda: fails.append(1), still=still)
             change(pg)
             slow.set()
             time.sleep(0.3)
@@ -101,6 +101,12 @@ class StaleTreeRead(unittest.TestCase):
 
     def test_same_build_still_saves(self):
         self.assertEqual(self._run(lambda pg: None), ['A'])
+
+    def test_newer_f6_press_drops_it(self):
+        press = {'seq': 1}                          # review 71518b9: B read another screen while A's tree read ran
+        mine = press['seq']
+        self.assertEqual(self._run(lambda pg: press.update(seq=2), still=lambda: press['seq'] == mine), [])
+        self.assertEqual(self._run(lambda pg: None, still=lambda: True), ['A'])
 
 
 class UniqueModsInKorean(unittest.TestCase):

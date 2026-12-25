@@ -1290,7 +1290,9 @@ class App:
             # home 2026-12-22: the tree WAS open but OCR missed its title ("패시브 트리가 안 열려 있어서..."). Same
             # picture, no new capture: find the tree by its drawing; only many taken nodes count as the tree.
             print('[read] F6 marking: no tree title read, trying the picture alone (fixed zoom)', flush=True)
-            pp.read_fixed(shot, lambda: self._not_tree_mark(ctx, None), min_nodes=PICTURE_ONLY_MIN_NODES)
+            seq = getattr(self, '_f6_seq', None)
+            pp.read_fixed(shot, lambda: self._not_tree_mark(ctx, None), min_nodes=PICTURE_ONLY_MIN_NODES,
+                          still=lambda: getattr(self, '_f6_seq', seq) == seq)
             return
         if not cands and (tree_open is False or lv or item_like):
             self._not_tree_mark(ctx, lv)
@@ -1437,6 +1439,9 @@ class App:
         lang = settings.ocr_language
         seq = getattr(self, '_f6_seq', None)          # this press: an older one's late answer is dropped
         held = {}                                     # this call's price tags (never another press's)
+
+        def fresh():
+            return getattr(self, '_f6_seq', seq) == seq
         if not text or not reward_pick.maybe_reward_text(text):
             self._smart_rest(ctx, tree, shot, text)   # nothing price-like near the mouse: no network, carry on
             return
@@ -1527,12 +1532,15 @@ class App:
             print(f'[read] F6 rewards failed: {str(exc).splitlines()[0][:120]}', flush=True)
             if not self._press_stale(seq, 'rewards'):
                 self._smart_rest(ctx, tree, shot, text)
-        run_bg(self.root, work, done, fail=fail, state=self.state, busy='보상 시세 확인 중...')
+        run_bg(self.root, work, done, fail=fail, state=self.state, busy='보상 시세 확인 중...', alive=fresh)
 
     def _smart_rest(self, ctx, tree, shot, text):
         token = getattr(self, '_f6_token', None)       # this press (a newer one must not get its answer)
         seq = getattr(self, '_f6_seq', None)
-        held = {}                                     # this call's price tags
+        held = {}                                     # this call's price tags / level text
+
+        def fresh():
+            return getattr(self, '_f6_seq', seq) == seq
         from .. import builds_store
         from ..passive.tree import CLASS_KO
         card = self.state.settings.advice_card
@@ -1589,7 +1597,7 @@ class App:
             tree_open = looks_like_tree_screen(whole)
             lv2 = None if (near and tree_open) else builds_store.level_from_text(whole, words)
             if lv2:
-                self._lv_text = whole
+                held['lv_text'] = whole                # this press's text (set on the Tk thread in done)
                 return lv2, None
             if near and not tree_open:
                 print(f'[read] F6: {len(near)} node name(s) near the mouse but no passive tree window on screen '
@@ -1625,6 +1633,7 @@ class App:
                 return
             lv2, rows = r
             if lv2:
+                self._lv_text = held.get('lv_text', '')
                 self._level_found(ctx, lv2)
                 return
             if isinstance(rows, tuple) and rows[0] == 'tree_off':
@@ -1649,7 +1658,7 @@ class App:
                         self._ask_marks(ctx, found, whole, shot, None)
                     else:
                         self._ask_marks(ctx, [], text, shot, '트리 위치를 못 찾았어요. 확대·축소를 평소 배율로 두고 다시 F6')
-                pp.read_fixed(shot, marks)
+                pp.read_fixed(shot, marks, still=fresh)
                 return
             if rows:
                 if self._reward_gone(token):
@@ -1670,10 +1679,14 @@ class App:
             # only with many taken nodes found, so another screen doesn't turn into a tree read.
             if reading and self.state.build and pp.tree() is not None:
                 print('[read] F6: no tree title read, trying the picture alone (fixed zoom)', flush=True)
-                pp.read_fixed(shot, nothing, min_nodes=PICTURE_ONLY_MIN_NODES)
+                pp.read_fixed(shot, nothing, min_nodes=PICTURE_ONLY_MIN_NODES, still=fresh)
                 return
             nothing()
-        run_bg(self.root, work, done, state=self.state, busy='같은 화면에서 레벨 찾는 중...')
+
+        def fail(msg):
+            if not self._press_stale(seq, 'level/tree'):
+                self.state.status(f'화면을 읽지 못했어요: {msg}')
+        run_bg(self.root, work, done, fail=fail, state=self.state, busy='같은 화면에서 레벨 찾는 중...', alive=fresh)
 
     def _ask_marks(self, ctx, cands, text, shot, why):
         """Not sure where the tree is: start "hover 3 nodes"; this press counts as the first one if a node was read."""
@@ -1773,14 +1786,16 @@ class App:
                 return None
             near = winapi.ocr_shot(shot, ctx, lang)
             lv = builds_store.level_from_text(near, words)
-            self._lv_text = near
+            text = near
             if lv is None:                                # same picture, whole window
                 whole = winapi.ocr_shot(shot, ctx, lang, whole=True)
                 lv = builds_store.level_from_text(whole, words)
-                self._lv_text = whole
-            return lv
+                text = whole
+            return (lv, text) if lv else None             # the text goes with its own answer (Tk thread sets it)
 
-        def done(lv):
+        def done(r):
+            lv, text = r if r else (None, '')
+            self._lv_text = text
             if not lv:
                 msg = '레벨을 못 읽었어요. 캐릭터 창(C)이나 캐릭터 선택 화면에서 "레벨 숫자" 위에 마우스를 올리고 다시 눌러 주세요.'
                 self.state.status(msg)
