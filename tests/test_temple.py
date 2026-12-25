@@ -173,6 +173,15 @@ class Suggest(unittest.TestCase):
         recs = T.recommend(g, ['Smithy', 'Thaumaturge'], 'infuser')
         self.assertEqual(recs[0]['card'], 'Smithy')
 
+    def test_unsure_cells_skipped_before_each_cards_pick(self):
+        g = T.Grid()
+        path_up(g, [(8, 4), (7, 4), (6, 4)])
+        best = [r['cell'] for r in T.recommend(g, ['Path'], 'atziri', per_card=2)]
+        self.assertEqual(len(best), 2)
+        recs = T.recommend(g, ['Path'], 'atziri', per_card=2, skip=best)
+        self.assertTrue(recs)
+        self.assertFalse(set(best) & {r['cell'] for r in recs})
+
     def test_save_roundtrip(self):
         old = os.environ.get('LOCALAPPDATA')
         os.environ['LOCALAPPDATA'] = tempfile.mkdtemp()
@@ -247,9 +256,30 @@ class Page(unittest.TestCase):
             self.assertEqual(p.grid_.type_at(rec['cell']), 'Smithy')
             self.assertEqual(p.hand, [])                                # the card was used
             p.undo()
+            self.assertEqual(p.hand, ['Smithy'])                        # undo gives the card back too
             p.undo()
             self.assertIsNone(p.grid_.type_at(cell))
             self.assertEqual(T.load()['grid'].to_dict(), p.grid_.to_dict())
+            # an F6 read with a 확인 필요 cell: saved, never suggested, back after undo, cleared only by a real edit
+            g2 = T.Grid()
+            g2.place((8, 4), 'Path')
+            p.apply_read(g2, ['Path', 'Garrison'], {(7, 4)})
+            self.assertEqual(T.load()['unsure'], {(7, 4)})
+            self.assertTrue(p.recs)
+            self.assertNotIn((7, 4), [r['cell'] for r in p.recs])
+            p.set_pick('Garrison')
+            far = (2, 2)
+            x, y = p.centre(far)
+            p.click(type('E', (), {'x': x, 'y': y})())                 # refused elsewhere: (7, 4) stays unsure
+            self.assertEqual(p.unsure, {(7, 4)})
+            p.set_pick('Path')
+            x, y = p.centre((7, 4))
+            p.click(type('E', (), {'x': x, 'y': y})())
+            self.assertEqual((p.grid_.type_at((7, 4)), p.unsure), ('Path', set()))
+            p.undo()
+            self.assertEqual((p.grid_.type_at((7, 4)), p.unsure), (None, {(7, 4)}))
+            p.undo()                                                    # back to before the read
+            self.assertEqual((p.unsure, p.hand), (set(), []))
         finally:
             root.destroy()
             if old is None:

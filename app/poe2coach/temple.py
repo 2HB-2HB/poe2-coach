@@ -481,8 +481,10 @@ def _changes(before: dict, after: dict, cell, g_before: Grid, g_after: Grid) -> 
     return notes
 
 
-def recommend(g: Grid, cards: list, goal: str, top=6, per_card=2) -> list:
-    """Best placements for the offered cards: [{'card', 'cell', 'gain', 'notes'}], best first."""
+def recommend(g: Grid, cards: list, goal: str, top=6, per_card=2, skip=()) -> list:
+    """Best placements for the offered cards: [{'card', 'cell', 'gain', 'notes'}], best first. Cells in skip
+    (read as "something there, not sure what") are never offered, before each card's best are picked."""
+    skip = set(skip)
     base_ev = evaluate(g)
     base = score(g, goal, base_ev)
     found = []
@@ -491,6 +493,8 @@ def recommend(g: Grid, cards: list, goal: str, top=6, per_card=2) -> list:
         for r in range(N):
             for c in range(N):
                 cell = (r, c)
+                if cell in skip:
+                    continue
                 ok, _why = can_place(g, cell, card)
                 if not ok:
                     continue
@@ -533,7 +537,7 @@ def _file():
 
 
 def load() -> dict:
-    """{'grid': Grid, 'cards': [type or ''] * 6, 'goal': str}"""
+    """{'grid': Grid, 'cards': [type or ''] * 6, 'goal': str, 'unsure': {cells read as unknown}}"""
     try:
         d = json.loads(_file().read_text(encoding='utf-8'))
     except (OSError, ValueError):
@@ -541,12 +545,22 @@ def load() -> dict:
     cards = [c if c in types() else '' for c in (d.get('cards') or [])][:6]
     cards += [''] * (6 - len(cards))
     goal = d.get('goal') if d.get('goal') in GOALS else 'atziri'
-    return {'grid': Grid.from_dict(d.get('grid') or {}), 'cards': cards, 'goal': goal}
+    grid = Grid.from_dict(d.get('grid') or {})
+    unsure = set()
+    for cell in d.get('unsure') or []:
+        try:
+            r, c = int(cell[0]), int(cell[1])
+        except (TypeError, ValueError, IndexError):
+            continue
+        if 0 <= r < N and 0 <= c < N and not grid.taken((r, c)):
+            unsure.add((r, c))
+    return {'grid': grid, 'cards': cards, 'goal': goal, 'unsure': unsure}
 
 
-def save(grid: Grid, cards: list, goal: str):
+def save(grid: Grid, cards: list, goal: str, unsure=()):
     p = _file()
     tmp = p.with_suffix('.tmp')
-    tmp.write_text(json.dumps({'grid': grid.to_dict(), 'cards': list(cards), 'goal': goal},
+    tmp.write_text(json.dumps({'grid': grid.to_dict(), 'cards': list(cards), 'goal': goal,
+                               'unsure': sorted([list(c) for c in unsure])},
                               ensure_ascii=False), encoding='utf-8')
     tmp.replace(p)

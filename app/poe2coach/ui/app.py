@@ -219,6 +219,16 @@ def _region(tags):
     return [min(b[0] for b in boxes), min(b[1] for b in boxes), max(b[2] for b in boxes), max(b[3] for b in boxes)]
 
 
+def temple_tags(recs, diamond, kr):
+    """Gold tags for the suggested temple cells: one tag per cell, so two suggestions on the same cell never hide
+    each other ("1 길 · 3 보물 금고실")."""
+    by_cell = {}
+    for i, rec in enumerate(recs, 1):
+        by_cell.setdefault(rec['cell'], []).append((i, rec['card']))
+    return [{'label': ' · '.join(f'{i} {kr(card)}' for i, card in items), 'price': '', 'best': items[0][0] == 1,
+             'at': tuple(int(v) for v in diamond.centre(*cell))} for cell, items in by_cell.items()]
+
+
 def note_capture(app, **facts):
     """Add what this press found to its F6 record (local file only, never log.txt)."""
     rec = getattr(app, '_rec', None)
@@ -1158,6 +1168,7 @@ class App:
             self.price_tags.hide()                 # nor our price tags
             self._f6_token = self.price_tags.begin()   # closes on click / Esc / leaving the game while read
         self._f6_t0 = time.perf_counter()
+        self._f6_seq = getattr(self, '_f6_seq', 0) + 1   # this press; a later answer of an older press is dropped
         self.root.after(160, lambda: self._smart_capture(ctx))
 
     def _whole_text(self, shot, ctx, lang):
@@ -1332,6 +1343,7 @@ class App:
         if TR is None or TR.Image is None or not TR.READY or not game:
             self._reward_check(ctx, tree, shot, text)
             return
+        seq, token = getattr(self, '_f6_seq', 0), getattr(self, '_f6_token', None)   # taken at THIS press
 
         def work():
             t0 = time.perf_counter()
@@ -1348,20 +1360,30 @@ class App:
                 self._reward_check(ctx, tree, shot, text)
                 return
             self._note_capture(temple=info)
-            self._temple_found(ctx, res, info)
+            self._temple_found(ctx, res, info, seq, token)
 
         def fail(exc):
             print(f'[read] F6 temple check failed: {str(exc).splitlines()[0][:120]}', flush=True)
             self._reward_check(ctx, tree, shot, text)
         run_bg(self.root, work, done, fail=fail)
 
-    def _temple_found(self, ctx, res, info):
+    def _temple_found(self, ctx, res, info, seq=None, token=None):
         """Put what was read on the temple tab, then show the top suggestions on the game: a short card plus gold
-        numbered tags on the suggested cells (same click-through windows as the reward price tags)."""
+        numbered tags on the suggested cells (same click-through windows as the reward price tags). An answer of
+        an older press (a newer F6 came) or of a press closed by click/Esc while reading changes nothing."""
         from .. import temple as T, temple_read as TR
         page = self.pages.get('바알 사원')
         if page is None:
             return
+        pt = self.price_tags
+        if seq is not None and getattr(self, '_f6_seq', seq) != seq:
+            print('[card] temple answer dropped: a newer F6 press came', flush=True)
+            return
+        if pt is not None and token is not None and not pt.still_wanted(token):
+            print('[card] temple answer dropped: click/Esc while reading', flush=True)
+            return
+        if pt is not None and token is not None:
+            pt.done(token)
         unsure = [cell for cell, (kind, _s) in res['cells'].items() if kind == 'unknown']
         page.apply_read(TR.to_grid(res['cells'], page.grid_), TR.card_types(res['cards']), unsure)
         self.state.status(f'사원 콘솔을 읽었어요: 방 {info["rooms"]} · 길 {info["paths"]} · 받은 카드 '
@@ -1377,18 +1399,8 @@ class App:
         if not recs:
             rows.append(('추천할 칸이 없어요 (카드가 없거나 놓을 자리가 없어요)', 'dim'))
         rows.append((f'목표: {T.GOALS[page.goal_key()][0]} · 규칙·점수는 커뮤니티 규칙 기반 추정', 'dim'))
-        token = getattr(self, '_f6_token', None)
-        pt = self.price_tags
-        if pt is not None and token is not None and not pt.still_wanted(token):
-            print('[card] temple answer not shown: click/Esc while reading', flush=True)
-            return
-        if pt is not None and token is not None:
-            pt.done(token)
         if recs and pt is not None and getattr(self.state.settings, 'reward_tags', True):
-            dia = res['diamond']
-            tags = [{'label': f'{i} {T.kr(rec["card"])}', 'price': '', 'best': i == 1,
-                     'at': tuple(int(v) for v in dia.centre(*rec['cell']))} for i, rec in enumerate(recs, 1)]
-            pt.show(tags, tuple(ctx[2:6]), 25)
+            pt.show(temple_tags(recs, res['diamond'], T.kr), tuple(ctx[2:6]), 25)
         self._note_capture(card=[r[0] for r in rows])
         if self.state.settings.advice_card:
             self.card.show(ctx, rows, 25)

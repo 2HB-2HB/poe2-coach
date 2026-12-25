@@ -33,7 +33,7 @@ class TemplePage(ttk.Frame):
         self.focus_rec = None
         self.hover = None
         self._icons = {}
-        self.unsure = set()              # cells the F6 read saw something on but couldn't name (확인 필요)
+        self.unsure = set(saved.get('unsure') or ())   # F6 saw something there but couldn't name it (확인 필요)
 
         ttk.Label(self, text='바알 사원(앗지리의 사원) 배치 도우미: 지금 사원 모습을 칸에 찍어 넣고, 받은 방 카드를 '
                              '오른쪽에 고르면 "이 카드 → 이 칸"을 추천해요. 규칙과 점수는 커뮤니티 규칙 기반 추정이고, '
@@ -292,7 +292,8 @@ class TemplePage(ttk.Frame):
 
     # ------------------------------------------------------------------ actions
     def _remember(self):
-        self.history.append(self.grid_.to_dict())
+        """One undo step: the board, the cards in hand and the 확인 필요 cells together."""
+        self.history.append({'grid': self.grid_.to_dict(), 'hand': list(self.hand), 'unsure': set(self.unsure)})
         del self.history[:-50]
 
     def click(self, e):
@@ -300,11 +301,11 @@ class TemplePage(ttk.Frame):
         if cell is None:
             return
         g = self.grid_
-        self.unsure.discard(cell)            # the player looked at this cell
         if self.pick == ERASE:
-            if cell in g.cells:
+            if cell in g.cells or cell in self.unsure:
                 self._remember()
                 g.remove(cell)
+                self.unsure.discard(cell)    # the player said what is there (nothing)
                 self.changed()
             return
         if cell in (g.entrance, g.atziri):
@@ -320,6 +321,7 @@ class TemplePage(ttk.Frame):
                 return
         self._remember()
         g.place(cell, self.pick)
+        self.unsure.discard(cell)            # only a placement that went through settles the cell
         self.msg.set('')
         self.changed()
 
@@ -385,7 +387,10 @@ class TemplePage(ttk.Frame):
 
     def undo(self):
         if self.history:
-            self.grid_ = T.Grid.from_dict(self.history.pop())
+            step = self.history.pop()
+            self.grid_ = T.Grid.from_dict(step['grid'])
+            self.hand = list(step['hand'])
+            self.unsure = set(step['unsure'])
             self.cap.set(str(self.grid_.max_tier))
             self.changed()
 
@@ -393,7 +398,7 @@ class TemplePage(ttk.Frame):
         if self.grid_.cells and not messagebox.askyesno('바알 사원', '배치한 방을 전부 지울까요? (되돌리기로 살릴 수 있어요)',
                                                         parent=self):
             return
-        self._do(lambda: self.grid_.cells.clear())
+        self._do(lambda: (self.grid_.cells.clear(), self.unsure.clear()))
 
     def _rules_note(self):
         if self.rules.get():
@@ -468,14 +473,14 @@ class TemplePage(ttk.Frame):
         goal = self.goal_key()
         self.idea.set('목표 요령: ' + T.GOALS[goal][1])
         # a cell read as "something there, not sure what" is never suggested (it may not be free)
-        self.recs = [r for r in T.recommend(self.grid_, self.cards(), goal, top=6 + len(self.unsure))
-                     if r['cell'] not in self.unsure][:6]
+        self.unsure = {c for c in self.unsure if not self.grid_.taken(c)}
+        self.recs = T.recommend(self.grid_, self.cards(), goal, skip=self.unsure)
         self.focus_rec = None
         self._fill_hand()
         self._fill_recs()
         self.draw()
         try:
-            T.save(self.grid_, self.cards(), goal)
+            T.save(self.grid_, self.cards(), goal, self.unsure)
         except OSError:
             pass
 

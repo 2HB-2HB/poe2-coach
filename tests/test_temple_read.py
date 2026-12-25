@@ -210,7 +210,14 @@ class F6Answer(unittest.TestCase):
             card=types.SimpleNamespace(show=lambda ctx, rows, secs: shown.extend(rows)),
             state=types.SimpleNamespace(status=lambda m: None,
                                         settings=types.SimpleNamespace(reward_tags=True, advice_card=True)))
-        App._temple_found(app, (0, 0) + box + (1,), res, R.summary(res))
+        app._f6_seq = 2
+        App._temple_found(app, (0, 0) + box + (1,), res, R.summary(res), seq=1, token=1)
+        self.assertEqual(got, {})                                  # an older press's answer changes nothing
+        pt.still_wanted = lambda t: False
+        App._temple_found(app, (0, 0) + box + (1,), res, R.summary(res), seq=2, token=1)
+        self.assertEqual(got, {})                                  # closed by click/Esc while reading
+        pt.still_wanted = lambda t: True
+        App._temple_found(app, (0, 0) + box + (1,), res, R.summary(res), seq=2, token=1)
         want = {k: ('Path' if v == 'path' else v) for k, v in truth.items() if v != 'empty'}
         self.assertEqual({k: v['type'] for k, v in got['grid'].cells.items()}, want)
         self.assertEqual(got['unsure'], {free})
@@ -223,6 +230,16 @@ class F6Answer(unittest.TestCase):
 
 
 class PinnedTags(unittest.TestCase):
+    def test_one_tag_per_cell(self):
+        from poe2coach.ui.app import temple_tags
+        dia = R.Diamond.measured((0, 0, 2560, 1440))
+        tags = temple_tags([{'card': 'Path', 'cell': (8, 4)}, {'card': 'Garrison', 'cell': (7, 3)},
+                            {'card': 'Treasure Vault', 'cell': (8, 4)}], dia, temple.kr)
+        self.assertEqual(len(tags), 2)
+        self.assertTrue(tags[0]['best'])
+        self.assertTrue(tags[0]['label'].startswith('1 ') and ' · 3 ' in tags[0]['label'])
+        self.assertFalse(tags[1]['best'])
+
     def test_tags_sit_on_their_points(self):
         from poe2coach.win import price_tags
         placed = price_tags.layout([{'label': '1 길', 'price': '', 'at': (500, 400)},
