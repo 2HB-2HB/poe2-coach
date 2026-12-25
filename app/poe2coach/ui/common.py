@@ -113,6 +113,7 @@ class Settings:
     hotkeys: dict = field(default_factory=lambda: dict(DEFAULT_HOTKEYS))
     overlay_seconds: int = 15
     ocr_language: str = 'ko-KR'
+    ocr_engine: str = 'compare'     # direct WinRT OCR; 'compare' also times PowerShell on the same picture
     advice_card: bool = True
     reward_tags: bool = True          # F6 on a reward list: price tag beside each row
     last_build_code: str = ''

@@ -113,6 +113,54 @@ def add_pillow(app_dir: Path, licenses: Path, cache: Path):
                 (licenses / 'Pillow-LICENSE.txt').write_bytes(z.read(name))
 
 
+# Windows OCR called straight from the bundled Python (no PowerShell per read; user 2026-12-25). PyWinRT (MIT),
+# pure-Python projections + one runtime .pyd; typing_extensions (PSF) is imported by the runtime.
+WINRT_WHEELS = (
+    ('https://files.pythonhosted.org/packages/ac/70/4dd97c9ca1d59c2f5d96d73969b60add9985ffb940fa0299f20f04fe952f/winrt_runtime-4.2.1-cp312-cp312-win_amd64.whl',
+     'c4c82b8aace86435f833059d583679e5dfb55260328609ddb8a8ba26bd79036c'),
+    ('https://files.pythonhosted.org/packages/8a/51/7dd0e3d60150f4f3c5d05b1a3ec708af092526d730f5242f445cbe127a12/winrt_windows_media_ocr-4!10.0.28000.3231-py3-none-any.whl',
+     'a67c8587f9537f81a6f32e96bf2d16c4fe4905a975f3ebe49f18ac72e60f1766'),
+    ('https://files.pythonhosted.org/packages/f2/3c/da3bb992d8c4c17697c9a6884fab8fcad947e4ee9c294b02f500771a4077/winrt_windows_graphics_imaging-4!10.0.28000.3231-py3-none-any.whl',
+     '302b8568c3b0a390754a5bc2c9d98f41173014833330d858da354181cf6ec0dd'),
+    ('https://files.pythonhosted.org/packages/33/88/1d966bf8ad4a6065896713d8be4698d41411ca4db9c10566e9e7d3483fc0/winrt_windows_globalization-4!10.0.28000.3231-py3-none-any.whl',
+     '7d88ababfc80f19bb12010b4713bbe828f23962601d45f7b7d5fea88894b10bc'),
+    ('https://files.pythonhosted.org/packages/0d/b3/28db333a97719943051dfd3fab36867ef63ba960b3ee39170d60d99bc502/winrt_windows_storage_streams-4!10.0.28000.3231-py3-none-any.whl',
+     'b6ac387a83520ee3c4f27ee728612c108751fcbeaa1af7cddc75e786ec8fe7c3'),
+    ('https://files.pythonhosted.org/packages/6e/f9/05a17b5add977507d97d6ef48094268f9616743faafef00927f57249e6b4/winrt_windows_foundation-4!10.0.28000.3231-py3-none-any.whl',
+     '6ea26d3eba0a2ca7652f7aabb86d4d6887506a5ea2daad9c5784ee0359d4097d'),
+    ('https://files.pythonhosted.org/packages/d3/9f/457101c97918b7569fc202e776a2ec82b678d2c06f06b48d6dc2b57fb68a/winrt_windows_foundation_collections-4!10.0.28000.3231-py3-none-any.whl',
+     'a4bf6ec4f714c7feb00edb2bb3bd04231828eb81ae7a21ae50c19e3ad703f5a7'),
+    ('https://files.pythonhosted.org/packages/18/67/36e9267722cc04a6b9f15c7f3441c2363321a3ea07da7ae0c0707beb2a9c/typing_extensions-4.15.0-py3-none-any.whl',
+     'f0fa19c6845758ab08074a0cfa8b7aecb71c999ca73d62883bc25cc018c4e548'),
+)
+
+
+def add_winrt(app_dir: Path, licenses: Path, cache: Path):
+    import urllib.parse
+    import urllib.request
+    vendor = app_dir / 'vendor'
+    for url, digest in WINRT_WHEELS:
+        whl = cache / urllib.parse.unquote(url.rsplit('/', 1)[1])
+        if not whl.exists() or sha256(whl) != digest:
+            with urllib.request.urlopen(url, timeout=120) as r:
+                whl.write_bytes(r.read())
+        if sha256(whl) != digest:
+            raise SystemExit(f'{whl.name} sha256 mismatch')
+        with zipfile.ZipFile(whl) as z:
+            for name in z.namelist():
+                if name.endswith('/'):
+                    continue
+                if '.dist-info/' in name:
+                    if name.endswith(('licenses/LICENSE', 'LICENSE')):
+                        (licenses / (name.split('-', 1)[0] + '-LICENSE.txt')).write_bytes(z.read(name))
+                    continue
+                if name.endswith('.pyi') or '__pyinstaller' in name:
+                    continue
+                dest = vendor / name
+                dest.parent.mkdir(parents=True, exist_ok=True)
+                dest.write_bytes(z.read(name))
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('--base', required=True, type=Path, help='base zip or unpacked folder')
@@ -137,6 +185,7 @@ def main():
     shutil.copy2(base / 'base.json', stage / 'base.json')
     shutil.copytree(ROOT / 'LICENSES', stage / 'LICENSES')
     add_pillow(stage / 'app', stage / 'LICENSES', out)
+    add_winrt(stage / 'app', stage / 'LICENSES', out)
     shutil.copy2(ROOT / 'docs' / '사용법.txt', stage / '사용법.txt')
     shutil.copy2(ROOT / 'installer' / 'debug_run.bat', stage / 'debug_run.bat')
     build_launcher(stage / 'POE2Coach.exe', a.launcher)

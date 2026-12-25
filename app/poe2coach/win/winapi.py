@@ -16,6 +16,7 @@ import ctypes
 import os
 import queue
 import subprocess
+import time
 import threading
 from pathlib import Path
 
@@ -694,7 +695,66 @@ def ocr_shot(shot, ctx, language='ko-KR', whole=False, boxes=False):
     return _ocr_box(shot, box, language, 1 if whole else 2, boxes)
 
 
+OCR_MODE = 'compare'     # 'direct' | 'powershell' | 'compare' (direct is used, PowerShell runs after it on the
+                         # same picture only to log speed + agreement; set from settings.ocr_engine by the app)
+
+
 def _ocr_box(shot, box, language, zoom, boxes):
+    """One OCR of part of THIS press's picture. Direct WinRT first (fast, in memory); PowerShell when direct is
+    off or fails. In 'compare' mode PowerShell also reads the same picture afterwards, in the background, and the
+    log gets both times and how much the two agree (numbers only: no screen text in logs)."""
+    if OCR_MODE in ('direct', 'compare'):
+        try:
+            from . import ocr_direct
+            rows, ms = ocr_direct.read(shot, box, language, zoom)
+        except Exception as exc:                       # noqa: BLE001 - PowerShell below
+            if 'DirectLanguageMissing' == type(exc).__name__:
+                raise OcrLanguageMissing(f'{language} OCR 없음') from None
+            print(f'[read] ocr direct unavailable -> PowerShell ({type(exc).__name__}: {str(exc)[:80]})', flush=True)
+        else:
+            res = [(box[0] + l // zoom, box[1] + t // zoom, box[0] + r // zoom, box[1] + b // zoom, x)
+                   for l, t, r, b, x in rows]
+            px = (box[2] - box[0]) * (box[3] - box[1]) * zoom * zoom
+            print(f'[read] ocr direct {ms["ocr"]} ms (crop {ms["crop"]} ms, {px // 1000}k px, {len(res)} lines)',
+                  flush=True)
+            if OCR_MODE == 'compare':
+                _compare_later(shot, box, language, zoom, res, ms['crop'] + ms['ocr'])
+            text = '\n'.join(r[4] for r in res)
+            return (text, res) if boxes else text
+    t0 = time.perf_counter()
+    out = _ocr_box_ps(shot, box, language, zoom, boxes)
+    print(f'[read] ocr powershell {round((time.perf_counter() - t0) * 1000)} ms', flush=True)
+    return out
+
+
+def agreement(a_rows, b_rows) -> dict:
+    """How alike two reads of the same picture are, as numbers only (for the log): lines, letters, same text %."""
+    import difflib
+    ta = '\n'.join(r[4] for r in a_rows)
+    tb = '\n'.join(r[4] for r in b_rows)
+    sm = difflib.SequenceMatcher(None, ta, tb, autojunk=False)
+    return {'lines': (len(a_rows), len(b_rows)), 'chars': (len(ta), len(tb)), 'same': round(sm.ratio() * 100, 1),
+            'equal': ta == tb}
+
+
+def _compare_later(shot, box, language, zoom, direct_rows, direct_ms):
+    import threading
+
+    def go():
+        try:
+            t0 = time.perf_counter()
+            _t, ps_rows = _ocr_box_ps(shot, box, language, zoom, True)
+            ms = round((time.perf_counter() - t0) * 1000)
+            a = agreement(direct_rows, ps_rows)
+            print(f'[read] ocr compare: direct {direct_ms} ms vs powershell {ms} ms · lines {a["lines"][0]}/'
+                  f'{a["lines"][1]} · letters {a["chars"][0]}/{a["chars"][1]} · same {a["same"]}%'
+                  f'{" (identical)" if a["equal"] else ""}', flush=True)
+        except Exception as exc:                       # noqa: BLE001
+            print(f'[read] ocr compare: powershell failed ({type(exc).__name__})', flush=True)
+    threading.Thread(target=go, name='ocr-compare', daemon=True).start()
+
+
+def _ocr_box_ps(shot, box, language, zoom, boxes):
     import tempfile
     import os
     fd, path = tempfile.mkstemp(prefix='poe2-shot-', suffix='.bmp')

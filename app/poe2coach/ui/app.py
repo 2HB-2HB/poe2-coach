@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import re
+import time
 import sys
 from pathlib import Path
 import tkinter as tk
@@ -404,6 +405,14 @@ class App:
         except Exception:
             pass
         root.after(80, self._poll)
+        try:                                             # Windows OCR straight from Python (no PowerShell per read)
+            winapi.OCR_MODE = self.state.settings.ocr_engine if self.state.settings.ocr_engine in (
+                'direct', 'powershell', 'compare') else 'compare'
+            if winapi.OCR_MODE != 'powershell':
+                from ..win import ocr_direct
+                ocr_direct.warm_up()                     # loads the OCR library only; nothing is read
+        except Exception as exc:                         # noqa: BLE001
+            print(f'[read] direct OCR not prepared: {type(exc).__name__}', flush=True)
         from .sync_view import schedule
         schedule(self)                                   # 집·회사 같이 쓰기 (only when connected)
         self.start_client_log()
@@ -1148,6 +1157,7 @@ class App:
         if self.price_tags is not None:
             self.price_tags.hide()                 # nor our price tags
             self._f6_token = self.price_tags.begin()   # closes on click / Esc / leaving the game while read
+        self._f6_t0 = time.perf_counter()
         self.root.after(160, lambda: self._smart_capture(ctx))
 
     def _whole_text(self, shot, ctx, lang):
@@ -1177,8 +1187,13 @@ class App:
         lang = self.state.settings.ocr_language
         marking = self.pages['패시브 길'].marking
 
+        t_start = time.perf_counter()
+
         def work():
+            t_grab = time.perf_counter()
             shot = winapi.grab(ctx)                # the only screen read of this key press
+            self._f6_ms = {'wait': round((t_grab - getattr(self, '_f6_t0', t_start)) * 1000),
+                           'grab': round((time.perf_counter() - t_grab) * 1000)}
             if not shot:
                 return None, '', None
             self._rec = None
@@ -1202,6 +1217,11 @@ class App:
         def done(r):
             self._reading = False
             shot, text, whole = r if r else (None, '', None)
+            ms = getattr(self, '_f6_ms', {})
+            t_done = time.perf_counter()
+            print(f'[read] F6 time: wait {ms.get("wait", "?")} ms · grab {ms.get("grab", "?")} ms · '
+                  f'read {round((t_done - t_start) * 1000) - ms.get("grab", 0)} ms · '
+                  f'press->read {round((t_done - getattr(self, "_f6_t0", t_start)) * 1000)} ms', flush=True)
             rec = getattr(self, '_rec', None)
             if rec is not None and shot:
                 from ..market import reward_pick
