@@ -38,6 +38,27 @@ class Stale(unittest.TestCase):
         with mock.patch.object(prices, '_fetch', return_value={'new': 1}):
             self.assertEqual(prices._get(url, stale_ok=True), {'new': 1})
 
+    def test_time_belongs_to_the_numbers(self):
+        """review ffe1d51: a refresh finishing meanwhile must not put the new time on the old list."""
+        q = 'league=L&type=Currency'
+        url = f'{prices.NINJA}/poe2/api/economy/exchange/current/overview?{q}'
+        old_t = time.time() - 1800
+        old = {'items': [{'id': 'd', 'name': 'Divine Orb'}], 'lines': [{'id': 'd', 'primaryValue': 100}],
+               'core': {'primary': 'exalted', 'rates': {}}}
+        new = {'items': [{'id': 'd', 'name': 'Divine Orb'}], 'lines': [{'id': 'd', 'primaryValue': 200}],
+               'core': {'primary': 'exalted', 'rates': {}}}
+        prices._cache[url] = (old_t, old)
+
+        def refresh_now(u, t):
+            prices._cache[u] = (time.time(), new)          # the background refresh lands at once
+        with mock.patch.object(prices, '_refresh_later', side_effect=refresh_now):
+            a = prices.exchange('L', 'Currency', stale_ok=True)
+        self.assertEqual(a['Divine Orb'], 100)
+        self.assertAlmostEqual(a['_at'], old_t, delta=1)
+        b = prices.exchange('L', 'Currency', stale_ok=True)
+        self.assertEqual(b['Divine Orb'], 200)
+        self.assertGreater(b['_at'], old_t + 1000)
+
 
 if __name__ == '__main__':
     unittest.main()

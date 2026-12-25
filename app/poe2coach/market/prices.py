@@ -73,16 +73,22 @@ def _refresh_later(url, timeout):
 
 
 def _get(url, timeout=12, stale_ok=False):
-    """stale_ok: a list older than 10 min is still answered at once (F6 must not wait up to 14 downloads, review
-    2026-12-25) and fetched again in the background for the next press; up to 2 hours old."""
+    return _get_at(url, timeout, stale_ok)[0]
+
+
+def _get_at(url, timeout=12, stale_ok=False):
+    """(payload, fetched at) taken together from ONE cache entry, so a background refresh finishing meanwhile can't
+    put a new time on old numbers (review ffe1d51). stale_ok: a list older than 10 min is still answered at once
+    (F6 must not wait up to 14 downloads) and fetched again in the background for the next press; up to 2 hours."""
     now = time.time()
     hit = _cache.get(url)
     if hit and now - hit[0] < 600:
-        return hit[1]
+        return hit[1], hit[0]
     if stale_ok and hit and now - hit[0] < 7200:
         _refresh_later(url, timeout)
-        return hit[1]
-    return _fetch(url, timeout)
+        return hit[1], hit[0]
+    data = _fetch(url, timeout)
+    return data, now
 
 
 def _fetch(url, timeout=12):
@@ -152,7 +158,7 @@ def exchange(league: str, kind: str = 'Currency', stale_ok=False) -> dict:
     """{'Regal Orb': value, ...} in the primary unit (poe.ninja 2025+ format: lines carry ids, items carry names),
     plus '_unit' (e.g. 'divine') and '_rates' ({'exalted': 195.5, ...} = how many of each per 1 primary)."""
     q = urllib.parse.urlencode({'league': league, 'type': kind})
-    data = _get(f'{NINJA}/poe2/api/economy/exchange/current/overview?{q}', stale_ok=stale_ok)
+    data, fetched = _get_at(f'{NINJA}/poe2/api/economy/exchange/current/overview?{q}', stale_ok=stale_ok)
     names = {i.get('id'): i.get('name') for i in (data.get('items') or []) if isinstance(i, dict)}
     core = data.get('core') or {}
     for i in core.get('items') or []:
@@ -170,8 +176,7 @@ def exchange(league: str, kind: str = 'Currency', stale_ok=False) -> dict:
     out['_spark'] = spark                      # 7-day change % and daily points, for the F7 window
     out['_unit'] = core.get('primary') or 'chaos'
     out['_rates'] = dict(core.get('rates') or {})
-    hit = _cache.get(f'{NINJA}/poe2/api/economy/exchange/current/overview?{q}')
-    out['_at'] = hit[0] if hit else time.time()     # when this list was fetched (an old one may be answered)
+    out['_at'] = fetched                            # when THESE numbers were fetched (an old list may be answered)
     return out
 
 
