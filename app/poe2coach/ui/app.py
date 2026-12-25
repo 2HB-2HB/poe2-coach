@@ -1332,6 +1332,14 @@ class App:
             return
         self._temple_check(ctx, tree, shot, text)
 
+    def _press_stale(self, seq, what) -> bool:
+        """A later step of an older F6 press: a newer press came, so this one shows, records and changes nothing
+        (its answer would land on the newer press's card, tags or capture record)."""
+        if seq is not None and getattr(self, '_f6_seq', seq) != seq:
+            print(f'[read] F6 {what}: older press, answer dropped', flush=True)
+            return True
+        return False
+
     def _temple_check(self, ctx, tree, shot, text):
         """The Atziri's Temple console on screen? Its board and received cards are read from THIS press's picture
         (no new screen read); anything else goes on to the reward-list check."""
@@ -1352,6 +1360,8 @@ class App:
             return res
 
         def done(res):
+            if self._press_stale(seq, 'temple'):
+                return
             info = TR.summary(res)
             print(f'[read] F6 temple: found {res["found"]} · {res["ms"]} ms · fit {info["fit"]} · atziri '
                   f'{info["atziri"]} · rooms {info["rooms"]} · paths {info["paths"]} · unsure {info["unknown"]} · '
@@ -1359,12 +1369,12 @@ class App:
             if not res['found']:
                 self._reward_check(ctx, tree, shot, text)
                 return
-            self._note_capture(temple=info)
             self._temple_found(ctx, res, info, seq, token)
 
         def fail(exc):
             print(f'[read] F6 temple check failed: {str(exc).splitlines()[0][:120]}', flush=True)
-            self._reward_check(ctx, tree, shot, text)
+            if not self._press_stale(seq, 'temple'):
+                self._reward_check(ctx, tree, shot, text)
         run_bg(self.root, work, done, fail=fail)
 
     def _temple_found(self, ctx, res, info, seq=None, token=None):
@@ -1384,6 +1394,7 @@ class App:
             return
         if pt is not None and token is not None:
             pt.done(token)
+        self._note_capture(temple=info)
         unsure = [cell for cell, (kind, _s) in res['cells'].items() if kind == 'unknown']
         page.apply_read(TR.to_grid(res['cells'], page.grid_), TR.card_types(res['cards']), unsure)
         self.state.status(f'사원 콘솔을 읽었어요: 방 {info["rooms"]} · 길 {info["paths"]} · 받은 카드 '
@@ -1424,6 +1435,8 @@ class App:
         from ..market import reward_pick
         settings = self.state.settings
         lang = settings.ocr_language
+        seq = getattr(self, '_f6_seq', None)          # this press: an older one's late answer is dropped
+        held = {}                                     # this call's price tags (never another press's)
         if not text or not reward_pick.maybe_reward_text(text):
             self._smart_rest(ctx, tree, shot, text)   # nothing price-like near the mouse: no network, carry on
             return
@@ -1487,21 +1500,21 @@ class App:
             if not reward_pick.same_league(settings.league, meta.get('league')):
                 for g in tags:
                     g.pop('best', None)                # other league's prices: no "pick this" mark
-            self._reward_tags = tags if len(tags) >= 2 else []
+            held['tags'] = tags if len(tags) >= 2 else []
             return reward_pick.card_rows(reward_pick.rank(choices, table), meta, settings_league=settings.league,
                                          near=near_names, unsure=unsure)
 
         token = getattr(self, '_f6_token', None)
 
         def done(rows):
+            if self._press_stale(seq, 'rewards'):
+                return
             if rows:
                 if self._reward_gone(token):
-                    self._reward_tags = []
                     return
                 self._note_capture(card=[r[0] for r in rows])
                 self.state.status('보상 시세를 비교했어요 (게임 위 카드).')
-                tags = getattr(self, '_reward_tags', None) or []
-                self._reward_tags = []
+                tags = held.get('tags') or []
                 if tags and self.price_tags is not None and getattr(self.state.settings, 'reward_tags', True):
                     l, t, r, b = ctx[2:6]
                     self.price_tags.show(tags, (l, t, r, b), 25)
@@ -1512,11 +1525,14 @@ class App:
 
         def fail(exc):
             print(f'[read] F6 rewards failed: {str(exc).splitlines()[0][:120]}', flush=True)
-            self._smart_rest(ctx, tree, shot, text)
+            if not self._press_stale(seq, 'rewards'):
+                self._smart_rest(ctx, tree, shot, text)
         run_bg(self.root, work, done, fail=fail, state=self.state, busy='보상 시세 확인 중...')
 
     def _smart_rest(self, ctx, tree, shot, text):
         token = getattr(self, '_f6_token', None)       # this press (a newer one must not get its answer)
+        seq = getattr(self, '_f6_seq', None)
+        held = {}                                     # this call's price tags
         from .. import builds_store
         from ..passive.tree import CLASS_KO
         card = self.state.settings.advice_card
@@ -1594,7 +1610,7 @@ class App:
             try:                                   # a reward list away from the mouse (same picture)
                 res = reward_pick.price_choices(whole, league, self._whole_rows(shot))
                 rows = res[0]
-                self._reward_tags = res[2] if len(res) > 2 else []
+                held['tags'] = res[2] if len(res) > 2 else []
                 self._note_capture(reward={'away_from_mouse': True, 'one_list': len(res) > 2,
                                            'region': _region(res[2]) if len(res) > 2 else None,
                                            'tags': [{k: g.get(k) for k in TAG_KEYS if k in g}
@@ -1605,6 +1621,8 @@ class App:
             return None, rows
 
         def done(r):
+            if self._press_stale(seq, 'level/tree'):
+                return
             lv2, rows = r
             if lv2:
                 self._level_found(ctx, lv2)
@@ -1635,11 +1653,9 @@ class App:
                 return
             if rows:
                 if self._reward_gone(token):
-                    self._reward_tags = []
                     return
                 self.state.status('보상 시세를 비교했어요 (게임 위 카드).')
-                tags = getattr(self, '_reward_tags', None) or []
-                self._reward_tags = []
+                tags = held.get('tags') or []
                 if tags and self.price_tags is not None and getattr(self.state.settings, 'reward_tags', True):
                     self.price_tags.show(tags, tuple(ctx[2:6]), 25)
                 self._note_capture(card=[r[0] for r in rows])

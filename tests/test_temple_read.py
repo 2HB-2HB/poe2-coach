@@ -229,6 +229,46 @@ class F6Answer(unittest.TestCase):
         self.assertLess(abs(tags[0]['at'][0] - x) + abs(tags[0]['at'][1] - y), 6)
 
 
+@unittest.skipIf(Image is None, 'Pillow missing')
+class OlderPress(unittest.TestCase):
+    """Press A's temple check finishing after press B started: A goes no further (not found, failed or found)."""
+
+    def run_check(self, outcome, newer):
+        import types
+        from poe2coach.ui import app as appmod
+        calls = []
+        app = types.SimpleNamespace(_f6_seq=1, _f6_token=None, root=None, price_tags=None,
+                                    _reward_check=lambda *a: calls.append('rewards'),
+                                    _temple_found=lambda *a: calls.append('found'),
+                                    _note_capture=lambda **k: calls.append('note'))
+        app._press_stale = lambda seq, what: appmod.App._press_stale(app, seq, what)
+        shot = appmod.winapi.Shot((10, 10, bytes(400)))
+        shot.game = (0, 0, 10, 10)
+
+        def fake_run_bg(root, work, done, fail=None, **k):
+            if newer:
+                app._f6_seq = 2                       # press B came while A was being read
+            if outcome == 'error':
+                fail(RuntimeError('x'))
+            else:
+                done({'found': outcome == 'found', 'fit': 1.0, 'atziri': 0.9, 'cells': {}, 'cards': [], 'ms': 1,
+                      'diamond': None})
+        old = appmod.run_bg
+        appmod.run_bg = fake_run_bg
+        try:
+            appmod.App._temple_check(app, (0, 0, 0, 0, 10, 10, 1), None, shot, '')
+        finally:
+            appmod.run_bg = old
+        return calls
+
+    def test_older_press_stops(self):
+        for outcome in ('missing', 'error', 'found'):
+            self.assertEqual(self.run_check(outcome, newer=True), [], outcome)
+        self.assertEqual(self.run_check('missing', newer=False), ['rewards'])
+        self.assertEqual(self.run_check('error', newer=False), ['rewards'])
+        self.assertEqual(self.run_check('found', newer=False), ['found'])
+
+
 class PinnedTags(unittest.TestCase):
     def test_one_tag_per_cell(self):
         from poe2coach.ui.app import temple_tags
