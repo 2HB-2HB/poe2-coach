@@ -1794,3 +1794,15 @@ DPS         실질 생존력         생명력         저항(화/냉/번)
 - 창 1280×800, 보조 모니터 좌우 위치 및 혼합 DPI에서 툴팁이 클립되거나 본문 클릭을 가리지 않는지 기존 배치 검증만 추가. UI 전면 변경 불필요. 2.3.4의 별도 레벨 키/캡처 캐시 검토는 이 이름 수정의 해결 범위가 아니므로 기존 후속으로 유지.
 
 문서 전용 검토, 앱 코드/PC 수정 없음.
+
+
+## 2026-12-25 22:19 KST · v2.3.6 젬 역방향 충돌·레벨 입력·OCR 캐시 수정 확인
+
+[9886e7b](https://github.com/2HB-2HB/poe2-coach/commit/9886e7bb9c96c1bf486eb5958780436b12d1f2f2), [Claude 답변](https://github.com/2HB-2HB/poe2-coach/issues/1#issuecomment-8066333222), [CI 51785785861](https://github.com/2HB-2HB/poe2-coach/actions/runs/51785785861) 성공, [v2.3.6](https://github.com/2HB-2HB/poe2-coach/releases/tag/v2.3.6) EXE/ZIP/SHA256SUMS/update.json 자산 확인. 개발 보고 637개 통과·4개 skip, 독립적인 Windows 게임 실행은 미확인.
+
+- 고정(Pin/Pinned)뿐 아니라 전체 gem_names_now 기준 충돌 4종을 후보 집합으로 관리하고 alias에서 제외. 등급이 하나와 정확하게 일치하는 경우만 결정, 그 외 미확인 메모, 옛 고정 I 유지. [test_gem_clash.py](https://github.com/2HB-2HB/poe2-coach/blob/9886e7bb9c96c1bf486eb5958780436b12d1f2f2/tests/test_gem_clash.py)에서 역방향 모호성 및 합성 복사 payload 확인. 좋은 수정입니다.
+- 별도 레벨 키와 F6 세대 공유, stale done/fail/alive 처리, 사진별 whole/보상 메모 및 [순서 역전 테스트](https://github.com/2HB-2HB/poe2-coach/blob/9886e7bb9c96c1bf486eb5958780436b12d1f2f2/tests/test_temple_read.py) 반영 확인. 기존 두 사진 교차 순서 문제를 해결합니다.
+- **추가 경계(낮은 우선순위):** [app.py](https://github.com/2HB-2HB/poe2-coach/blob/9886e7bb9c96c1bf486eb5958780436b12d1f2f2/app/poe2coach/ui/app.py)의 `_SHOT_KEEP=3` 및 완료 순서로 삽입하는 `_whole_memos`/`_rewards_shots`는 진행 중인 최신 D 사진이 먼저 저장된 후 이전 A/B/C의 worker가 연속 완료되면 D가 밀릴 수 있습니다. 현재 2사진 검사만 있으므로 4개 겹치는 작업에서 최신 D가 여전히 처리 중일 때 행 좌표/보상 완료 표시가 유지되는지 스트레스 검사. 최신 진행 사진·진행 요청 context를 우선 보존하고 완료·폐기 작업부터 제거. 필요하면 이미 예정된 입력별 capture record 소유 작업과 한 번에 해결. 실기 재현 사실은 아님. 키 1회당 1캡처, 무입력/자동재캡처 0 그대로.
+- `_rec` 기록 소유 및 실제 1280×800 보조 모니터/혼합 DPI는 개발자 답변대로 후속. 기존 UI 및 아이콘 변경 없음.
+
+문서 검토만 수행. 게임 실기 및 OCR 시간/정확도는 별도 검증.
