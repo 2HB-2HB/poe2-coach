@@ -158,7 +158,13 @@ def exchange(league: str, kind: str = 'Currency', stale_ok=False) -> dict:
     """{'Regal Orb': value, ...} in the primary unit (poe.ninja 2025+ format: lines carry ids, items carry names),
     plus '_unit' (e.g. 'divine') and '_rates' ({'exalted': 195.5, ...} = how many of each per 1 primary)."""
     q = urllib.parse.urlencode({'league': league, 'type': kind})
-    data, fetched = _get_at(f'{NINJA}/poe2/api/economy/exchange/current/overview?{q}', stale_ok=stale_ok)
+    url = f'{NINJA}/poe2/api/economy/exchange/current/overview?{q}'
+    if stale_ok:
+        data, fetched = _get_at(url, stale_ok=True)
+    else:
+        data = _get(url)
+        hit = _cache.get(url)
+        fetched = hit[0] if hit and hit[1] is data else time.time()
     names = {i.get('id'): i.get('name') for i in (data.get('items') or []) if isinstance(i, dict)}
     core = data.get('core') or {}
     for i in core.get('items') or []:
