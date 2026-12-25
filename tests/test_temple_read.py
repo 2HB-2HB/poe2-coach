@@ -348,7 +348,8 @@ class WholeMemoPerPicture(unittest.TestCase):
         import types
         from poe2coach.ui import app as appmod
         app = types.SimpleNamespace(_note_capture=lambda **k: None)
-        for name in ('_whole_memo_of', '_whole_rows', '_mark_rewards_done', '_rewards_done_for'):
+        for name in ('_whole_memo_of', '_whole_rows', '_mark_rewards_done', '_rewards_done_for',
+                     '_shot_from_press', '_press_of', '_keep_newest'):
             setattr(app, name, getattr(appmod.App, name).__get__(app))
         shot_a, shot_b = ('A',), ('B',)
         old = appmod.winapi.ocr_shot
@@ -364,6 +365,29 @@ class WholeMemoPerPicture(unittest.TestCase):
         app._mark_rewards_done(shot_a)
         self.assertTrue(app._rewards_done_for(shot_b) and app._rewards_done_for(shot_a))
         self.assertFalse(app._rewards_done_for(('C',)))
+
+    def test_newest_press_kept_when_older_ones_finish_later(self):
+        import types
+        from poe2coach.ui import app as appmod
+        app = types.SimpleNamespace(_note_capture=lambda **k: None)
+        for name in ('_whole_memo_of', '_whole_rows', '_mark_rewards_done', '_rewards_done_for',
+                     '_shot_from_press', '_press_of', '_keep_newest'):
+            setattr(app, name, getattr(appmod.App, name).__get__(app))
+        shots = {n: (n,) for n in 'ABCD'}
+        for i, n in enumerate('ABCD'):
+            app._shot_from_press(shots[n], i + 1)              # presses A=1 .. D=4
+        old = appmod.winapi.ocr_shot
+        appmod.winapi.ocr_shot = lambda shot, *a, **k: (shot[0], [(shot[0], 0, 0, 1, 1)])
+        try:
+            for n in 'DABC':                                   # newest D first, then the older workers
+                appmod.App._whole_text(app, shots[n], None, 'ko')
+                app._mark_rewards_done(shots[n])
+        finally:
+            appmod.winapi.ocr_shot = old
+        self.assertEqual(app._whole_rows(shots['D']), [('D', 0, 0, 1, 1)])
+        self.assertTrue(app._rewards_done_for(shots['D']))
+        self.assertEqual(app._whole_rows(shots['A']), [])        # the oldest press went first
+        self.assertFalse(app._rewards_done_for(shots['A']))
 
 
 class PinnedTags(unittest.TestCase):

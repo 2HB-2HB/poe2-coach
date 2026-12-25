@@ -1184,12 +1184,30 @@ class App:
         whole, rows = res if isinstance(res, tuple) else (res, [])
         with _SHOT_LOCK:                           # one entry per picture: a late older press never wipes this one's
             memos = [m for m in getattr(self, '_whole_memos', []) if m[0] is not shot]
-            self._whole_memos = (memos + [(shot, whole, rows)])[-_SHOT_KEEP:]
+            self._whole_memos = self._keep_newest(memos + [(shot, whole, rows)], lambda m: m[0])
         self._note_capture(whole_lines=[list(r) for r in rows] if rows else (whole or '').splitlines())
         return whole
 
     def _note_capture(self, **facts):
         note_capture(self, **facts)
+
+    def _shot_from_press(self, shot, press):
+        """Which press took this picture (worker thread): full memos drop the OLDEST press's picture first,
+        never the newest press's one because older workers finished later."""
+        with _SHOT_LOCK:
+            known = [p for p in getattr(self, '_shot_presses', []) if p[0] is not shot]
+            self._shot_presses = (known + [(shot, press)])[-_SHOT_KEEP * 4:]
+
+    def _press_of(self, shot):
+        return next((n for s, n in getattr(self, '_shot_presses', []) if s is shot), -1)
+
+    def _keep_newest(self, items, shot_of):
+        """At most _SHOT_KEEP entries, by press number (newest kept); call with _SHOT_LOCK held."""
+        if len(items) <= _SHOT_KEEP:
+            return items
+        ranked = sorted(range(len(items)), key=lambda i: (self._press_of(shot_of(items[i])), i))
+        keep = set(ranked[-_SHOT_KEEP:])
+        return [x for i, x in enumerate(items) if i in keep]
 
     def _whole_memo_of(self, shot):
         with _SHOT_LOCK:
@@ -1204,7 +1222,7 @@ class App:
         """This picture's reward list was priced: the later steps of the same press don't price it again."""
         with _SHOT_LOCK:
             done = [s for s in getattr(self, '_rewards_shots', []) if s is not shot]
-            self._rewards_shots = (done + [shot])[-_SHOT_KEEP:]
+            self._rewards_shots = self._keep_newest(done + [shot], lambda s: s)
 
     def _rewards_done_for(self, shot) -> bool:
         with _SHOT_LOCK:
@@ -1219,10 +1237,13 @@ class App:
         marking = self.pages['패시브 길'].marking
 
         t_start = time.perf_counter()
+        press = getattr(self, '_f6_seq', 0)        # this press's number, taken on the Tk thread
 
         def work():
             t_grab = time.perf_counter()
             shot = winapi.grab(ctx)                # the only screen read of this key press
+            if shot:
+                self._shot_from_press(shot, press)
             self._f6_ms = {'wait': round((t_grab - getattr(self, '_f6_t0', t_start)) * 1000),
                            'grab': round((time.perf_counter() - t_grab) * 1000)}
             if not shot:
