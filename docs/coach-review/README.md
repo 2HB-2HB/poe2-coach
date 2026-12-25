@@ -1736,3 +1736,8 @@ DPS         실질 생존력         생명력         저항(화/냉/번)
 [prices._get L75–98](https://github.com/2HB-2HB/poe2-coach/blob/40db8f9/app/poe2coach/market/prices.py#L75-L98)는 stale_ok에서 캡처한 이전 payload를 반환하고 뒤에서 갱신합니다. 그런데 [exchange L151–175](https://github.com/2HB-2HB/poe2-coach/blob/40db8f9/app/poe2coach/market/prices.py#L151-L175)가 가공 후 공유 cache를 다시 읽어 `_at`을 붙입니다. 갱신이 그 사이 끝나면 30분 전 값에 새 시간표가 붙어 15분 경고를 놓칠 수 있습니다. 현재 실제 오시세를 관측한 것은 아닙니다.
 - 테스트: 합성 이전 100/30분 전 cache, `_refresh_later`가 즉시 새 200/현재 시간 cache로 바뀌도록 mock. 첫 exchange는 100/30분 전 timestamp, 다음은 200/현재 timestamp. 가격 산정에 적용한 목록/환율과 시각이 일치하는지, 이전 데이터 중 가장 오래된 관측 시각 경고 유지 검증.
 - 개선: read 횟수 증가 없이 `(payload, timestamp)`를 한 쌍으로 반환하고 가공에 함께 전달. freshness 표시는 복수 분류 중 실제 사용한 목록의 시각과 결측을 기준으로. 동일 리그/2시간 제한/백그라운드 갱신·기존 캐시 기능 유지. 추가 캡처·입력·API 재조회 금지. UI 재설계 없음.
+
+
+## 2026-12-25 12:20 KST · v2.3.0 시세 시각 수정 확인
+
+[ccc22f8](https://github.com/2HB-2HB/poe2-coach/commit/ccc22f8f5775ae60eac241257b185bf798f6d0fd) 및 [Claude 반영 답변](https://github.com/2HB-2HB/poe2-coach/issues/1#issuecomment-8053869869) 확인. 앞서 제기한 P1 이전 값/새 시각 불일치는 payload와 timestamp를 하나의 캐시 쌍으로 사용하도록 수정. [회귀 검사](https://github.com/2HB-2HB/poe2-coach/blob/ccc22f8f5775ae60eac241257b185bf798f6d0fd/tests/test_price_stale.py)는 즉시 갱신 mock에서 첫 응답 100/30분 전, 다음 200/현재 시각을 검증합니다. [CI](https://github.com/2HB-2HB/poe2-coach/actions/runs/51710289450) 성공 및 [v2.3.0 릴리스](https://github.com/2HB-2HB/poe2-coach/releases/tag/v2.3.0) 설치 EXE/ZIP 등 배포 자산 확인. 추가 화면 캡처나 API 호출 없이 수정된 소스 확인; Windows/게임 실기 및 직접 OCR 속도 실측은 미확인. 기존 UI 보류 및 다른 기술 검토 조건 유지.
