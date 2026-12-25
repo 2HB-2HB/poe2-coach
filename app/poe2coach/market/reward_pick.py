@@ -28,7 +28,7 @@ def priced_names(league: str) -> tuple[dict, dict, str]:
     out, rates, unit = {}, {}, 'divine'
     for kind in prices.EXCHANGE_TYPES:
         try:
-            table = prices.exchange(lg, kind)
+            table = prices.exchange(lg, kind, stale_ok=True)    # older than 10 min: answer now, refresh behind
         except prices.MarketError:
             continue
         if not rates and table.get('_rates'):

@@ -182,7 +182,21 @@ def name_index(tree):
 def nodes_from_ocr(tree, text, idx=None, fuzzy=True):
     """Tree nodes whose name is a line of the OCR'd tooltip (exact first, then close matches)."""
     import difflib
+    import re
     idx = idx or name_index(tree)
+    # a letter OCR could not read ("굳센 ?" ) stands for exactly one syllable: the name counts only when exactly
+    # one node name fits (user 2026-12-25, same rule as reward names)
+    for raw in (text or '').splitlines():
+        marked = re.sub('[?？□■口]', '\0', raw)
+        if '\0' not in marked:
+            continue
+        core = ''.join(ch for ch in marked if ch.isalnum() or ch == '\0').casefold()
+        if not 3 <= len(core) <= 30 or core.count('\0') > max(1, len(core) // 4):
+            continue
+        pat = re.compile('^' + ''.join('[가-힣]' if ch == '\0' else re.escape(ch) for ch in core) + '$')
+        fits = [k for k in idx if pat.match(k)]
+        if len(fits) == 1:
+            return idx[fits[0]]
     lines = [_norm(ln) for ln in (text or '').splitlines()]
     lines = [ln for ln in lines if 2 <= len(ln) <= 30]
     exact = []

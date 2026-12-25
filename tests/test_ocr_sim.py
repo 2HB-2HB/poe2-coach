@@ -44,5 +44,17 @@ class Sim(unittest.TestCase):
         self.assertTrue(not got or got[0]['shown'] != '기폭' or got[0].get('ambiguous'))
 
 
+class PassiveMark(unittest.TestCase):
+    def test_one_fit_node_name(self):
+        import os
+        tf = os.environ.get('POE2COACH_TREE')
+        if not tf or not Path(tf).exists():
+            self.skipTest('no tree file')
+        from poe2coach.passive import tree as T, triangulate as G
+        t = T.load(Path(tf))
+        got = G.nodes_from_ocr(t, '토템 ?명력')
+        self.assertTrue(got and all(n.ko == '토템 생명력' for n in got))
+
+
 if __name__ == '__main__':
     unittest.main()

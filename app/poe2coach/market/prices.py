@@ -52,11 +52,41 @@ class MarketError(RuntimeError):
     pass
 
 
-def _get(url, timeout=12):
+_refreshing = set()
+
+
+def _refresh_later(url, timeout):
+    """Fetch a stale list again in the background (network only, nothing read from the screen)."""
+    import threading
+    if url in _refreshing:
+        return
+    _refreshing.add(url)
+
+    def go():
+        try:
+            _fetch(url, timeout)
+        except Exception:                              # noqa: BLE001 - the old list stays
+            pass
+        finally:
+            _refreshing.discard(url)
+    threading.Thread(target=go, name='price-refresh', daemon=True).start()
+
+
+def _get(url, timeout=12, stale_ok=False):
+    """stale_ok: a list older than 10 min is still answered at once (F6 must not wait up to 14 downloads, review
+    2026-12-25) and fetched again in the background for the next press; up to 2 hours old."""
     now = time.time()
     hit = _cache.get(url)
     if hit and now - hit[0] < 600:
         return hit[1]
+    if stale_ok and hit and now - hit[0] < 7200:
+        _refresh_later(url, timeout)
+        return hit[1]
+    return _fetch(url, timeout)
+
+
+def _fetch(url, timeout=12):
+    now = time.time()
     req = urllib.request.Request(url, headers={'User-Agent': 'POE2-Coach/1.0 (personal tool)',
                                                'Accept': 'application/json'})
     try:
@@ -118,11 +148,11 @@ def current_league() -> str | None:
     return None
 
 
-def exchange(league: str, kind: str = 'Currency') -> dict:
+def exchange(league: str, kind: str = 'Currency', stale_ok=False) -> dict:
     """{'Regal Orb': value, ...} in the primary unit (poe.ninja 2025+ format: lines carry ids, items carry names),
     plus '_unit' (e.g. 'divine') and '_rates' ({'exalted': 195.5, ...} = how many of each per 1 primary)."""
     q = urllib.parse.urlencode({'league': league, 'type': kind})
-    data = _get(f'{NINJA}/poe2/api/economy/exchange/current/overview?{q}')
+    data = _get(f'{NINJA}/poe2/api/economy/exchange/current/overview?{q}', stale_ok=stale_ok)
     names = {i.get('id'): i.get('name') for i in (data.get('items') or []) if isinstance(i, dict)}
     core = data.get('core') or {}
     for i in core.get('items') or []:
