@@ -33,6 +33,7 @@ class TemplePage(ttk.Frame):
         self.focus_rec = None
         self.hover = None
         self._icons = {}
+        self.unsure = set()              # cells the F6 read saw something on but couldn't name (확인 필요)
 
         ttk.Label(self, text='바알 사원(앗지리의 사원) 배치 도우미: 지금 사원 모습을 칸에 찍어 넣고, 받은 방 카드를 '
                              '오른쪽에 고르면 "이 카드 → 이 칸"을 추천해요. 규칙과 점수는 커뮤니티 규칙 기반 추정이고, '
@@ -124,8 +125,9 @@ class TemplePage(ttk.Frame):
         ttk.Label(mid, text='왼쪽 클릭 = 고른 방 놓기 · 오른쪽 클릭 = 지우기/등급 정하기/현관·석실 옮기기 · '
                             '초록 테두리 = 놓을 수 있는 칸 · 금색 번호 = 추천 순서',
                   foreground=COLORS['dim'], wraplength=px(600)).pack(anchor='w')
-        ttk.Label(mid, text='게임 화면에서 읽기: 사원 콘솔 스크린샷을 받으면 붙일 예정 (지금은 직접 찍어 넣기)',
-                  foreground=COLORS['dim']).pack(anchor='w', pady=(4, 0))
+        ttk.Label(mid, text='게임에서 읽기: 사원 콘솔을 열고 F6 한 번 → 칸과 받은 카드를 그대로 가져와요. '
+                            '주황 칸 = 뭔가 있는데 못 알아본 칸 (확인 필요, 직접 골라 줘).',
+                  foreground=COLORS['dim'], wraplength=px(600)).pack(anchor='w', pady=(4, 0))
         # the hand: the cards really got (icon + name + ✕), and one picker to add the next one (max 6)
         self.hand = [c for c in saved['cards'] if c][:6]
         self.hand_box = ttk.Frame(side)
@@ -207,10 +209,11 @@ class TemplePage(ttk.Frame):
             self.draw()
 
     def _cells(self):
-        """All grid cells, plus Atziri's chamber when it sits outside the grid."""
+        """All grid cells, plus the entrance and Atziri's chamber when they sit outside the grid."""
         out = [(r, c) for r in range(T.N) for c in range(T.N)]
-        if self.grid_.atziri not in out:
-            out.append(self.grid_.atziri)
+        for fixed in (self.grid_.entrance, self.grid_.atziri):
+            if fixed not in out:
+                out.append(fixed)
         return out
 
     def centre(self, cell):
@@ -222,7 +225,7 @@ class TemplePage(ttk.Frame):
         u = (x - self.ox - self.h * 9) / self.h
         v = (y - 20 - self.h) / self.h
         c, r = round((u + v) / 2), round((v - u) / 2)
-        if (0 <= r < T.N and 0 <= c < T.N) or (r, c) == self.grid_.atziri:
+        if (0 <= r < T.N and 0 <= c < T.N) or (r, c) in (self.grid_.atziri, self.grid_.entrance):
             cx, cy = self.centre((r, c))
             if abs(x - cx) + abs(y - cy) <= self.h:
                 return (r, c)
@@ -249,11 +252,15 @@ class TemplePage(ttk.Frame):
             e = ev.get(cell)
             if e and e['powered'] is False:
                 outline, width = COLORS['bad'], 2
+            if cell in self.unsure and t is None:
+                outline, width = '#f0954a', 2
             if cell == self.hover:
                 outline, width = '#ffffff', 2
             pts = (x, y - self.h + 1, x + self.h - 1, y, x, y + self.h - 1, x - self.h + 1, y)
             cv.create_polygon(*pts, fill=fill, outline=outline, width=width)
             if t is None:
+                if cell in self.unsure:
+                    cv.create_text(x, y, text='?', fill='#f0954a', font=FONT_B)
                 continue
             img = self.room_icon(t, 2 if self.h >= 24 else 3)
             if img:
@@ -293,6 +300,7 @@ class TemplePage(ttk.Frame):
         if cell is None:
             return
         g = self.grid_
+        self.unsure.discard(cell)            # the player looked at this cell
         if self.pick == ERASE:
             if cell in g.cells:
                 self._remember()
@@ -341,6 +349,9 @@ class TemplePage(ttk.Frame):
             m.add_cascade(label='등급 ▸', menu=sub)
         # board editing (where the entrance / Atziri are) kept apart from the room actions
         edit = []
+        if cell == g.entrance and g.entrance != T.DEFAULT_ENTRANCE:
+            edit.append(('현관을 게임 자리(왼쪽 아래 변 가운데 바깥)로',
+                         lambda: self._do(lambda: setattr(g, 'entrance', T.DEFAULT_ENTRANCE))))
         if cell == g.atziri and g.atziri != T.DEFAULT_ATZIRI:
             edit.append(('앗지리 석실을 기본 자리(판 위쪽 바깥)로',
                          lambda: self._do(lambda: setattr(g, 'atziri', T.DEFAULT_ATZIRI))))
@@ -435,6 +446,17 @@ class TemplePage(ttk.Frame):
             self.hand.remove(rec['card'])
         self.changed()
 
+    def apply_read(self, grid, cards, unsure=()):
+        """An F6 read of the game's temple console: the board and the received cards as the game shows them
+        (undo brings the old board back). Cells read as 'unknown' are marked 확인 필요."""
+        self._remember()
+        grid.max_tier = self.grid_.max_tier
+        self.grid_ = grid
+        self.unsure = set(unsure)
+        self.hand = list(cards)[:6]
+        self.msg.set('')
+        self.changed()
+
     # ------------------------------------------------------------------ refresh
     def cards(self):
         return list(self.hand) + [''] * (6 - len(self.hand))
@@ -445,7 +467,9 @@ class TemplePage(ttk.Frame):
     def changed(self):
         goal = self.goal_key()
         self.idea.set('목표 요령: ' + T.GOALS[goal][1])
-        self.recs = T.recommend(self.grid_, self.cards(), goal)
+        # a cell read as "something there, not sure what" is never suggested (it may not be free)
+        self.recs = [r for r in T.recommend(self.grid_, self.cards(), goal, top=6 + len(self.unsure))
+                     if r['cell'] not in self.unsure][:6]
         self.focus_rec = None
         self._fill_hand()
         self._fill_recs()

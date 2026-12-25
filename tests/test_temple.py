@@ -151,12 +151,12 @@ class Tiers(unittest.TestCase):
 
 class Suggest(unittest.TestCase):
     def test_atziri_goal_walks_the_path(self):
-        g = T.Grid(entrance=(8, 4), atziri=(0, 4))
-        g = T.Grid()                                                  # default spots: Atziri above (0, 4)
-        self.assertEqual(T.route_steps(g), 8)
+        g = T.Grid()            # game spots: entrance below (8, 4), Atziri above (0, 4), both outside the grid
+        self.assertEqual((g.entrance, g.atziri), ((9, 4), (-1, 4)))
+        self.assertEqual(T.route_steps(g), 9)
         recs = T.recommend(g, ['Path', 'Garrison'], 'atziri')
         self.assertEqual(recs[0]['card'], 'Path')
-        self.assertEqual(recs[0]['cell'], (7, 4))
+        self.assertEqual(recs[0]['cell'], (8, 4))
         self.assertTrue(any('앗지리까지' in n for n in recs[0]['notes']))
 
     def test_suggestions_are_legal_and_explained(self):
@@ -198,13 +198,15 @@ class Suggest(unittest.TestCase):
         self.assertEqual(g.entrance, (8, 7))
         g = T.Grid.from_dict({'layout': 2, 'entrance': [8, 4], 'atziri': [0, 4], 'cells': []})
         self.assertEqual(g.atziri, (-1, 4))                                       # 1.0.92 spot moved too
-        g = T.Grid.from_dict({'layout': 3, 'entrance': [8, 8], 'atziri': [0, 0], 'cells': []})
+        g = T.Grid.from_dict({'layout': 3, 'entrance': [8, 4], 'atziri': [-1, 4], 'cells': []})
+        self.assertEqual(g.entrance, (9, 4))                                      # 2.3.1: measured spot
+        g = T.Grid.from_dict({'layout': 4, 'entrance': [8, 8], 'atziri': [0, 0], 'cells': []})
         self.assertEqual(g.entrance, (8, 8))
 
-    def test_no_screen_reading_yet(self):
-        self.assertFalse(T.SCREEN_READ_READY)
-        with self.assertRaises(NotImplementedError):
-            T.from_screen(None)
+    def test_planner_reads_no_screen(self):
+        src = (T.paths.PACKAGE / 'temple.py').read_text(encoding='utf-8')
+        for bad in ('grab(', 'capture_screen', 'ImageGrab'):
+            self.assertNotIn(bad, src)
         src = (ROOT / 'app' / 'poe2coach' / 'ui' / 'page_temple.py').read_text(encoding='utf-8')
         for word in ('grab(', 'capture_screen', 'read_clipboard', 'after(1000'):
             self.assertNotIn(word, src)

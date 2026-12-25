@@ -1,13 +1,13 @@
 """Atziri's Temple (앗지리의 사원, "바알 사원") planner: 9x9 room grid, room tiers from neighbours, generator
 power, and "this card -> this cell" suggestions for a chosen goal.
 
-Everything here is worked out from what the player enters in the app. Nothing reads the screen yet:
-`from_screen` is the place for a later one-picture-per-key read (icon matching per cell + the 6 cards), once
-temple console screenshots exist. Room data: data/temple/temple.json (tools/temple_data.py).
+Everything here is worked out from the board in the app: entered by hand, or read from the game's console by one
+F6 press (temple_read.py). Room data: data/temple/temple.json (tools/temple_data.py).
 
 Rules used (community rules, still to be checked in game, so suggestions are labelled 추정):
 - Cells (r, c), 0-based, 4-neighbour links. The game draws the square turned 45 degrees (a diamond).
-  The entrance and Atziri's chamber positions are not known yet: the player can move both.
+  The entrance and Atziri's chamber sit OUTSIDE the grid, in the middle of the lower-left and upper-right sides
+  (seen on a real 1.0 console picture, 2026-12-25). The player can still move both.
 - Path: must touch the path network (entrance, paths, Architect's chamber). Other rooms: must touch the network
   or a room they upgrade / that upgrades them. Rooms do not carry the path on.
 - Not allowed: a Garrison with more than one Armoury or more than one Spymaster next to it, a Corruption chamber
@@ -30,15 +30,14 @@ from functools import lru_cache
 from . import paths
 
 N = 9
-# From a 0.5 console picture (video capture, low detail): the entrance pad sits in the middle of the lower-left
-# side of the diamond and Atziri's room in the middle of the opposite (upper-right) side. Drawn here with
-# (0, 0) at the top corner, that is row 8 col 4 and row 0 col 4. Not confirmed on a 1.0 screenshot yet.
-# A community planner (ideas only) agrees: entrance = bottom-centre cell (row 8, col 4); Atziri's chamber sits
-# OUTSIDE the grid above row 0 col 4, so a room on (0, 4) always reaches it.
-DEFAULT_ENTRANCE = (8, 4)
+# Measured on a real 1.0 console picture (2560x1440, 2026-12-25), drawn with (0, 0) at the top corner: the
+# entrance pad sits just outside the lower-left side, below row 8 col 4 -> (9, 4); Atziri's chamber just outside
+# the upper-right side, above row 0 col 4 -> (-1, 4). A room on (8, 4) joins the entrance, one on (0, 4) Atziri.
+DEFAULT_ENTRANCE = (9, 4)
 DEFAULT_ATZIRI = (-1, 4)
-OLD_DEFAULTS = (((8, 8), (0, 0)), ((8, 4), (0, 4)))   # earlier placeholders: moved when never changed by hand
-LAYOUT = 3
+# earlier placeholders: moved when never changed by hand
+OLD_DEFAULTS = (((8, 8), (0, 0)), ((8, 4), (0, 4)), ((8, 4), (-1, 4)))
+LAYOUT = 4
 CONNECT = ('Path', 'Entrance', "Architect's Chamber")
 FIXED = ('Entrance', "Atziri's Chamber")
 
@@ -166,7 +165,7 @@ class Grid:
         self.cells.pop(cell, None)
 
     def move_fixed(self, which, cell):
-        """Move the entrance or Atziri's chamber (positions are not known yet)."""
+        """Move the entrance or Atziri's chamber (the game has them at DEFAULT_*; kept movable for odd boards)."""
         self.cells.pop(cell, None)
         if which == 'entrance' and cell != self.atziri:
             self.entrance = cell
@@ -196,11 +195,15 @@ class Grid:
         return g
 
 
-def neighbours(cell):
+def neighbours(cell, g: 'Grid | None' = None):
+    """Grid cells beside cell; with g, also the entrance when it sits outside the grid next to cell (the game's
+    entrance pad is outside, below (8, 4))."""
     r, c = cell
     for dr, dc in ((-1, 0), (1, 0), (0, -1), (0, 1)):
         rr, cc = r + dr, c + dc
         if 0 <= rr < N and 0 <= cc < N:
+            yield (rr, cc)
+        elif g is not None and (rr, cc) == g.entrance:
             yield (rr, cc)
 
 
@@ -273,7 +276,7 @@ def can_place(g: Grid, cell, t: str):
     if t in FIXED:
         return False, '현관·석실은 옮기기로만'
     net = network(g)
-    near = [nb for nb in neighbours(cell) if g.taken(nb)]
+    near = [nb for nb in neighbours(cell, g) if g.taken(nb)]
     on_path = any(nb in net for nb in near)
     if t == 'Path':
         return (True, '') if on_path else (False, '길은 현관에서 이어진 길 옆에만')
@@ -411,7 +414,7 @@ def evaluate(g: Grid) -> dict:
 
 def exposure(g: Grid, cell) -> float:
     """0..1: how soon a collapse eats this room (dead ends first)."""
-    n = sum(1 for nb in neighbours(cell) if g.taken(nb))
+    n = sum(1 for nb in neighbours(cell, g) if g.taken(nb))
     return 1.0 if n <= 1 else (0.4 if n == 2 else 0.1)
 
 
@@ -547,14 +550,3 @@ def save(grid: Grid, cards: list, goal: str):
     tmp.write_text(json.dumps({'grid': grid.to_dict(), 'cards': list(cards), 'goal': goal},
                               ensure_ascii=False), encoding='utf-8')
     tmp.replace(p)
-
-
-# ---------------------------------------------------------------------------------------------- screen (later)
-SCREEN_READ_READY = False
-
-
-def from_screen(shot):
-    """Later: one temple console picture (taken by one key press) -> (Grid, cards).
-    Plan: find the diamond grid, match each cell against data/temple/icons (alpha mask), read tier from the
-    tile frame, then the 6 cards below. Needs real console screenshots first, so it is not built yet."""
-    raise NotImplementedError('사원 콘솔 스크린샷을 받은 뒤 만들 예정')

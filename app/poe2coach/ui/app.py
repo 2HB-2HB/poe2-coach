@@ -1319,7 +1319,79 @@ class App:
                                      ('설정 > 시간 및 언어 > 언어 및 지역 > 한국어 ⋯ > 언어 옵션 > 광학 문자 인식 → 다운로드', 'gold'),
                                      ('설치 후 코치를 다시 켜 주세요. 아이템은 F7·F10(복사)이라 상관없어요.', 'dim')], 15)
             return
-        self._reward_check(ctx, tree, shot, text)
+        self._temple_check(ctx, tree, shot, text)
+
+    def _temple_check(self, ctx, tree, shot, text):
+        """The Atziri's Temple console on screen? Its board and received cards are read from THIS press's picture
+        (no new screen read); anything else goes on to the reward-list check."""
+        try:
+            from .. import temple_read as TR
+        except Exception:                                          # noqa: BLE001
+            TR = None
+        game = getattr(shot, 'game', None)
+        if TR is None or TR.Image is None or not TR.READY or not game:
+            self._reward_check(ctx, tree, shot, text)
+            return
+
+        def work():
+            t0 = time.perf_counter()
+            res = TR.read_console(TR.shot_image(shot), game)
+            res['ms'] = round((time.perf_counter() - t0) * 1000)
+            return res
+
+        def done(res):
+            info = TR.summary(res)
+            print(f'[read] F6 temple: found {res["found"]} · {res["ms"]} ms · fit {info["fit"]} · atziri '
+                  f'{info["atziri"]} · rooms {info["rooms"]} · paths {info["paths"]} · unsure {info["unknown"]} · '
+                  f'cards {info["cards"]} (unsure {info["unknown_cards"]})', flush=True)
+            if not res['found']:
+                self._reward_check(ctx, tree, shot, text)
+                return
+            self._note_capture(temple=info)
+            self._temple_found(ctx, res, info)
+
+        def fail(exc):
+            print(f'[read] F6 temple check failed: {str(exc).splitlines()[0][:120]}', flush=True)
+            self._reward_check(ctx, tree, shot, text)
+        run_bg(self.root, work, done, fail=fail)
+
+    def _temple_found(self, ctx, res, info):
+        """Put what was read on the temple tab, then show the top suggestions on the game: a short card plus gold
+        numbered tags on the suggested cells (same click-through windows as the reward price tags)."""
+        from .. import temple as T, temple_read as TR
+        page = self.pages.get('바알 사원')
+        if page is None:
+            return
+        unsure = [cell for cell, (kind, _s) in res['cells'].items() if kind == 'unknown']
+        page.apply_read(TR.to_grid(res['cells'], page.grid_), TR.card_types(res['cards']), unsure)
+        self.state.status(f'사원 콘솔을 읽었어요: 방 {info["rooms"]} · 길 {info["paths"]} · 받은 카드 '
+                          f'{info["cards"] - info["unknown_cards"]}장 (앱 "바알 사원" 탭)')
+        rows = [('바알 사원 읽었어요 ✔', 'title'),
+                (f'방 {info["rooms"]}개 · 길 {info["paths"]}개 · 받은 카드 {info["cards"] - info["unknown_cards"]}장', 'body')]
+        if info['unknown'] or info['unknown_cards']:
+            rows.append((f'확인 필요: 칸 {info["unknown"]}개 · 카드 {info["unknown_cards"]}장 (앱에서 주황 칸·빠진 카드를 '
+                         '골라 줘)', 'warn'))
+        recs = page.recs[:3]
+        for i, rec in enumerate(recs, 1):
+            rows.append((f'{i}. {T.kr(rec["card"])} → 게임 위 금색 {i}번 칸', 'gold' if i == 1 else 'body'))
+        if not recs:
+            rows.append(('추천할 칸이 없어요 (카드가 없거나 놓을 자리가 없어요)', 'dim'))
+        rows.append((f'목표: {T.GOALS[page.goal_key()][0]} · 규칙·점수는 커뮤니티 규칙 기반 추정', 'dim'))
+        token = getattr(self, '_f6_token', None)
+        pt = self.price_tags
+        if pt is not None and token is not None and not pt.still_wanted(token):
+            print('[card] temple answer not shown: click/Esc while reading', flush=True)
+            return
+        if pt is not None and token is not None:
+            pt.done(token)
+        if recs and pt is not None and getattr(self.state.settings, 'reward_tags', True):
+            dia = res['diamond']
+            tags = [{'label': f'{i} {T.kr(rec["card"])}', 'price': '', 'best': i == 1,
+                     'at': tuple(int(v) for v in dia.centre(*rec['cell']))} for i, rec in enumerate(recs, 1)]
+            pt.show(tags, tuple(ctx[2:6]), 25)
+        self._note_capture(card=[r[0] for r in rows])
+        if self.state.settings.advice_card:
+            self.card.show(ctx, rows, 25)
 
     def _reward_gone(self, token) -> bool:
         """The reward window of this F6 press was closed (click/Esc/left the game) while it was being read, or a

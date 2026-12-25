@@ -27,6 +27,17 @@ def layout(tags, screen, height=None, gap=14):
     if not tags:
         return []
     left, top, right, bottom = screen
+    if all(g.get('at') for g in tags):
+        # tags pinned on points of the screen (temple console cells): centred on each point
+        h = height or 30
+        fs = max(11, int(h * 0.45))
+        out = []
+        for g in tags:
+            w = int(fs * 0.9 * (len(g['label']) + len(g.get('price') or '')) + 24)
+            x = int(min(max(left, g['at'][0] - w // 2), right - w))
+            y = int(min(max(top, g['at'][1] - h // 2), bottom - h))
+            out.append((g, x, y, w, h))
+        return out
     rows_h = [g['box'][3] - g['box'][1] for g in tags]
     h = height or max(22, min(40, int(sorted(rows_h)[len(rows_h) // 2] * 1.3)))
     fs = max(11, int(h * 0.45))
@@ -147,7 +158,7 @@ class PriceTags:
             fs = max(11, int(h * 0.45))
             c.create_text(10, h / 2, anchor='w', text=g['label'], fill=GOLD if best else NAME,
                           font=(FONT, -fs, 'bold' if best else 'normal'))
-            c.create_text(wd - 10, h / 2, anchor='e', text=g['price'],
+            c.create_text(wd - 10, h / 2, anchor='e', text=g.get('price') or '',
                           fill=GOLD if best else (PRICE if g.get('total') is not None else '#8b93a3'),
                           font=(FONT, -fs, 'bold'))
             w.geometry(f'{wd}x{h}+{x}+{y}')

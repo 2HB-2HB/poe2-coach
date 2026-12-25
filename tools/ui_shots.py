@@ -31,6 +31,12 @@ if os.environ.get('POE2COACH_POB'):
                                                   'pob_latest_day': time.strftime('%Y-%m-%d')}),
                                        encoding='utf-8')
 
+# a sample temple board (POE2COACH_SHOT_TEMPLE = a temple.json), so the 바알 사원 tab isn't empty
+if os.environ.get('POE2COACH_SHOT_TEMPLE'):
+    _ud = Path(os.environ['LOCALAPPDATA']) / 'POE2Coach'
+    _ud.mkdir(parents=True, exist_ok=True)
+    (_ud / 'temple.json').write_bytes(Path(os.environ['POE2COACH_SHOT_TEMPLE']).read_bytes())
+
 import tkinter as tk  # noqa: E402
 
 from poe2coach.ui import updater  # noqa: E402

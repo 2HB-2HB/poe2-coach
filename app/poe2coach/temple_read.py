@@ -1,17 +1,19 @@
-"""Reading the Atziri's Temple console from ONE picture (taken by one key press): groundwork.
+"""Reading the Atziri's Temple console from ONE picture (taken by one F6 press).
 
-Not switched on yet (READY False): it still needs real 1.0 console screenshots at the player's resolution to
-check the grid position guess, the icon size inside a cell and the score limits. What is here and tested on
-made-up pictures:
+Measured on a real 1.0 console picture (2560x1440, home 2026-12-25):
+- The 9x9 grid is a lattice of diamonds centred in the window: one cell step is (69.4, 59.4) px per 1440 px of
+  window height, the top lattice corner 158.6 px below the window top. Cell (r, c) uses the planner's layout:
+  (0, 0) = top corner, (8, 0) = left, (0, 8) = right, (8, 8) = bottom.
+- The entrance pad sits OUTSIDE the grid in the middle of the lower-left side = (9, 4); Atziri's chamber sits
+  outside in the middle of the upper-right side = (-1, 4).
+- Empty cells are dark with a faint teal outline; path cells (and rooms joined to them) have a wooden floor;
+  rooms show the bundled room icon at about 53 px (some drawn grey, so icons are compared in grey).
+- The received cards are listed on the left: icon centres at x 380, y 345 + 141 k (k = 0..5), icon about 56 px;
+  path cards show a wooden floor instead of an icon.
 
-- Diamond: where the 9x9 grid sits on the picture, from its 4 outer corners (or from the top and bottom corner
-  plus a width/height ratio). Cell (r, c) uses the planner's layout: (0, 0) = top corner, (8, 8) = bottom,
-  (8, 0) = left, (0, 8) = right. A slight camera tilt is fine (the 4 corners need not form a perfect diamond).
-- classify_cell: one cell -> empty / path / room type, by comparing the middle of the cell with the bundled room
-  icons (data/temple/icons, drawn over the cell's own background colour, a few icon sizes), and the corridor's
-  sandy colour for paths. Pure Pillow, no numpy.
-- read_grid: all 81 cells -> {(r, c): (kind, score)}; to_grid turns it into a temple.Grid for the planner.
-- cards_from_lines: the card names read beside the grid (Korean or English) -> room types.
+Finding the grid: the teal outlines at the measured place, searched a few pixels around (small UI differences).
+Each cell: grey correlation against every room icon (best must be clear), else wooden floor = path, else empty.
+Anything in between is 'unknown' (shown as "확인 필요", never guessed).
 
 Rule (GGG policy, same as every read in the coach): this module never takes a picture itself. It only looks at the
 one picture the key press already took (win/winapi.grab), and nothing here runs on a timer.
@@ -24,25 +26,25 @@ from functools import lru_cache
 from . import paths, temple
 
 try:
-    from PIL import Image, ImageChops, ImageFilter, ImageStat
+    from PIL import Image, ImageChops, ImageStat
 except ImportError:                      # the read is optional
-    Image = ImageChops = ImageFilter = ImageStat = None
+    Image = ImageChops = ImageStat = None
 
-READY = False
+READY = True
 N = temple.N
-CMP = 28                                 # what was found in a cell and each icon are compared at CMP x CMP
-REGION = 0.62                            # share of the cell width looked at around its centre (upright square)
-WORK = 64                                # that square is first brought to WORK x WORK pixels
-INK = 20                                 # brightness difference from the cell's own colour that counts as "something"
-MATCH_MAX = 30.0                         # mean difference under the icon (0-255): above = not that icon
-MATCH_CLEAR = 0.10                       # and beat the next-best icon by this share (else 'unknown')
-MATCH_GAIN = 0.35                        # must beat "plain background" by this share, else not that icon
-PATH_SHARE = 0.18                        # share of sandy corridor pixels that makes a cell a path
-MIN_INK = 0.01                           # less than this share of "something" = empty cell
-# Where the grid probably is inside the game window (fractions of the window). From a 0.5 video picture only:
-# replaced by measured values once real screenshots arrive. The player can always mark the corners instead.
-GUESS = {'cx': 0.62, 'top': 0.10, 'bottom': 0.90, 'aspect': 1.0}
-
+BASE_H = 1440.0                          # the measurements below are for a window this high
+STEP_X, STEP_Y = 69.4, 59.4              # one cell step along a column / row, px at BASE_H
+TOP_Y = 158.6                            # top lattice corner below the window top, px at BASE_H
+OUTLINE = 0.9                            # the teal outline is the cell diamond shrunk to this share
+ICON = 53                                # room icon size on the grid, px at BASE_H
+CARD_ICON = 56                           # icon size on a card
+CARD_X, CARD_Y0, CARD_DY, CARDS = 380, 345, 141, 6
+ENTRANCE, ATZIRI = (9, 4), (-1, 4)       # outside the grid (measured), same as temple.DEFAULT_*
+FIND_MIN = 0.70                          # share of outline samples that must look like outlines (grid found)
+ROOM_MIN = 0.42                          # icon correlation that counts as that room
+ROOM_GAP = 0.08                          # ... and beats the next icon by this much
+NO_ICON = 0.30                           # below this nothing icon-like is there
+WOOD_MIN = 0.35                          # share of wooden-floor pixels for a path / path card
 
 # ------------------------------------------------------------------------------------------------ geometry
 class Diamond:
@@ -60,13 +62,19 @@ class Diamond:
         return cls(top, (mx + half, my), bottom, (mx - half, my))
 
     @classmethod
-    def guess(cls, game_box, guess=None) -> 'Diamond':
-        """A first guess from the game window box (l, t, r, b), before anything was marked."""
-        g = dict(GUESS, **(guess or {}))
+    def measured(cls, game_box, dx=0.0, dy=0.0, k=1.0) -> 'Diamond':
+        """Where the console grid sits in a game window box (l, t, r, b), from the measured 1.0 layout; dx, dy
+        (px) and k (size) nudge it."""
         l, t, r, b = game_box
-        w, h = r - l, b - t
-        x = l + w * g['cx']
-        return cls.from_two((x, t + h * g['top']), (x, t + h * g['bottom']), g['aspect'])
+        s = (b - t) / BASE_H * k
+        cx, top = (l + r) / 2 + dx, t + TOP_Y * (b - t) / BASE_H + dy
+        sx, sy = STEP_X * s * N, STEP_Y * s * N
+        return cls((cx, top), (cx + sx, top + sy), (cx, top + 2 * sy), (cx - sx, top + sy))
+
+    @classmethod
+    def guess(cls, game_box, guess=None) -> 'Diamond':
+        """First guess before anything was found (kept for callers): the measured place."""
+        return cls.measured(game_box)
 
     def point(self, u, v):
         """u = 0..1 along the columns (top -> right side), v = 0..1 along the rows (top -> left side)."""
@@ -114,6 +122,8 @@ class Diamond:
             return None
 
 
+
+
 # ------------------------------------------------------------------------------------------------ pictures
 def shot_image(shot):
     """win/winapi Shot (width, height, BGRA bytes) -> RGB picture (no new capture)."""
@@ -123,7 +133,7 @@ def shot_image(shot):
 
 @lru_cache(maxsize=1)
 def icon_files() -> dict:
-    """room type -> RGBA icon picture (only types the player can see on the grid)."""
+    """room type -> RGBA icon picture (types that have a bundled icon)."""
     out = {}
     if Image is None:
         return out
@@ -138,147 +148,232 @@ def icon_files() -> dict:
     return out
 
 
-@lru_cache(maxsize=256)
-def _alpha_box(t):
-    """The icon's visible part, made square around its middle (on the 64 px icon)."""
-    ic = icon_files()[t]
-    a = ic.getchannel('A').point(lambda v: 255 if v > 96 else 0)
-    return _square(a.getbbox() or (0, 0) + ic.size, None, pad=0.0)
+def grid_kinds() -> list:
+    """Room types that can stand on a grid cell (Atziri's chamber is outside the grid)."""
+    return [t for t in icon_files() if temple.types()[t]['kind'] != 'fixed']
 
 
-@lru_cache(maxsize=256)
-def _icon_tight(t):
-    return icon_files()[t].crop(_alpha_box(t)).resize((CMP, CMP), Image.LANCZOS)
+@lru_cache(maxsize=512)
+def _template(t, size):
+    """(grey icon, mask, mean, spread) of icon t at size x size, under its own visible part."""
+    ic = icon_files()[t].resize((size, size), Image.LANCZOS)
+    mask = ic.getchannel('A').point(lambda v: 255 if v > 128 else 0)
+    grey = ic.convert('L')
+    st = ImageStat.Stat(grey, mask)
+    return grey, mask, st.mean[0], st.stddev[0]
 
 
-@lru_cache(maxsize=256)
-def _icon_mask(t):
-    return _icon_tight(t).getchannel('A').point(lambda v: 255 if v > 96 else 0)
+def _corr(patch, tpl) -> float:
+    """Grey correlation (-1..1) of a picture patch with an icon, under the icon's mask (colour and brightness free,
+    so icons the game draws grey still match)."""
+    grey, mask, m, sd = tpl
+    ps = ImageStat.Stat(patch, mask)
+    pm, psd = ps.mean[0], ps.stddev[0]
+    if psd < 1 or sd < 1:
+        return -1.0
+    prod = ImageStat.Stat(ImageChops.multiply(patch, grey), mask).mean[0] * 255
+    return (prod - pm * m) / (psd * sd)
 
 
-@lru_cache(maxsize=8192)
-def _icon_ink_box(t, bg):
-    """Which part of the icon would stand out from this cell colour (what the cell search finds)."""
-    ic = icon_files()[t]
-    comp = Image.new('RGB', ic.size, bg)
-    comp.paste(ic, (0, 0), ic)
-    ink = ImageChops.difference(comp, Image.new('RGB', ic.size, bg)).convert('L').point(
-        lambda v: 255 if v > INK else 0).filter(ImageFilter.MedianFilter(3))
-    return ink.getbbox()
+def match_icon(grey_img, x, y, size, kinds, shift):
+    """Best icons around (x, y): [(corr, type), ...] best first. Two steps: every icon on a coarse shift grid, then
+    the 4 best on a fine one."""
+    size = max(8, int(round(size)))
+    half = size / 2
+
+    def at(t, dx, dy):
+        l, tp = int(round(x - half + dx)), int(round(y - half + dy))
+        return _corr(grey_img.crop((l, tp, l + size, tp + size)), _template(t, size))
+
+    coarse = max(2, int(round(shift / 2)))
+    grid = sorted({-shift, -coarse, 0, coarse, shift}) if shift >= 8 else (-coarse, 0, coarse)
+    first = []
+    for t in kinds:
+        best = max(at(t, dx, dy) for dx in grid for dy in grid)
+        first.append((best, t))
+    first.sort(reverse=True)
+    step = max(1, int(round(size / 28)))
+    fine = []
+    for _b, t in first[:4]:
+        fine.append(max((at(t, dx, dy), dx, dy, t) for dx in range(-shift, shift + 1, step)
+                        for dy in range(-shift, shift + 1, step)))
+    fine.sort(reverse=True)
+    out = []
+    for i, (b, bx, by, t) in enumerate(fine):
+        if i < 2 and step > 1:                       # last pixel step for the two best
+            b = max(b, max(at(t, bx + dx, by + dy) for dx in (-1, 0, 1) for dy in (-1, 0, 1)))
+        out.append((round(b, 3), t))
+    out.sort(reverse=True)
+    return out + [(round(b, 3), t) for b, t in first[4:]]
 
 
-def _square(box, size, pad=0.06):
-    """A box made square around its middle, a little bigger (may reach past the picture: crop pads it)."""
-    l, t, r, b = box
-    side = max(r - l, b - t) * (1 + pad)
-    cx, cy = (l + r) / 2, (t + b) / 2
-    return tuple(int(round(v)) for v in (cx - side / 2, cy - side / 2, cx + side / 2, cy + side / 2))
-
-
-def _region_box_for(t, found, bg):
-    """Where icon t would sit in the cell picture if `found` (what stood out) is its standing-out part."""
-    ib = _icon_ink_box(t, bg)
-    if not ib:
-        return None
-    fw, fh = found[2] - found[0], found[3] - found[1]
-    iw, ih = ib[2] - ib[0], ib[3] - ib[1]
-    k = max(fw, fh) / max(iw, ih, 1)                  # icon pixels -> cell picture pixels
-    al, at, ar, ab = _alpha_box(t)
-    fx, fy = (found[0] + found[2]) / 2, (found[1] + found[3]) / 2
-    ix, iy = (ib[0] + ib[2]) / 2, (ib[1] + ib[3]) / 2
-    return tuple(int(round(v)) for v in (fx + (al - ix) * k, fy + (at - iy) * k, fx + (ar - ix) * k,
-                                          fy + (ab - iy) * k))
-
-
-def _background(patch):
-    """The cell's plain colour: the median of a thin ring at the edge of the square."""
-    w, h = patch.size
-    px = patch.load()
-    ring = [px[x, y] for x in range(w) for y in (0, 1, h - 2, h - 1)] + \
-           [px[x, y] for y in range(2, h - 2) for x in (0, 1, w - 2, w - 1)]
-    return tuple(sorted(p[i] for p in ring)[len(ring) // 2] for i in range(3))
-
-
-def _sandy(p) -> bool:
-    """Corridor colour: warm brown/tan (red > green > blue, clearly warm, not dark, not bright white)."""
+def _warm(p) -> bool:
+    """Wooden floor / gold trim: warm brown (red >= green >= blue, a little warm, not black)."""
     r, g, b = p[:3]
-    return r >= g >= b and r - b >= 28 and 55 <= r <= 225
+    return r >= g >= b and r - b >= 8 and r >= 22
 
 
-def cell_region(img, diamond: Diamond, r, c):
-    """An upright square around the cell's centre (REGION of the cell width), at WORK x WORK."""
-    x, y = diamond.centre(r, c)
-    half = diamond.cell_size() * REGION / 2
-    box = tuple(int(round(v)) for v in (x - half, y - half, x + half, y + half))
-    return img.crop(box).resize((WORK, WORK), Image.BILINEAR)
+def _shares(px, x, y, half, step):
+    """(wooden share, bright share) of a square around (x, y)."""
+    n = warm = bright = 0
+    k = -half
+    while k <= half:
+        j = -half
+        while j <= half:
+            p = px[int(x + k), int(y + j)]
+            n += 1
+            warm += _warm(p)
+            bright += (p[0] + p[1] + p[2]) > 180
+            j += step
+        k += step
+    return warm / n, bright / n
 
 
-def classify_region(region, types=None):
-    """-> (kind, score): kind = room type, 'path' or 'empty'; score 0..1 (how sure).
-    Finds the thing in the square first (what differs from the cell's own colour), so an icon a bit off-centre
-    or a bit bigger/smaller than expected still lines up with the bundled icon before comparing."""
-    bg = _background(region)
-    bgq = tuple(v // 8 * 8 + 4 for v in bg)
-    ink = ImageChops.difference(region, Image.new('RGB', region.size, bgq)).convert('L').point(
-        lambda v: 255 if v > INK else 0).filter(ImageFilter.MedianFilter(3))    # specks go
-    share = ImageStat.Stat(ink).mean[0] / 255
-    found = ink.getbbox()
-    if share < MIN_INK or not found:
-        return 'empty', 1.0
-    px = region.load()
-    w, h = region.size
-    pixels = [px[x, y] for x in range(0, w, 2) for y in range(0, h, 2)]
-    sandy = sum(1 for p in pixels if _sandy(p)) / len(pixels)
-    # a corridor runs out of the cell on at least two sides; an icon sits inside it
-    edges = sum((found[0] <= 1, found[1] <= 1, found[2] >= w - 1, found[3] >= h - 1))
-    if sandy >= PATH_SHARE and edges >= 2:
-        return 'path', round(min(1.0, sandy / (PATH_SHARE * 2)), 3)
-    flat = Image.new('RGB', (CMP, CMP), bgq)
-    best = (None, 1e9, 0.0)
-    second = 1e9
-    for t in (types or icon_files()):
-        if t not in icon_files():
-            continue
-        mask = _icon_mask(t)
-        box = _region_box_for(t, found, bgq)
-        if box is None or not mask.getbbox():
-            continue
-        obj = region.crop(box).resize((CMP, CMP), Image.BILINEAR).filter(ImageFilter.GaussianBlur(0.8))
-        comp = flat.copy()
-        ic = _icon_tight(t)
-        comp.paste(ic, (0, 0), ic)
-        comp = comp.filter(ImageFilter.GaussianBlur(0.8))
-        diff = ImageStat.Stat(ImageChops.difference(obj, comp).convert('L'), mask).mean[0]
-        if diff < best[1]:
-            base = ImageStat.Stat(ImageChops.difference(obj, flat).convert('L'), mask).mean[0]
-            second = best[1]
-            best = (t, diff, base)
-        elif diff < second:
-            second = diff
-    t, diff, base = best
-    gain = (base - diff) / base if base > 0 else 0.0
-    clear = (second - diff) / second if second < 1e9 else 1.0      # clearly better than the next icon
-    if t is not None and diff <= MATCH_MAX and gain >= MATCH_GAIN and clear >= MATCH_CLEAR:
-        return t, round(min(1.0, gain), 3)
-    if sandy >= PATH_SHARE:
-        return 'path', round(min(1.0, sandy / (PATH_SHARE * 2)), 3)
-    return 'unknown', round(max(0.0, min(1.0, gain)), 3)
+# ------------------------------------------------------------------------------------------------ finding the grid
+def _is_line(p) -> bool:
+    r, g, b = p[:3]
+    return min(g - r, b - r) >= 5 or (r - b >= 50 and r >= 110)      # teal outline, or a room's gold frame
 
 
-def read_grid(img, diamond: Diamond, skip=()) -> dict:
-    """Every cell of the grid -> {(r, c): (kind, score)}; kind 'unknown' = something there the coach can't name.
-    Cells in skip (entrance, Atziri) are left out."""
-    out = {}
+def fit_score(px, size, dia: Diamond, top_cells=24) -> float:
+    """How well the cell outlines of this diamond sit on outline pixels: the mean hit share of the best cells
+    (rooms hide outlines, so only the clearest top_cells count)."""
+    w, h = size
+    hw = (dia.right[0] - dia.top[0]) / N * OUTLINE
+    hh = (dia.right[1] - dia.top[1]) / N * OUTLINE
+    shares = []
     for r in range(N):
         for c in range(N):
-            if (r, c) in skip:
-                continue
-            out[(r, c)] = classify_region(cell_region(img, diamond, r, c))
+            x, y = dia.centre(r, c)
+            hits = tot = 0
+            for (ax, ay), (bx, by) in (((x, y - hh), (x + hw, y)), ((x + hw, y), (x, y + hh)),
+                                       ((x, y + hh), (x - hw, y)), ((x - hw, y), (x, y - hh))):
+                for f in (0.3, 0.5, 0.7):
+                    X, Y = int(ax + (bx - ax) * f), int(ay + (by - ay) * f)
+                    tot += 1
+                    if 0 <= X < w and 2 <= Y < h - 2:
+                        hits += any(_is_line(px[X, Y + o]) for o in (-2, -1, 0, 1, 2))
+            shares.append(hits / tot)
+    shares.sort(reverse=True)
+    return sum(shares[:top_cells]) / top_cells
+
+
+def locate(img, game_box):
+    """(Diamond, fit) of the console grid in this picture: the measured place, searched a little around."""
+    px = img.load()
+    best = (-1.0, 0.0, 0.0, 1.0)
+    s = (game_box[3] - game_box[1]) / BASE_H
+    reach, step = int(round(24 * s)), max(2, int(round(4 * s)))
+    for dx in range(-reach, reach + 1, step):
+        for dy in range(-reach, reach + 1, step):
+            f = fit_score(px, img.size, Diamond.measured(game_box, dx, dy))
+            if f > best[0]:
+                best = (f, dx, dy, 1.0)
+    if best[0] < FIND_MIN - 0.2:
+        return Diamond.measured(game_box, best[1], best[2]), round(best[0], 3)   # clearly not the console
+    for k_set, span, st in (((0.99, 1.0, 1.01), step - 2, 2), ((None,), 1, 1)):
+        _f, bx, by, bk = best
+        for k in k_set:
+            k = bk if k is None else k
+            for dx in range(bx - span, bx + span + 1, st):
+                for dy in range(by - span, by + span + 1, st):
+                    f = fit_score(px, img.size, Diamond.measured(game_box, dx, dy, k))
+                    if f > best[0]:
+                        best = (f, dx, dy, k)
+    f, dx, dy, k = best
+    return Diamond.measured(game_box, dx, dy, k), round(f, 3)
+
+
+# ------------------------------------------------------------------------------------------------ cells and cards
+def classify_cell(img, grey, dia: Diamond, cell, kinds=None):
+    """-> (kind, score): a room type, 'path', 'empty' or 'unknown' (something there the coach can't name)."""
+    px = img.load()
+    s = dia.cell_size() / (2 * STEP_X)
+    x, y = dia.centre(*cell)
+    wood, bright = _shares(px, x, y, max(4, int(24 * s)), max(2, int(4 * s)))
+    if wood < 0.1 and bright < 0.02:
+        return 'empty', 1.0
+    hits = match_icon(grey, x, y, ICON * s, kinds or grid_kinds(), max(2, int(round(6 * s))))
+    (b1, t1), b2 = hits[0], (hits[1][0] if len(hits) > 1 else -1.0)
+    if b1 >= ROOM_MIN and b1 - b2 >= ROOM_GAP:
+        return t1, b1
+    if b1 < NO_ICON:
+        return ('path', round(wood, 3)) if wood >= WOOD_MIN else ('empty', round(1 - wood, 3))
+    return 'unknown', b1
+
+
+def read_grid(img, diamond: Diamond, skip=(), grey=None) -> dict:
+    """Every cell of the grid -> {(r, c): (kind, score)}."""
+    grey = grey or img.convert('L')
+    kinds = grid_kinds()
+    return {(r, c): classify_cell(img, grey, diamond, (r, c), kinds)
+            for r in range(N) for c in range(N) if (r, c) not in skip}
+
+
+def read_cards(img, grey, game_box, k=1.0) -> list:
+    """The received cards, top to bottom: [(kind, score)] with kind a room type, 'path' or 'unknown'. The list
+    ends at the first empty place."""
+    px = img.load()
+    l, t, _r, b = game_box
+    s = (b - t) / BASE_H * k
+    kinds = grid_kinds()
+    out = []
+    for i in range(CARDS):
+        x, y = l + CARD_X * s, t + (CARD_Y0 + CARD_DY * i) * s
+        if y + 30 * s >= img.size[1]:
+            break
+        wood, bright = _shares(px, x, y, max(4, int(24 * s)), max(2, int(4 * s)))
+        hits = match_icon(grey, x, y, CARD_ICON * s, kinds, max(2, int(round(10 * s))))
+        (b1, t1), b2 = hits[0], (hits[1][0] if len(hits) > 1 else -1.0)
+        if b1 >= ROOM_MIN and b1 - b2 >= ROOM_GAP:
+            out.append((t1, b1))
+        elif b1 < NO_ICON and wood >= WOOD_MIN:
+            out.append(('path', round(wood, 3)))
+        elif wood < 0.1 and bright < 0.02:
+            break                                    # no card here: the list ended
+        else:
+            out.append(('unknown', b1))
     return out
 
+
+def read_console(img, game_box) -> dict:
+    """One console picture -> {'found', 'fit', 'atziri', 'diamond', 'cells', 'cards'}. found needs the outlines in
+    place AND Atziri's chamber icon above the grid, so another screen with teal lines is not taken for it."""
+    dia, fit = locate(img, game_box)
+    out = {'found': False, 'fit': fit, 'atziri': 0.0, 'diamond': dia, 'cells': {}, 'cards': []}
+    if fit < FIND_MIN:
+        return out
+    grey = img.convert('L')
+    s = dia.cell_size() / (2 * STEP_X)
+    x, y = dia.centre(*ATZIRI)
+    atz = "Atziri's Chamber"
+    hits = match_icon(grey, x, y, ICON * s, [atz] + grid_kinds(), max(2, int(round(6 * s))))
+    out['atziri'] = next(b for b, t in hits if t == atz)
+    if hits[0][1] != atz or out['atziri'] < ROOM_MIN:
+        return out
+    out['found'] = True
+    out['cells'] = read_grid(img, dia, grey=grey)
+    k = (dia.cell_size() / (2 * STEP_X)) / ((game_box[3] - game_box[1]) / BASE_H)
+    out['cards'] = read_cards(img, grey, game_box, k)
+    return out
+
+
+def summary(res) -> dict:
+    """Counts for logs (numbers only): rooms, paths, unknown cells, cards, unknown cards."""
+    cells = res.get('cells') or {}
+    kinds = [k for k, _s in cells.values()]
+    return {'fit': res.get('fit'), 'atziri': res.get('atziri'),
+            'rooms': sum(1 for k in kinds if k not in ('path', 'empty', 'unknown')),
+            'paths': kinds.count('path'), 'unknown': kinds.count('unknown'),
+            'cards': len(res.get('cards') or []),
+            'unknown_cards': sum(1 for k, _s in res.get('cards') or [] if k == 'unknown')}
+
+
 def to_grid(cells: dict, base: 'temple.Grid | None' = None, min_score=0.0) -> 'temple.Grid':
-    """Read cells -> a planner grid (entrance / Atziri / tier limit kept from base). Tiers are left to the planner."""
-    g = temple.Grid() if base is None else temple.Grid(base.entrance, base.atziri, base.max_tier)
+    """Read cells -> a planner grid (tier limit kept from base; entrance / Atziri at the measured places).
+    Tiers are left to the planner."""
+    cap = base.max_tier if base is not None else 3
+    g = temple.Grid(ENTRANCE, ATZIRI, cap)
     for cell, (kind, score) in cells.items():
         if kind in ('empty', 'unknown') or score < min_score or cell in (g.entrance, g.atziri):
             continue
@@ -288,6 +383,9 @@ def to_grid(cells: dict, base: 'temple.Grid | None' = None, min_score=0.0) -> 't
     return g
 
 
+def card_types(cards) -> list:
+    """Read cards -> planner card types (unknown ones left out)."""
+    return ['Path' if k == 'path' else k for k, _s in cards if k != 'unknown' and (k == 'path' or k in temple.types())]
 def _norm(s: str) -> str:
     return re.sub(r'[\s·:\'’`-]+', '', (s or '').casefold())
 
