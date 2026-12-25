@@ -100,5 +100,37 @@ class Route(unittest.TestCase):
         self.assertLess(b['same'], 100)
 
 
+class Worker(unittest.TestCase):
+    def _worker(self):
+        w = ocr_direct._Worker.__new__(ocr_direct._Worker)
+        import queue as q
+        w.jobs = q.Queue(maxsize=2)
+        w.busy_since = 0.0
+        return w
+
+    def test_stuck_call_fails_fast(self):
+        w = self._worker()
+        w.busy_since = time.perf_counter() - 30
+        with self.assertRaises(ocr_direct.DirectUnavailable):
+            w.call(lambda: 1, 5)
+
+    def test_queue_full_fails_fast(self):
+        w = self._worker()
+        w.jobs.put_nowait((None, {}))
+        w.jobs.put_nowait((None, {}))
+        with self.assertRaises(ocr_direct.DirectUnavailable):
+            w.call(lambda: 1, 5)
+
+    def test_compare_one_at_a_time_and_capped(self):
+        winapi._compare.update(n=0, busy=True)
+        with mock.patch('threading.Thread') as th:
+            winapi._compare_later(_shot(), (0, 0, 1, 1), 'ko-KR', 1, [], 1)
+            th.assert_not_called()
+            winapi._compare.update(n=winapi.COMPARE_MAX, busy=False)
+            winapi._compare_later(_shot(), (0, 0, 1, 1), 'ko-KR', 1, [], 1)
+            th.assert_not_called()
+        winapi._compare.update(n=0, busy=False)
+
+
 if __name__ == '__main__':
     unittest.main()

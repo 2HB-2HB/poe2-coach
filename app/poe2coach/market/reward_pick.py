@@ -25,18 +25,20 @@ def _norm(s: str) -> str:
 def priced_names(league: str) -> tuple[dict, dict, str]:
     """({english name: (value, kind)}, rates, unit) from every poe.ninja exchange tab (each cached 10 min)."""
     lg = prices.ninja_league(league)
-    out, rates, unit = {}, {}, 'divine'
+    out, rates, unit, at = {}, {}, 'divine', None
     for kind in prices.EXCHANGE_TYPES:
         try:
             table = prices.exchange(lg, kind, stale_ok=True)    # older than 10 min: answer now, refresh behind
         except prices.MarketError:
             continue
+        if table.get('_at'):
+            at = table['_at'] if at is None else min(at, table['_at'])
         if not rates and table.get('_rates'):
             rates, unit = table['_rates'], table.get('_unit') or unit
         for name, value in table.items():
             if not name.startswith('_') and name not in out:
                 out[name] = (value, kind)
-    return out, {'rates': rates, 'unit': unit, 'league': lg}
+    return out, {'rates': rates, 'unit': unit, 'league': lg, 'at': at}
 
 
 # what players call things, when it differs from the game's own Korean name
@@ -551,8 +553,13 @@ def card_rows(ranked, meta, limit=8, settings_league=None, near=None, unsure=Fal
         rows.append(('개수를 못 읽은 것 (1개 값, 순위 제외):', 'dim'))
         for r in single[:limit]:
             rows.append((f'· {r["shown"]} = 1개당 {prices.say_price(r["each"], unit, rates)}{tier_note(r["en"])}', 'body'))
-    rows.append((f'poe.ninja · {meta.get("league") or "?"} · {datetime.now().strftime("%H:%M")} · 화면 글자로 읽은 이름만 비교해요',
+    at = meta.get('at')
+    when = datetime.fromtimestamp(at).strftime('%H:%M') if at else datetime.now().strftime('%H:%M')
+    age = int((datetime.now().timestamp() - at) // 60) if at else 0
+    rows.append((f'poe.ninja · {meta.get("league") or "?"} · {when} 시세 · 화면 글자로 읽은 이름만 비교해요',
                  'dim'))
+    if age >= 15:                                   # an older list answered at once (2.2.7): say how old
+        rows.append((f'{age}분 전 시세예요. 새 시세는 받는 중이라 다음 F6부터 반영돼요.', 'warn'))
     rows.append(('보상 목록 밖의 글자(인벤토리 등)가 섞일 수 있어요. 시세 없는 보상(은총·사가 등)은 빠져요.', 'dim'))
     return rows
 

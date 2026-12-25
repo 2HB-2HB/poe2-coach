@@ -76,7 +76,8 @@ class _Worker(threading.Thread):
 
     def __init__(self):
         super().__init__(name='ocr-direct', daemon=True)
-        self.jobs = queue.Queue()
+        self.jobs = queue.Queue(maxsize=2)            # bounded: a stuck WinRT call never piles up reads
+        self.busy_since = 0.0                          # perf_counter of the job being run, 0 = idle
         self.ready = threading.Event()
         self.error = None
         self.engines = {}
@@ -105,10 +106,17 @@ class _Worker(threading.Thread):
             if job is None:
                 return
             fn, box = job
+            if time.perf_counter() > box['deadline']:
+                box['err'] = TimeoutError('expired before start')    # the caller gave up: don't read it at all
+                box['done'].set()
+                continue
+            self.busy_since = time.perf_counter()
             try:
                 box['res'] = fn()
             except BaseException as exc:               # noqa: BLE001 - handed to the caller
                 box['err'] = exc
+            finally:
+                self.busy_since = 0.0
             box['done'].set()
 
     def engine(self, language):
@@ -136,9 +144,18 @@ class _Worker(threading.Thread):
             except Exception:                          # noqa: BLE001
                 pass
 
+    def stuck(self, limit) -> bool:
+        """A call has been running longer than limit seconds: treat the direct way as down until it returns."""
+        return bool(self.busy_since) and time.perf_counter() - self.busy_since > limit
+
     def call(self, fn, timeout):
-        box = {'done': threading.Event()}
-        self.jobs.put((fn, box))
+        if self.stuck(timeout):
+            raise DirectUnavailable('previous direct OCR still running')
+        box = {'done': threading.Event(), 'deadline': time.perf_counter() + timeout}
+        try:
+            self.jobs.put_nowait((fn, box))
+        except queue.Full:
+            raise DirectUnavailable('direct OCR queue full') from None
         if not box['done'].wait(timeout):
             raise TimeoutError('direct OCR took too long')
         if 'err' in box:

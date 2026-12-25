@@ -184,8 +184,16 @@ def nodes_from_ocr(tree, text, idx=None, fuzzy=True):
     import difflib
     import re
     idx = idx or name_index(tree)
-    # a letter OCR could not read ("굳센 ?" ) stands for exactly one syllable: the name counts only when exactly
-    # one node name fits (user 2026-12-25, same rule as reward names)
+    lines = [_norm(ln) for ln in (text or '').splitlines() if not re.search('[?？□■口]', ln)]
+    lines = [ln for ln in lines if 2 <= len(ln) <= 30]
+    exact = []
+    for ln in lines:
+        if ln in idx:
+            exact.append((len(ln), idx[ln]))
+    if exact:
+        return max(exact, key=lambda t: (t[0], -len(t[1])))[1]      # longest name = the tooltip title
+    # only after every exact line (review 08cbb16): a letter OCR could not read ("굳센 ?") stands for exactly one
+    # syllable; the name counts only when exactly one node name fits (user 2026-12-25, same rule as reward names)
     for raw in (text or '').splitlines():
         marked = re.sub('[?？□■口]', '\0', raw)
         if '\0' not in marked:
@@ -197,14 +205,6 @@ def nodes_from_ocr(tree, text, idx=None, fuzzy=True):
         fits = [k for k in idx if pat.match(k)]
         if len(fits) == 1:
             return idx[fits[0]]
-    lines = [_norm(ln) for ln in (text or '').splitlines()]
-    lines = [ln for ln in lines if 2 <= len(ln) <= 30]
-    exact = []
-    for ln in lines:
-        if ln in idx:
-            exact.append((len(ln), idx[ln]))
-    if exact:
-        return max(exact, key=lambda t: (t[0], -len(t[1])))[1]      # longest name = the tooltip title
     keys = list(idx)
     for ln in lines:
         if len(ln) < 3:

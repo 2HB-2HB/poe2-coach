@@ -737,8 +737,17 @@ def agreement(a_rows, b_rows) -> dict:
             'equal': ta == tb}
 
 
+COMPARE_MAX = 40          # PowerShell comparisons per run (trial only; review 08cbb16: diagnostic, not forever)
+_compare = {'n': 0, 'busy': False}
+
+
 def _compare_later(shot, box, language, zoom, direct_rows, direct_ms):
+    """At most one comparison at a time and COMPARE_MAX per run, so it never competes with the next F6."""
     import threading
+    if _compare['busy'] or _compare['n'] >= COMPARE_MAX:
+        return
+    _compare['busy'] = True
+    _compare['n'] += 1
 
     def go():
         try:
@@ -751,6 +760,8 @@ def _compare_later(shot, box, language, zoom, direct_rows, direct_ms):
                   f'{" (identical)" if a["equal"] else ""}', flush=True)
         except Exception as exc:                       # noqa: BLE001
             print(f'[read] ocr compare: powershell failed ({type(exc).__name__})', flush=True)
+        finally:
+            _compare['busy'] = False
     threading.Thread(target=go, name='ocr-compare', daemon=True).start()
 
 

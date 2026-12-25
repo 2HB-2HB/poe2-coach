@@ -56,5 +56,15 @@ class PassiveMark(unittest.TestCase):
         self.assertTrue(got and all(n.ko == '토템 생명력' for n in got))
 
 
+class ExactFirst(unittest.TestCase):
+    def test_exact_line_beats_marked_line(self):
+        """review 08cbb16: 생명력 (exact) + 토템 ?명력 (mark) -> the exact one, in either order."""
+        from poe2coach.passive import triangulate as G
+        idx = {'생명력': ['A'], '토템생명력': ['B']}
+        self.assertEqual(G.nodes_from_ocr(None, '생명력\n토템 ?명력', idx), ['A'])
+        self.assertEqual(G.nodes_from_ocr(None, '토템 ?명력\n생명력', idx), ['A'])
+        self.assertEqual(G.nodes_from_ocr(None, '토템 ?명력', idx), ['B'])
+
+
 if __name__ == '__main__':
     unittest.main()

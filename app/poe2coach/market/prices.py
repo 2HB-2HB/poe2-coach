@@ -170,6 +170,8 @@ def exchange(league: str, kind: str = 'Currency', stale_ok=False) -> dict:
     out['_spark'] = spark                      # 7-day change % and daily points, for the F7 window
     out['_unit'] = core.get('primary') or 'chaos'
     out['_rates'] = dict(core.get('rates') or {})
+    hit = _cache.get(f'{NINJA}/poe2/api/economy/exchange/current/overview?{q}')
+    out['_at'] = hit[0] if hit else time.time()     # when this list was fetched (an old one may be answered)
     return out
 
 
