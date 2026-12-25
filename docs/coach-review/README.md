@@ -1677,3 +1677,27 @@ DPS         실질 생존력         생명력         저항(화/냉/번)
 ```
 
 **수락 조건:** 동일 캐릭터·리그·카테고리·검색 조건·1280×800, 100%·125%·150% DPI 및 실제 Windows 전후 캡처. 사용자에게 보이는 표 영역이 이전보다 같거나 넓고, 검색/정렬/체크/갱신/유형 필터가 일관되게 결합되어 보임. 모든 기능과 기록 유지. 실제 리그 시세 데이터 변경/Windows 실동작 검증은 구현 후 별도 수행.
+
+
+---
+
+## 2026-12-25 09:07 KST · F6 OCR 속도 개선 검토 (사용자 요청, UI 개편 아님)
+
+**사용자 결정:** PowerShell OCR 실행 방식은 제거하는 방향을 원함. Python에서 WinRT를 직접 호출하는 후보를 우선 검증한다. F6 유효 입력당 화면 캡처 정확히 1회, 무입력/자동 반복/재캡처 0회. 같은 캡처의 메모리 자르기/전처리/여러 영역 OCR은 허용. UI 디자인 변경 없이 처리 경로/속도/정확도 개선만.
+
+### 현재 코드에서 확인한 병목 후보 (실측 전)
+- [winapi.py L614–723](https://github.com/2HB-2HB/poe2-coach/blob/claude/project-thread-rfx97v/app/poe2coach/win/winapi.py#L614-L723), 확인 blob `187475bc4bdfa9569ad0c97e0b658ce4f578e0fc`: BGRA에서 BMP로 행별 변환·2배 확대, 임시 파일 작성, 각 OCR 영역마다 PowerShell 새 실행/20초 제한, 임시 파일 삭제. 전체 창이 2600 제한을 넘으면 같은 이미지의 타일마다 실행 반복. 현재 0.5~1초는 Claude 추정, 측정 전.
+- [ocr.ps1](https://github.com/2HB-2HB/poe2-coach/blob/claude/project-thread-rfx97v/app/poe2coach/win/ocr.ps1): 프로세스마다 어셈블리 로드, Add-Type C# 컴파일, WinRT 타입 로드 및 리플렉션, 언어별 엔진 생성, 파일 스트림/디코더/SoftwareBitmap 초기화. 직접 호출은 외부 프로세스뿐 아니라 이 초기화/디스크 I/O까지 없애는 것이 이점.
+- [app.py L1135–1220](https://github.com/2HB-2HB/poe2-coach/blob/claude/project-thread-rfx97v/app/poe2coach/ui/app.py#L1135-L1220), 확인 blob `fdb8e548262bfe476e88d7110ed61be1c12fba2c`: 오버레이 숨김 후 160ms 예약 지연, grab(ctx) 한 번, 마우스 근처 OCR, 필요한 경우 같은 프레임 전체 OCR(메모화). 지연을 무작정 제거하지 말 것: 이전 화살표/시세 태그가 새 프레임에 들어가지 않아야 한다. [보상 분기 L1317–1344](https://github.com/2HB-2HB/poe2-coach/blob/claude/project-thread-rfx97v/app/poe2coach/ui/app.py#L1317-L1344)는 근처 텍스트 후보 후 가격 조회. [reward_pick.py L25–39](https://github.com/2HB-2HB/poe2-coach/blob/claude/project-thread-rfx97v/app/poe2coach/market/reward_pick.py#L25-L39)는 시세 탭별 조회를 조합(캐시 있음). 캐시 미스와 OCR 자체를 구분해 계측한다.
+
+### 순서 / 권장 구현
+1. **기준선 먼저:** monotonic/perf_counter로 F6 요청→오버레이 숨김 대기, 캡처, ROI 분류·전처리, BMP 변환/IO, 프로세스·엔진 초기화, recognize, 결과 좌표/이름 정규화, 가격 조회/매칭, 카드 표시 각각 ms 및 총시간. 이미지 해상도/ROI 픽셀수/타일 수/OCR 호출수/캡처수, 캐시 hit/miss, 성공·미확인·실패만 기록하고 개인 화면 원문을 로그/공개 저장소에 저장하지 않음. 저장된 동일 fixture에서 cold/warm 20~50회 이상, p50/p95/최대·정확도 비교. 회사/집 Windows 및 1080p/QHD/4K 테스트. 매번 새 화면 캡처하는 벤치 금지.
+2. **Python WinRT 직접 구현:** 기존 OCR 인터페이스(shot/ctx/language/boxes, 좌표 결과, 오류 구분)를 유지하되 전용 worker에서 엔진·이벤트 루프 초기화/재사용, 한국어/영어 엔진은 언어별 캐시, 언어 변경 시 새 엔진만 준비. PyWinRT 패키지 버전을 의존성 전체에서 호환되게 고정, 앱의 CPython 버전/아키텍처/동결 EXE가 지원되는지 확인. WinRT COM apartment(MTA 전용 worker를 우선 검토) 및 await 처리, Tk UI 스레드/콜백에서 블로킹 금지, pywin32 등 다른 COM 초기화와 충돌 검증. UI 업데이트는 기존 main thread callback으로. 워커는 캡처 권한/함수 없이 전달된 이미지에서만 OCR하는 순수 처리기로; 앱 시작에서 언어 엔진 미리 준비 가능하나 스크린샷은 0회. 장기 동작 시 엔진/SoftwareBitmap/버퍼·이벤트 루프 및 shutdown 정리, 메모리/핸들/worker 수 안정화. 네이티브 호출 hang/crash 격리가 필요하면 전용 장수 Python worker 프로세스+고정 IPC/유효한 request ID 및 시간제한, 권한 상승·쉘 명령/입력 주입·폴링 금지. 응답 지연/새 요청/창 닫힘(Esc/AltTab) 시 기존 F6 토큰 검사와 함께 폐기. 타임아웃으로 동일 프레임 처리 실패 시 재캡처하지 않음.
+   - **디스크 경유 제거:** 기존 캡처 BGRA에서 stride/상하 방향/픽셀 포맷/알파/ROI 범위/배율/바운딩 좌표를 검증한 뒤 `SoftwareBitmap.CreateCopyFromBuffer` 또는 지원되는 메모리 버퍼 API로 전달. 무조건 zero-copy라고 주장하지 말 것(공식 API는 복사). 2배 보간은 저해상도 작은 글자에서만 비교 채택. `OcrEngine.MaxImageDimension` 런타임 확인, 4K는 필요한 부분만 입력. 이미지 오류/빈 결과/언어팩 없음/패키지 또는 내부 오류 분리.
+   - **배포 주의:** [Microsoft Windows.Media.Ocr](https://learn.microsoft.com/en-us/uwp/api/windows.media.ocr?view=winrt-26100)는 데스크톱 공식 지원에 package identity(MSIX)를 명시. 현재 PS가 실기에서 작동해도 직접 Python EXE가 모든 Windows 판본/설치에서 작동한다고 가정 금지. [PyWinRT 문서](https://pywinrt.readthedocs.io/en/latest/), [COM 스레드](https://pywinrt.readthedocs.io/en/latest/threads/), [EXE 패키징](https://pywinrt.readthedocs.io/en/latest/freezing/), [SoftwareBitmap](https://learn.microsoft.com/en-us/uwp/api/windows.graphics.imaging.softwarebitmap.createcopyfrombuffer?view=winrt-28000). 개발 환경뿐 아니라 깨끗한 Windows 설치본 EXE 테스트(한국어/영어 OCR 언어팩 존재/미존재, 오프라인, 표준 사용자, CPU 아키텍처/버전). 기존 PowerShell은 검증·회귀 비교용으로만 유지하다 직접 경로가 실제 설치본에서 합격하면 제거. 지원 조건을 우회하지 말고 직접 경로 실패 시 설치 구조/공식 지원 OCR 대안 검토.
+3. **ROI 먼저, 같은 프레임 내 처리:** 게임 클라이언트 기준 좌표·DPI/창 크기·보조 모니터/음수 좌표를 정확히 변환. 패널/헤더/정적 아이콘 등으로 보상 목록 위치 확인 → 목록 ROI 한 번 OCR하고 OcrLine/OcrWord BoundingRect로 행·수량 분리 → 필요한 경우 특정 행/수량만 같은 이미지에서 재처리. 전체 4K 타일은 불가피한 보조 경로; 게임 창/패널 모호하면 보류, 마우스 근처 실패만으로 목록 전체를 무조건 생략하거나 인벤토리 아이템을 보상으로 간주하지 말 것. 같은 frame+ROI+language+zoom 결과 메모. 소스가 이미 가진 전체 프레임 memo는 보존.
+4. **아이콘·이름·수량 보정:** 의식 징조 등 구분 가능한 아이콘만 normalized template matching/특징 비교로 먼저 검증(다른 해상도/hover/희귀도/동일 아이콘 변형 구별, 최고 후보와 2위 차이/임계값/모호성). 아이콘 중복이면 텍스트 OCR 및 수량 교차 검증, 낮은 확신은 미확인. 이름 사전은 가능한 공식/라이선스 확인된 한국어·영어 전체 아이템/룬/징조/패시브 ID/별칭과 패치·리그 버전; 가격 데이터에 없는 이름까지 포함하여 유일성 확인. 한글 NFC/공백·구두점·자모 유사 후보, 모호한 후보 추측 금지. Windows OCR 모델에 게임 전체 문자 이미지를 넣어서 학습시키는 방식은 현재 API의 일반적인 사용 경로가 아님. 숫자·수량/고정 UI 헤더만 제한된 템플릿 후보, 다른 스케일과 배경에서 검증. 동일한 이름이 다른 행에 있어도 행 위치/수량을 유지.
+5. **샘플 전략:** 화면별 3~5개는 smoke/baseline 시작용, 실제 검증은 의식/탐험/패시브/캐릭터별 정상·실패·경계 사례, 해상도/언어/게임 UI 크기/창모드/멀티모니터, 글자·아이콘 겹침, 보상과 인벤토리 중복, 수량 오독. 사용자 동의된 기존 저장 캡처 또는 합성 fixture만 사용, 기본 저장 안 함, 원본/정답(행·ID·수량·좌표)과 튜닝/holdout 분리; 정확도(행/ID/수량/추천 순위)·거절율·오탐률·p95을 함께 비교. 합성 데이터가 실제 게임 화면을 대신한 검증 증거는 아님.
+6. **가격 검색 분리:** 현재 리그와 단일 가격 스냅샷에서 메모리 조회(캐시된 시세 데이터 활용, 기존 갱신 주기/정책 유지), 행마다 온라인 호출하지 않고 오래됨/미확인/가격 없음은 0으로 대체하지 않음. 같은 캡처에 가격 조회 실패해도 재캡처 금지. 기능 정확도 유지를 위해 가격/수량/노드 ID false-positive 경계는 성능보다 우선.
+
+**수락 기준:** 기존 및 신규 백엔드 동일 fixture 정확도·안전성 비교, 실제 Windows 설치 EXE에서 cold/warm p95 및 알파/stride/좌표 일치, 빈 화면/언어 미설치/WinRT 오류/강제 지연/취소/새 F6/창 전면 변경/4K 등. 유효 F6 1회당 capture=1, 무입력·무효/취소·중복 입력은 0회 가능, 추가 capture=0. 정상 완료 시 결과, 취소·지연·모호한 결과에는 예전 오버레이 미표시. 160ms 안전 대기 및 평가/장비 저장 분리 유지. 목표 속도는 실측 후 결정, 이동/선택 입력 자동화나 UI 개편 없음.
