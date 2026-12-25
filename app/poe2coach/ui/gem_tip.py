@@ -74,7 +74,8 @@ class GemTip:
                      wraplength=px(380), font=(FONT[0], 10 if kind != 'name' else 12, 'bold' if bold else 'normal'),
                      anchor=anchor).pack(fill='x', anchor=anchor, pady=(pad, 0))
 
-        line(tip.get('ko') or name, 'name', bold=True, anchor='center')
+        # the same Korean name as every list in the app (the game's 1.0 name, datastore.ko_name)
+        line(datastore.ko_name(name) or tip.get('ko') or name, 'name', bold=True, anchor='center')
         sub = tip.get('type', '')
         line(f'{sub} · {name}' if sub else name, 'type', anchor='center')
         tk.Frame(box, bg=EDGE, height=1).pack(fill='x', pady=4)
@@ -88,12 +89,36 @@ class GemTip:
         self.win = w
         self._place(x, y)
 
+    def _bounds(self):
+        """Where the tip may go: the coach window's own box (so it stays on the coach's monitor; the screen size
+        Tk reports is only the main monitor, home 2026-12-25: the tip was cut at the edge of the other monitor)."""
+        try:
+            top = self.owner.winfo_toplevel()
+            l, t = top.winfo_rootx(), top.winfo_rooty()
+            return l, t, l + top.winfo_width(), t + top.winfo_height()
+        except tk.TclError:
+            w = self.win
+            return 0, 0, w.winfo_screenwidth(), w.winfo_screenheight()
+
     def _place(self, x, y):
         w = self.win
         w.update_idletasks()
-        sw, sh = w.winfo_screenwidth(), w.winfo_screenheight()
         tw, th = w.winfo_reqwidth(), w.winfo_reqheight()
-        nx = x + 18 if x + 18 + tw < sw else max(0, x - 18 - tw)
-        ny = min(max(0, y - 10), max(0, sh - th - 4))
+        nx, ny = tip_spot(x, y, tw, th, self._bounds())
         w.geometry(f'+{nx}+{ny}')
         w.lift()
+
+
+def tip_spot(x, y, tw, th, bounds):
+    """Top-left corner for a tw x th tip near the mouse (x, y), inside bounds (l, t, r, b) when it fits: right of
+    the mouse, else left of it, else pushed inside."""
+    l, t, r, b = bounds
+    if x + 18 + tw <= r:
+        nx = x + 18
+    elif x - 18 - tw >= l:
+        nx = x - 18 - tw
+    else:
+        nx = max(l, r - tw)
+    ny = min(max(t, y - 10), max(t, b - th - 4))
+    return nx, ny
+

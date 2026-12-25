@@ -110,6 +110,15 @@ def main():
     except Exception as exc:                        # noqa: BLE001
         print('item:', exc)
     shot(root, '99_아이템평가_주운아이템평가')
+    if os.environ.get('POE2COACH_SHOT_GEM_SEARCH'):   # a gem by search (e.g. a renamed one), all gems listed
+        gp = app.pages['젬']
+        app.show('젬')
+        try:
+            gp.fit_only.set(False)
+            gp.q.set(os.environ['POE2COACH_SHOT_GEM_SEARCH'])
+        except Exception as exc:                    # noqa: BLE001
+            print('gem search:', exc)
+        shot(root, '98_젬_검색')
     root.destroy()
     os._exit(0)
 

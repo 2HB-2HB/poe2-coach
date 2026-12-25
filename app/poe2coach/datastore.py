@@ -54,18 +54,42 @@ def tablet_stats() -> dict:
 
 
 @lru_cache(maxsize=1)
+def gem_names_now() -> dict:
+    """English gem name -> the Korean name the 1.0 game client shows (poe2db kr gem lists, newest first, then the
+    gem tooltips). The older translation data still has 0.x names for some gems (home 2026-12-25: "실명 I" for Surprise
+    Attack, whose game name is "기습 공격"), so these win for gems."""
+    out = {}
+    for f in ('ko_gem_names_live.json', 'ko_gem_names_poe2db.json'):   # newest list first (tools/gem_names_live.py)
+        try:
+            for en, ko in load(f).items():
+                if not en.startswith('_') and ko:
+                    out.setdefault(en, ko)
+        except OSError:
+            pass
+    try:
+        for en, g in load('gem_tooltips.json')['gems'].items():
+            if g.get('ko'):
+                out.setdefault(en, g['ko'])
+    except (OSError, KeyError):
+        pass
+    return out
+
+
+def gem_aliases() -> dict:
+    """Korean -> English for gems: game names first, then the older names (still read in old copies / guides)."""
+    out = {ko: en for en, ko in gem_names_now().items()}
+    for ko, en in ko_names()['gems'].items():
+        out.setdefault(ko, en)
+    return out
+
+
+@lru_cache(maxsize=1)
 def en_to_ko_names():
     names = ko_names()
-    out = {}
+    out = dict(gem_names_now())            # gems: the game's own 1.0 names first
     for group in ('bases', 'classes', 'uniques', 'gems'):
         for ko, en in names[group].items():
             out.setdefault(en, ko)
-    try:                                   # 1.0 gems the translation data lacks (Korean client names via poe2db)
-        for en, ko in load('ko_gem_names_poe2db.json').items():
-            if not en.startswith('_'):
-                out.setdefault(en, ko)
-    except OSError:
-        pass
     out_bases = poe2db_bases()
     for en, ko in out_bases.items():
         out.setdefault(en, ko)
