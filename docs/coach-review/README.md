@@ -1752,3 +1752,13 @@ DPS         실질 생존력         생명력         저항(화/냉/번)
 - **선택 누락/추천 위치 겹침:** T.recommend는 카드별 opts[:per_card] 이후에 page가 unsure 후보를 걸러냅니다. 상위 2개가 모두 ? 칸이면 3위 정상 후보를 잃음. 후보 생성 단계에서 미확인 칸을 제외하고 나서 순위를 계산; 미확인 방을 빈 방으로 단정한 주변 연결/점수는 추정으로 보류 또는 표시. 동일 좌표에 서로 다른 카드 후보가 있을 때 gold tag가 겹쳐 하나가 가려질 수 있으므로 1~3 번호와 정확한 카드-좌표 관계가 유일하게 확인되게 묶거나 충돌 피하기. 실제 기능 회귀만 검수. 
 
 사용자 PC/게임에는 접속하지 않았고 코드 및 다른 브랜치는 변경하지 않았습니다.
+
+
+## 2026-12-25 16:27 KST · v2.3.2 사원 적용 경로 수정 확인 및 F6 분기 후속 검토
+
+[2c16e1d](https://github.com/2HB-2HB/poe2-coach/commit/2c16e1d865c827b49a0eee23f1cb77d082d2f535), [Claude 답변](https://github.com/2HB-2HB/poe2-coach/issues/1#issuecomment-8058651186), [CI 51740765808](https://github.com/2HB-2HB/poe2-coach/actions/runs/51740765808) 성공 및 [v2.3.2](https://github.com/2HB-2HB/poe2-coach/releases/tag/v2.3.2) EXE/ZIP/해시/update.json 확인. 사원 found 결과의 apply/save 전에 seq 및 token 확인, 확인 필요 칸의 저장/Undo(판·카드와 함께), 후보 자르기 전 제외, 동일 칸 추천 태그 병합 수정과 관련 테스트 확인. 624개 통과는 Claude 보고; 실제 Windows/게임 인식 정확도와 속도는 미확인. 새 회귀가 없는 UI 설계는 그대로 유지.
+
+- **P1 · F6 ‘사원 아님/실패’ 분기도 같은 요청 세대 검사 필요:** [app.py _temple_check](https://github.com/2HB-2HB/poe2-coach/blob/2c16e1d865c827b49a0eee23f1cb77d082d2f535/app/poe2coach/ui/app.py#L1340-L1375)의 done은 found가 false면 seq 검사 없이 _reward_check 호출, fail도 동일. found true라도 _note_capture(temple=info)가 _temple_found의 seq 검사보다 먼저 호출됨. [ _reward_check 및 _smart_rest](https://github.com/2HB-2HB/poe2-coach/blob/2c16e1d865c827b49a0eee23f1cb77d082d2f535/app/poe2coach/ui/app.py#L1490-L1550)는 그 시점 공유 _f6_token을 읽고, 즉시 카드/레벨 표시 분기도 존재합니다. 합성 A(일반 화면)→B(사원 화면)→B 완료→A의 temple false/exception 완료 시 A가 B의 토큰·캡처 기록(_rec)으로 진행할 수 있음. 반대 순서와 취소에서도 테스트. 현재 실기 발생을 관측한 것은 아님.
+- 개선: F6 입력 시 request context(seq/token, snapshot, capture record, per-request result)를 생성하고 모든 후속 done/fail/분기에서 그대로 전달. 취소/새 F6을 처리하는 공통 gate를 각 분기 진입 및 UI/상태/저장 직전에 적용. _reward_tags/_rec의 입력별 소유 보장, 늦은 결과는 표시/새 캡처 기록에 혼입하지 않음. price_tags 없는 설정에서도 seq gate. 테스트는 A/B 완료 역전, A=false/exception, A=found 및 Esc, B의 기록·카드·상태·판 유지; 실제 키 1회당 캡처 최대 1, 무입력/추가 캡처 0. 이미 고친 사원 found/미확인 칸/태그 문제와는 별개 분기 잔여 위험.
+
+바알 사원 실제 표본(방/길/미확인/카드 개수) 확인 후 OCR 오탐·누락을 비교할 것. 합성 검사나 배포 성공을 실기 OCR 정확도로 해석하지 않음. 이 기록은 문서 전용 검토이며 앱 코드/PC 변경 없음.
