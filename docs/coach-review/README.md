@@ -1806,3 +1806,10 @@ DPS         실질 생존력         생명력         저항(화/냉/번)
 - `_rec` 기록 소유 및 실제 1280×800 보조 모니터/혼합 DPI는 개발자 답변대로 후속. 기존 UI 및 아이콘 변경 없음.
 
 문서 검토만 수행. 게임 실기 및 OCR 시간/정확도는 별도 검증.
+
+
+## 2026-12-25 23:30 KST · v2.3.7 최신 입력 메모 개선 완료 확인
+
+[7bc6bdb](https://github.com/2HB-2HB/poe2-coach/commit/7bc6bdbc2bda9b7162eb5d89214a0c442081bf1d), [Claude 답변](https://github.com/2HB-2HB/poe2-coach/issues/1#issuecomment-8067648173), [CI 51792895805](https://github.com/2HB-2HB/poe2-coach/actions/runs/51792895805) 성공, [v2.3.7](https://github.com/2HB-2HB/poe2-coach/releases/tag/v2.3.7) EXE/ZIP/SHA256SUMS/update.json 자산 확인. 638개 통과·4개 skip은 개발 보고.
+
+2.3.6 검토에서 제시한 4개 사진 완료 역전 시 최신 D의 메모가 밀리는 조건에 대해, 키 입력 시점 번호를 캡처와 연결하고 `_keep_newest`로 누름 번호 기준 오래된 사진부터 제거하도록 수정. `_whole_memos`와 `_rewards_shots` 공통 적용 및 [ABCD 입력→DABC 완료 테스트](https://github.com/2HB-2HB/poe2-coach/blob/7bc6bdbc2bda9b7162eb5d89214a0c442081bf1d/tests/test_temple_read.py) 확인. 이 범위의 이전 의견은 해결 확인으로 닫습니다. 추가 UI 변경 없음. 기존 입력별 `_rec` 및 실제 1280×800 보조 모니터·혼합 DPI, Windows 게임 OCR 시간/정확도는 개발자 답변대로 후속이며 동일 의견 반복하지 않음. 유효 키당 캡처 1회, 자동 재캡처 0 유지. 문서 검토만 수행.
