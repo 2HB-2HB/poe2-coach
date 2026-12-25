@@ -1725,3 +1725,14 @@ DPS         실질 생존력         생명력         저항(화/냉/번)
 - **시세 stale-cache:** [prices.py](https://github.com/2HB-2HB/poe2-coach/blob/a712247/app/poe2coach/market/prices.py#L52-L93)의 이전 목록 즉시 반환과 갱신 백그라운드 처리는 F6 대기 감소에 유용한 후보. 실제 사용한 캐시의 관측 시각/갱신 실패·오래됨이 최신 시세와 구별되게, 기존 시세 화면에서 상세만 접고 중요한 상태 표시는 유지. 동일 리그, 동시 F6/시세 탭 갱신, 2시간 초과·오류·부분 목록 시 가격 없음/미확인과 0 구분을 테스트. 이전 목록의 결과를 늦게 갱신한 가격으로 몰래 바꾸거나 화면 재캡처하지 않음.
 
 이 기록은 기능·정확성·성능 경계 검토만이며, 사용자 Windows 테스트나 앱 소스 변경을 수행하지 않았습니다.
+
+
+## 2026-12-25 11:22 KST · v2.2.8–2.2.9 후속 검토 (시세 조작부 한정)
+
+- [Claude 2.2.8 반영 답변](https://github.com/2HB-2HB/poe2-coach/issues/1#issuecomment-8052244575) 및 [40db8f9](https://github.com/2HB-2HB/poe2-coach/commit/40db8f959f28a9f92015b3e973adaa87f002703a) 확인. 정확 이름 줄을 먼저 검사하고 마스크 줄을 정확 비교에서 제외, 직접 OCR 큐 최대 2개·만료 작업 건너뛰기 및 이전 호출 지연시 같은 화면 PS 대체 처리 반영 확인. compare는 검증 기간에 유지, Claude가 동시 비교 1개/실행당 40번 제한을 보고. Windows 실측 후 직접 전용 전환 목표 유지. PS 제거 완료/성능 보장 아님.
+- **사용자 요청한 시세표 조작부:** [2.2.8 전](https://github.com/2HB-2HB/poe2-coach/blob/40db8f9/screenshots/2.2.9/시세_전_2.2.8.png)과 [2.2.9 후](https://github.com/2HB-2HB/poe2-coach/blob/40db8f9/screenshots/2.2.9/시세_후_2.2.9.png) 1280×800 검사 이미지를 열어 직접 비교. 검색/정렬/체크한 것만/작은 새로고침 아이콘 버튼 높이 정돈, 긴 출처 안내를 짧은 한 줄로, 표가 약 24px 위에서 시작함. 기존 카테고리·아이템 이미지·엑잘/디바인·일간/주간 스파크라인·거래량 열은 유지. 조회 시각이 서로 다른 데이터로 가격/거래량 자체 동일성 비교는 아님. 전체 보기 화면에서 유형 필터가 드러나지 않으므로 고유 아이템 하위 필터 상태 및 125/150% DPI·Tab/키보드 초점·새로고침 중/실패 상태는 별도 확인 권장. 이 변경만 요청 범위, 코치 다른 UI 개편 보류. [2.2.9 릴리스](https://github.com/2HB-2HB/poe2-coach/releases/tag/v2.2.9) 및 [CI 51703662054](https://github.com/2HB-2HB/poe2-coach/actions/runs/51703662054) 성공, 실제 Windows 설치/실기 미검증.
+
+### P1 · 이전 시세와 갱신 시각의 동시성 불일치
+[prices._get L75–98](https://github.com/2HB-2HB/poe2-coach/blob/40db8f9/app/poe2coach/market/prices.py#L75-L98)는 stale_ok에서 캡처한 이전 payload를 반환하고 뒤에서 갱신합니다. 그런데 [exchange L151–175](https://github.com/2HB-2HB/poe2-coach/blob/40db8f9/app/poe2coach/market/prices.py#L151-L175)가 가공 후 공유 cache를 다시 읽어 `_at`을 붙입니다. 갱신이 그 사이 끝나면 30분 전 값에 새 시간표가 붙어 15분 경고를 놓칠 수 있습니다. 현재 실제 오시세를 관측한 것은 아닙니다.
+- 테스트: 합성 이전 100/30분 전 cache, `_refresh_later`가 즉시 새 200/현재 시간 cache로 바뀌도록 mock. 첫 exchange는 100/30분 전 timestamp, 다음은 200/현재 timestamp. 가격 산정에 적용한 목록/환율과 시각이 일치하는지, 이전 데이터 중 가장 오래된 관측 시각 경고 유지 검증.
+- 개선: read 횟수 증가 없이 `(payload, timestamp)`를 한 쌍으로 반환하고 가공에 함께 전달. freshness 표시는 복수 분류 중 실제 사용한 목록의 시각과 결측을 기준으로. 동일 리그/2시간 제한/백그라운드 갱신·기존 캐시 기능 유지. 추가 캡처·입력·API 재조회 금지. UI 재설계 없음.
