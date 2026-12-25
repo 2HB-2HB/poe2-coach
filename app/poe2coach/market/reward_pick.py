@@ -137,13 +137,10 @@ def similarity(a: str, b: str) -> float:
 _DIGITS = re.compile(r'[0-9x×X*개]+')
 
 
-def fuzzy_name(flat: str, forms):
-    """(score, en, shown) of the closest Korean name to a line with no exact hit, or None. Gem names with a level are
-    never guessed (a wrong level is a wrong price). Lines of 4+ letters, names within 3 syllables of the length."""
-    core = _DIGITS.sub('', flat)
-    if len(core) < 4 or not _HANGUL.search(core) or '레벨' in core:
-        return None
-    best = None
+FUZZY_GAP = 0.04          # the runner-up (another item) closer than this = can't tell them apart
+
+
+def _scores(core, forms):
     chars = set(core)
     for n, en, shown in forms:
         if abs(len(n) - len(core)) > 3 or not _HANGUL.search(n) or '레벨' in n:
@@ -151,9 +148,89 @@ def fuzzy_name(flat: str, forms):
         if len(chars & set(n)) < 0.5 * len(set(n)):
             continue
         sc = similarity(core, n)
+        if sc >= FUZZY_OK - FUZZY_GAP:
+            yield sc, en, shown
+
+
+def fuzzy_name(flat: str, forms):
+    """(score, en, shown, ambiguous) of the closest Korean name to a line with no exact hit, or None. Gem names with
+    a level are never guessed (a wrong level is a wrong price). Lines of 4+ letters, names within 3 syllables of the
+    length. ambiguous = another item (also any known offline name, not just the priced list) scores within
+    FUZZY_GAP: only one name may fit for a sure read (simulation 2026-12-25: 12.6% sure-but-wrong on one stroke)."""
+    fixed = _fix_count(flat)
+    m = _LEAD.match(fixed)
+    core = _TAIL.sub('', fixed[m.end():] if m else fixed)   # only the count goes: X in "조각 XIII" is the name
+    if len(core) < 4 or not _HANGUL.search(core) or '레벨' in core:
+        return None
+    best = None
+    rivals = {}
+    for sc, en, shown in _scores(core, forms):
+        rivals[en] = max(rivals.get(en, 0), sc)
         if sc >= FUZZY_OK and (best is None or sc > best[0]):
             best = (sc, en, shown)
-    return best
+    if best is None:
+        return None
+    if forms is not _offline:
+        for sc, en, shown in _scores(core, _offline_forms()):
+            rivals[en] = max(rivals.get(en, 0), sc)
+    second = max((v for k, v in rivals.items() if k != best[1]), default=0)
+    return best + (best[0] - second < FUZZY_GAP,)
+
+
+_TAIL = re.compile(r'(?:\d{1,4}(?:개|[x×])?|[x×]\d{1,4})$')   # a count after the name, never the name's own 개
+_UNREAD = re.compile('[?？□■口�]')
+_MARK = '\uFFFD'
+
+
+def wild_name(flat: str, forms):
+    """(text before, en, shown, sure) for a line where OCR left a mark for letters it could not read ("물?피해" =
+    one syllable). Each mark stands for one syllable; sure only when exactly one known name fits (user 2026-12-25).
+    The priced list AND every offline name are checked for rivals."""
+    fixed = _fix_count(flat)
+    m = _LEAD.match(fixed)
+    core = fixed[m.end():] if m else fixed
+    core = _TAIL.sub('', core)
+    if len(core) < 3 or core.count(_MARK) > max(1, len(core) // 4) or not _HANGUL.search(core):
+        return None
+    pat = re.compile('^' + ''.join('[가-힣]' if ch == _MARK else re.escape(ch) for ch in core) + '$')
+    hits = {(en, shown) for n, en, shown in forms if pat.match(n)}
+    if not hits:
+        return None
+    every = {en for n, en, shown in list(forms) + list(_offline_forms()) if pat.match(n)}
+    en, shown = sorted(hits)[0]
+    return (fixed[:len(fixed) - len(core)], en, shown, len(hits) == 1 and len(every) == 1)
+
+
+def _longer(flat, ns, forms):
+    """A line whose exact hits ns leave letters over: is it really ONE longer name that contains a hit, misread or
+    cut ("적응형 기폭" is not "기폭", "가속된 성장 I" is not "가속된 성장")? -> (en, shown, sure) of that longer
+    name, or None when the hits alone explain the line."""
+    fixed = _fix_count(flat)
+    m = _LEAD.match(fixed)
+    core = _TAIL.sub('', fixed[m.end():] if m else fixed)
+    rest = core
+    for n in sorted(ns, key=len, reverse=True):
+        rest = rest.replace(n, '', 1)
+    if not re.search('[가-힣a-z]', rest) and len(ns) < 2:
+        return None                                    # one name and nothing else: it is that name
+    short = min(len(n) for n in ns)
+    cands = {}
+    for f, en, shown in list(forms) + ([] if forms is _offline else list(_offline_forms())):
+        if len(f) <= short or not _HANGUL.search(f) or not any(n in f and len(f) > len(n) for n in ns):
+            continue
+        if f.startswith(core) and len(f) - len(core) <= 2:
+            sc = 0.95
+        else:
+            sc = similarity(core, f)
+        if sc >= FUZZY_OK - FUZZY_GAP:
+            cands[en] = max(cands.get(en, (0, shown))[0], sc), shown
+    if not cands:
+        return None
+    ranked = sorted(cands.items(), key=lambda kv: -kv[1][0])
+    en, (sc, shown) = ranked[0]
+    second = ranked[1][1][0] if len(ranked) > 1 else 0
+    in_forms = any(e == en for _f, e, _s in forms)
+    return en, shown, sc >= FUZZY_SURE and sc - second >= FUZZY_GAP and in_forms
 
 
 _LEAD = re.compile(r'^(?:\d{1,4}[x×*]|[x×]\d{1,4})')
@@ -184,7 +261,18 @@ def find_choices(text: str, forms) -> list[dict]:
     A line with no exact name may match one fuzzily ('fuzzy': score); below FUZZY_SURE it is shown as a guess."""
     found = []
     for line in (text or '').splitlines():
-        flat = _norm(line)
+        flat = _norm(_UNREAD.sub(_MARK, line))
+        if _MARK in flat:
+            w = wild_name(flat, forms)
+            if w:
+                before, en, shown, sure = w
+                c = _count(before, '')
+                ch = {'en': en, 'shown': shown, 'count': c or 1, 'count_read': c is not None}
+                if not sure:
+                    ch.update(fuzzy=0.5, ambiguous=True)
+                found.append(ch)
+                continue
+            flat = flat.replace(_MARK, '')
         if len(flat) < 2:
             continue
         taken = [False] * len(flat)
@@ -197,11 +285,31 @@ def find_choices(text: str, forms) -> list[dict]:
                         taken[i] = True
                     hits.append((start, n, en, shown))
                 start = flat.find(n, start + 1)
+        if hits:
+            lg = _longer(flat, [h[1] for h in hits], forms)
+            if lg:
+                c = _count(flat, '')
+                ch = {'en': lg[0], 'shown': lg[1], 'count': c or 1, 'count_read': c is not None}
+                if not lg[2]:
+                    ch.update(fuzzy=0.5, ambiguous=True)
+                found.append(ch)
+                continue
+        lead = flat[:min(h[0] for h in hits)] if hits else ''
+        lead = _fix_count(lead)
+        lead = lead[_LEAD.match(lead).end():] if _LEAD.match(lead) else lead
+        # 2+ unread Korean letters stuck BEFORE the name: part of a longer name we could not make out ("키억의 조각
+        # XIII" is not "조각 III"): the name is shown but not as sure (simulation 2026-12-25)
+        rest = _TAIL.sub('', flat[max(h[0] + len(h[1]) for h in hits):]) if hits else ''
+        # and the same for letters left AFTER the last name on its line (a name line has only the name + count)
+        unsure_lead = len(_HANGUL.findall(lead)) >= 2 or len(_HANGUL.findall(rest)) >= 2
         for start, n, en, shown in sorted(hits):
             # the count sits in the raw line next to the name; find it in a spaces-free copy with digits kept
             before, after = flat[:start], flat[start + len(n):]
             c = _count(before, after)
-            found.append({'en': en, 'shown': shown, 'count': c or 1, 'count_read': c is not None})
+            ch = {'en': en, 'shown': shown, 'count': c or 1, 'count_read': c is not None}
+            if unsure_lead:
+                ch.update(fuzzy=0.5, ambiguous=True)
+            found.append(ch)
         if not hits:
             cut = cut_name(flat, forms)
             if cut:
@@ -215,8 +323,11 @@ def find_choices(text: str, forms) -> list[dict]:
             fz = fuzzy_name(flat, forms)
             if fz:
                 c = _count(flat, '')
-                found.append({'en': fz[1], 'shown': fz[2], 'count': c or 1, 'count_read': c is not None,
-                              'fuzzy': round(fz[0], 2)})
+                ch = {'en': fz[1], 'shown': fz[2], 'count': c or 1, 'count_read': c is not None,
+                      'fuzzy': round(fz[0], 2)}
+                if fz[3]:
+                    ch.update(fuzzy=min(ch['fuzzy'], 0.5), ambiguous=True)
+                found.append(ch)
     return found
 
 
