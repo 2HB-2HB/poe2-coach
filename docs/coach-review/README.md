@@ -1711,3 +1711,17 @@ DPS         실질 생존력         생명력         저항(화/냉/번)
 6. **가격 검색 분리:** 현재 리그와 단일 가격 스냅샷에서 메모리 조회(캐시된 시세 데이터 활용, 기존 갱신 주기/정책 유지), 행마다 온라인 호출하지 않고 오래됨/미확인/가격 없음은 0으로 대체하지 않음. 같은 캡처에 가격 조회 실패해도 재캡처 금지. 기능 정확도 유지를 위해 가격/수량/노드 ID false-positive 경계는 성능보다 우선.
 
 **수락 기준:** 기존 및 신규 백엔드 동일 fixture 정확도·안전성 비교, 실제 Windows 설치 EXE에서 cold/warm p95 및 알파/stride/좌표 일치, 빈 화면/언어 미설치/WinRT 오류/강제 지연/취소/새 F6/창 전면 변경/4K 등. 유효 F6 1회당 capture=1, 무입력·무효/취소·중복 입력은 0회 가능, 추가 capture=0. 정상 완료 시 결과, 취소·지연·모호한 결과에는 예전 오버레이 미표시. 160ms 안전 대기 및 평가/장비 저장 분리 유지. 목표 속도는 실측 후 결정, 이동/선택 입력 자동화나 UI 개편 없음.
+
+
+---
+
+## 2026-12-25 10:23 KST · v2.2.5–2.2.7 직접 OCR / 패시브 이름 정합 후속 검토
+
+[2.2.5 직접 WinRT 도입](https://github.com/2HB-2HB/poe2-coach/commit/9ac7112b660b7174457604cbb8f5c738e0dfd9ed), [2.2.7 HEAD](https://github.com/2HB-2HB/poe2-coach/commit/a712247af9b030d7b4b120262b481002fd52e64b), [2.2.7 release workflow 51695379237](https://github.com/2HB-2HB/poe2-coach/actions/runs/51695379237) 성공 확인. 2.2.6 이름 매칭 개선, 2.2.7 시세 캐시 10분~2시간 사이 즉시 이전 목록 반환/뒤에서 갱신 및 노드명 한 글자 마스크 지원은 좋은 방향. CI는 실제 한국어 Windows 설치본이나 게임 성능 실측을 대신하지 않음. UI 보류 유지(상단 사용자 확정 시세 조작부 예외만 별도).
+
+- **P1 · exact-before-wildcard 보장:** [triangulate.py nodes_from_ocr L182–207](https://github.com/2HB-2HB/poe2-coach/blob/a712247/app/poe2coach/passive/triangulate.py#L182-L207)는 주석과 달리 마스크 줄을 먼저 모두 보고 유일한 이름이면 즉시 반환합니다. 합성 이름 인덱스 `생명력 → A, 토템생명력 → B`와 OCR `생명력\\n토템 ?명력`은 현재 B를 반환합니다(두 줄 순서를 바꿔도). 완전한 이름 줄을 먼저 검증하고 마스크가 포함된 줄은 정규화에서 '?'를 제거해 정확 일치인 것처럼 처리하지 마세요. 정확한 후보가 없을 때만 유일한 마스크 후보를 반환; 여러 마스크가 서로 다른 이름을 지목하면 순서로 고르지 말고 지오메트리 후보로 제한/보류. 테스트는 외부 트리 파일 없이 합성 idx를 넣어 두 줄 순서 모두 A, 마스크만 단독이면 B, 복수 후보/모호이면 보류. 소스 수준 검수이며 실제 게임 정렬 실패를 관측한 것은 아닙니다.
+- **P1 · PowerShell 비교는 기본이 아닌 진단용:** [ui/common.py L113–120](https://github.com/2HB-2HB/poe2-coach/blob/a712247/app/poe2coach/ui/common.py#L113-L120)는 여전히 기본 compare, [winapi.py L702–759](https://github.com/2HB-2HB/poe2-coach/blob/a712247/app/poe2coach/win/winapi.py#L702-L759)는 직접 결과마다 같은 캡처로 PowerShell 비교 스레드와 임시 BMP를 생성. 직접 모드도 오류 때 대부분 PowerShell fallback. 같은 캡처를 재사용한다는 점은 좋으나 다수 ROI/타일이 겹치면 직접 OCR과 비교 프로세스의 경쟁으로 실측 결과가 왜곡·지연될 수 있습니다. compare는 명시적 진단/한 번에 한 호출로 제한, 동일한 사전 정답 fixture에서 직접 전용 vs 기존 전용을 번갈아 실행해 concurrency 없이 p50/p95·후보 ID/수량 정확도·실제 backend를 기록. Windows 한국어/영어 설치본 직접 호출 검증 후 PowerShell 없는 일반 F6 확정. 현재 ‘완전 제거’·속도 개선 실측은 미확인.
+- **P1 · OCR 작업 timeout과 큐 복구:** [ocr_direct.py L103–145](https://github.com/2HB-2HB/poe2-coach/blob/a712247/app/poe2coach/win/ocr_direct.py#L103-L145)의 timeout은 호출자의 기다림만 중지하고 큐 안의 job을 취소하지 않습니다. WinRT가 영구 응답하지 않는 합성 호출을 넣으면 뒤 요청이 계속 쌓일 수 있음. 동시 한 건/유한 큐, 시간이 끝난 요청은 처리하지 않기, unhealthy 표시·cooldown/fail-fast, 필요 시 소유한 안전한 worker 재시작을 검토. 새 F6/취소/창 전환 시 이전 결과는 폐기하고 같은 화면으로만 대체 처리 가능. 추가 캡처 0. 실제 Windows에서 hang이 발생했다는 의미는 아님.
+- **시세 stale-cache:** [prices.py](https://github.com/2HB-2HB/poe2-coach/blob/a712247/app/poe2coach/market/prices.py#L52-L93)의 이전 목록 즉시 반환과 갱신 백그라운드 처리는 F6 대기 감소에 유용한 후보. 실제 사용한 캐시의 관측 시각/갱신 실패·오래됨이 최신 시세와 구별되게, 기존 시세 화면에서 상세만 접고 중요한 상태 표시는 유지. 동일 리그, 동시 F6/시세 탭 갱신, 2시간 초과·오류·부분 목록 시 가격 없음/미확인과 0 구분을 테스트. 이전 목록의 결과를 늦게 갱신한 가격으로 몰래 바꾸거나 화면 재캡처하지 않음.
+
+이 기록은 기능·정확성·성능 경계 검토만이며, 사용자 Windows 테스트나 앱 소스 변경을 수행하지 않았습니다.
