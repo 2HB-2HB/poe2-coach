@@ -34,6 +34,29 @@ BG, PANEL, LINE = '#10141c', '#161c27', '#253043'
 _fonts = {}
 
 
+class _Tip:
+    """Small hover note under a widget (the long source / time details live here, not on screen)."""
+
+    def __init__(self, widget, text):
+        self.w, self.text, self.win = widget, text, None
+        widget.bind('<Enter>', self.show, add='+')
+        widget.bind('<Leave>', self.hide, add='+')
+
+    def show(self, _e=None):
+        if self.win or not self.text:
+            return
+        self.win = tk.Toplevel(self.w)
+        self.win.wm_overrideredirect(True)
+        tk.Label(self.win, text=self.text, bg=PANEL, fg=COLORS['fg'], font=FONT, padx=8, pady=4, justify='left',
+                 wraplength=px(420), highlightthickness=1, highlightbackground=LINE).pack()
+        self.win.geometry(f'+{self.w.winfo_rootx()}+{self.w.winfo_rooty() + self.w.winfo_height() + 4}')
+
+    def hide(self, _e=None):
+        if self.win:
+            self.win.destroy()
+            self.win = None
+
+
 def row_h() -> int:
     return px(ROW_H)
 
@@ -176,16 +199,20 @@ class MarketBoard(tk.Frame):
         # ---- right: search bar, table
         right = tk.Frame(self, bg=BG)
         right.pack(side='left', fill='both', expand=True, padx=(10, 0))
+        # one row, one height, one look (review 08cbb16 / user 2026-12-25: only this button row changes):
+        # [🔍 search ............] [⇅ sort ▾] [☑ 체크한 것만] [⟳]
         bar = tk.Frame(right, bg=BG)
         bar.pack(fill='x', pady=(8, 4))
+        ctl_h = px(34)
         self.q = tk.StringVar()
         self.q.trace_add('write', lambda *_: (self._refilter(), self._state_changed()))
-        sb = tk.Frame(bar, bg=COLORS['input'], highlightthickness=1, highlightbackground=LINE)
+        sb = tk.Frame(bar, bg=COLORS['input'], highlightthickness=1, highlightbackground=LINE, height=ctl_h)
         sb.pack(side='left', fill='x', expand=True)
+        sb.pack_propagate(False)
         tk.Label(sb, text='🔍', bg=COLORS['input'], fg=COLORS['dim']).pack(side='left', padx=(8, 2))
         self.entry = tk.Entry(sb, textvariable=self.q, bg=COLORS['input'], fg=COLORS['fg'], relief='flat',
                               insertbackground=COLORS['fg'], font=FONT, width=8)
-        self.entry.pack(side='left', fill='x', expand=True, ipady=6)
+        self.entry.pack(side='left', fill='both', expand=True)
         self.hint = tk.Label(sb, text='이름으로 찾기 — 쉼표로 여러 개 (예: 신성, 엑잘)', bg=COLORS['input'],
                              fg=COLORS['dim'], font=FONT)
         self.hint.place(x=34, rely=0.5, anchor='w')
@@ -195,20 +222,33 @@ class MarketBoard(tk.Frame):
         if self.sort_key not in dict(board.SORTS):
             self.sort_key = board.SORTS[0][0]
         self.sort = tk.StringVar(value=dict(board.SORTS)[self.sort_key])
-        cb = ttk.Combobox(bar, textvariable=self.sort, values=[s for _, s in board.SORTS], state='readonly', width=14)
-        self.sort_box = cb
-        cb.pack(side='left', padx=6)
-        cb.bind('<<ComboboxSelected>>', lambda _e: self._sort_changed())
+
+        def chip(text, cmd, tip=''):
+            f = tk.Frame(bar, bg=COLORS['button'], height=ctl_h, cursor='hand2', takefocus=1,
+                         highlightthickness=1, highlightbackground=LINE, highlightcolor=COLORS['gold'])
+            f.pack(side='left', padx=(6, 0))
+            f.pack_propagate(False)
+            lab = tk.Label(f, text=text, bg=COLORS['button'], fg=COLORS['fg'], font=FONT, padx=10, cursor='hand2')
+            lab.pack(fill='both', expand=True)
+            f.configure(width=lab.winfo_reqwidth() + 2)
+            for w in (f, lab):
+                w.bind('<Button-1>', lambda _e: cmd())
+            f.bind('<Return>', lambda _e: cmd())
+            f.bind('<space>', lambda _e: cmd())
+            if tip:
+                _Tip(f, tip)
+                _Tip(lab, tip)
+            f.lab = lab
+            return f
+        self.sort_btn = chip(f'⇅ {self.sort.get()} ▾', self._sort_menu, '정렬 바꾸기 (표 머리를 눌러도 돼요)')
+        self.sort.trace_add('write', lambda *_: self._chip_text(self.sort_btn, f'⇅ {self.sort.get()} ▾'))
         # slot filter (user 2026-12-22: "아이템은 부위별로 검색"): 투구 / 장갑 / 활 ... from each item's base
         self.slot = tk.StringVar(value=getattr(state.settings, 'market_slot', '') or board.ALL_SLOTS)
-        self.pick_btn = tk.Label(bar, text='☑ 체크한 것만', bg=COLORS['button'], fg=COLORS['fg'], padx=10, pady=5,
-                                 cursor='hand2', font=FONT)
-        self.pick_btn.pack(side='left')
-        self.pick_btn.bind('<Button-1>', lambda _e: self._toggle_only())
-        rf = tk.Label(bar, text='⟳ 새로 받기', bg=COLORS['button'], fg=COLORS['fg'], padx=10, pady=5, cursor='hand2',
-                      font=FONT)
-        rf.pack(side='left', padx=6)
-        rf.bind('<Button-1>', lambda _e: self.refresh(force=True))
+        self.pick_chip = chip('☑ 체크한 것만', self._toggle_only, '체크한 아이템만 보기')
+        self.pick_btn = self.pick_chip.lab
+        self.refresh_chip = chip('⟳', lambda: self.refresh(force=True),
+                                 '시세 새로 받기 (poe.ninja는 1시간마다 정리돼요)')
+        self.refresh_chip.configure(width=ctl_h)
 
         # slot buttons (user 2026-12-22: "드롭다운 말고, 클릭식으로" — 전체 first, then one button per slot)
         self.slot_row = tk.Frame(right, bg=BG)
@@ -219,15 +259,14 @@ class MarketBoard(tk.Frame):
 
         info = tk.Frame(right, bg=BG)
         info.pack(fill='x')
-        self.when = tk.Label(info, text='', bg=BG, fg=COLORS['dim'], font=FONT, anchor='w', justify='left',
-                             wraplength=px(600))          # many failed categories wrap instead of being cut
+        # one short status line; where the numbers come from is on hover. Stale / failed / other-league warnings are
+        # still written out here (they change what the player should trust)
+        self.when = tk.Label(info, text='', bg=BG, fg=COLORS['dim'], font=(FONT[0], FONT[1] - 1), anchor='w',
+                             justify='left', wraplength=px(600))   # many failed categories wrap instead of being cut
         self.when.pack(side='left')
-        note = tk.Label(right, text=board.SOURCE_NOTE, bg=BG, fg='#8d96a5', font=(FONT[0], FONT[1] - 1),
-                        anchor='w', justify='left', wraplength=px(600))
-        note.pack(fill='x')
-        right.bind('<Configure>', lambda e: e.widget is right and (
-            note.configure(wraplength=max(200, e.width - 10)), self.when.configure(wraplength=max(200, e.width - 10))),
-            add='+')
+        self.when_tip = _Tip(self.when, board.SOURCE_NOTE)
+        right.bind('<Configure>', lambda e: e.widget is right and self.when.configure(
+            wraplength=max(200, e.width - 10)), add='+')
 
         # header
         self.head = tk.Canvas(right, height=px(54), width=200, bg=PANEL, highlightthickness=0)
@@ -317,6 +356,7 @@ class MarketBoard(tk.Frame):
             return
         self.loading = True
         self.loading_lg = want
+        self._busy(True)
         self._req = getattr(self, '_req', 0) + 1
         req = self._req
         if not self.rows:
@@ -334,6 +374,7 @@ class MarketBoard(tk.Frame):
             if feed:
                 board.merge(self.hist, feed)          # the GitHub job's hours while this PC was off
             self.loading = False
+            self._busy(False)
             self.fail_msg = ''
             self.uniques_loaded = self.uniques_loaded or uniques
             self.rows, self.at, self.lg = got['rows'], got['at'], lg
@@ -354,6 +395,7 @@ class MarketBoard(tk.Frame):
             if req != self._req:
                 return
             self.loading = False
+            self._busy(False)
             self.fail_msg = msg
             self.when.configure(text=f'{want} 시세를 못 받았어요: {msg} — "⟳ 새로 받기"를 누르면 다시 받아요.')
             self._draw_rows()
@@ -365,7 +407,7 @@ class MarketBoard(tk.Frame):
         lg = getattr(self, 'lg', '')
         cats = getattr(self, 'cats', {})
         mine = board.cat_status(cats, self.cat)
-        text = f'{lg} · {mine or "가장 오래된 분류 " + board.when_text(self.at)}'
+        text = f'ⓘ {lg} · {mine or "가장 오래된 분류 " + board.when_text(self.at)}'
         stale = [board.CAT_KO[k] for k, c in cats.items() if c.get('stale') and c.get('at')]
         if self.cat in ('all', 'fav') and stale:
             text += f' · 갱신 실패(이전 값): {", ".join(stale)}'
@@ -509,6 +551,25 @@ class MarketBoard(tk.Frame):
             line_h = max(line_h, wh)
         self.slot_row.configure(height=(y + line_h) if self._slot_chips else 1)
 
+    def _busy(self, on):
+        """The refresh chip while a download runs: dimmed '…', presses ignored by refresh() itself."""
+        c = getattr(self, 'refresh_chip', None)
+        if c is not None:
+            c.lab.configure(text='…' if on else '⟳', fg=COLORS['dim'] if on else COLORS['fg'])
+
+    @staticmethod
+    def _chip_text(c, text):
+        c.lab.configure(text=text)
+        c.configure(width=c.lab.winfo_reqwidth() + 2)
+
+    def _sort_menu(self):
+        m = tk.Menu(self, tearoff=0, bg=COLORS['panel'], fg=COLORS['fg'], activebackground=COLORS['line'],
+                    activeforeground=COLORS['gold'])
+        for _k, label in board.SORTS:
+            m.add_radiobutton(label=label, variable=self.sort, value=label, command=self._sort_changed)
+        b = self.sort_btn
+        m.tk_popup(b.winfo_rootx(), b.winfo_rooty() + b.winfo_height())
+
     def _sort_changed(self):
         self.sort_key = {v: k for k, v in board.SORTS}.get(self.sort.get(), 'stock:desc')
         self._sort_saved()
@@ -537,8 +598,9 @@ class MarketBoard(tk.Frame):
     def _toggle_only(self):
         self.only_picked = not self.only_picked
         self._state_changed()
-        self.pick_btn.configure(bg=COLORS['gold'] if self.only_picked else COLORS['button'],
-                                fg='#141923' if self.only_picked else COLORS['fg'])
+        on = self.only_picked
+        self.pick_btn.configure(bg=COLORS['gold'] if on else COLORS['button'], fg='#141923' if on else COLORS['fg'])
+        self.pick_chip.configure(bg=COLORS['gold'] if on else COLORS['button'])
         self._refilter()
 
     def _hint(self):

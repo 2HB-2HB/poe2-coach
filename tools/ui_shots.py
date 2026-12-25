@@ -91,6 +91,11 @@ def main():
         except Exception as exc:                    # noqa: BLE001
             print('show', title, exc)
             continue
+        if title == '시세':                        # the price list arrives from poe.ninja after the tab opens
+            t_end = time.time() + 20
+            while time.time() < t_end:
+                root.update()
+                time.sleep(0.1)
         shot(root, f'{i:02d}_{title.replace(" ", "")}')
     ip = app.pages['아이템 평가']
     app.show('아이템 평가')
