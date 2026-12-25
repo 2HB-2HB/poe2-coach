@@ -75,12 +75,43 @@ def gem_names_now() -> dict:
     return out
 
 
+def gem_name_clashes() -> dict:
+    """Korean names two different gems share in the game ("고정" = Pin and Pinned): {ko: [en, ...]}."""
+    seen = {}
+    for en, ko in gem_names_now().items():
+        seen.setdefault(ko, []).append(en)
+    return {ko: sorted(ens) for ko, ens in seen.items() if len(ens) > 1}
+
+
 def gem_aliases() -> dict:
-    """Korean -> English for gems: game names first, then the older names (still read in old copies / guides)."""
-    out = {ko: en for en, ko in gem_names_now().items()}
+    """Korean -> English for gems: game names first, then the older names (still read in old copies / guides).
+    A name two gems share is left out (see gem_name_clashes): it is never turned into one of them by guess."""
+    clash = gem_name_clashes()
+    out = {ko: en for en, ko in gem_names_now().items() if ko not in clash}
     for ko, en in ko_names()['gems'].items():
-        out.setdefault(ko, en)
+        if ko not in clash:
+            out.setdefault(ko, en)
     return out
+
+
+def gem_by_grade(ko: str, text: str):
+    """One gem of a shared Korean name, picked by the copy's "등급: N" line matching that gem's own grade;
+    None when the copy has no grade or it fits zero / several of them."""
+    import re
+    m = re.search(r'등급:\s*(\d+)', text or '')
+    if not m:
+        return None
+    try:
+        tips = load('gem_tooltips.json')['gems']
+    except (OSError, KeyError):
+        return None
+    hits = []
+    for en in gem_name_clashes().get(ko, []):
+        for kind, line in tips.get(en, {}).get('lines', []):
+            g = re.match(r'등급:\s*(\d+)', line)
+            if kind == 'prop' and g and g.group(1) == m.group(1):
+                hits.append(en)
+    return hits[0] if len(hits) == 1 else None
 
 
 @lru_cache(maxsize=1)

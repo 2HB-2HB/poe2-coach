@@ -4,6 +4,7 @@ from __future__ import annotations
 import re
 import time
 import sys
+import threading
 from pathlib import Path
 import tkinter as tk
 from tkinter import ttk, messagebox
@@ -25,6 +26,9 @@ from .page_temple import TemplePage
 from .page_waystone import WaystonePage
 from .page_design import DesignPage
 from .page_settings import SettingsPage
+
+_SHOT_LOCK = threading.Lock()   # whole-window OCR memo / priced-reward marks are per picture (F6 workers)
+_SHOT_KEEP = 3                  # a few recent pictures: overlapping presses each keep their own
 
 PAGES = [BuildPage, GuidePage, ItemPage, CraftPage, GemPage, PassivePage, AtlasPage, WaystonePage, TemplePage, MarketPage, PatchPage, TipsPage, DesignPage, SettingsPage]
 # few top tabs, the pages as small tabs inside them (11 tabs in a row did not fit a small window)
@@ -1173,22 +1177,38 @@ class App:
 
     def _whole_text(self, shot, ctx, lang):
         """Whole-window OCR of THIS key press's picture, done at most once per picture (review 2026-12-18)."""
-        memo = getattr(self, '_whole_memo', None)
-        if memo and memo[0] is shot:
+        memo = self._whole_memo_of(shot)
+        if memo:
             return memo[1]
         res = winapi.ocr_shot(shot, ctx, lang, whole=True, boxes=True)   # line positions come with the same OCR
         whole, rows = res if isinstance(res, tuple) else (res, [])
-        self._whole_memo = (shot, whole, rows)
+        with _SHOT_LOCK:                           # one entry per picture: a late older press never wipes this one's
+            memos = [m for m in getattr(self, '_whole_memos', []) if m[0] is not shot]
+            self._whole_memos = (memos + [(shot, whole, rows)])[-_SHOT_KEEP:]
         self._note_capture(whole_lines=[list(r) for r in rows] if rows else (whole or '').splitlines())
         return whole
 
     def _note_capture(self, **facts):
         note_capture(self, **facts)
 
+    def _whole_memo_of(self, shot):
+        with _SHOT_LOCK:
+            return next((m for m in getattr(self, '_whole_memos', []) if m[0] is shot), None)
+
     def _whole_rows(self, shot):
         """Line positions of the whole-window OCR of this picture (from _whole_text; no new read)."""
-        memo = getattr(self, '_whole_memo', None)
-        return memo[2] if memo and memo[0] is shot and len(memo) > 2 else []
+        memo = self._whole_memo_of(shot)
+        return memo[2] if memo else []
+
+    def _mark_rewards_done(self, shot):
+        """This picture's reward list was priced: the later steps of the same press don't price it again."""
+        with _SHOT_LOCK:
+            done = [s for s in getattr(self, '_rewards_shots', []) if s is not shot]
+            self._rewards_shots = (done + [shot])[-_SHOT_KEEP:]
+
+    def _rewards_done_for(self, shot) -> bool:
+        with _SHOT_LOCK:
+            return any(s is shot for s in getattr(self, '_rewards_shots', []))
 
     def _smart_capture(self, ctx):
         try:
@@ -1452,7 +1472,7 @@ class App:
             if not near:
                 return None
             whole = self._whole_text(shot, ctx, lang)
-            self._rewards_done = shot
+            self._mark_rewards_done(shot)
             omens = reward_pick.tier_choices(whole)
             print(f'[read] F6 rewards: {len(omens)} guide names on screen (no prices)', flush=True)
             return reward_pick.tier_rows(omens, why, near=near) if len(omens) >= 2 else None
@@ -1470,7 +1490,7 @@ class App:
             if not near:
                 return by_guide('시세가 잡힌 이름이 없어서 범용 순서로 보여줘요.')
             whole = self._whole_text(shot, ctx, lang)
-            self._rewards_done = shot                  # the later steps of this press don't price it again
+            self._mark_rewards_done(shot)              # the later steps of this press don't price it again
             # the whole picture already holds the lines near the mouse: read it alone so nothing counts twice
             choices = reward_pick.find_choices(whole, forms)
             n = len({c['en'] for c in choices})
@@ -1613,7 +1633,7 @@ class App:
                     found = tri.nodes_from_ocr(tree, whole, fuzzy=False)
                 return None, ('tree', found, whole)
             from ..market import reward_pick
-            if getattr(self, '_rewards_done', None) is shot:
+            if self._rewards_done_for(shot):
                 return None, None                  # this picture's rewards were already checked on this press
             try:                                   # a reward list away from the mouse (same picture)
                 res = reward_pick.price_choices(whole, league, self._whole_rows(shot))
@@ -1779,6 +1799,12 @@ class App:
         words = list(CLASS_KO.values()) + list(CLASS_KO.keys())
         lang = self.state.settings.ocr_language
         self.state.status('화면에서 캐릭터 레벨 읽는 중...')
+        # the level key shares F6's press counter: whichever key was pressed last owns the answer
+        self._f6_seq = getattr(self, '_f6_seq', 0) + 1
+        seq = self._f6_seq
+
+        def fresh():
+            return getattr(self, '_f6_seq', seq) == seq
 
         def work():
             shot = winapi.grab(ctx)                       # one screenshot for this press
@@ -1794,6 +1820,8 @@ class App:
             return (lv, text) if lv else None             # the text goes with its own answer (Tk thread sets it)
 
         def done(r):
+            if self._press_stale(seq, 'level key'):
+                return                                    # a newer F6 / level key press owns the card and character
             lv, text = r if r else (None, '')
             self._lv_text = text
             if not lv:
@@ -1803,7 +1831,11 @@ class App:
                     self.card.show(ctx, [('레벨을 못 읽었어요', 'warn'), (msg, 'body')], 6)
                 return
             self._level_found(ctx, lv)
-        run_bg(self.root, work, done, state=self.state, busy='화면에서 캐릭터 레벨 읽는 중...')
+        def fail(msg):
+            if not self._press_stale(seq, 'level key'):
+                self.state.status('레벨 읽기 실패: ' + msg[:80])
+
+        run_bg(self.root, work, done, fail, state=self.state, busy='화면에서 캐릭터 레벨 읽는 중...', alive=fresh)
 
     def card_compare(self, res):
         """PoB2 comparison finished (item page; res None = failed): put the verdict on the card if still up."""

@@ -236,8 +236,13 @@ def translate(text: str) -> Translation:
             base = next(iter(hits))[1]
     if rarity in ('Currency', 'Gem'):
         en = _named(names[0], t['gems']) or _named(names[0], t['bases'])
+        clash = datastore.gem_name_clashes().get(names[0]) if not en else None
+        if clash:                          # two gems share this Korean name: only the grade line can tell them
+            en = datastore.gem_by_grade(names[0], '\n'.join(raw))
+            if not en:
+                notes.append(f'이름 확인 필요: {names[0]} ({" / ".join(clash)})')
         out.append(en or names[0])
-        if not en:
+        if not en and not clash:
             notes.append('이름 미등록: ' + names[0])
         base = en or names[0]
     elif not base:

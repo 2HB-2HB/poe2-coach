@@ -300,6 +300,72 @@ class LevelTextPerPress(unittest.TestCase):
         self.assertEqual(seen, [(70, '레벨 70 레인저 디드아이')])
 
 
+class LevelKeyPress(unittest.TestCase):
+    """Review 88829b0: the separate level key shares F6's press counter, an older answer changes nothing."""
+
+    def make(self):
+        import types
+        from poe2coach.ui import app as appmod
+        seen = []
+        app = types.SimpleNamespace(
+            _f6_seq=5, root=None, card=None,
+            state=types.SimpleNamespace(status=lambda m: None,
+                                        settings=types.SimpleNamespace(advice_card=False, ocr_language='ko')),
+            _level_found=lambda ctx, lv: seen.append(lv))
+        app._press_stale = lambda seq, what: appmod.App._press_stale(app, seq, what)
+        return appmod, app, seen
+
+    def run_key(self, newer_between):
+        appmod, app, seen = self.make()
+        jobs = []
+
+        def fake_run_bg(root, work, done, fail=None, alive=None, **k):
+            jobs.append((done, alive))
+        olds = appmod.run_bg, appmod.winapi.game_window, appmod.winapi.grab, appmod.winapi.ocr_shot
+        appmod.run_bg = fake_run_bg
+        appmod.winapi.game_window = lambda: (0, 0, 0, 0, 10, 10, 1)
+        try:
+            appmod.App.read_level(app)                     # press A
+            if newer_between:
+                appmod.App.read_level(app)                 # press B (or an F6) before A's answer
+            done_a, alive_a = jobs[0]
+            if newer_between:
+                jobs[1][0]((64, '레벨 64'))                # B answers first
+            done_a((70, '레벨 70'))                        # then A's late answer
+        finally:
+            appmod.run_bg, appmod.winapi.game_window, appmod.winapi.grab, appmod.winapi.ocr_shot = olds
+        return seen, alive_a()
+
+    def test_newest_press_wins(self):
+        self.assertEqual(self.run_key(False), ([70], True))
+        self.assertEqual(self.run_key(True), ([64], False))
+
+
+class WholeMemoPerPicture(unittest.TestCase):
+    """Review 88829b0: a late whole-window OCR of picture A never takes picture B's line positions."""
+
+    def test_two_pictures_keep_their_rows(self):
+        import types
+        from poe2coach.ui import app as appmod
+        app = types.SimpleNamespace(_note_capture=lambda **k: None)
+        for name in ('_whole_memo_of', '_whole_rows', '_mark_rewards_done', '_rewards_done_for'):
+            setattr(app, name, getattr(appmod.App, name).__get__(app))
+        shot_a, shot_b = ('A',), ('B',)
+        old = appmod.winapi.ocr_shot
+        appmod.winapi.ocr_shot = lambda shot, *a, **k: (shot[0] + ' text', [(shot[0], 1, 2, 3, 4)])
+        try:
+            appmod.App._whole_text(app, shot_b, None, 'ko')
+            appmod.App._whole_text(app, shot_a, None, 'ko')        # older press finishes later
+        finally:
+            appmod.winapi.ocr_shot = old
+        self.assertEqual(app._whole_rows(shot_b), [('B', 1, 2, 3, 4)])
+        self.assertEqual(app._whole_rows(shot_a), [('A', 1, 2, 3, 4)])
+        app._mark_rewards_done(shot_b)
+        app._mark_rewards_done(shot_a)
+        self.assertTrue(app._rewards_done_for(shot_b) and app._rewards_done_for(shot_a))
+        self.assertFalse(app._rewards_done_for(('C',)))
+
+
 class PinnedTags(unittest.TestCase):
     def test_one_tag_per_cell(self):
         from poe2coach.ui.app import temple_tags
