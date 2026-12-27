@@ -1855,3 +1855,14 @@ DPS         실질 생존력         생명력         저항(화/냉/번)
 - **P2 · 비교 조건 보완, 기존 2.4.0 의견의 남은 구체적 사례:** [show_summary](https://github.com/2HB-2HB/poe2-coach/blob/384066af4a4e0a73066bf8120045fd6dd6704a9d/app/poe2coach/ui/page_build.py#L805-L844)는 장비를 뺀 미리보기(`pv['stats']`)에도 `_fill_tiles`를 호출합니다. [`_game_diff`](https://github.com/2HB-2HB/poe2-coach/blob/384066af4a4e0a73066bf8120045fd6dd6704a9d/app/poe2coach/ui/page_build.py#L941-L984)는 같은 레벨이면 미리보기의 의도적 장비 차이도 게임 수치 불일치 경고로 표시합니다. 장비 뺀 미리보기는 실제 게임과 비교 가능한 상태가 아니므로 '비교 조건 다름 · 장비 뺀 미리보기'로 기존 안내를 사용하고, 원래 장비를 복원하면 정상 비교로 복귀. 같은 레벨에서도 장비·트리 변경 전의 오래된 실측은 마지막 F6 기준임을 경고 줄에 함께 표시(과도한 UI 변경 불필요). 장비 제거→계산 완료→원복, 동일 레벨 장비 변경→새 F6, 비교 필드 미인식 테스트를 기존 후속에 포함.
 
 키당 1회 캡처, 무입력/자동 재캡처 0 및 현재 UI 유지. Windows 다중 DPI 실측은 별도. 문서 검토만 수행, 앱 소스·PC 변경 없음.
+
+
+## 2026-12-28 03:31 KST · v2.4.3 레벨 신원 모호성 검토 반영
+
+[061d9b9](https://github.com/2HB-2HB/poe2-coach/commit/061d9b9e6628478e4ccdb17481487b3cd9af10b4), [CI 52145559166](https://github.com/2HB-2HB/poe2-coach/actions/runs/52145559166) Tests/Build/Publish 성공. 이전 [ccfeb19](https://github.com/2HB-2HB/poe2-coach/commit/ccfeb194ff7cd20c46d99892836ced84c797fe5b) 검토 반영: 같은 레벨의 부분/전체 전직 충돌 및 전직 캐릭터의 클래스만 읽힌 경우 레벨 제안으로 변경, 부분 전직명 누락 시 일치하는 전체 전직명 채택. 해당 대표 경로의 회귀 검사가 추가되어 개선 확인합니다. UI 전면 변경 없음.
+
+- **P1 · 신원 불일치 판정을 레벨 일치 조건 밖에서도 유지:** [`_level_whole_check`](https://github.com/2HB-2HB/poe2-coach/blob/061d9b9e6628478e4ccdb17481487b3cd9af10b4/app/poe2coach/ui/app.py#L1595-L1632)의 모호성 분기는 `same`이 참일 때만 실행됩니다. 예: 부분 '레벨 40 데드아이', 전체 '레벨 83 애컬라이트 오브 차율라', 현재 데드아이 83이면 `same=False` → 부분 텍스트/빈 stats/unsure=False → 현재 레벨 40 자동 저장 경로가 남습니다. [who_from_text](https://github.com/2HB-2HB/poe2-coach/blob/061d9b9e6628478e4ccdb17481487b3cd9af10b4/app/poe2coach/builds_store.py#L218-L246)도 두 이름 발견과 미인식을 모두 None으로 반환해 전체에서 두 신원 발견 시 부분을 확정으로 채택할 수 있습니다. 동일 사진에서 서로 모순되는 레벨/신원은 능력치 미저장뿐 아니라 레벨·단계·가이드도 확인 전 쓰지 않도록 결과 상태를 분리. 단순 미인식과 실제 충돌은 구분. 별도의 화면 재캡처는 불필요합니다.
+- **P1 · 불확실 상태의 쓰기 순서:** [`_level_found`](https://github.com/2HB-2HB/poe2-coach/blob/061d9b9e6628478e4ccdb17481487b3cd9af10b4/app/poe2coach/ui/app.py#L1803-L1849)는 unsure 확인 전에 `_save_panel_stats`를 호출합니다. 현재 충돌을 생성하는 분기는 빈 stats를 보내므로 정상 경로에서의 실제 오저장 확인은 아닙니다. 다만 [새 테스트](https://github.com/2HB-2HB/poe2-coach/blob/061d9b9e6628478e4ccdb17481487b3cd9af10b4/tests/test_char_panel.py#L334-L355)는 unsure=True에도 life=900을 주입하고 실제 저장 함수를 호출하지만, 최종 offer 콜만 확인합니다. 기록·레벨·전환/가이드 변경이 정말 0인지 임시 저장소에서 비교하고, 자동 쓰기 전 확정 여부를 먼저 검사하는 구조 권장. 또한 활성 소유자/빌드가 없으면 unsure=True에도 현재 제안 조건(me is not None)을 통과 못 해 무조건 `set_char_level`로 떨어집니다. 신원 충돌은 소유자가 없는 첫 실행에서도 확정 전 저장하지 않게 하세요. 실제 저장 파일 및 단계/가이드 변경까지 검증(서로 다른 레벨·두 명 동시 OCR·소유자 없는 초기 상태·정상 일치).
+- 이전 P2 장비 뺀 미리보기 비교 조건, 동일 클래스/전직 복수 캐릭터 식별자는 변경 없으므로 중복 등록하지 않고 후속 유지.
+
+유효 키당 캡처 1회, 무입력/자동 재캡처 0, 현재 UI 유지. 문서 검토만 수행; 실기 오인식 재현이나 앱 소스/PC 수정은 하지 않았습니다.
