@@ -134,6 +134,8 @@ class BuildPage(ttk.Frame):
         sp.bind('<Return>', lambda _e: self.set_char_level(self.char_level.get(), source='직접'))
         self.offer_btn = ttk.Button(brow, text='', style='Tool.TButton', command=self._take_offer)
         self._offered = 0                       # a level F6 read without knowing whose it is (waits for a click)
+        self._offer_for = None                  # ...and what it was offered for (character, build, level write)
+        self._lv_gen = 0                        # counts level writes: a newer one makes an old offer stale
         self.level_note = ttk.Label(brow, text='', foreground='#9a978f')
         self.level_note.pack(side='left')
         self._level_note()
@@ -384,8 +386,13 @@ class BuildPage(ttk.Frame):
             held = held or self._held_text(want, need)
         return 0, held
 
+    def _offer_owner(self):
+        from .. import gear_store
+        return (gear_store.owner(), id(self.state.build), self._lv_gen)
+
     def offer_level(self, lv):
         self._offered = int(lv)
+        self._offer_for = self._offer_owner()
         self.offer_btn.configure(text=f'F6 레벨 {lv} 넣기')
         if not self.offer_btn.winfo_ismapped():
             # the row is a FlowFrame: its children are PLACED after the first layout, so pack(before=...) fails
@@ -401,13 +408,27 @@ class BuildPage(ttk.Frame):
             except tk.TclError:
                 pass
 
+    def _drop_offer(self):
+        self._offered, self._offer_for = 0, None
+        try:
+            if self.offer_btn.winfo_manager():
+                self.offer_btn.pack_forget()
+                self.offer_btn.place_forget()
+                self._reflow_row(self.offer_btn)
+        except tk.TclError:
+            pass
+
     def _take_offer(self):
-        lv, self._offered = self._offered, 0
-        self.offer_btn.pack_forget()
-        self.offer_btn.place_forget()
-        self._reflow_row(self.offer_btn)
-        if lv:
-            self.set_char_level(lv, source='화면에서 읽음 (확인)')
+        lv, made_for = self._offered, self._offer_for
+        self._drop_offer()
+        if not lv:
+            return
+        if made_for != self._offer_owner():
+            # another character/build is open now, or a newer level was written since: the old number may be
+            # someone else's (review 170ce89), so it is not used
+            self.state.status(f'레벨 {lv} 제안은 지난 것이라 넣지 않았어요 (캐릭터·빌드가 바뀌었거나 새 레벨이 들어옴)')
+            return
+        self.set_char_level(lv, source='화면에서 읽음 (확인)')
 
     def claim_old_gear(self):
         """The gear registered before 2.1.6 went to the wrong character: give it to the character in use."""
@@ -469,6 +490,9 @@ class BuildPage(ttk.Frame):
         except (TypeError, ValueError, tk.TclError):
             return ''
         level = max(0, min(100, level))
+        self._lv_gen += 1                          # any level write (F6 sure read, typed, offer taken) ends an offer
+        if self._offered:
+            self._drop_offer()
         self.char_level.set(level)
         self.state.settings.char_level = level
         self.state.settings.save()
@@ -923,6 +947,11 @@ class BuildPage(ttk.Frame):
         game = chars.stats_of(key) if key else None
         if not game or not stats:
             return []
+        b = self.state.build
+        calc_lv = getattr(b, 'level', None) if b is not None else None
+        if game.get('level') and calc_lv and int(calc_lv) != int(game['level']):
+            # a level-90 calculation vs a level-68 window isn't an engine error: say the two aren't comparable
+            return None
         out = []
         for calc, mine, name in (('Life', 'life', '생명력'), ('EnergyShield', 'es', '보호막'), ('Mana', 'mana', '마나'),
                                  ('Spirit', 'spirit', '정신력'), ('Str', 'str', '힘'), ('Dex', 'dex', '민첩'),
@@ -932,14 +961,20 @@ class BuildPage(ttk.Frame):
             g = g.get('value') if isinstance(g, dict) else g
             if c is None or g is None:
                 continue
-            if abs(c - g) > max(2, abs(g) * 0.03):
+            res = calc.endswith('Resist')
+            if abs(c - g) > (2 if res else max(2, abs(g) * 0.03)):   # resists: points; the rest: 3 %
                 out.append(f'{name} {c:,.0f}→{g:,}')
         return out
 
     def _fill_tiles(self, stats):
         ref = self._reference()
         diff = self._game_diff(stats) if not ref else []
-        if diff:      # "my character" numbers that the game window says are off: say so right there (home 12-27)
+        if diff is None:
+            from .. import chars
+            g = chars.stats_of(self._game_key()) or {}
+            self.kind_lab.configure(text=f"비교 조건 다름 · 게임 창 {g.get('level')}레벨 / 계산 {self.state.build.level}레벨 "
+                                         f"(마지막 F6 기준)", fg=COLORS['dim'])
+        elif diff:      # "my character" numbers that the game window says are off: say so right there (home 12-27)
             self.kind_lab.configure(text='계산값 ≠ 게임 창: ' + ', '.join(diff[:2])
                                     + (f' 외 {len(diff) - 2}개' if len(diff) > 2 else '') + ' · 장비·트리 확인',
                                     fg=COLORS['warn'])

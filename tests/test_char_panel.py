@@ -143,6 +143,7 @@ class OfferButton(unittest.TestCase):
         root.update()                                     # the row switches its children to place()
         self.assertEqual(page.level_note.winfo_manager(), 'place')
         page._reflow_row = BuildPage._reflow_row.__get__(page)
+        page._offer_owner = lambda: ('me', 1, 0)
         BuildPage.offer_level(page, 83)
         root.update()
         self.assertTrue(page.offer_btn.winfo_ismapped())
@@ -155,7 +156,7 @@ class GameDiff(unittest.TestCase):
     def test_lists_only_real_differences(self):
         from unittest import mock
         from poe2coach.ui.page_build import BuildPage
-        page = SimpleNamespace(_game_key=lambda: 'Monk/Acolyte of Chayula')
+        page = SimpleNamespace(_game_key=lambda: 'Monk/Acolyte of Chayula', state=SimpleNamespace(build=None))
         game = {'life': 1187, 'es': 4798, 'fire': {'value': 76, 'max': 81}, 'cold': {'value': 72}, 'str': 49}
         calc = {'Life': 1397, 'EnergyShield': 4790, 'FireResist': 46, 'ColdResist': 72, 'Str': 49, 'Mana': 900}
         with mock.patch('poe2coach.chars.stats_of', return_value=game):
@@ -165,7 +166,7 @@ class GameDiff(unittest.TestCase):
     def test_nothing_without_a_game_read(self):
         from unittest import mock
         from poe2coach.ui.page_build import BuildPage
-        page = SimpleNamespace(_game_key=lambda: 'Monk/Acolyte of Chayula')
+        page = SimpleNamespace(_game_key=lambda: 'Monk/Acolyte of Chayula', state=SimpleNamespace(build=None))
         with mock.patch('poe2coach.chars.stats_of', return_value=None):
             self.assertEqual(BuildPage._game_diff(page, {'Life': 1}), [])
 
@@ -251,6 +252,68 @@ class Review1de58fd(unittest.TestCase):
         self.assertNotIn('str', out)
         self.assertNotIn('dex', out)
         self.assertEqual(out.get('life'), 1187)
+
+
+class Review170ce89(unittest.TestCase):
+    """ChatGPT review 2026-12-28 00:31: an old level offer and a level-mismatched comparison."""
+
+    def page(self):
+        from poe2coach.ui.page_build import BuildPage
+        calls = []
+        page = SimpleNamespace(_offered=0, _offer_for=None, _lv_gen=0, state=SimpleNamespace(
+            build=SimpleNamespace(level=90), status=lambda m: calls.append(m)))
+        page.offer_btn = SimpleNamespace(configure=lambda **k: None, winfo_ismapped=lambda: True,
+                                         winfo_manager=lambda: 'place', pack_forget=lambda: None,
+                                         place_forget=lambda: None, master=None)
+        for name in ('_offer_owner', 'offer_level', '_drop_offer', '_take_offer', '_reflow_row'):
+            setattr(page, name, getattr(BuildPage, name).__get__(page))
+        page.set_char_level = lambda lv, source='': calls.append(('set', lv))
+        return page, calls
+
+    def test_offer_taken_for_the_same_character(self):
+        from unittest import mock
+        page, calls = self.page()
+        with mock.patch('poe2coach.gear_store.owner', return_value='Monk/Acolyte of Chayula'):
+            page.offer_level(83)
+            page._take_offer()
+        self.assertIn(('set', 83), calls)
+
+    def test_offer_dropped_after_switching_character(self):
+        from unittest import mock
+        page, calls = self.page()
+        with mock.patch('poe2coach.gear_store.owner', return_value='Monk/Acolyte of Chayula'):
+            page.offer_level(83)
+        page.state.build = SimpleNamespace(level=70)                  # B's build opened
+        with mock.patch('poe2coach.gear_store.owner', return_value='Ranger/Deadeye'):
+            page._take_offer()
+        self.assertNotIn(('set', 83), calls)
+        self.assertEqual(page._offered, 0)
+
+    def test_offer_dropped_after_a_newer_level(self):
+        from unittest import mock
+        page, calls = self.page()
+        with mock.patch('poe2coach.gear_store.owner', return_value='Monk/Acolyte of Chayula'):
+            page.offer_level(83)
+            page._lv_gen += 1                                         # a sure F6 / typed level came in since
+            page._take_offer()
+        self.assertNotIn(('set', 83), calls)
+
+    def test_other_level_is_not_compared(self):
+        from unittest import mock
+        from poe2coach.ui.page_build import BuildPage
+        page = SimpleNamespace(_game_key=lambda: 'k', state=SimpleNamespace(build=SimpleNamespace(level=90)))
+        game = {'level': 68, 'life': 1630}
+        with mock.patch('poe2coach.chars.stats_of', return_value=game):
+            self.assertIsNone(BuildPage._game_diff(page, {'Life': 1932}))
+            page.state.build.level = 68
+            self.assertEqual(BuildPage._game_diff(page, {'Life': 1932}), ['생명력 1,932→1,630'])
+
+    def test_resists_use_points(self):
+        from unittest import mock
+        from poe2coach.ui.page_build import BuildPage
+        page = SimpleNamespace(_game_key=lambda: 'k', state=SimpleNamespace(build=None))
+        with mock.patch('poe2coach.chars.stats_of', return_value={'fire': {'value': 76}, 'cold': {'value': 72}}):
+            self.assertEqual(BuildPage._game_diff(page, {'FireResist': 73, 'ColdResist': 70}), ['화염 73→76'])
 
 
 if __name__ == '__main__':
