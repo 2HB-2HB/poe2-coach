@@ -45,6 +45,49 @@ class Who(unittest.TestCase):
         self.assertEqual(len(B.ascendancies()), 26)
 
 
+class WhoSlips(unittest.TestCase):
+    """Home 2026-12-27: "레벨 82 애컬라이트 오브 차율라" (Monk) read as level only."""
+
+    def test_long_names_with_one_ocr_slip(self):
+        monk = {'class': 'Monk', 'asc': 'Acolyte of Chayula'}
+        for t in ('레벨 82 애컬라이트 오브 차율라', '레벨 82 애컬라이트 오브 차을라', '레벨 82 에컬라이트오브차율라 미궁 은신처',
+                  '레벨 82 애컬라이트 오브'):
+            self.assertEqual(B.who_from_text(t), monk, t)
+
+    def test_short_or_cut_names_stay_unsure(self):
+        self.assertIsNone(B.who_from_text('레벨 62 데드아0'))
+        self.assertIsNone(B.who_from_text('레벨 82 디사이플'))
+        self.assertIsNone(B.who_from_text('레벨 82 스피'))
+
+    def test_every_official_name_reads_itself(self):
+        for en, v in B.ascendancies().items():
+            self.assertEqual(B.who_from_text('레벨 50 ' + v['kr']), {'class': v['class'], 'asc': en}, en)
+
+
+class NearCutWholeCheck(unittest.TestCase):
+    def run_check(self, whole):
+        from poe2coach.ui import app as appmod
+        seen = []
+        app = SimpleNamespace(_f6_seq=3, root=None, state=SimpleNamespace(settings=SimpleNamespace(ocr_language='ko')),
+                              _whole_text=lambda shot, ctx, lang: whole,
+                              _level_found=lambda ctx, lv: seen.append((lv, app._lv_text)))
+        app._press_stale = lambda seq, what: appmod.App._press_stale(app, seq, what)
+        old = appmod.run_bg
+        appmod.run_bg = lambda root, work, done, fail=None, **k: done(work())
+        try:
+            appmod.App._level_whole_check(app, None, ('shot',), '레벨 82', 82, 3, lambda: True)
+        finally:
+            appmod.run_bg = old
+        return seen
+
+    def test_whole_picture_names_the_character(self):
+        whole = '캐릭터\n레벨 82 애컬라이트 오브 차율라\n미궁 은신처'
+        self.assertEqual(self.run_check(whole), [(82, whole)])
+
+    def test_other_level_in_whole_is_not_used(self):
+        self.assertEqual(self.run_check('레벨 70 데드아이'), [(82, '레벨 82')])
+
+
 class AppPath(unittest.TestCase):
     def test_level_kept_on_other_character(self):
         from poe2coach.ui import app as A

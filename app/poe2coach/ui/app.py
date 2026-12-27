@@ -1575,6 +1575,32 @@ class App:
                 self._smart_rest(ctx, tree, shot, text)
         run_bg(self.root, work, done, fail=fail, state=self.state, busy='보상 시세 확인 중...', alive=fresh)
 
+    def _level_whole_check(self, ctx, shot, text, lv, seq, fresh):
+        """The level was read near the mouse but not whose it is (the crop can cut "애컬라이트 오브 차율라", home
+        2026-12-27): the whole OCR of the SAME picture names the character when its level agrees. No new capture."""
+        from .. import builds_store
+        lang = self.state.settings.ocr_language
+
+        def work():
+            whole = self._whole_text(shot, ctx, lang)
+            who = builds_store.who_from_text(whole)
+            same = who is not None and builds_store.level_from_text(whole) == lv
+            return whole if same else text
+
+        def done(chosen):
+            if self._press_stale(seq, 'level'):
+                return
+            self._lv_text = chosen
+            self._level_found(ctx, lv)
+
+        def fail(_msg):
+            if self._press_stale(seq, 'level'):
+                return
+            self._lv_text = text
+            self._level_found(ctx, lv)
+
+        run_bg(self.root, work, done, fail, state=self.state, busy='캐릭터 확인 중...', alive=fresh)
+
     def _smart_rest(self, ctx, tree, shot, text):
         token = getattr(self, '_f6_token', None)       # this press (a newer one must not get its answer)
         seq = getattr(self, '_f6_seq', None)
@@ -1598,6 +1624,9 @@ class App:
         words = list(CLASS_KO.values()) + list(CLASS_KO.keys())
         lv = builds_store.level_from_text(text, words)
         if lv:
+            if builds_store.who_from_text(text) is None and shot is not None:
+                self._level_whole_check(ctx, shot, text, lv, seq, fresh)
+                return
             self._lv_text = text
             self._level_found(ctx, lv)
             return

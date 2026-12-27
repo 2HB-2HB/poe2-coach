@@ -229,15 +229,49 @@ def who_from_text(text: str):
     words.sort(key=lambda w: -len(w[0]))         # longest first: 위치헌터 before 위치
     found = set()
     for m in re.finditer(r'(?:레벨|Level|Lv\.?|LV)\s*[:：]?\s*(\d{1,3})', text, re.I):
-        after = re.sub(r'\s+', '', text[m.end():m.end() + 24]).casefold()
-        for w, cls, asc in words:
-            if w and after.startswith(w):
-                found.add((cls, asc))
-                break
+        after = re.sub(r'\s+', '', text[m.end():m.end() + 30]).casefold()
+        hit = next(((cls, asc) for w, cls, asc in words if w and after.startswith(w)), None)
+        if hit is None:
+            hit = _near_word(after, words)        # one OCR slip in a long name ("애컬라이트오브차을라")
+        if hit is None and len(after) >= 5:       # the text ends inside a long name (crop edge): one name fits
+            cut = {(cls, asc) for w, cls, asc in words if len(w) > len(after) and w.startswith(after)}
+            hit = cut.pop() if len(cut) == 1 else None
+        if hit:
+            found.add(hit)
     if len(found) != 1:                          # nothing, or two different characters on one screen: unsure
         return None
     cls, asc = found.pop()
     return {'class': cls, 'asc': asc}
+
+
+def _slips(a: str, b: str) -> int:
+    """Edit distance (small strings only)."""
+    prev = list(range(len(b) + 1))
+    for i, ca in enumerate(a, 1):
+        cur = [i]
+        for j, cb in enumerate(b, 1):
+            cur.append(min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (ca != cb)))
+        prev = cur
+    return prev[-1]
+
+
+def _near_word(after: str, words):
+    """The class/ascendancy whose name starts `after` with one slip (two for 9+ letters); names of 5+ letters only,
+    and only when exactly one character fits (never a guess between two)."""
+    best = {}
+    for w, cls, asc in words:
+        if len(w) < 5:
+            continue
+        allow = 2 if len(w) >= 9 else 1
+        d = min(_slips(after[:len(w) + k], w) for k in (-1, 0, 1) if len(w) + k > 0)
+        if d <= allow:
+            key = (cls, asc)
+            best[key] = min(d, best.get(key, 99))
+    if not best:
+        return None
+    top = min(best.values())
+    hits = [k for k, d in best.items() if d == top]
+    return hits[0] if len(hits) == 1 else None
 
 
 def other_character(who, build) -> bool:
