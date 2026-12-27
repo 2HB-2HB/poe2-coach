@@ -163,7 +163,7 @@ class SetupWindow(tk.Toplevel):
         self.transient(parent.winfo_toplevel())
         conf = sync.config()
         self.device = tk.StringVar(value=conf.get('device') or '집')
-        self.repo = tk.StringVar(value=conf.get('repo') or '')
+        self.repo = tk.StringVar(value=conf.get('repo') or sync.default_repo())
         self.key = tk.StringVar(value='')
         pad = dict(padx=px(14), pady=px(6))
         top = tk.Frame(self, bg=BG)
@@ -178,8 +178,8 @@ class SetupWindow(tk.Toplevel):
                    '열리는 화면에서 "Repository access" → "Only select repositories" → poe2-coach-sync 고르기. '
                    '권한은 Contents: Read and write로 이미 채워져 있어요. 맨 아래 "Generate token" → 나온 열쇠(github_pat_...) 복사.',
                    '열쇠 만들기 화면 열기', lambda: webbrowser.open(key_url(self.device.get())))
-        f = self._step(3, '붙여넣고 확인', '저장소 주소(github.com/내아이디/poe2-coach-sync)와 열쇠를 붙여넣어요. '
-                       '열쇠는 이 PC에만 잠가서 저장되고 어디에도 올라가지 않아요.', None, None)
+        f = self._step(3, '열쇠 붙여넣고 확인', '저장소 주소는 미리 채워 뒀어요 (다른 이름으로 만들었으면 고치기). '
+                       '열쇠만 붙여넣어요. 열쇠는 이 PC에만 잠가서 저장되고 어디에도 올라가지 않아요.', None, None)
         g = tk.Frame(f, bg=PANEL)
         g.pack(fill='x', pady=(4, 0))
         tk.Label(g, text='저장소', bg=PANEL, fg=COLORS['fg']).grid(row=0, column=0, sticky='w')

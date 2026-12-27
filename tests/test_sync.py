@@ -163,5 +163,36 @@ class TwoPCs(unittest.TestCase):
         self.assertEqual(gear_store.load()['Helmet']['text'], 'NEW HOME HELMET')
 
 
+class ConnectWindowDefault(unittest.TestCase):
+    """User 2026-12-28 (work PC): the repo box was empty. It now starts on the coach owner's poe2-coach-sync;
+    the key is never filled in (it is pasted once per PC and stays on that PC)."""
+
+    def setUp(self):
+        self.old = os.environ.get('LOCALAPPDATA')
+        os.environ['LOCALAPPDATA'] = tempfile.mkdtemp()
+
+    def tearDown(self):
+        if self.old is None:
+            os.environ.pop('LOCALAPPDATA', None)
+        else:
+            os.environ['LOCALAPPDATA'] = self.old
+
+    def test_repo_prefilled_key_empty(self):
+        import tkinter as tk
+        from poe2coach import sync
+        from poe2coach.update import REPO
+        from poe2coach.ui.sync_view import SetupWindow
+        self.assertEqual(sync.default_repo(), REPO.split('/')[0] + '/poe2-coach-sync')
+        self.assertEqual(sync.clean_repo(sync.default_repo()), sync.default_repo())
+        try:
+            root = tk.Tk()
+        except tk.TclError:
+            self.skipTest('no display')
+        self.addCleanup(root.destroy)
+        w = SetupWindow(root, None)
+        self.assertEqual(w.repo.get(), sync.default_repo())
+        self.assertEqual(w.key.get(), '')
+
+
 if __name__ == '__main__':
     unittest.main()

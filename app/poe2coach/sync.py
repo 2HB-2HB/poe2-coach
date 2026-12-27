@@ -66,6 +66,16 @@ def ready() -> bool:
     return bool(c.get('repo') and c.get('on') and secret.load())
 
 
+SYNC_NAME = 'poe2-coach-sync'
+
+
+def default_repo() -> str:
+    """The private repo the connect window suggests: the coach's own GitHub owner + "poe2-coach-sync" (the name
+    the "만들기" button creates), so the work PC only needs its key pasted (user 2026-12-28)."""
+    from .update import REPO
+    return REPO.split('/')[0] + '/' + SYNC_NAME
+
+
 def clean_repo(text: str) -> str:
     """'https://github.com/me/poe2-coach-sync(.git)' or 'me/poe2-coach-sync' -> 'me/poe2-coach-sync'."""
     t = (text or '').strip().rstrip('/')
