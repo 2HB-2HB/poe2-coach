@@ -218,7 +218,7 @@ class Review1de58fd(unittest.TestCase):
         seen = []
         app = SimpleNamespace(_f6_seq=3, root=None, state=SimpleNamespace(settings=SimpleNamespace(ocr_language='ko')),
                               _whole_text=lambda shot, ctx, lang: whole, _whole_rows=lambda shot: ['rows'],
-                              _level_found=lambda ctx, lv: seen.append((app._lv_text, app._lv_stats)))
+                              _level_found=lambda ctx, lv: seen.append((app._lv_text, app._lv_stats, app._lv_unsure)))
         app._press_stale = lambda seq, what: appmod.App._press_stale(app, seq, what)
         old_bg, old_ps = appmod.run_bg, appmod._panel_stats
         appmod.run_bg = lambda root, work, done, fail=None, **k: done(work())
@@ -230,13 +230,14 @@ class Review1de58fd(unittest.TestCase):
         return seen[0]
 
     def test_crop_and_whole_name_different_characters(self):
-        text, stats = self.run_whole('레벨 82 데드아이', '레벨 82 애컬라이트 오브 차율라\n힘 49')
+        text, stats, unsure = self.run_whole('레벨 82 데드아이', '레벨 82 애컬라이트 오브 차율라\n힘 49')
         self.assertEqual(stats, {})                                  # whose numbers they are isn't sure
-        self.assertEqual(text, '레벨 82 데드아이')
+        self.assertTrue(unsure)                                      # ...nor whose level (review ccfeb19)
 
     def test_crop_and_whole_agree(self):
-        text, stats = self.run_whole('레벨 82 애컬라이트 오브 차율라', '레벨 82 애컬라이트 오브 차율라\n힘 49')
+        text, stats, unsure = self.run_whole('레벨 82 애컬라이트 오브 차율라', '레벨 82 애컬라이트 오브 차율라\n힘 49')
         self.assertEqual(stats, {'life': 900})
+        self.assertFalse(unsure)
 
     def test_whole_names_nobody(self):
         self.assertEqual(self.run_whole('레벨 82 데드아이', '레벨 82\n힘 49')[1], {})
@@ -314,6 +315,52 @@ class Review170ce89(unittest.TestCase):
         page = SimpleNamespace(_game_key=lambda: 'k', state=SimpleNamespace(build=None))
         with mock.patch('poe2coach.chars.stats_of', return_value={'fire': {'value': 76}, 'cold': {'value': 72}}):
             self.assertEqual(BuildPage._game_diff(page, {'FireResist': 73, 'ColdResist': 70}), ['화염 73→76'])
+
+
+class ReviewCcfeb19(unittest.TestCase):
+    """ChatGPT review 2026-12-28 01:30: an unsure identity must not write the LEVEL either (stage, guide)."""
+
+    def setUp(self):
+        import tempfile
+        from poe2coach import paths
+        self.tmp = Path(tempfile.mkdtemp())
+        self._ud = paths.user_dir
+        paths.user_dir = lambda: self.tmp
+
+    def tearDown(self):
+        from poe2coach import paths
+        paths.user_dir = self._ud
+
+    def found(self, text, unsure=False):
+        from poe2coach.ui import app as A
+        calls = []
+        fake = SimpleNamespace()
+        fake.state = SimpleNamespace(build=SimpleNamespace(class_name='Monk', ascendancy='Acolyte of Chayula'),
+                                     settings=SimpleNamespace(advice_card=False, build_is_mine=True),
+                                     status=lambda m: None)
+        fake.pages = {'빌드': SimpleNamespace(set_char_level=lambda lv, source='': calls.append(('set', lv)) or '',
+                                             offer_level=lambda lv: calls.append(('offer', lv)))}
+        fake.card = SimpleNamespace(show=lambda *a: None)
+        fake._other_character = lambda ctx, lv, who: calls.append(('other', lv))
+        fake._panel_rows = A.App._panel_rows.__get__(fake)
+        fake._save_panel_stats = A.App._save_panel_stats.__get__(fake)
+        fake._lv_text, fake._lv_stats, fake._lv_unsure = text, {'life': 900}, unsure
+        A.App._level_found(fake, None, 40)
+        return calls
+
+    def test_class_only_on_an_ascended_character_is_offered(self):
+        self.assertEqual(self.found('레벨 40 몽크'), [('offer', 40)])
+
+    def test_two_names_for_one_window_is_offered(self):
+        self.assertEqual(self.found('레벨 40 데드아이', unsure=True), [('offer', 40)])
+
+    def test_sure_same_character_is_written(self):
+        self.assertEqual(self.found('레벨 40 애컬라이트 오브 차율라'), [('set', 40)])
+
+    def test_crop_lost_the_ascendancy_whole_has_it(self):
+        text, stats, unsure = Review1de58fd.run_whole(self, '레벨 82 몽크', '레벨 82 애컬라이트 오브 차율라\n힘 49')
+        self.assertIn('차율라', text)
+        self.assertFalse(unsure)
 
 
 if __name__ == '__main__':

@@ -1606,20 +1606,24 @@ class App:
             # crop names none): two different names = whose window it is isn't sure, nothing saved (review 1de58fd)
             agree = same and who is not None and (near is None or _same_who(near, who))
             stats = _panel_stats(self._whole_rows(shot), ctx) if agree else {}
+            if near is not None and who is not None and same and not _same_who(near, who):
+                return text, {}, True                  # two names for one window: nothing is written (review ccfeb19)
+            if near is not None and not near.get('asc') and agree and who.get('asc'):
+                return whole, stats, False             # the crop lost the ascendancy, the whole picture has it
             if near is not None:
-                return text, stats
-            return (whole if who is not None and same else text), stats
+                return text, stats, False
+            return (whole if who is not None and same else text), stats, False
 
         def done(r):
             if self._press_stale(seq, 'level'):
                 return
-            self._lv_text, self._lv_stats = r
+            self._lv_text, self._lv_stats, self._lv_unsure = r
             self._level_found(ctx, lv)
 
         def fail(_msg):
             if self._press_stale(seq, 'level'):
                 return
-            self._lv_text, self._lv_stats = text, {}
+            self._lv_text, self._lv_stats, self._lv_unsure = text, {}, False
             self._level_found(ctx, lv)
 
         run_bg(self.root, work, done, fail, state=self.state, busy='캐릭터 확인 중...', alive=fresh)
@@ -1799,6 +1803,7 @@ class App:
         from .. import builds_store
         text, self._lv_text = getattr(self, '_lv_text', ''), ''
         stats, self._lv_stats = getattr(self, '_lv_stats', None) or {}, {}
+        unsure, self._lv_unsure = bool(getattr(self, '_lv_unsure', False)), False
         who = builds_store.who_from_text(text)
         print(f'[read] F6 level {lv}: character {"seen " + who["class"] + "/" + str(who["asc"]) if who else "not read"}'
               f' · window stats {len(stats)}', flush=True)
@@ -1811,9 +1816,14 @@ class App:
             from types import SimpleNamespace
             own = gear_store.owner()
             me = SimpleNamespace(class_name=own.split('/')[0], ascendancy=own.split('/')[1]) if own else None
-        if builds_store.other_character(who, me):
+        if not unsure and builds_store.other_character(who, me):
             self._other_character(ctx, lv, who)
             return
+        if who is not None and not who.get('asc') and me is not None and (getattr(me, 'ascendancy', '') or '') \
+                not in ('', 'None'):
+            unsure = True       # "몽크" only, my Monk has an ascendancy: maybe another Monk, maybe a lost name
+        if unsure:
+            who, self._panel_now = None, {}
         if who is None and me is not None and '빌드' in self.pages and hasattr(self.pages['빌드'], 'offer_level'):
             # only the number was read: whose level it is isn't known, so nothing is written yet (review 26c1c71)
             self.pages['빌드'].offer_level(lv)
