@@ -192,6 +192,12 @@ class ConnectWindowDefault(unittest.TestCase):
         w = SetupWindow(root, None)
         self.assertEqual(w.repo.get(), sync.default_repo())
         self.assertEqual(w.key.get(), '')
+        self.assertEqual(w.repo_url(), 'https://github.com/' + sync.default_repo())
+        self.assertIn('poe2-coach-sync', w.repo_link.cget('text'))
+        w.repo.set('https://github.com/someone/other-sync.git')         # the link follows the box
+        self.assertEqual(w.repo_url(), 'https://github.com/someone/other-sync')
+        w.repo.set('')
+        self.assertEqual(w.repo_link.cget('text'), '')
 
 
 if __name__ == '__main__':

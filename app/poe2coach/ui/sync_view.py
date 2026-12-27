@@ -188,6 +188,12 @@ class SetupWindow(tk.Toplevel):
         ttk.Entry(g, textvariable=self.key, width=44, show='•').grid(row=1, column=1, sticky='we', padx=4, pady=2)
         self.ok = button(g, '연결 확인', self.connect)
         self.ok.grid(row=0, column=2, rowspan=2, padx=6)
+        # a link to the private repo itself (user 2026-12-28: "링크를 줘야": see it exists / was made Private)
+        self.repo_link = tk.Label(g, text='', bg=PANEL, fg=COLORS['blue'], cursor='hand2', font=SMALL)
+        self.repo_link.grid(row=2, column=1, sticky='w', padx=4)
+        self.repo_link.bind('<Button-1>', lambda _e: self.open_repo())
+        self.repo.trace_add('write', lambda *_a: self._show_link())
+        self._show_link()
         self.msg = tk.Label(self, text='', bg=BG, fg=COLORS['dim'], font=SMALL, wraplength=px(560), justify='left')
         self.msg.pack(fill='x', **pad)
         tk.Label(self, text='※ 지켜 주는 건 "Private" 저장소뿐이에요. 파일은 압축만 되고 암호는 안 걸려요. 지난 기록도 '
@@ -209,6 +215,19 @@ class SetupWindow(tk.Toplevel):
         if btn:
             button(body, btn, cmd).pack(anchor='w', pady=(4, 0))
         return body
+
+    def repo_url(self):
+        repo = sync.clean_repo(self.repo.get())
+        return f'https://github.com/{repo}' if repo else ''
+
+    def _show_link(self):
+        url = self.repo_url()
+        self.repo_link.configure(text=('🔗 ' + url.replace('https://', '') + ' 열기 (Private인지 확인)') if url else '')
+
+    def open_repo(self):
+        url = self.repo_url()
+        if url:
+            webbrowser.open(url)
 
     def connect(self):
         repo = sync.clean_repo(self.repo.get())
