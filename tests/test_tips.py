@@ -73,3 +73,72 @@ class InstillRate(unittest.TestCase):
         div, ex = T.recipe_cost(rec, live)
         self.assertAlmostEqual(div, 0.1 * len(rec['emotions']))
         self.assertIsNone(ex)
+
+
+class InstillByOptionOrCharacter(unittest.TestCase):
+    """User 2026-12-28: "전체 다 뜨고, 필요한 옵션 or 캐릭터별 추천" (a Monk saw only Deadeye picks)."""
+
+    @classmethod
+    def setUpClass(cls):
+        import os
+        import tempfile
+        os.environ['LOCALAPPDATA'] = tempfile.mkdtemp()
+        try:
+            import tkinter as tk
+            cls.root = tk.Tk()
+        except Exception as e:                       # no display
+            raise unittest.SkipTest(str(e))
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.root.destroy()
+
+    def page(self, cls_name, asc):
+        from types import SimpleNamespace
+        from poe2coach.ui import page_tips
+        from poe2coach.ui.common import Settings
+        st = SimpleNamespace(settings=Settings(), zone=None, on_build=lambda fn: None,
+                             build=SimpleNamespace(class_name=cls_name, ascendancy=asc, nodes=[]))
+        st.settings.save = lambda: None
+        st.get_tree = lambda: (_ for _ in ()).throw(RuntimeError('no tree'))
+        pg = page_tips.TipsPage(self.root, st)
+        pg.pack(fill='both', expand=True)
+        self.root.geometry('1100x700')
+        self.root.update()
+        return pg
+
+    def texts(self, c):
+        return ' '.join(c.itemcget(i, 'text') for i in c.find_all() if c.type(i) == 'text')
+
+    def test_whole_list_first_cheapest_first_with_more(self):
+        pg = self.page('Monk', 'Acolyte of Chayula')
+        pg.ins.redraw()
+        t = self.texts(pg.ins.c)
+        self.assertIn(f'전체 조합 {len(T.instill()["recipes"])}개', t)
+        self.assertIn('40개 더 보기', t)
+        self.assertNotIn('데드아이 추천', t)
+
+    def test_option_matches_effect_text(self):
+        pg = self.page('Monk', 'Acolyte of Chayula')
+        pg.q.set('에너지 보호막')
+        pg._ins_show('all')
+        t = self.texts(pg.ins.c)
+        n = len(T.search('에너지 보호막', limit=100000))
+        self.assertGreater(n, 5)
+        self.assertIn(f'"에너지 보호막" 들어간 조합 {n}개', t)
+        hit = next(r for r in T.instill()['recipes'] if any('에너지 보호막' in e for e in r.get('effect_kr') or [])
+                   and '에너지 보호막' not in r.get('kr', ''))
+        self.assertIn(hit, T.search('에너지 보호막', limit=100000))        # found by its effect, not its name
+
+    def test_monk_gets_no_ranger_picks(self):
+        pg = self.page('Monk', 'Acolyte of Chayula')
+        pg._ins_show('mine')
+        t = self.texts(pg.ins.c)
+        self.assertIn('추천 자료 없음', t)
+        self.assertNotIn('연마한 칼날', t)
+        self.assertIn('poe.ninja', t)
+
+    def test_deadeye_gets_its_picks(self):
+        pg = self.page('Ranger', 'Deadeye')
+        pg._ins_show('mine')
+        self.assertIn('데드아이 추천', self.texts(pg.ins.c))

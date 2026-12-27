@@ -71,10 +71,28 @@ class SyncPanel(ttk.LabelFrame):
         self.b_now.pack(side='left', padx=6)
         self.b_off = button(row, '연결 끊기', self.disconnect)
         self.b_off.pack(side='right')
+        # which PC this is, changeable without connecting again (user 2026-12-28: the work PC was still asking
+        # "both changed" - it had been connected as 집)
+        self.dev = tk.StringVar(value=sync.config().get('device') or '집')
+        drow = ttk.Frame(self)
+        drow.pack(fill='x', pady=(4, 0))
+        ttk.Label(drow, text='이 PC:').pack(side='left')
+        for v, t in (('집', '집 (저장·올리기)'), ('회사', '회사 (받아서 보기만)')):
+            ttk.Radiobutton(drow, text=t, value=v, variable=self.dev, command=self.set_device).pack(side='left', padx=6)
         self.box = ttk.Frame(self)
         self.box.pack(fill='x')
         self.c.bind('<Configure>', lambda _e: self.redraw())
         app.sync_panel = self
+
+    def set_device(self):
+        c = sync.config()
+        c['device'] = self.dev.get()
+        if sync.receive_only(c):
+            c['conflicts'] = {}                    # the work PC takes home's side: nothing left to ask
+        sync.save_config(c)
+        self.redraw()
+        if sync.ready():
+            app_sync(self.app, quiet=False)
 
     def disconnect(self):
         from ..win import secret
@@ -89,6 +107,8 @@ class SyncPanel(ttk.LabelFrame):
         c.delete('all')
         w = max(c.winfo_width(), px(500))
         conf = sync.config()
+        if hasattr(self, 'dev') and self.dev.get() != (conf.get('device') or '집'):
+            self.dev.set(conf.get('device') or '집')
         on = sync.ready()
         err = conf.get('last_error')
         col = COLORS['bad'] if err else (COLORS['good'] if on else '#4a5568')

@@ -137,6 +137,21 @@ class CraftModes(unittest.TestCase):
         w.picker.search('활')
         self.assertTrue(w.picker._search('활'))
 
+    def test_jewellery_has_own_buttons_and_preview_follows(self):
+        """User 2026-12-28: no amulet/ring in the group row; 장갑 lit while an amulet was pictured."""
+        w = self.p
+        w.set_mode('sim')
+        pk = w._sim.picker
+        for g in ('목걸이', '반지', '허리띠'):
+            self.assertIn(g, pk.tree)
+            pk.pick_group(g)
+            self.assertEqual(pk.base, pk.tree[g][pk.kind][0])          # preview = first base of the group
+            self.assertEqual(w._sim.picked_base(), pk.base)
+        self.assertNotIn('장신구', pk.tree)
+        pk.pick_group('장갑')
+        from poe2coach.craft import moddb
+        self.assertEqual(moddb.base(w._sim.picked_base()).type, 'Gloves')
+
 
 class Card(unittest.TestCase):
     def test_ranges_added_to_rolled_numbers(self):

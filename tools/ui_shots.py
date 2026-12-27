@@ -119,6 +119,29 @@ def main():
     except Exception as exc:                        # noqa: BLE001
         print('item:', exc)
     shot(root, '99_아이템평가_주운아이템평가')
+    if os.environ.get('POE2COACH_SHOT_EXTRA'):       # instil tab by option, craft simulator on rings
+        try:
+            tp = app.pages['팁']
+            app.show('팁')
+            tp.nb.select(2)
+            if hasattr(tp, '_ins_show'):
+                tp.q.set('에너지 보호막')
+                tp._ins_show('all')
+            else:
+                tp.q.set('에너지 보호막')
+                tp.ins.redraw()
+            shot(root, '97_팁_주입_옵션찾기')
+        except Exception as exc:                    # noqa: BLE001
+            print('instil:', exc)
+        try:
+            cp = app.pages['제작 코치']
+            app.show('제작 코치')
+            cp.set_mode('sim')
+            pk = cp._sim.picker
+            pk.pick_group('반지' if '반지' in pk.tree else '장신구')
+            shot(root, '96_제작_시뮬_반지')
+        except Exception as exc:                    # noqa: BLE001
+            print('craft:', exc)
     if os.environ.get('POE2COACH_SHOT_GEM_SEARCH'):   # a gem by search (e.g. a renamed one), all gems listed
         gp = app.pages['젬']
         app.show('젬')

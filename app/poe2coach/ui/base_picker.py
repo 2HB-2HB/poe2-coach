@@ -16,7 +16,9 @@ GROUPS = [
     ('투구', ('Helmet',)),
     ('장갑', ('Gloves',)),
     ('장화', ('Boots',)),
-    ('장신구', ('Amulet', 'Ring', 'Belt')),
+    ('목걸이', ('Amulet',)),                        # own buttons: "장신구" hid them (user 2026-12-28)
+    ('반지', ('Ring',)),
+    ('허리띠', ('Belt',)),
 ]
 KIND_KO = {
     'One Hand Mace': '한손 철퇴', 'One Hand Sword': '한손 검', 'One Hand Axe': '한손 도끼', 'Claw': '클로', 'Dagger': '단검',
@@ -137,11 +139,20 @@ class BasePicker(tk.Frame):
         self.group, self.query = g, ''
         kinds = self.tree.get(g, {})
         self.kind = next(iter(kinds), None)
-        self._draw()
+        self._first_base()
 
     def pick_kind(self, k):
         self.kind = k
-        self._draw()
+        self._first_base()
+
+    def _first_base(self):
+        """The preview always shows what the buttons say (user 2026-12-28: 장갑 lit, amulet pictured): the first
+        base of the picked group/kind is picked too."""
+        names = self.tree.get(self.group, {}).get(self.kind, [])
+        if names:
+            self.pick_base(names[0])
+        else:
+            self._draw()
 
     def pick_base(self, n):
         b = moddb.base(n)

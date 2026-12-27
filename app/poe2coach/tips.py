@@ -86,6 +86,28 @@ def by_name(kr_or_en: str) -> list:
     return [r for r in instill().get('recipes', []) if kr_or_en in (r.get('kr'), r.get('en'))]
 
 
+# per-character picks from real usage data (poe.ninja build pages); a class with none gets None, never another's
+PICKS = {
+    ('Ranger', 'Deadeye'): ('deadeye_ice_shot_picks', '얼음 사격 데드아이 추천 (poe.ninja 사용 비율 기준)'),
+}
+
+
+def picks_for(cls, asc):
+    """{'title', 'picks'} for this character, or None when the coach has no usage data for it."""
+    key = PICKS.get((cls, asc))
+    if not key:
+        return None
+    picks = instill().get(key[0]) or []
+    return {'title': key[1], 'picks': picks} if picks else None
+
+
+def ninja_builds_url(asc_or_class: str) -> str:
+    """poe.ninja builds page of this ascendancy (opened in the player's browser, never fetched by the coach)."""
+    from urllib.parse import quote
+    lg = (instill().get('meta') or {}).get('league', 'Conquerors of Wraeclast').replace(' ', '').lower()
+    return f'https://poe.ninja/poe2/builds/{lg}' + (f'?class={quote(asc_or_class)}' if asc_or_class else '')
+
+
 def search(q: str, limit: int = 60) -> list:
     """Recipes whose Korean/English name, effect or emotion names contain q (case ignored)."""
     q = (q or '').strip().casefold()

@@ -946,18 +946,71 @@ class TipsPage(ttk.Frame):
         self.nb.add(f, text='목걸이 주입 (액체 감정)')
         top = tk.Frame(f, bg=BG)
         top.pack(fill='x', pady=(6, 4))
-        tk.Label(top, text='찾기:', bg=BG, fg=COLORS['fg'], font=FONT).pack(side='left', padx=(4, 4))
+        tk.Label(top, text='옵션·이름 찾기:', bg=BG, fg=COLORS['fg'], font=FONT).pack(side='left', padx=(4, 4))
         self.q = tk.StringVar()
         e = tk.Entry(top, textvariable=self.q, width=22, bg=COLORS['input'], fg=COLORS['fg'], relief='flat',
                      insertbackground=COLORS['fg'], font=FONT)
         e.pack(side='left', ipady=3)
-        e.bind('<Return>', lambda _e: self.ins.redraw())
-        button(top, '찾기', lambda: self.ins.redraw()).pack(side='left', padx=4)
+        e.bind('<Return>', lambda _e: self._ins_show('all'))
+        button(top, '찾기', lambda: self._ins_show('all')).pack(side='left', padx=4)
         button(top, '시세 다시 계산 (poe.ninja)', self.refresh_prices).pack(side='left', padx=4)
         self.price_info = tk.StringVar(value=f'가격: {T.instill().get("meta", {}).get("fetched", "")} 기준 (저장된 값)')
         tk.Label(top, textvariable=self.price_info, bg=BG, fg=COLORS['dim'], font=SMALL).pack(side='left', padx=6)
+        # user 2026-12-28: "전체 다 뜨고, 필요한 옵션 or 캐릭터별 추천": the whole list first, then narrow by an
+        # option (chips = common words, matched in the effect text too) or by picks for my character
+        from .common import FlowFrame
+        self.ins_view, self.ins_limit = 'all', 40
+        chips = FlowFrame(f, gap=3)
+        chips.pack(fill='x', padx=4, pady=(0, 4))
+        self._ins_chips = chips
+        self._ins_chip_row()
         self.ins = _Scroll(f, self._draw_instill)
         self.ins.pack(fill='both', expand=True)
+
+    INS_WORDS = ('생명력', '에너지 보호막', '마나', '정신력', '저항', '카오스', '화염', '냉기', '번개', '물리', '주문',
+                 '공격', '투사체', '치명타', '회피', '방어도', '막기', '미니언', '이동 속도', '재사용')
+
+    def _ins_chip_row(self):
+        row = self._ins_chips
+        for w in row.winfo_children():
+            w.destroy()
+        q = self.q.get().strip()
+
+        def chip(text, on, cmd, fg=None):
+            lb = tk.Label(row, text=text, padx=8, pady=2, font=SMALL, cursor='hand2',
+                          bg='#4b5263' if on else PANEL, fg=COLORS['gold'] if on else (fg or COLORS['fg']),
+                          highlightthickness=1, highlightbackground=COLORS['gold'] if on else LINE)
+            lb.pack(side='left')
+            lb.bind('<Button-1>', lambda _e: cmd())
+        chip(f'전체 {len(T.instill().get("recipes", []))}개', self.ins_view == 'all' and not q,
+             lambda: (self.q.set(''), self._ins_show('all')))
+        chip('★ 내 캐릭터 추천', self.ins_view == 'mine', lambda: self._ins_show('mine'), fg=COLORS['gold'])
+        for w in self.INS_WORDS:
+            chip(w, self.ins_view == 'all' and q == w, lambda w=w: (self.q.set(w), self._ins_show('all')))
+        row.after_idle(lambda: row._reflow(force=True))
+
+    def _ins_show(self, view):
+        self.ins_view, self.ins_limit = view, 40
+        self._ins_chip_row()
+        self.ins.redraw()
+        self.ins.c.yview_moveto(0)
+
+    def _ins_more(self):
+        self.ins_limit += 40
+        self.ins.redraw()
+
+    def _my_char(self):
+        """(class, ascendancy) of the character the coach follows, or (None, None)."""
+        b = getattr(self.state, 'build', None)
+        cls = getattr(b, 'class_name', '') or ''
+        asc = getattr(b, 'ascendancy', '') or ''
+        return (cls or None), (asc if asc not in ('', 'None') else None)
+
+    def _ins_cost_key(self, rec):
+        src = getattr(self, 'live_from', None)
+        lg = getattr(getattr(self.state, 'settings', None), 'league', '') or 'Standard'
+        div, _ex = T.recipe_cost(rec, self.live if src and src[0] == lg else None)
+        return (div is None, div or 0, rec.get('kr', ''))
 
     def _nodes(self):
         b = getattr(self.state, 'build', None)
@@ -1011,28 +1064,54 @@ class TipsPage(ttk.Frame):
                           text='엔드게임에서 열려요 (이상한 투영 퀘스트 → 환영 지도 보스 5번 → 시든 버드나무). '
                                '감정 3개를 1 → 2 → 3 순서대로 넣어야 해요. 트리에 이미 찍은 패시브는 넣어도 효과가 없어요.')
         y = _bottom(c, t) + px(10)
-        if q:
-            recs = [(r, '') for r in T.search(q, limit=40)]
-            title = f'"{q}" 찾은 조합 {len(recs)}개' + (' (40개까지)' if len(recs) >= 40 else '')
+        more = 0
+        if self.ins_view == 'mine':
+            recs, title, none_msg = self._ins_picks()
         else:
-            recs = []
-            for p in T.instill().get('deadeye_ice_shot_picks', []):
-                found = T.by_name(p.get('en')) or [dict(p, tree_ids=[])]
-                why = f'{T.TIER_KR.get(p.get("tier"), "")} · {p.get("why_kr", "")}'
-                if p.get('usage_pct'):
-                    why += f' (사용 {p["usage_pct"]}%)'
-                recs.append((dict(found[0], emotions=p.get('emotions') or found[0].get('emotions')), why))
-            title = '얼음 사격 데드아이 추천 (poe.ninja 사용 비율 기준)'
+            found = sorted(T.search(q, limit=100000), key=self._ins_cost_key)     # name, effect text, emotions
+            more = max(0, len(found) - self.ins_limit)
+            recs = [(r, '') for r in found[:self.ins_limit]]
+            title = (f'"{q}" 들어간 조합 {len(found)}개' if q else f'전체 조합 {len(found)}개') + ' · 싼 순'
+            none_msg = f'"{q}" 들어간 조합이 없어요 (패시브 이름·효과·감정 이름에서 찾아요)' if q else ''
         c.create_text(px(14), y, anchor='nw', text=title, fill=COLORS['gold'], font=FONT_BIG)
         y += px(36)
+        if not recs and none_msg:
+            t = c.create_text(px(14), y, anchor='nw', text=none_msg, width=W - px(30), fill=COLORS['dim'], font=FONT)
+            y = _bottom(c, t) + px(10)
+            if self.ins_view == 'mine':
+                cls, asc = self._my_char()
+                link = c.create_text(px(14), y, anchor='nw', fill=COLORS['blue'], font=SMALL,
+                                     text='🔗 poe.ninja에서 이 전직 빌드들이 쓰는 주입 보기 (브라우저)')
+                c.tag_bind(link, '<Button-1>', lambda _e: webbrowser.open(T.ninja_builds_url(asc or cls)))
+                y = _bottom(c, link) + px(10)
         for rec, why in recs:
             y = self._recipe_row(c, W, y, rec, why, build, mine) + px(10)
-        if not q:
-            t = c.create_text(px(14), y + px(4), anchor='nw', fill=COLORS['dim'], font=SMALL, width=W - px(30),
-                              text=f'전체 조합 {len(T.instill().get("recipes", []))}개: 위 찾기 칸에 패시브 이름이나 효과(냉기, 회피 ...), '
-                                   '감정 이름을 넣어 보세요.')
-            y = _bottom(c, t) + px(10)
+        if more:
+            b = c.create_text(W / 2, y + px(6), anchor='n', fill=COLORS['blue'], font=FONT_B,
+                              text=f'▼ 40개 더 보기 (남은 {more}개)')
+            c.tag_bind(b, '<Button-1>', lambda _e: self._ins_more())
+            y = _bottom(c, b) + px(12)
         return y
+
+    def _ins_picks(self):
+        """Picks for my character from real usage data only; none -> say so (no guessing from another class)."""
+        cls, asc = self._my_char()
+        who = asc or cls
+        picks = T.picks_for(cls, asc)
+        if picks is None:
+            from .. import builds_store
+            name = builds_store.asc_kr(asc) if asc else (builds_store.CLASS_KR.get(cls, cls) if cls else '')
+            return [], '★ 내 캐릭터 추천', (f'{name}: 추천 자료 없음. 이 전직의 사용 통계를 아직 안 넣었어요 '
+                                          '(다른 전직 것을 대신 보여주지 않아요). 위 옵션으로 찾아보세요.'
+                                          if who else '빌드를 열면 그 캐릭터 추천을 보여줘요.')
+        recs = []
+        for p in picks['picks']:
+            found = T.by_name(p.get('en')) or [dict(p, tree_ids=[])]
+            why = f'{T.TIER_KR.get(p.get("tier"), "")} · {p.get("why_kr", "")}'
+            if p.get('usage_pct'):
+                why += f' (사용 {p["usage_pct"]}%)'
+            recs.append((dict(found[0], emotions=p.get('emotions') or found[0].get('emotions')), why))
+        return recs, f'★ {picks["title"]}', ''
 
     def _recipe_row(self, c, W, y, rec, why, build, mine):
         x = px(22)
