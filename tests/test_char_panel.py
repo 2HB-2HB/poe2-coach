@@ -496,5 +496,65 @@ class Review8994562(unittest.TestCase):
         self.assertEqual(stats, {})
 
 
+class ReviewEa42512(unittest.TestCase):
+    """ChatGPT review 2026-12-28 07:19: the level written must be the one next to the name, on every F6 path."""
+
+    def setUp(self):
+        self.t = ReviewE8bbcff('test_sure_read_still_saves')
+        self.t.setUp()
+
+    def tearDown(self):
+        self.t.tearDown()
+
+    def run_lv(self, build, text, lv):
+        from poe2coach.ui import app as A
+        import json
+        from poe2coach import chars
+        chars.set_stats('Ranger/Deadeye', 83, {'life': 1630})
+        before = json.dumps(chars.load(), sort_keys=True)
+        calls = []
+        fake = SimpleNamespace()
+        fake.state = SimpleNamespace(build=build, settings=SimpleNamespace(advice_card=False, build_is_mine=True),
+                                     status=lambda m: None)
+        fake.pages = {'빌드': SimpleNamespace(set_char_level=lambda lv, source='': calls.append(('set', lv)) or '',
+                                             offer_level=lambda lv: calls.append(('offer', lv)))}
+        fake.card = SimpleNamespace(show=lambda *a: None)
+        fake._other_character = lambda ctx, lv, who: calls.append(('other', lv))
+        fake._panel_rows = A.App._panel_rows.__get__(fake)
+        fake._save_panel_stats = A.App._save_panel_stats.__get__(fake)
+        fake._lv_text, fake._lv_stats = text, {'life': 900}       # what any path hands over (no unsure flag)
+        A.App._level_found(fake, None, lv)
+        return calls, before == json.dumps(chars.load(), sort_keys=True)
+
+    def test_weighted_level_not_next_to_the_name(self):
+        from poe2coach import builds_store as B
+        text = '레벨 40 12345678레인저\n레벨 83 데드아이\n레벨 83 데드아이'
+        lv = B.level_from_text(text, ('레인저',))                 # what the whole-only path picks
+        self.assertEqual(lv, 40)
+        ranger = SimpleNamespace(class_name='Ranger', ascendancy='Deadeye')
+        for build in (ranger, None):                              # existing character and first run
+            calls, same = self.run_lv(build, text, lv)
+            self.assertEqual(calls, [('offer', 40)])
+            self.assertTrue(same)
+
+    def test_level_key_same_name_two_levels(self):
+        calls, same = self.run_lv(SimpleNamespace(class_name='Ranger', ascendancy='Deadeye'),
+                                  '레벨 40 데드아이\n레벨 83 데드아이', 40)
+        self.assertEqual(calls, [('offer', 40)])
+        self.assertTrue(same)
+
+    def test_required_level_lines_are_ignored(self):
+        from poe2coach import builds_store as B
+        self.assertFalse(B.who_clash('레벨 83 데드아이\n요구 레벨 40 데드아이'))
+        calls, same = self.run_lv(SimpleNamespace(class_name='Ranger', ascendancy='Deadeye'),
+                                  '레벨 83 데드아이\n요구 레벨 40 데드아이', 83)
+        self.assertEqual(calls, [('set', 83)])
+
+    def test_one_clean_line_is_written(self):
+        calls, same = self.run_lv(SimpleNamespace(class_name='Ranger', ascendancy='Deadeye'), '레벨 84 데드아이', 84)
+        self.assertEqual(calls, [('set', 84)])
+        self.assertFalse(same)                                    # stats saved on the Deadeye record
+
+
 if __name__ == '__main__':
     unittest.main()

@@ -240,6 +240,13 @@ def who_clash(text: str) -> bool:
     return len(levels) > 1 or level_from_text(text) not in levels
 
 
+def level_fits(text: str, lv) -> bool:
+    """The level about to be written is the one printed next to the character's name (when a name is there at
+    all): "레벨 40 …레인저" picked by class-word weight must not pass when the named line says 83 (review ea42512)."""
+    levels = {lv2 for lv2, _hit in _who_levels(text)}
+    return not levels or lv in levels
+
+
 def _who_found(text: str) -> set:
     return {hit for _lv, hit in _who_levels(text)}
 
@@ -257,6 +264,9 @@ def _who_levels(text: str) -> list:
     found = []
     for m in re.finditer(r'(?:레벨|Level|Lv\.?|LV)\s*[:：]?\s*(\d{1,3})', text, re.I):
         lv = int(m.group(1))
+        before = text[max(0, m.start() - 8):m.start()].casefold().replace(' ', '')
+        if any(w in before for w in _SKIP_BEFORE):
+            continue                              # "요구 레벨 40 …": not the character's level line
         after = re.sub(r'\s+', '', text[m.end():m.end() + 30]).casefold()
         hit = next(((cls, asc) for w, cls, asc in words if w and after.startswith(w)), None)
         if hit is None:

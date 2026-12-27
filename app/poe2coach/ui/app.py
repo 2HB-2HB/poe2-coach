@@ -1812,6 +1812,9 @@ class App:
         text, self._lv_text = getattr(self, '_lv_text', ''), ''
         stats, self._lv_stats = getattr(self, '_lv_stats', None) or {}, {}
         unsure, self._lv_unsure = bool(getattr(self, '_lv_unsure', False)), False
+        # the one gate every F6 level path goes through (crop, whole, whole-only, level key): the level to write
+        # and the name must come from the same "레벨 N <name>" line, else nothing is written (review ea42512)
+        unsure = unsure or builds_store.who_clash(text) or not builds_store.level_fits(text, lv)
         who = builds_store.who_from_text(text)
         print(f'[read] F6 level {lv}: character {"seen " + who["class"] + "/" + str(who["asc"]) if who else "not read"}'
               f' · window stats {len(stats)}' + (' · unsure' if unsure else ''), flush=True)
