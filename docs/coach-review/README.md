@@ -1835,3 +1835,13 @@ DPS         실질 생존력         생명력         저항(화/냉/번)
 - **이전 의견의 반영 범위:** `_fill_grid`의 used 집합으로 추가 위치 추정 숫자 재사용은 방지했지만 최초 라벨별 후보 선택에는 아직 일대일 제약이 없습니다. 또한 성공 표시/전직 모호성 및 전체·부분 신원 충돌은 지난 2.3.9 검토의 미해결 범위입니다. 이번 자모 보정으로 후보가 늘어난 만큼 오인식도 체크하고, 실제 저장 결과와 동일 신원 확인 기준을 우선 반영. 동일 의견을 별도 신규 건으로 중복 등록하지 않습니다.
 
 키당 화면 캡처 1회 및 무입력/자동 재캡처 0 유지. 문서 전용 검토입니다. 앱 코드·PC 변경 없음.
+
+
+## 2026-12-28 01:30 KST · v2.4.1 OCR 신원·저장 검토 반영 확인
+
+[f773579](https://github.com/2HB-2HB/poe2-coach/commit/f77357989ff5db18518d92ac83e645c1206ba0e8), [CI 52130830367](https://github.com/2HB-2HB/poe2-coach/actions/runs/52130830367) Tests/Build/Publish 성공. 2.3.9 검토(1de58fd)에 대한 반영: 전직 미확정이면 능력치 저장하지 않기, 실제 저장 시에만 카드 체크 표시, 부분/전체 신원 충돌 시 능력치 제외, 숫자 상자 중복 점유 제거 및 [회귀 테스트](https://github.com/2HB-2HB/poe2-coach/blob/f77357989ff5db18518d92ac83e645c1206ba0e8/tests/test_char_panel.py) 확인. UI 변화 없음. 기존 문제의 능력치 저장 범위는 개선됐습니다.
+
+- **P1 · 레벨까지 함께 보호해야 완료:** [`_level_whole_check`](https://github.com/2HB-2HB/poe2-coach/blob/f77357989ff5db18518d92ac83e645c1206ba0e8/app/poe2coach/ui/app.py#L1601-L1623)는 신원 충돌이어도 `text`와 빈 stats를 반환한 다음 `_level_found`를 호출합니다. 동일 클래스에 전직이 읽히지 않은 경우에도 [`other_character`](https://github.com/2HB-2HB/poe2-coach/blob/f77357989ff5db18518d92ac83e645c1206ba0e8/app/poe2coach/builds_store.py#L316-L326)는 타 캐릭터로 보지 않고, [`set_char_level`](https://github.com/2HB-2HB/poe2-coach/blob/f77357989ff5db18518d92ac83e645c1206ba0e8/app/poe2coach/ui/page_build.py#L465-L495)가 현재 소유자에 레벨을 기록하고 단계·가이드를 변경합니다. 예: 등록된 차율라 83, F6 모호한 몽크 40 → 능력치는 저장하지 않지만 레벨 40이 들어갈 수 있습니다. 부분 데드아이/전체 차율라 충돌 시도 부분 이름으로 레벨 저장 또는 자동 전환 경로가 남습니다. `test_no_ascendancy_read_saves_nothing_and_claims_nothing`의 가짜 set_char_level은 실제 저장을 수행하지 않아 이 현상을 검사하지 못하고, 충돌 테스트도 빈 stats만 확인합니다. 신원 확정 여부를 별도 결과로 전달하여 충돌·불명일 땐 레벨/능력치/빌드 전환/가이드 모두 0 변경, 명시적 확인만 허용. 동일 클래스 부분 OCR에 전직이 없고 전체에 명확한 전직이 있는 경우에는 전체 결과를 채택할 수 있도록 구별. 실제 임시 저장소와 owner A/B, 단계·가이드 변경 콜 기록까지 검사. 동일 class/asc 복수 캐릭터 ID는 기존 후속 과제입니다.
+- 2.4.0의 옛 레벨 확인 버튼과 스냅샷 비교 조건 검토(170ce89)는 이 버전에서 변경되지 않았으므로 별도 신규 중복 등록 없이 후속에 유지합니다. 한 숫자 중복 제거 합성 검사와 13/14 실측 상자 fixture는 긍정적이며, 다른 DPI/Windows 실기 및 최신·이전 F6 완료 역전과 결합한 검사는 아직 확인 전.
+
+유효 키당 화면 캡처 1회, 무입력/자동 재캡처 0 유지. 문서 전용 검토, 앱 코드/PC 변경 없음.
