@@ -388,5 +388,71 @@ class Review0cb107d(unittest.TestCase):
         self.assertIn('생명력 900→1,630', text)
 
 
+class ReviewE8bbcff(unittest.TestCase):
+    """ChatGPT review 2026-12-28 03:31: clashes outside the same-level case; nothing written while unsure."""
+
+    def setUp(self):
+        import tempfile
+        from poe2coach import paths
+        self.tmp = Path(tempfile.mkdtemp())
+        self._ud = paths.user_dir
+        paths.user_dir = lambda: self.tmp
+
+    def tearDown(self):
+        from poe2coach import paths
+        paths.user_dir = self._ud
+
+    def test_crop_level_differs_from_named_window(self):
+        text, stats, unsure = Review1de58fd.run_whole(self, '레벨 40 데드아이', '레벨 83 애컬라이트 오브 차율라\n힘 49')
+        self.assertTrue(unsure)
+
+    def test_two_characters_in_the_whole_picture(self):
+        text, stats, unsure = Review1de58fd.run_whole(self, '레벨 82 데드아이',
+                                                      '레벨 82 데드아이\n레벨 82 애컬라이트 오브 차율라')
+        self.assertTrue(unsure)
+
+    def test_crop_naming_nobody_is_not_a_clash(self):
+        text, stats, unsure = Review1de58fd.run_whole(self, '레벨 82', '레벨 82 애컬라이트 오브 차율라\n힘 49')
+        self.assertFalse(unsure)
+        self.assertIn('차율라', text)
+
+    def run_found(self, build, text, unsure):
+        import json
+        from poe2coach import chars
+        from poe2coach.ui import app as A
+        chars.set_stats('Monk/Acolyte of Chayula', 83, {'life': 1187})
+        before = json.dumps(chars.load(), sort_keys=True)
+        calls = []
+        fake = SimpleNamespace()
+        fake.state = SimpleNamespace(build=build, settings=SimpleNamespace(advice_card=False, build_is_mine=True),
+                                     status=lambda m: None)
+        fake.pages = {'빌드': SimpleNamespace(set_char_level=lambda lv, source='': calls.append(('set', lv)) or '',
+                                             offer_level=lambda lv: calls.append(('offer', lv)))}
+        fake.card = SimpleNamespace(show=lambda *a: None)
+        fake._other_character = lambda ctx, lv, who: calls.append(('other', lv))
+        fake._panel_rows = A.App._panel_rows.__get__(fake)
+        fake._save_panel_stats = A.App._save_panel_stats.__get__(fake)
+        fake._lv_text, fake._lv_stats, fake._lv_unsure = text, {'life': 900}, unsure
+        A.App._level_found(fake, None, 40)
+        return calls, before == json.dumps(chars.load(), sort_keys=True)
+
+    def test_unsure_writes_no_record_level_or_stage(self):
+        calls, same = self.run_found(SimpleNamespace(class_name='Monk', ascendancy='Acolyte of Chayula'),
+                                     '레벨 40 애컬라이트 오브 차율라', True)
+        self.assertEqual(calls, [('offer', 40)])       # no set_char_level = no level, stage or guide change
+        self.assertTrue(same)                          # characters.json untouched
+
+    def test_unsure_on_first_run_without_a_character(self):
+        calls, same = self.run_found(None, '레벨 40 데드아이', True)
+        self.assertEqual(calls, [('offer', 40)])
+        self.assertTrue(same)
+
+    def test_sure_read_still_saves(self):
+        calls, same = self.run_found(SimpleNamespace(class_name='Monk', ascendancy='Acolyte of Chayula'),
+                                     '레벨 40 애컬라이트 오브 차율라', False)
+        self.assertEqual(calls, [('set', 40)])
+        self.assertFalse(same)
+
+
 if __name__ == '__main__':
     unittest.main()

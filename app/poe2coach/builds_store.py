@@ -219,8 +219,21 @@ def who_from_text(text: str):
     """{'class': 'Shadow', 'asc': 'Infiltrator' or None} from the words right after "레벨 62" / "Level 62" on the
     character panel or select screen ("레벨 62 인필트레이터"). None when no class/ascendancy word sits there:
     never a guess (home 2026-12-24: an alt's level went onto the Ranger build)."""
-    if not text:
+    found = _who_found(text)
+    if len(found) != 1:                          # nothing, or two different characters on one screen: unsure
         return None
+    cls, asc = found.pop()
+    return {'class': cls, 'asc': asc}
+
+
+def who_clash(text: str) -> bool:
+    """Two different characters named after "레벨 N" lines of one text (not the same as nothing read)."""
+    return len(_who_found(text)) > 1
+
+
+def _who_found(text: str) -> set:
+    if not text:
+        return set()
     words = []                                   # (squashed word, class, asc)
     for en, v in ascendancies().items():
         words += [(v['kr'].replace(' ', ''), v['class'], en), (en.replace(' ', '').casefold(), v['class'], en)]
@@ -240,10 +253,7 @@ def who_from_text(text: str):
             hit = cut.pop() if len(cut) == 1 else None
         if hit:
             found.add(hit)
-    if len(found) != 1:                          # nothing, or two different characters on one screen: unsure
-        return None
-    cls, asc = found.pop()
-    return {'class': cls, 'asc': asc}
+    return found
 
 
 def _slips(a: str, b: str) -> int:

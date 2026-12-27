@@ -1606,8 +1606,13 @@ class App:
             # crop names none): two different names = whose window it is isn't sure, nothing saved (review 1de58fd)
             agree = same and who is not None and (near is None or _same_who(near, who))
             stats = _panel_stats(self._whole_rows(shot), ctx) if agree else {}
-            if near is not None and who is not None and same and not _same_who(near, who):
-                return text, {}, True                  # two names for one window: nothing is written (review ccfeb19)
+            whole_lv = builds_store.level_from_text(whole)
+            if builds_store.who_clash(whole) or builds_store.who_clash(text) or \
+                    (near is not None and who is not None and not _same_who(near, who)) or \
+                    (who is not None and whole_lv is not None and not same):
+                # two names, or another level for the named window, in ONE picture: nothing is written until the
+                # player confirms (reviews ccfeb19, e8bbcff); a crop that simply names nobody is not a clash
+                return text, {}, True
             if near is not None and not near.get('asc') and agree and who.get('asc'):
                 return whole, stats, False             # the crop lost the ascendancy, the whole picture has it
             if near is not None:
@@ -1806,9 +1811,9 @@ class App:
         unsure, self._lv_unsure = bool(getattr(self, '_lv_unsure', False)), False
         who = builds_store.who_from_text(text)
         print(f'[read] F6 level {lv}: character {"seen " + who["class"] + "/" + str(who["asc"]) if who else "not read"}'
-              f' · window stats {len(stats)}', flush=True)
+              f' · window stats {len(stats)}' + (' · unsure' if unsure else ''), flush=True)
         self._panel_now = {}
-        if who and stats and self._save_panel_stats(who, lv, stats):
+        if not unsure and who and stats and self._save_panel_stats(who, lv, stats):
             self._panel_now = stats                         # the card says "저장 ✔" only when it really was saved
         me = self.state.build
         if not self.state.settings.build_is_mine:          # a guide is open: compare with the character in use
@@ -1823,8 +1828,9 @@ class App:
                 not in ('', 'None'):
             unsure = True       # "몽크" only, my Monk has an ascendancy: maybe another Monk, maybe a lost name
         if unsure:
-            who, self._panel_now = None, {}
-        if who is None and me is not None and '빌드' in self.pages and hasattr(self.pages['빌드'], 'offer_level'):
+            who = None
+        if (who is None and me is not None or unsure) and '빌드' in self.pages \
+                and hasattr(self.pages['빌드'], 'offer_level'):
             # only the number was read: whose level it is isn't known, so nothing is written yet (review 26c1c71)
             self.pages['빌드'].offer_level(lv)
             self.state.status(f'레벨 {lv}만 읽었어요 (캐릭터는 못 읽음). 맞으면 빌드 탭에서 "레벨 {lv} 넣기"를 눌러 주세요.')
