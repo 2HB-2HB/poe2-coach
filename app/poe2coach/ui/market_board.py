@@ -610,8 +610,13 @@ class MarketBoard(tk.Frame):
     def _refilter(self):
         if self.q.get():
             self.hint.place_forget()
-        elif self.focus_get() is not self.entry:
-            self._hint()
+        else:
+            try:
+                focus = self.focus_get()
+            except (KeyError, tk.TclError):            # focus inside a combobox popdown (home log 2026-12-27)
+                focus = None
+            if focus is not self.entry:
+                self._hint()
         self._slot_values()
         self.shown = board.view(self.rows, self.cat, self.q.get(), self._sort_key(), self.state.settings.market_favs,
                                 self.picked, self.only_picked, change=self._change, slot=self.slot.get())

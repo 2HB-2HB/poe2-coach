@@ -233,6 +233,8 @@ def who_from_text(text: str):
         hit = next(((cls, asc) for w, cls, asc in words if w and after.startswith(w)), None)
         if hit is None:
             hit = _near_word(after, words)        # one OCR slip in a long name ("애컬라이트오브차을라")
+        if hit is None:
+            hit = _jamo_word(after, words)        # long names, letters garbled ("0H걸라이트오브자을라", home 12-27)
         if hit is None and len(after) >= 5:       # the text ends inside a long name (crop edge): one name fits
             cut = {(cls, asc) for w, cls, asc in words if len(w) > len(after) and w.startswith(after)}
             hit = cut.pop() if len(cut) == 1 else None
@@ -272,6 +274,43 @@ def _near_word(after: str, words):
     top = min(best.values())
     hits = [k for k, d in best.items() if d == top]
     return hits[0] if len(hits) == 1 else None
+
+
+_CHO = 'ㄱㄲㄴㄷㄸㄹㅁㅂㅃㅅㅆㅇㅈㅉㅊㅋㅌㅍㅎ'
+_JUNG = 'ㅏㅐㅑㅒㅓㅔㅕㅖㅗㅘㅙㅚㅛㅜㅝㅞㅟㅠㅡㅢㅣ'
+_JONG = ' ㄱㄲㄳㄴㄵㄶㄷㄹㄺㄻㄼㄽㄾㄿㅀㅁㅂㅄㅅㅆㅇㅈㅊㅋㅌㅍㅎ'
+_LOOKS = {'0': 'ㅇ', 'o': 'ㅇ', 'O': 'ㅇ', 'H': 'ㅐ', 'h': 'ㅐ'}     # Windows OCR: "애" -> "0H"
+
+
+def _jamo(s: str) -> str:
+    out = []
+    for ch in s:
+        c = ord(ch) - 0xAC00
+        if 0 <= c < 11172:
+            out += [_CHO[c // 588], _JUNG[(c % 588) // 28]] + ([_JONG[c % 28]] if c % 28 else [])
+        else:
+            out.append(_LOOKS.get(ch, ch))
+    return ''.join(out)
+
+
+def _jamo_word(after: str, words):
+    """A long Korean class/ascendancy name (12+ letter parts) read with a few wrong parts (ㅋ/ㄱ, ㅊ/ㅈ, ㅠ/ㅡ):
+    at most 15% of its parts differ, and the next-best name is clearly further. None when unsure."""
+    a = _jamo(after)
+    scored = {}
+    for w, cls, asc in words:
+        jw = _jamo(w)
+        if len(jw) < 12 or not re.search('[가-힣]', w):
+            continue
+        d = min(_slips(a[:len(jw) + k], jw) for k in (-2, -1, 0, 1, 2))
+        key = (cls, asc)
+        scored[key] = min(d / len(jw), scored.get(key, 9))
+    if not scored:
+        return None
+    ranked = sorted(scored.items(), key=lambda kv: kv[1])
+    best, d1 = ranked[0]
+    d2 = ranked[1][1] if len(ranked) > 1 else 9
+    return best if d1 <= 0.15 and d2 - d1 >= 0.2 else None
 
 
 def other_character(who, build) -> bool:

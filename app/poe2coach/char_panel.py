@@ -40,6 +40,9 @@ def _num(s):
 def _value(kind, s):
     """The value in s (the text after the label, or a box of its own) for this kind, or None."""
     s = (s or '').strip().replace('％', '%')
+    s = re.sub(r'[=~_:;\'"`|]+$', '', s).strip()          # trailing OCR specks ("360=", home 2026-12-27)
+    if kind != 'n':
+        s = re.sub(r'(?<=\d)0/0', '%', s)                 # "%" read as "0/0" ("760/0" = 76%)
     if kind == 'res':
         m = _RES.match(s)
         if m:
@@ -70,18 +73,21 @@ def read(rows, height=1440) -> dict:
     rows = _panel_rows(rows, height)
     if not rows:
         return {}
-    out = {}
+    out, boxes = {}, {}
     for key, (label, kind) in LABELS.items():
         got = []
         for r in rows:
             t = _sq(r[4])
-            if not t.startswith(label):
-                continue
+            junk = t.find(label)
+            if junk < 0 or junk > 2 or (junk and not t.endswith(label)):
+                continue                                 # icon specks before a label only ("2시 화염")
+            t = t[junk:]
             if t != label and not re.match(r'[\d\-(]', t[len(label):]):
                 continue                                 # "생명력재생" etc.: another line starting with the word
             h = max(1, r[3] - r[1])
-            rest = re.sub(r'^\s*' + r'\s*'.join(map(re.escape, label)), '', r[4]).strip()
+            rest = re.sub(r'^.*?' + r'\s*'.join(map(re.escape, label)), '', r[4], count=1).strip()
             v = _value(kind, rest) if rest else None
+            vbox = r
             if v is None:                                # the value in its own box: right on the row, or below
                 best = None
                 for o in rows:
@@ -96,18 +102,19 @@ def read(rows, height=1440) -> dict:
                     if same_row or below:
                         d = (o[0] - r[2]) if same_row else (o[1] - r[3]) + abs(ocx - cx)
                         if best is None or d < best[0]:
-                            best = (d, ov)
-                v = best[1] if best else None
+                            best = (d, ov, o)
+                v, vbox = (best[1], best[2]) if best else (None, r)
             if v is not None:
-                got.append((r[1], v))
+                got.append((r[1], v, vbox))
         if not got:
             continue
-        values = {repr(v) for _, v in got}
-        if len(values) == 1:
-            out[key] = got[0][1]
-        else:                                            # two different readings: the top (icon) one if the
-            out[key] = min(got)[1]                       # "최대 ..." line below agrees, else nothing
+        got.sort(key=lambda g: g[0])
+        values = {repr(g[1]) for g in got}
+        out[key] = got[0][1]                             # two different readings: the top (icon) one if the
+        boxes[key] = got[0][2]                           # "최대 ..." line below agrees, else nothing
+        if len(values) > 1:
             out['_clash_' + key] = True
+    _fill_grid(rows, out, boxes)
     for key, word in MAX_LINES.items():                  # cross-check with "최대 생명력 1174"
         for r in rows:
             t = _sq(r[4])
@@ -131,6 +138,61 @@ def read(rows, height=1440) -> dict:
         out.pop(k.replace('_clash_', ''), None)
         out.pop(k)
     return out if len(out) >= MIN_FOUND else {}
+
+
+# where the values sit on the window: attributes in one column, resistances in a 2x2 grid
+STACK = ['str', 'dex', 'int']
+GRID = [['fire', 'cold'], ['lightning', 'chaos']]
+
+
+def _mid(b):
+    return (b[0] + b[2]) / 2, (b[1] + b[3]) / 2
+
+
+def _box_at(rows, kind, x, y, h, used):
+    """The one value box of this kind around (x, y) (OCR lost its label, e.g. "힘" or "번개")."""
+    near = []
+    for o in rows:
+        if id(o) in used:
+            continue
+        v = _value(kind, o[4])
+        if v is None:
+            continue
+        ox, oy = _mid(o)
+        if abs(oy - y) < 0.6 * h and abs(o[0] - x) < 2.5 * h:
+            near.append((o, v))
+    return near[0] if len(near) == 1 else None
+
+
+def _fill_grid(rows, out, boxes):
+    """A value whose label OCR lost is found from where its neighbours' values sit (same column / same row)."""
+    used = {id(b) for b in boxes.values()}
+    known = [k for k in STACK if k in boxes and boxes[k] is not None and _value('n', boxes[k][4]) is not None]
+    if len(known) >= 2:
+        (k0, k1) = known[:2]
+        i0, i1 = STACK.index(k0), STACK.index(k1)
+        y0, y1 = _mid(boxes[k0])[1], _mid(boxes[k1])[1]
+        step = (y1 - y0) / (i1 - i0)
+        h = max(1, boxes[k0][3] - boxes[k0][1])
+        for i, k in enumerate(STACK):
+            if k not in out and step > h:
+                hit = _box_at(rows, 'n', boxes[k0][0], y0 + (i - i0) * step, h, used)
+                if hit:
+                    out[k], boxes[k] = hit[1], hit[0]
+                    used.add(id(hit[0]))
+    for r, line in enumerate(GRID):
+        for c, k in enumerate(line):
+            if k in out:
+                continue
+            row_mate = GRID[r][1 - c]
+            col_mate = GRID[1 - r][c]
+            if row_mate in boxes and col_mate in boxes and _value('res', boxes[row_mate][4]) is not None \
+                    and _value('res', boxes[col_mate][4]) is not None:
+                h = max(1, boxes[row_mate][3] - boxes[row_mate][1])
+                hit = _box_at(rows, 'res', boxes[col_mate][0], _mid(boxes[row_mate])[1], h, used)
+                if hit:
+                    out[k], boxes[k] = hit[1], hit[0]
+                    used.add(id(hit[0]))
 
 
 def summary(stats: dict) -> str:

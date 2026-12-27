@@ -341,7 +341,7 @@ class BuildPage(ttk.Frame):
     def _level_note(self):
         lv = self.state.settings.char_level or 0
         self.level_note.configure(
-            text='미등록 · 게임 캐릭터 창 레벨 숫자에 마우스 올리고 F6 (또는 직접 입력)' if not lv
+            text='미등록 · 게임에서 캐릭터 창(C)을 연 채로 F6 (또는 직접 입력)' if not lv
             else '(게임에서 F6으로 다시 읽을 수 있어요 · 0 = 지우기)')
 
     def _stage_needs(self, a, b):
@@ -388,11 +388,24 @@ class BuildPage(ttk.Frame):
         self._offered = int(lv)
         self.offer_btn.configure(text=f'F6 레벨 {lv} 넣기')
         if not self.offer_btn.winfo_ismapped():
-            self.offer_btn.pack(side='left', padx=2, before=self.level_note)
+            # the row is a FlowFrame: its children are PLACED after the first layout, so pack(before=...) fails
+            # (home 2026-12-27: TclError "isn't packed" lost the level); pack it, then let the row lay out again
+            self.offer_btn.pack(side='left', padx=2)
+            self._reflow_row(self.offer_btn)
+
+    def _reflow_row(self, w):
+        row = w.master
+        if hasattr(row, '_reflow'):
+            try:
+                row._reflow(force=True)
+            except tk.TclError:
+                pass
 
     def _take_offer(self):
         lv, self._offered = self._offered, 0
         self.offer_btn.pack_forget()
+        self.offer_btn.place_forget()
+        self._reflow_row(self.offer_btn)
         if lv:
             self.set_char_level(lv, source='화면에서 읽음 (확인)')
 
@@ -903,10 +916,36 @@ class BuildPage(ttk.Frame):
             lines.append('   ' + ' · '.join(defence + (['저항 ' + '  '.join(res)] if res else [])))
         self.game_lab.configure(text='\n'.join(lines))
 
+    def _game_diff(self, stats):
+        """What the PoB2 numbers get wrong against the game's own window (F6): ['생명력 1,397→1,187', ...]."""
+        from .. import chars
+        key = self._game_key()
+        game = chars.stats_of(key) if key else None
+        if not game or not stats:
+            return []
+        out = []
+        for calc, mine, name in (('Life', 'life', '생명력'), ('EnergyShield', 'es', '보호막'), ('Mana', 'mana', '마나'),
+                                 ('Spirit', 'spirit', '정신력'), ('Str', 'str', '힘'), ('Dex', 'dex', '민첩'),
+                                 ('Int', 'int', '지능'), ('FireResist', 'fire', '화염'), ('ColdResist', 'cold', '냉기'),
+                                 ('LightningResist', 'lightning', '번개'), ('ChaosResist', 'chaos', '카오스')):
+            c, g = stats.get(calc), game.get(mine)
+            g = g.get('value') if isinstance(g, dict) else g
+            if c is None or g is None:
+                continue
+            if abs(c - g) > max(2, abs(g) * 0.03):
+                out.append(f'{name} {c:,.0f}→{g:,}')
+        return out
+
     def _fill_tiles(self, stats):
         ref = self._reference()
-        self.kind_lab.configure(text=(ref if stats else '') or ('내 캐릭터 기준' if stats else ''),
-                                fg=COLORS['warn'] if ref else COLORS['good'])
+        diff = self._game_diff(stats) if not ref else []
+        if diff:      # "my character" numbers that the game window says are off: say so right there (home 12-27)
+            self.kind_lab.configure(text='계산값 ≠ 게임 창: ' + ', '.join(diff[:2])
+                                    + (f' 외 {len(diff) - 2}개' if len(diff) > 2 else '') + ' · 장비·트리 확인',
+                                    fg=COLORS['warn'])
+        else:
+            self.kind_lab.configure(text=(ref if stats else '') or ('내 캐릭터 기준' if stats else ''),
+                                    fg=COLORS['warn'] if ref else COLORS['good'])
         none_txt = '미계산' if not stats else '-'
         for key, lab in self.tiles.items():
             if key == 'Res':

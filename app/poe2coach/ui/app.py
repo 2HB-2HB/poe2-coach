@@ -1812,7 +1812,7 @@ class App:
             if self.state.settings.advice_card:
                 self.card.show(ctx, [(f'레벨 {lv}로 보여요', 'title'),
                                      ('어느 캐릭터인지는 못 읽어서 아직 안 넣었어요', 'body'),
-                                     ('"레벨 N 전직" 줄에 마우스를 올리고 다시 F6 · 또는 앱 빌드 탭에서 "넣기"', 'dim')], 7)
+                                     ('캐릭터 창(C)을 연 채로 다시 F6 · 또는 앱 빌드 탭에서 "넣기"', 'dim')], 7)
             return
         title = self.pages['빌드'].set_char_level(lv, source='화면에서 읽음')
         if self.state.settings.advice_card:
@@ -1836,6 +1836,11 @@ class App:
             page = self.pages.get('빌드')
             if page is not None and hasattr(page, 'show_game_stats'):
                 page.show_game_stats()
+                if self.state.build is not None and hasattr(page, 'show_summary'):
+                    try:
+                        page.show_summary()               # "계산값 ≠ 게임 창" right away
+                    except Exception as exc:
+                        print(f'[read] build tab refresh failed: {str(exc)[:80]}', flush=True)
 
     def _other_character(self, ctx, lv, who):
         """Another class/ascendancy is on screen: nothing of the loaded build changes (level, stage, guide)."""

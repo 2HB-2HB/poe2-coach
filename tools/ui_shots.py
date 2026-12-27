@@ -84,6 +84,9 @@ def main():
         pb.load(quiet=True)
     except Exception as exc:                        # noqa: BLE001
         print('build load:', exc)
+    if os.environ.get('POE2COACH_SHOT_MINE'):      # tick "이 빌드는 내 캐릭터예요" like a player would
+        pb.mine.set(True)
+        pb._set_mine()
     try:
         from poe2coach import gear_store
         for slot, (c, n, b) in GEAR.items():
