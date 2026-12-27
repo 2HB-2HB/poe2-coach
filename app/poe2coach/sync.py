@@ -113,6 +113,9 @@ def collect(settings=None) -> dict:
         out[f'gear/{slot}'] = dict(v, owner=first) if first else v   # whose gear it is travels along
     if first:
         out['meta/gear_owner'] = first                     # also says whose gear a removal belongs to
+    for key in gear_store.owners_with_gear():              # EVERY character's gear, by whose it is (home 12-28:
+        for slot, v in gear_store.load_for(key).items():   # the Monk's wand never left the home PC)
+            out[f'cgear/{key}/{slot}'] = v
     for slot, text in (_read_json('item_window.json', {}) or {}).items():
         out[f'win/{slot}'] = text
     idx = builds_store.index()
@@ -165,6 +168,20 @@ def apply(changes: dict, settings=None, remote_owner=_UNCHECKED):
     groups = {}
     for k, v in changes.items():
         groups.setdefault(k.split('/', 1)[0], {})[k.split('/', 1)[-1]] = v
+    if 'cgear' in groups:                       # 'Class/Asc/Slot' -> that character's own gear file
+        per = {}
+        for rest, v in groups['cgear'].items():
+            key, _, slot = rest.rpartition('/')
+            if key and slot:
+                per.setdefault(key, {})[slot] = v
+        for key, slots in per.items():
+            d = gear_store.load_for(key)
+            for slot, v in slots.items():
+                if v is None:
+                    d.pop(slot, None)
+                else:
+                    d[slot] = v
+            gear_store.save_for(key, d)
     if 'gear' in groups:
         d = gear_store.load(gear_store.DEFAULT)
         first = gear_store.first_owner()
@@ -391,8 +408,12 @@ def run(settings=None, now=None) -> dict:
             c.update(on=False, last_error=str(exc) + ' · 같이 쓰기를 껐어요. 저장소를 Private로 되돌린 뒤 다시 연결해 주세요')
             save_config(c)
         raise
+    if receive_only(c):
+        return _receive(c, token, settings, now)
+    aligned = False
     for _try in range(3):
         remote, sha, doc = fetch(repo, token)
+        aligned = align_first_owner(remote.get('meta/gear_owner')) or aligned
         local = collect(settings)
         base = c.get('base') or {}
         out, to_apply, conflicts = merge(base, local, remote)
@@ -415,17 +436,103 @@ def run(settings=None, now=None) -> dict:
         c.update(base=agreed, last=int(now or time.time()), sha=new_sha, conflicts=box, last_error='',
                  other=doc.get('by') or '', other_at=doc.get('at'))
         save_config(c)
-        return {'got': sorted(to_apply), 'sent': changed_remote, 'conflicts': conflicts, 'other': doc.get('by')}
+        got = sorted(to_apply) + (['cgear/(주인 맞춤)'] if aligned and not any(k.startswith('cgear/') for k in to_apply)
+                                  else [])
+        return {'got': got, 'aligned': aligned, 'sent': changed_remote, 'conflicts': conflicts, 'other': doc.get('by')}
     raise SyncError('다른 PC와 동시에 저장하는 중이에요. 잠시 뒤 다시 해 주세요')
 
 
-def resolve(key: str, use: str, settings=None):
-    """The player picked a side of a conflict: 'mine' (this PC's goes up next sync) or 'theirs' (take it now)."""
+def receive_only(c=None) -> bool:
+    """The work PC only looks (user 2026-12-28 "회사pc에서는 확인만 하고 건들지 않게"): it takes what home saved and
+    never sends, so it never asks "both changed". Planning at work stays on the work PC."""
+    c = c if c is not None else config()
+    return (c.get('device') == '회사') and c.get('receive_only', True)
+
+
+def _receive(c, token, settings=None, now=None):
+    """Home wins: every record home has that differs here is taken (this PC's old value kept in a backup
+    file first); records only this PC has stay; a record home had before (last time) and no longer has goes."""
+    remote, sha, doc = fetch(c['repo'], token)
+    aligned = align_first_owner(remote.get('meta/gear_owner'))
+    local = collect(settings)
+    seen = c.get('received') or {}
+    to_apply = {k: v for k, v in remote.items() if k not in local or _h(local[k]) != _h(v)}
+    for k in seen:
+        if k not in remote and k in local and _h(local[k]) == seen[k]:
+            to_apply[k] = None                         # home removed it, and this PC never changed it
+    old = {k: local[k] for k in to_apply if k in local}
+    if old:
+        backups = _read_json('sync_work_backup.json', []) or []
+        backups.append({'at': int(now or time.time()), 'records': old})
+        _write_json('sync_work_backup.json', backups[-10:])
+    if to_apply:
+        apply(to_apply, settings, remote_owner=remote.get('meta/gear_owner'))   # gear only onto the same owner
+    c.update(received={k: _h(v) for k, v in remote.items()}, conflicts={}, sha=sha, last=int(now or time.time()),
+             last_error='', other=doc.get('by') or '', other_at=doc.get('at'))
+    save_config(c)
+    got = sorted(to_apply) + (['cgear/(주인 맞춤)'] if aligned else [])
+    return {'got': got, 'aligned': aligned, 'sent': False, 'conflicts': [], 'other': doc.get('by'), 'received': True}
+
+
+def align_first_owner(remote_first) -> bool:
+    """Both PCs once had ONE gear.json (before 2.1.6); each PC then gave it to the first character it saw. When
+    the other PC says that gear belongs to another character than here (home 12-28: the work PC gave the old
+    Ranger gear to the Monk, so the Monk showed a bow), this PC follows the other one, but only when that
+    character has no gear file of its own here. Nothing is deleted: a copy of gear.json is kept."""
+    from . import gear_store
+    local_first = gear_store.first_owner()
+    if not remote_first or not local_first or remote_first == local_first:
+        return False
+    if gear_store.file_for(remote_first).exists() and gear_store.file_for(remote_first).name != gear_store.DEFAULT:
+        return False                                   # that character already has its own gear here: unclear
+    import shutil
+    from . import paths
+    src = paths.user_dir() / gear_store.DEFAULT
+    if src.exists():
+        try:
+            shutil.copyfile(src, paths.user_dir() / f'gear.before-owner-fix-{int(time.time())}.json')
+        except OSError:
+            return False
+    gear_store.claim_default(remote_first)
+    print(f'[sync] old gear.json owner {local_first} -> {remote_first} (same as the other PC)', flush=True)
+    return True
+
+
+def twin(key: str):
+    """'gear/Weapon 1' and 'cgear/<first owner>/Weapon 1' are the same item: one choice decides both."""
+    from . import gear_store
+    first = gear_store.first_owner()
+    if not first:
+        return None
+    if key.startswith('gear/'):
+        return f'cgear/{first}/{key[5:]}'
+    if key.startswith(f'cgear/{first}/'):
+        return 'gear/' + key[len(f'cgear/{first}/'):]
+    return None
+
+
+def _keep_loser(key, value):
+    """The side that was NOT picked is kept in sync_conflict_backup.json (last 50), so a wrong pick can be undone."""
+    if value is None:
+        return
+    d = _read_json('sync_conflict_backup.json', []) or []
+    d.append({'key': key, 'value': value, 'at': int(time.time())})
+    _write_json('sync_conflict_backup.json', d[-50:])
+
+
+def resolve(key: str, use: str, settings=None, _twin=True):
+    """The player picked a side of a conflict: 'mine' (this PC's goes up next sync) or 'theirs' (take it now).
+    The other side is kept in sync_conflict_backup.json; the gear/cgear twin of the same item follows the pick."""
+    other = twin(key) if _twin else None
+    if other and other in ((config().get('conflicts')) or {}):
+        resolve(other, use, settings, _twin=False)     # same item under its other name
     c = config()
     box = c.get('conflicts') or {}
     item = box.pop(key, None)
     if item is None:
         return
+    mine = collect(settings).get(key)
+    _keep_loser(key, mine if use == 'theirs' else item.get('remote'))
     base = c.get('base') or {}
     remote = item.get('remote')
     if use == 'theirs':
@@ -446,13 +553,20 @@ def fingerprint(settings=None) -> str:
     return _h(collect(settings))
 
 
-GROUP_KR = {'lib': '빌드 라이브러리', 'libinfo': '빌드 라이브러리', 'win': '아이템 창', 'gear': '장비', 'build': '빌드', 'build_current': '쓰는 빌드', 'tree': '패시브 트리', 'treefile': '패시브 트리',
+GROUP_KR = {'cgear': '장비', 'lib': '빌드 라이브러리', 'libinfo': '빌드 라이브러리', 'win': '아이템 창', 'gear': '장비', 'build': '빌드', 'build_current': '쓰는 빌드', 'tree': '패시브 트리', 'treefile': '패시브 트리',
             'craft': '제작 목표', 'file': '아틀라스·사원·가이드', 'map': '맵 기록', 'loot': '획득 기록', 'set': '설정'}
 
 
 def label(key: str) -> str:
     """Korean name of a record for the conflict box: '장비 · Helmet'."""
     g, _, rest = key.partition('/')
+    if g == 'cgear':                                   # '장비 · 몽크 · 무기 1'
+        from .build import pob_code
+        from . import builds_store
+        who, _, slot = rest.rpartition('/')
+        cls, _, asc = who.partition('/')
+        name = builds_store.asc_kr(asc) if asc else builds_store.CLASS_KR.get(cls, cls)
+        return f'장비 · {name} · {pob_code.SLOT_KO.get(slot, slot)}'
     if g in ('gear', 'win'):
         from .build import pob_code
         return f'{GROUP_KR[g]} · {pob_code.SLOT_KO.get(rest, rest)}'

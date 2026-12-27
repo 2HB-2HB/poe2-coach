@@ -124,6 +124,45 @@ def all_texts() -> set:
     return out
 
 
+def file_for(key):
+    """The gear file of character key 'Class/Asc' on THIS PC (gear.json for the first owner)."""
+    global _OWNER
+    keep, _OWNER = _OWNER, key
+    try:
+        return _file()
+    finally:
+        _OWNER = keep
+
+
+def load_for(key) -> dict:
+    try:
+        d = json.loads(file_for(key).read_text(encoding='utf-8'))
+        return {k: v for k, v in d.items() if isinstance(v, dict) and isinstance(v.get('text'), str)}
+    except (OSError, ValueError):
+        return {}
+
+
+def save_for(key, d):
+    p = file_for(key)
+    tmp = p.with_suffix('.tmp')
+    tmp.write_text(json.dumps(d, ensure_ascii=False, indent=1), encoding='utf-8')
+    tmp.replace(p)
+
+
+def owners_with_gear() -> list:
+    """Every character key with a gear file on this PC: the first owner (gear.json) and the ones in
+    characters.json whose own gear_<slug>.json exists."""
+    from . import chars
+    keys = []
+    first = first_owner()
+    if first:
+        keys.append(first)
+    for k in chars.load():
+        if k and k != '/' and k not in keys and file_for(k).exists():
+            keys.append(k)
+    return keys
+
+
 def _save(d, name=None):
     p = _file(name)
     tmp = p.with_suffix('.tmp')

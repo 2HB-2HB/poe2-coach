@@ -98,10 +98,14 @@ class SyncPanel(ttk.LabelFrame):
         _pc(c, px(70), y, me, col, home=(me != '회사'))
         _pc(c, w - px(70), y, other, col if conf.get('other') else '#4a5568', home=(me == '회사'))
         _cloud(c, w / 2, y - px(10), col, '개인 저장소' if on else '연결 안 됨')
+        ro = sync.receive_only(conf)            # work PC: home's things only come down (user 2026-12-28)
         for x0, x1 in ((px(110), w / 2 - px(50)), (w / 2 + px(50), w - px(110))):
-            c.create_line(x0, y - px(4), x1, y - px(4), fill=col, width=3, arrow='both', dash=() if on else (4, 4))
+            c.create_line(x0, y - px(4), x1, y - px(4), fill=col, width=3, arrow='first' if ro else 'both',
+                          dash=() if on else (4, 4))
         if on:
             msg = f'마지막 맞춤: {_ago(conf.get("last"))}'
+            if ro:
+                msg = '이 PC는 받기만 (집 것을 보여주고 올리지 않아요) · ' + msg
             if conf.get('other_at'):
                 msg += f' · {other}에서 올린 것: {_ago(conf.get("other_at"))}'
         else:
@@ -119,13 +123,18 @@ class SyncPanel(ttk.LabelFrame):
         box = conf.get('conflicts') or {}
         if not box:
             return
-        ttk.Label(self.box, text=f'⚠ 양쪽 PC에서 둘 다 바뀐 것 {len(box)}개: 어느 쪽을 쓸지 골라 주세요 (고르기 전엔 각자 자기 것)',
+        n = len([k for k in box if not (k.startswith('gear/') and sync.twin(k) in box)])
+        ttk.Label(self.box, text=f'⚠ 양쪽 PC에서 둘 다 바뀐 것 {n}개: 어느 쪽을 쓸지 골라 주세요 (고르기 전엔 각자 자기 것 · '
+                                  '안 고른 쪽도 이 PC에 따로 보관)',
                   foreground=COLORS['warn']).pack(anchor='w', pady=(6, 2))
-        for key, item in list(box.items())[:8]:
+        local = sync.collect(self.app.state.settings)
+        shown = [k for k in box if not (k.startswith('gear/') and sync.twin(k) in box)]   # one row per item
+        for key in shown[:8]:
+            item = box[key]
             r = ttk.Frame(self.box)
             r.pack(fill='x', pady=1)
-            mine = sync.collect(self.app.state.settings).get(key)
-            ttk.Label(r, text=sync.label(key), width=18).pack(side='left')
+            mine = local.get(key)
+            ttk.Label(r, text=sync.label(key), width=24).pack(side='left')
             button(r, f'이 PC 것: {_short(mine)}',
                    lambda k=key: self._pick(k, 'mine')).pack(side='left', padx=2)
             button(r, f'{item.get("by") or "다른 PC"} 것: {_short(item.get("remote"))}',
@@ -169,8 +178,8 @@ class SetupWindow(tk.Toplevel):
         top = tk.Frame(self, bg=BG)
         top.pack(fill='x', **pad)
         tk.Label(top, text='이 PC는:', bg=BG, fg=COLORS['fg'], font=FONT_B).pack(side='left')
-        for v in ('집', '회사'):
-            ttk.Radiobutton(top, text=v, value=v, variable=self.device).pack(side='left', padx=6)
+        for v, t in (('집', '집 (저장·올리기)'), ('회사', '회사 (받아서 보기만)')):
+            ttk.Radiobutton(top, text=t, value=v, variable=self.device).pack(side='left', padx=6)
         self._step(1, '개인 저장소 만들기 (한 번만, 집이든 회사든 한 곳에서)',
                    '열리는 GitHub 화면에서 "Private"가 골라져 있는지 보고 맨 아래 "Create repository"만 누르면 돼요. '
                    '이미 만들었으면 건너뛰어요.', '저장소 만들기 화면 열기', lambda: webbrowser.open(REPO_NEW))
@@ -309,8 +318,14 @@ def refresh_after(app, keys):
     groups = {k.split('/')[0] for k in keys}
     pages = getattr(app, 'pages', {})
     try:
-        if groups & {'gear', 'win'} and '아이템 평가' in pages and hasattr(pages['아이템 평가'], 'reload_gear'):
+        if groups & {'gear', 'cgear', 'win'} and '아이템 평가' in pages and hasattr(pages['아이템 평가'], 'reload_gear'):
             pages['아이템 평가'].reload_gear()
+        if groups & {'gear', 'cgear'} and '빌드' in pages and hasattr(pages['빌드'], 'open_saved') \
+                and app.state.settings.use_my_gear:
+            from .. import builds_store
+            cur = builds_store.current()                  # the open build gets the gear that just came in
+            if cur:
+                pages['빌드'].open_saved(cur['id'], auto_calc=True)
         if groups & {'build', 'build_current'} and '빌드' in pages and hasattr(pages['빌드'], 'fill_saved'):
             pages['빌드'].fill_saved()
         if groups & {'lib', 'libinfo'}:

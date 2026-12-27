@@ -118,7 +118,8 @@ class TwoPCs(unittest.TestCase):
         from poe2coach.win import secret
         if not secret.load():
             secret.save('k')
-            sync.save_config({'repo': 'me/r', 'on': True, 'device': device})
+            sync.save_config({'repo': 'me/r', 'on': True, 'device': device,
+                              'receive_only': getattr(self, 'work_receive_only', False)})
 
     def test_repo_made_public_later_sends_nothing_and_turns_off(self):
         from poe2coach import gear_store
@@ -161,6 +162,108 @@ class TwoPCs(unittest.TestCase):
         self.on(self.work, '회사')
         sync.run()
         self.assertEqual(gear_store.load()['Helmet']['text'], 'NEW HOME HELMET')
+
+
+class EachCharactersGear(TwoPCs):
+    """Home 2026-12-28: the Monk's wand registered at home; at work the Monk showed the old Ranger bow. Only the
+    first character's gear.json travelled, and the work PC had given that old file to the Monk."""
+
+    def owner(self, key):
+        from poe2coach import gear_store
+        gear_store._OWNER = None
+        gear_store.set_owner(key)
+
+    def test_monk_wand_reaches_work_and_ranger_gear_stays_ranger(self):
+        from poe2coach import gear_store, chars, paths
+        R, M = 'Ranger/Deadeye', 'Monk/Acolyte of Chayula'
+        self.on(self.home, '집')
+        self.owner(R)
+        gear_store.put('Weapon 1', 'HOME BOW', '활')
+        chars.set_level(M, 85)
+        self.owner(M)
+        gear_store.put('Weapon 1', 'HOME WAND', '마법봉')
+        sync.run()
+        self.on(self.work, '회사')                                # old single gear.json, from before 2.1.6
+        (paths.user_dir() / 'gear.json').write_text(json.dumps({'Weapon 1': {'text': 'WORK BOW', 'name': '활'},
+                                                                  'Offhand 1': {'text': 'QUIVER', 'name': '화살통'}}),
+                                                     encoding='utf-8')
+        self.owner(M)                                              # the first character seen there was the Monk
+        self.assertEqual(gear_store.first_owner(), M)
+        res = sync.run()
+        self.assertEqual(gear_store.first_owner(), R)             # follows the home PC
+        self.assertEqual(gear_store.load_for(M)['Weapon 1']['text'], 'HOME WAND')
+        self.assertNotIn('Offhand 1', gear_store.load_for(M))     # no quiver on the Monk
+        self.assertEqual(gear_store.load_for(R)['Offhand 1']['text'], 'QUIVER')   # the Ranger's work gear kept
+        self.assertFalse([k for k in res['conflicts'] if M in k])
+        self.assertTrue(list(paths.user_dir().glob('gear.before-owner-fix-*.json')))
+        # the Ranger's bow differs on the two PCs: one choice (gear/ and cgear/ twins together), loser kept
+        self.assertIn('gear/Weapon 1', res['conflicts'])
+        sync.resolve('cgear/' + R + '/Weapon 1', 'theirs')
+        self.assertEqual(sync.config()['conflicts'], {})
+        self.assertEqual(gear_store.load_for(R)['Weapon 1']['text'], 'HOME BOW')
+        kept = json.loads((paths.user_dir() / 'sync_conflict_backup.json').read_text(encoding='utf-8'))
+        self.assertTrue(any(k['value'] and k['value'].get('text') == 'WORK BOW' for k in kept))
+        self.assertIn('몽크', sync.label('cgear/' + M + '/Weapon 1') + sync.label('cgear/Monk//Weapon 1'))
+
+
+class WorkOnlyLooks(TwoPCs):
+    """User 2026-12-28: "회사pc에서는 확인만 하고 건들지 않게": the work PC takes home's records, never sends."""
+    work_receive_only = True
+    test_home_gear_shows_at_work_and_both_changes_kept = None    # two-way merge: covered by TwoPCs
+
+    def test_work_takes_home_and_sends_nothing(self):
+        from poe2coach import gear_store, paths
+        self.on(self.home, '집')
+        gear_store._OWNER = None
+        gear_store.put('Helmet', 'HOME HELMET', '투구')
+        sync.run()
+        n = self.remote['n']
+        self.on(self.work, '회사')
+        self.assertTrue(sync.receive_only())
+        gear_store.put('Helmet', 'WORK HELMET', '투구')            # an old/planned helmet at work
+        gear_store.put('Boots', 'WORK PLAN BOOTS', '신발')
+        res = sync.run()
+        self.assertEqual(self.remote['n'], n)                      # nothing sent
+        self.assertEqual(res['conflicts'], [])
+        g = gear_store.load()
+        self.assertEqual(g['Helmet']['text'], 'HOME HELMET')       # home wins
+        self.assertEqual(g['Boots']['text'], 'WORK PLAN BOOTS')    # the work plan stays at work
+        backup = json.loads((paths.user_dir() / 'sync_work_backup.json').read_text(encoding='utf-8'))
+        self.assertEqual(backup[-1]['records']['gear/Helmet']['text'], 'WORK HELMET')
+        gear_store.put('Boots', 'WORK PLAN BOOTS 2', '신발')
+        sync.run()
+        self.assertEqual(self.remote['n'], n)
+        self.on(self.home, '집')                                   # home removes the helmet
+        gear_store.remove('Helmet')
+        sync.run()
+        self.on(self.work, '회사')
+        sync.run()
+        self.assertNotIn('Helmet', gear_store.load())
+        self.assertIn('Boots', gear_store.load())
+
+    def test_monk_wand_at_work_receive_only(self):
+        from poe2coach import gear_store, chars, paths
+        R, M = 'Ranger/Deadeye', 'Monk/Acolyte of Chayula'
+        own = EachCharactersGear.owner
+        self.on(self.home, '집')
+        own(self, R)
+        gear_store.put('Weapon 1', 'HOME BOW', '활')
+        chars.set_level(M, 85)
+        own(self, M)
+        gear_store.put('Weapon 1', 'HOME WAND', '마법봉')
+        sync.run()
+        n = self.remote['n']
+        self.on(self.work, '회사')
+        (paths.user_dir() / 'gear.json').write_text(json.dumps({'Weapon 1': {'text': 'WORK BOW', 'name': '활'},
+                                                                  'Offhand 1': {'text': 'QUIVER', 'name': '화살통'}}),
+                                                     encoding='utf-8')
+        own(self, M)
+        res = sync.run()
+        self.assertEqual(self.remote['n'], n)
+        self.assertEqual(res['conflicts'], [])
+        self.assertEqual(gear_store.load_for(M)['Weapon 1']['text'], 'HOME WAND')
+        self.assertNotIn('Offhand 1', gear_store.load_for(M))
+        self.assertEqual(gear_store.load_for(R)['Weapon 1']['text'], 'HOME BOW')
 
 
 class ConnectWindowDefault(unittest.TestCase):
