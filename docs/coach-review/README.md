@@ -1866,3 +1866,12 @@ DPS         실질 생존력         생명력         저항(화/냉/번)
 - 이전 P2 장비 뺀 미리보기 비교 조건, 동일 클래스/전직 복수 캐릭터 식별자는 변경 없으므로 중복 등록하지 않고 후속 유지.
 
 유효 키당 캡처 1회, 무입력/자동 재캡처 0, 현재 UI 유지. 문서 검토만 수행; 실기 오인식 재현이나 앱 소스/PC 수정은 하지 않았습니다.
+
+
+## 2026-12-28 04:30 KST · v2.4.4 장비 미리보기와 실측 비교 수정 확인
+
+[a02dab8](https://github.com/2HB-2HB/poe2-coach/commit/a02dab8ed924cb593a37564f5192f39818f5a232), [CI 52153249406](https://github.com/2HB-2HB/poe2-coach/actions/runs/52153249406) Tests/Build/Publish 성공 확인. [0cb107d](https://github.com/2HB-2HB/poe2-coach/commit/0cb107d3a8e8f76a4aba5d588d4a71f1fa455eaa) 의견 반영: [show_summary와 _fill_tiles](https://github.com/2HB-2HB/poe2-coach/blob/a02dab8ed924cb593a37564f5192f39818f5a232/app/poe2coach/ui/page_build.py#L806-L1003)에서 장비 미리보기 여부를 같이 전달하고 게임 실측 존재 시 비교 조건 다름을 표시합니다. 통상 비교 복귀와 차이 경고에 F6 시각 표시를 [회귀 검사](https://github.com/2HB-2HB/poe2-coach/blob/a02dab8ed924cb593a37564f5192f39818f5a232/tests/test_char_panel.py#L366-L391)로 확인. 의도적으로 장비를 뺀 계산을 게임 불일치로 오해하는 표시가 개선됐습니다.
+
+[1280×800 전후 화면](https://github.com/2HB-2HB/poe2-coach/blob/a02dab8ed924cb593a37564f5192f39818f5a232/screenshots/README.md#바뀐-점-244-전후)을 직접 확인했습니다. 기존 한 줄 안에 시각이 추가되고 여백·아이콘·배치가 유지되어 좋습니다. 캡처는 테스트 데이터의 정상 비교 화면이고, 미리보기 분기는 합성 검사입니다. 실제 게임·혼합 DPI에서 장비 제거→계산→복원 및 새 F6 비교는 추후 실기 확인으로 충분합니다. 이번 변경 범위에서 추가 필수 수정 의견은 없습니다. 앞서 [2.4.3 검토](https://github.com/2HB-2HB/poe2-coach/commit/e8bbcff2756ca1e55cb8040181a16828f89b315a)의 신원·저장 순서 후속은 이 버전에서 미변경으로 중복 등록하지 않습니다.
+
+유효 키당 화면 캡처 1회, 무입력/자동 재캡처 0, 기존 UI 유지. 문서 검토만 수행.
