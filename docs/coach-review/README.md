@@ -1824,3 +1824,14 @@ DPS         실질 생존력         생명력         저항(화/냉/번)
 - **P2 · 불완전 OCR에서 숫자 후보 재사용:** [char_panel.read](https://github.com/2HB-2HB/poe2-coach/blob/d136bd3c1935fa079e68f419c21b66783ad3c1d7/app/poe2coach/char_panel.py#L70-L111)는 라벨별 최단 거리 숫자 상자를 선택하되 이전 라벨에서 선택한 상자를 제외하지 않습니다. 가령 라벨 두 개가 같은 줄에 오고 첫째 값이 누락되며 둘째 숫자가 양쪽 허용 거리 안에 있으면 같은 숫자가 두 능력치로 채워질 수 있음. 잘못된 인라인 값의 fallback도 구별. 합성 상자 테스트에서 한 값 누락/겹침/순서 변경, 복수 모호 후보, 저항 음수와 괄호, 1080p/QHD 배율 다르게 넣어 검증. 명확한 영역/일대일 연결이 아니면 미확인으로 남기기. 한 번 읽은 화면에서만 처리하고 자동 재캡처 없음.
 
 기존 UI 전면 변경 없음. 입력별 캡처 기록(`_rec`)과 실제 혼합 DPI / Windows 실측은 이전 후속 그대로, 동일 의견 반복하지 않음. 문서 전용 검토, 소스·PC 변경 없음.
+
+
+## 2026-12-28 00:31 KST · v2.4.0 실제 OCR 보정·레벨 확인 버튼·계산값 비교 검토
+
+[e4d5594](https://github.com/2HB-2HB/poe2-coach/commit/e4d5594377bc61aeabcbd8dfa2915d7553c56aca), [CI 52126211427](https://github.com/2HB-2HB/poe2-coach/actions/runs/52126211427) Tests/Build/Publish 성공. [실제 Windows OCR 상자 fixture](https://github.com/2HB-2HB/poe2-coach/blob/e4d5594377bc61aeabcbd8dfa2915d7553c56aca/tests/fixtures/char_window_ocr_1440.json)와 [회귀 검사](https://github.com/2HB-2HB/poe2-coach/blob/e4d5594377bc61aeabcbd8dfa2915d7553c56aca/tests/test_char_panel.py)로 14칸 중 13칸 및 긴 전직명 복원 검증을 추가한 점이 좋습니다. 방어도 0%는 OCR 자체에 없어서 미확인 유지가 맞습니다. 1개의 QHD 샘플 결과이며 다른 화면 전체의 정확도/속도나 새 EXE 실기 검증을 뜻하지는 않습니다. [1280×800 전후 캡처](https://github.com/2HB-2HB/poe2-coach/blob/e4d5594377bc61aeabcbd8dfa2915d7553c56aca/screenshots/README.md)에서 UI 전면 변경 없이 비교 알림을 추가한 방향은 적절합니다.
+
+- **P1 · 미확정 레벨 버튼이 다른 캐릭터/최신 읽기에도 남는 경계:** [page_build.py](https://github.com/2HB-2HB/poe2-coach/blob/e4d5594377bc61aeabcbd8dfa2915d7553c56aca/app/poe2coach/ui/page_build.py#L387-L410)의 FlowFrame pack→place 오류 수정은 확인했습니다. 다만 `_offered`는 숫자만 저장하고 `_take_offer`는 현재 캐릭터의 `set_char_level`을 호출합니다. A가 누른 모호한 레벨 제안이 남은 상태에서 B 빌드를 선택하거나 이후 F6가 확실한 새 레벨을 저장해도 옛 제안이 무효화되는 경로가 없습니다. 클릭 시 다른 캐릭터 또는 이전 레벨로 덮일 수 있습니다. 제안 시점의 입력 세대·소유자·빌드 ID를 함께 보존하고 전환/새 확인/직접 입력 시 폐기, 클릭 시 재검증. FlowFrame 표시뿐 아니라 A 제안→B 전환→클릭, 동일 캐릭터 새 F6→옛 제안 클릭, 정상 확인→숨김→다른 레벨 재표시 테스트. 화면 재캡처 없이 처리.
+- **P2 · PoB2-실측 비교가 동일 조건인지 확인:** [`_game_diff`](https://github.com/2HB-2HB/poe2-coach/blob/e4d5594377bc61aeabcbd8dfa2915d7553c56aca/app/poe2coach/ui/page_build.py#L919-L947)는 현재 캐릭터 키의 수치만 비교하고 실측 레벨·시각·빌드 단계/장비 변경을 검사하지 않습니다. 실제 테스트 캡처도 상단 빌드 90레벨, 게임 창 68레벨인데 단일 경고로 표시됩니다. 이는 계산 엔진 오류와 다른 레벨/장비/버프 또는 오래된 스냅샷을 구분할 수 없습니다. 실측 행은 그대로 보존하되 서로 다른 레벨·시점/조건이면 '비교 조건 다름 / 마지막 F6 기준'으로 안내; 동일 레벨/장비 상태가 확인되면 차이 강조. 저항은 절대 퍼센트포인트 허용치, 일반 수치는 상대 오차 허용치를 분리할지 검토. 68 실측→90 빌드, 같은 레벨에서 장비 변경, 새 F6 실측, 버프 상태 차이, 실제 미확인 필드는 비교 제외하는 회귀 테스트. 1280×800 기존 배치와 아이콘 유지.
+- **이전 의견의 반영 범위:** `_fill_grid`의 used 집합으로 추가 위치 추정 숫자 재사용은 방지했지만 최초 라벨별 후보 선택에는 아직 일대일 제약이 없습니다. 또한 성공 표시/전직 모호성 및 전체·부분 신원 충돌은 지난 2.3.9 검토의 미해결 범위입니다. 이번 자모 보정으로 후보가 늘어난 만큼 오인식도 체크하고, 실제 저장 결과와 동일 신원 확인 기준을 우선 반영. 동일 의견을 별도 신규 건으로 중복 등록하지 않습니다.
+
+키당 화면 캡처 1회 및 무입력/자동 재캡처 0 유지. 문서 전용 검토입니다. 앱 코드·PC 변경 없음.
