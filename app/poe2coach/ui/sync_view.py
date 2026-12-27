@@ -23,7 +23,7 @@ def key_url(device: str) -> str:
     from urllib.parse import quote
     return ('https://github.com/settings/personal-access-tokens/new?name=' + quote(f'POE2Coach sync {device}')
             + '&description=' + quote('POE2 Coach: home/work sync, one private repo only')
-            + '&expires_in=366&contents=write')
+            + '&expires_in=366&contents=' + ('read' if device == '회사' else 'write'))   # work PC only reads
 
 
 def _ago(t):
@@ -185,7 +185,7 @@ class SetupWindow(tk.Toplevel):
                    '이미 만들었으면 건너뛰어요.', '저장소 만들기 화면 열기', lambda: webbrowser.open(REPO_NEW))
         self._step(2, '이 PC용 열쇠 만들기 (PC마다 하나)',
                    '열리는 화면에서 "Repository access" → "Only select repositories" → poe2-coach-sync 고르기. '
-                   '권한은 Contents: Read and write로 이미 채워져 있어요. 맨 아래 "Generate token" → 나온 열쇠(github_pat_...) 복사.',
+                   '권한은 이미 채워져 있어요 (집: Read and write, 회사: Read-only). 맨 아래 "Generate token" → 나온 열쇠(github_pat_...) 복사.',
                    '열쇠 만들기 화면 열기', lambda: webbrowser.open(key_url(self.device.get())))
         f = self._step(3, '열쇠 붙여넣고 확인', '저장소 주소는 미리 채워 뒀어요 (다른 이름으로 만들었으면 고치기). '
                        '열쇠만 붙여넣어요. 열쇠는 이 PC에만 잠가서 저장되고 어디에도 올라가지 않아요.', None, None)
@@ -247,11 +247,12 @@ class SetupWindow(tk.Toplevel):
         if not key:
             self.msg.configure(text='열쇠를 붙여넣어 주세요.', fg=COLORS['bad'])
             return
+        device = self.device.get()
         self.ok.state(['disabled'])
         self.msg.configure(text='확인 중...', fg=COLORS['dim'])
 
         def work():
-            sync.check_repo(repo, key)
+            sync.check_repo(repo, key, write=(device != '회사'))
             return True
 
         def done(_r):

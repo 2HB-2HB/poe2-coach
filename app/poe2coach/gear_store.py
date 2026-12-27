@@ -65,6 +65,16 @@ def set_owner(key):
     _OWNER = key
 
 
+def set_first_owner(key):
+    """Say whose the old gear.json is without switching the character in use (sync on a fresh PC)."""
+    if not key or key == '/' or first_owner():
+        return
+    p = _owners_file()
+    tmp = p.with_suffix('.tmp')
+    tmp.write_text(json.dumps({'default_owner': key}, ensure_ascii=False), encoding='utf-8')
+    tmp.replace(p)
+
+
 def owner():
     return _OWNER
 

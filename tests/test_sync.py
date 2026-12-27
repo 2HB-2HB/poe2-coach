@@ -100,7 +100,7 @@ class TwoPCs(unittest.TestCase):
         sync.fetch, sync.put = fetch, put
         self.private = True
 
-        def check_repo(repo, token):
+        def check_repo(repo, token, write=True):
             if not self.private:
                 raise sync.SyncError('공개 저장소예요')
             return {'private': True}
@@ -173,37 +173,32 @@ class EachCharactersGear(TwoPCs):
         gear_store._OWNER = None
         gear_store.set_owner(key)
 
-    def test_monk_wand_reaches_work_and_ranger_gear_stays_ranger(self):
+    def test_home_keeps_its_owner_whatever_work_sent(self):
+        """Review 8084027: a two-way PC that gave gear.json to the Monk never moves home's owner."""
         from poe2coach import gear_store, chars, paths
         R, M = 'Ranger/Deadeye', 'Monk/Acolyte of Chayula'
+        self.on(self.work, '회사')                                 # a work PC still syncing both ways
+        (paths.user_dir() / 'gear.json').write_text(json.dumps({'Weapon 1': {'text': 'WORK BOW', 'name': '활'}}),
+                                                     encoding='utf-8')
+        self.owner(M)
+        sync.run()
         self.on(self.home, '집')
         self.owner(R)
         gear_store.put('Weapon 1', 'HOME BOW', '활')
         chars.set_level(M, 85)
         self.owner(M)
         gear_store.put('Weapon 1', 'HOME WAND', '마법봉')
-        sync.run()
-        self.on(self.work, '회사')                                # old single gear.json, from before 2.1.6
-        (paths.user_dir() / 'gear.json').write_text(json.dumps({'Weapon 1': {'text': 'WORK BOW', 'name': '활'},
-                                                                  'Offhand 1': {'text': 'QUIVER', 'name': '화살통'}}),
-                                                     encoding='utf-8')
-        self.owner(M)                                              # the first character seen there was the Monk
-        self.assertEqual(gear_store.first_owner(), M)
         res = sync.run()
-        self.assertEqual(gear_store.first_owner(), R)             # follows the home PC
-        self.assertEqual(gear_store.load_for(M)['Weapon 1']['text'], 'HOME WAND')
-        self.assertNotIn('Offhand 1', gear_store.load_for(M))     # no quiver on the Monk
-        self.assertEqual(gear_store.load_for(R)['Offhand 1']['text'], 'QUIVER')   # the Ranger's work gear kept
-        self.assertFalse([k for k in res['conflicts'] if M in k])
-        self.assertTrue(list(paths.user_dir().glob('gear.before-owner-fix-*.json')))
-        # the Ranger's bow differs on the two PCs: one choice (gear/ and cgear/ twins together), loser kept
-        self.assertIn('gear/Weapon 1', res['conflicts'])
-        sync.resolve('cgear/' + R + '/Weapon 1', 'theirs')
-        self.assertEqual(sync.config()['conflicts'], {})
+        self.assertEqual(gear_store.first_owner(), R)
         self.assertEqual(gear_store.load_for(R)['Weapon 1']['text'], 'HOME BOW')
-        kept = json.loads((paths.user_dir() / 'sync_conflict_backup.json').read_text(encoding='utf-8'))
-        self.assertTrue(any(k['value'] and k['value'].get('text') == 'WORK BOW' for k in kept))
-        self.assertIn('몽크', sync.label('cgear/' + M + '/Weapon 1') + sync.label('cgear/Monk//Weapon 1'))
+        self.assertFalse([k for k in res['conflicts'] if k.startswith('gear/')])   # gear/ is only a mirror
+        kept = res['conflicts']                                    # the Monk's weapon differs: asked, one row
+        self.assertEqual(kept, ['cgear/' + M + '/Weapon 1'])
+        sync.resolve(kept[0], 'mine')
+        self.assertEqual(gear_store.load_for(M)['Weapon 1']['text'], 'HOME WAND')
+        backup = json.loads((paths.user_dir() / 'sync_conflict_backup.json').read_text(encoding='utf-8'))
+        self.assertEqual(backup[-1]['value']['text'], 'WORK BOW')  # the side not picked is kept
+        self.assertIn('몽크', sync.label('cgear/Monk//Weapon 1'))
 
 
 class WorkOnlyLooks(TwoPCs):
@@ -240,6 +235,44 @@ class WorkOnlyLooks(TwoPCs):
         sync.run()
         self.assertNotIn('Helmet', gear_store.load())
         self.assertIn('Boots', gear_store.load())
+
+    def test_fresh_work_pc_gets_each_characters_gear(self):
+        """Review 8084027: a new work PC (no owner, no files) must not write every character into gear.json."""
+        from poe2coach import gear_store, chars
+        R, M = 'Ranger/Deadeye', 'Monk/Acolyte of Chayula'
+        own = EachCharactersGear.owner
+        self.on(self.home, '집')
+        own(self, R)
+        gear_store.put('Weapon 1', 'HOME BOW', '활')
+        gear_store.put('Offhand 1', 'QUIVER', '화살통')
+        chars.set_level(M, 85)
+        own(self, M)
+        gear_store.put('Weapon 1', 'HOME WAND', '마법봉')
+        sync.run()
+        n = self.remote['n']
+        self.on(self.work, '회사')
+        gear_store._OWNER = None
+        self.assertIsNone(gear_store.first_owner())
+        sync.run()
+        self.assertEqual(self.remote['n'], n)
+        self.assertEqual(gear_store.first_owner(), R)
+        self.assertNotEqual(gear_store.file_for(R), gear_store.file_for(M))
+        self.assertEqual(gear_store.load_for(R)['Weapon 1']['text'], 'HOME BOW')
+        self.assertEqual(gear_store.load_for(M)['Weapon 1']['text'], 'HOME WAND')
+        self.assertNotIn('Offhand 1', gear_store.load_for(M))
+        sync.run()                                                  # again: same state, still nothing sent
+        own(self, M)                                                # the work PC opens the Monk
+        self.assertEqual(gear_store.load()['Weapon 1']['text'], 'HOME WAND')
+        self.assertEqual(self.remote['n'], n)
+
+    def test_read_only_key_is_enough_at_work(self):
+        calls = []
+        sync.check_repo = lambda repo, token, write=True: calls.append(write) or {'private': True}
+        self.on(self.home, '집')
+        sync.run()
+        self.on(self.work, '회사')
+        sync.run()
+        self.assertEqual(calls, [True, False])
 
     def test_monk_wand_at_work_receive_only(self):
         from poe2coach import gear_store, chars, paths

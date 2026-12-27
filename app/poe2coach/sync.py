@@ -113,6 +113,7 @@ def collect(settings=None) -> dict:
         out[f'gear/{slot}'] = dict(v, owner=first) if first else v   # whose gear it is travels along
     if first:
         out['meta/gear_owner'] = first                     # also says whose gear a removal belongs to
+    out['meta/cgear'] = '1'                               # this coach sends cgear: its gear/ copy is only a mirror
     for key in gear_store.owners_with_gear():              # EVERY character's gear, by whose it is (home 12-28:
         for slot, v in gear_store.load_for(key).items():   # the Monk's wand never left the home PC)
             out[f'cgear/{key}/{slot}'] = v
@@ -174,6 +175,9 @@ def apply(changes: dict, settings=None, remote_owner=_UNCHECKED):
             key, _, slot = rest.rpartition('/')
             if key and slot:
                 per.setdefault(key, {})[slot] = v
+        if gear_store.first_owner() is None and len(per) > 1:
+            per = {}                    # whose gear.json is it? unknown here: hold rather than mix characters
+            print('[sync] gear of several characters held: no gear owner on this PC yet', flush=True)
         for key, slots in per.items():
             d = gear_store.load_for(key)
             for slot, v in slots.items():
@@ -335,8 +339,9 @@ def _req(method, url, token, body=None, accept='application/vnd.github+json'):
         raise SyncError(f'인터넷 연결이 안 돼요 ({type(e).__name__})') from None
 
 
-def check_repo(repo: str, token: str) -> dict:
-    """The repo exists, is PRIVATE and this key may write to it."""
+def check_repo(repo: str, token: str, write=True) -> dict:
+    """The repo exists, is PRIVATE and this key may write to it (write=False: the work PC only reads, so a
+    read-only key is enough; review 8084027)."""
     st, raw = _req('GET', f'{API}/repos/{repo}', token)
     if st == 401:
         raise SyncError('열쇠(토큰)가 맞지 않거나 기한이 지났어요')
@@ -347,7 +352,7 @@ def check_repo(repo: str, token: str) -> dict:
     d = json.loads(raw)
     if not d.get('private'):
         raise SyncError('공개 저장소예요. 장비·캐릭터 정보가 보이니까 "Private" 저장소만 써요')
-    if not (d.get('permissions') or {}).get('push', True):
+    if write and not (d.get('permissions') or {}).get('push', True):
         raise SyncError('이 열쇠로는 저장소에 쓸 수 없어요 (Contents: Read and write 필요)')
     return d
 
@@ -402,7 +407,7 @@ def run(settings=None, now=None) -> dict:
         raise SyncError('아직 연결 안 했어요')
     device = c.get('device') or '이 PC'
     try:                                               # every sync, not only at setup (review 64455cb): a repo
-        check_repo(repo, token)                        # made public later, or a key that lost access, sends nothing
+        check_repo(repo, token, write=not receive_only(c))   # made public later / lost access: sends nothing
     except SyncError as exc:
         if '공개 저장소' in str(exc):
             c.update(on=False, last_error=str(exc) + ' · 같이 쓰기를 껐어요. 저장소를 Private로 되돌린 뒤 다시 연결해 주세요')
@@ -410,13 +415,22 @@ def run(settings=None, now=None) -> dict:
         raise
     if receive_only(c):
         return _receive(c, token, settings, now)
-    aligned = False
+    aligned = False                                    # the home side never takes the owner from the other PC
     for _try in range(3):
         remote, sha, doc = fetch(repo, token)
-        aligned = align_first_owner(remote.get('meta/gear_owner')) or aligned
         local = collect(settings)
         base = c.get('base') or {}
         out, to_apply, conflicts = merge(base, local, remote)
+        mirror = ('gear/', 'meta/') if remote.get('meta/cgear') and remote.get('meta/gear_owner') else ('meta/',)
+        # both sides send each character's gear as cgear/; the old first-owner gear/ copy would only clash
+        # with it (and may name another owner), so each PC's gear/ just mirrors itself (review 8084027)
+        for k in [k for k in set(to_apply) | set(conflicts) | set(out) | set(local) if k.startswith(mirror)]:
+            to_apply.pop(k, None)
+            if k in local:
+                out[k] = local[k]
+            else:
+                out.pop(k, None)
+        conflicts = [k for k in conflicts if not k.startswith(mirror)]
         if to_apply:
             apply(to_apply, settings, remote_owner=remote.get('meta/gear_owner'))
         changed_remote = _h(out) != _h(remote)
@@ -457,6 +471,9 @@ def _receive(c, token, settings=None, now=None):
     local = collect(settings)
     seen = c.get('received') or {}
     to_apply = {k: v for k, v in remote.items() if k not in local or _h(local[k]) != _h(v)}
+    if remote.get('meta/cgear') and remote.get('meta/gear_owner'):   # gear comes as cgear/ (review 8084027)
+        to_apply = {k: v for k, v in to_apply.items() if not k.startswith('gear/')}
+    to_apply = {k: v for k, v in to_apply.items() if not k.startswith('meta/')}
     for k in seen:
         if k not in remote and k in local and _h(local[k]) == seen[k]:
             to_apply[k] = None                         # home removed it, and this PC never changed it
@@ -481,6 +498,12 @@ def align_first_owner(remote_first) -> bool:
     character has no gear file of its own here. Nothing is deleted: a copy of gear.json is kept."""
     from . import gear_store
     local_first = gear_store.first_owner()
+    if remote_first and not local_first:
+        # a fresh profile (new work PC): take home's owner BEFORE any gear is written, so each character's
+        # gear gets its own file (review 8084027: else every character would write into gear.json)
+        gear_store.set_first_owner(remote_first)
+        print(f'[sync] gear owner set from the other PC: {remote_first}', flush=True)
+        return True
     if not remote_first or not local_first or remote_first == local_first:
         return False
     if gear_store.file_for(remote_first).exists() and gear_store.file_for(remote_first).name != gear_store.DEFAULT:
