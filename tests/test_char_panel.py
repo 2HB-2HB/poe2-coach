@@ -454,5 +454,47 @@ class ReviewE8bbcff(unittest.TestCase):
         self.assertFalse(same)
 
 
+class Review8994562(unittest.TestCase):
+    """ChatGPT review 2026-12-28 05:30: level and name read as one candidate; the whole-picture-only path too."""
+
+    def test_unnamed_levels_outvoting_the_named_line(self):
+        from poe2coach import builds_store as B
+        self.assertTrue(B.who_clash('레벨 40\n레벨 40\n레벨 83 애컬라이트 오브 차율라'))
+
+    def test_same_character_two_levels(self):
+        from poe2coach import builds_store as B
+        self.assertTrue(B.who_clash('레벨 40 데드아이\n레벨 83 데드아이'))
+
+    def test_one_clean_window(self):
+        from poe2coach import builds_store as B
+        self.assertFalse(B.who_clash('캐릭터\n레벨 83 애컬라이트 오브 차율라\n요구 레벨 40\n힘 49'))
+        self.assertFalse(B.who_clash('레벨 40'))                     # names nobody: not a clash
+
+    def test_whole_only_path_marks_unsure(self):
+        """_smart_rest: no level near the mouse, the whole picture has two characters -> offer, nothing written."""
+        import json
+        from poe2coach import builds_store as B
+        text = '레벨 40 데드아이\n레벨 83 애컬라이트 오브 차율라'
+        self.assertTrue(B.who_clash(text))
+        self.assertIsNone(B.who_from_text(text))
+        src = (Path(__file__).resolve().parents[1] / 'app' / 'poe2coach' / 'ui' / 'app.py').read_text(encoding='utf-8')
+        self.assertIn("held['lv_unsure'] = builds_store.who_clash(whole)", src)
+        self.assertIn("self._lv_unsure = bool(held.get('lv_unsure'))", src)
+        # with that flag _level_found offers only, also on a first run (ReviewE8bbcff covers the writes)
+        tc = ReviewE8bbcff('test_unsure_on_first_run_without_a_character')
+        tc.setUp()
+        try:
+            calls, same = tc.run_found(None, text, True)
+        finally:
+            tc.tearDown()
+        self.assertEqual(calls, [('offer', 40)])
+        self.assertTrue(same)
+
+    def test_crop_path_uses_the_same_rule(self):
+        text, stats, unsure = Review1de58fd.run_whole(self, '레벨 40', '레벨 40\n레벨 40\n레벨 83 애컬라이트 오브 차율라')
+        self.assertTrue(unsure)
+        self.assertEqual(stats, {})
+
+
 if __name__ == '__main__':
     unittest.main()

@@ -227,21 +227,36 @@ def who_from_text(text: str):
 
 
 def who_clash(text: str) -> bool:
-    """Two different characters named after "레벨 N" lines of one text (not the same as nothing read)."""
-    return len(_who_found(text)) > 1
+    """The text can't say whose level it is, as opposed to simply naming nobody (reviews e8bbcff, 8994562):
+    two different characters after "레벨 N" lines, one character with two different levels, or a character whose
+    "레벨 N" disagrees with the level the text as a whole reads (unnamed "레벨 40" lines outvoting "레벨 83 X")."""
+    pairs = _who_levels(text)
+    ids = {hit for _lv, hit in pairs}
+    if len(ids) > 1:
+        return True
+    if not ids:
+        return False
+    levels = {lv for lv, _hit in pairs}
+    return len(levels) > 1 or level_from_text(text) not in levels
 
 
 def _who_found(text: str) -> set:
+    return {hit for _lv, hit in _who_levels(text)}
+
+
+def _who_levels(text: str) -> list:
+    """[(level, (class, asc))] for each "레벨 N <name>" in the text (level None when out of 1..100)."""
     if not text:
-        return set()
+        return []
     words = []                                   # (squashed word, class, asc)
     for en, v in ascendancies().items():
         words += [(v['kr'].replace(' ', ''), v['class'], en), (en.replace(' ', '').casefold(), v['class'], en)]
     for en, kr in CLASS_KR.items():
         words += [(kr, en, None), (en.casefold(), en, None)]
     words.sort(key=lambda w: -len(w[0]))         # longest first: 위치헌터 before 위치
-    found = set()
+    found = []
     for m in re.finditer(r'(?:레벨|Level|Lv\.?|LV)\s*[:：]?\s*(\d{1,3})', text, re.I):
+        lv = int(m.group(1))
         after = re.sub(r'\s+', '', text[m.end():m.end() + 30]).casefold()
         hit = next(((cls, asc) for w, cls, asc in words if w and after.startswith(w)), None)
         if hit is None:
@@ -252,7 +267,7 @@ def _who_found(text: str) -> set:
             cut = {(cls, asc) for w, cls, asc in words if len(w) > len(after) and w.startswith(after)}
             hit = cut.pop() if len(cut) == 1 else None
         if hit:
-            found.add(hit)
+            found.append((lv if 1 <= lv <= 100 else None, hit))
     return found
 
 

@@ -1700,7 +1700,9 @@ class App:
             lv2 = None if (near and tree_open) else builds_store.level_from_text(whole, words)
             if lv2:
                 held['lv_text'] = whole                # this press's text (set on the Tk thread in done)
-                held['lv_stats'] = _panel_stats(self._whole_rows(shot), ctx)
+                # the whole-picture-only path follows the same "whose level is it" rule as the crop path
+                held['lv_unsure'] = builds_store.who_clash(whole)     # (review 8994562)
+                held['lv_stats'] = {} if held['lv_unsure'] else _panel_stats(self._whole_rows(shot), ctx)
                 return lv2, None
             if near and not tree_open:
                 print(f'[read] F6: {len(near)} node name(s) near the mouse but no passive tree window on screen '
@@ -1738,6 +1740,7 @@ class App:
             if lv2:
                 self._lv_text = held.get('lv_text', '')
                 self._lv_stats = held.get('lv_stats') or {}
+                self._lv_unsure = bool(held.get('lv_unsure'))
                 self._level_found(ctx, lv2)
                 return
             if isinstance(rows, tuple) and rows[0] == 'tree_off':
