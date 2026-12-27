@@ -170,5 +170,88 @@ class GameDiff(unittest.TestCase):
             self.assertEqual(BuildPage._game_diff(page, {'Life': 1}), [])
 
 
+class Review1de58fd(unittest.TestCase):
+    """ChatGPT review 2026-12-27 23:36: whose window it is must be sure before its numbers are kept."""
+
+    def setUp(self):
+        import tempfile
+        from poe2coach import paths
+        self.tmp = Path(tempfile.mkdtemp())
+        self._ud = paths.user_dir
+        paths.user_dir = lambda: self.tmp
+
+    def tearDown(self):
+        from poe2coach import paths
+        paths.user_dir = self._ud
+
+    def found(self, text, stats, build=None):
+        from poe2coach.ui import app as A
+        calls, cards = [], []
+        fake = SimpleNamespace()
+        fake.state = SimpleNamespace(build=build, settings=SimpleNamespace(advice_card=True, build_is_mine=True),
+                                     status=lambda m: calls.append(m))
+        fake.pages = {'빌드': SimpleNamespace(set_char_level=lambda lv, source='': 't', offer_level=lambda lv: None)}
+        fake.card = SimpleNamespace(show=lambda ctx, rows, t: cards.append(rows))
+        fake._other_character = lambda ctx, lv, who: cards.append([('다른 캐릭터예요', 'title')])
+        fake._panel_rows = A.App._panel_rows.__get__(fake)
+        fake._save_panel_stats = A.App._save_panel_stats.__get__(fake)
+        fake._lv_text, fake._lv_stats = text, dict(stats)
+        A.App._level_found(fake, None, 40)
+        return cards
+
+    def test_no_ascendancy_read_saves_nothing_and_claims_nothing(self):
+        from poe2coach import chars
+        chars.set_level('Monk/Acolyte of Chayula', 83)              # the only Monk record is someone else's
+        cards = self.found('레벨 40 몽크', {'life': 900})
+        self.assertIsNone(chars.stats_of('Monk/Acolyte of Chayula'))
+        self.assertFalse(any('저장 ✔' in r[0] for c in cards for r in c))
+
+    def test_sure_new_character_is_saved_and_said(self):
+        from poe2coach import chars
+        cards = self.found('레벨 40 애컬라이트 오브 차율라', {'life': 900})
+        self.assertEqual(chars.stats_of('Monk/Acolyte of Chayula')['life'], 900)
+        self.assertTrue(any('저장 ✔' in r[0] for c in cards for r in c))
+
+    def run_whole(self, near, whole):
+        from poe2coach.ui import app as appmod
+        seen = []
+        app = SimpleNamespace(_f6_seq=3, root=None, state=SimpleNamespace(settings=SimpleNamespace(ocr_language='ko')),
+                              _whole_text=lambda shot, ctx, lang: whole, _whole_rows=lambda shot: ['rows'],
+                              _level_found=lambda ctx, lv: seen.append((app._lv_text, app._lv_stats)))
+        app._press_stale = lambda seq, what: appmod.App._press_stale(app, seq, what)
+        old_bg, old_ps = appmod.run_bg, appmod._panel_stats
+        appmod.run_bg = lambda root, work, done, fail=None, **k: done(work())
+        appmod._panel_stats = lambda rows, ctx: {'life': 900}
+        try:
+            appmod.App._level_whole_check(app, None, ('shot',), near, 82, 3, lambda: True)
+        finally:
+            appmod.run_bg, appmod._panel_stats = old_bg, old_ps
+        return seen[0]
+
+    def test_crop_and_whole_name_different_characters(self):
+        text, stats = self.run_whole('레벨 82 데드아이', '레벨 82 애컬라이트 오브 차율라\n힘 49')
+        self.assertEqual(stats, {})                                  # whose numbers they are isn't sure
+        self.assertEqual(text, '레벨 82 데드아이')
+
+    def test_crop_and_whole_agree(self):
+        text, stats = self.run_whole('레벨 82 애컬라이트 오브 차율라', '레벨 82 애컬라이트 오브 차율라\n힘 49')
+        self.assertEqual(stats, {'life': 900})
+
+    def test_whole_names_nobody(self):
+        self.assertEqual(self.run_whole('레벨 82 데드아이', '레벨 82\n힘 49')[1], {})
+
+    def test_one_value_box_never_feeds_two_labels(self):
+        # "힘" and "민첩" side by side, the 힘 value lost: the one box 90 is near both labels
+        rows = [[10, 100, 200, 130, '레벨 83 애컬라이트 오브 차율라'],
+                [10, 200, 40, 230, '힘'], [60, 200, 100, 230, '민첩'], [110, 200, 150, 230, '90'],
+                [10, 300, 80, 330, '생명력 1187'], [10, 340, 80, 370, '마나 1213'], [10, 380, 90, 410, '정신력 150'],
+                [10, 420, 120, 450, '에너지 보호막 4798'], [10, 460, 80, 490, '회피 27%'], [10, 500, 80, 530, '막기 20%'],
+                [10, 540, 80, 570, '화염 76%'], [10, 580, 80, 610, '냉기 72%']]
+        out = P.read(rows)
+        self.assertNotIn('str', out)
+        self.assertNotIn('dex', out)
+        self.assertEqual(out.get('life'), 1187)
+
+
 if __name__ == '__main__':
     unittest.main()

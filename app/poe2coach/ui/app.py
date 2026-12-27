@@ -27,6 +27,12 @@ from .page_waystone import WaystonePage
 from .page_design import DesignPage
 from .page_settings import SettingsPage
 
+
+def _same_who(a, b):
+    """Two reads name the same character (class, and ascendancy when both have one)."""
+    return a.get('class') == b.get('class') and (not a.get('asc') or not b.get('asc') or a['asc'] == b['asc'])
+
+
 def _panel_stats(rows, ctx):
     """The character window's numbers from this picture's OCR boxes ({} when it isn't that window)."""
     from .. import char_panel
@@ -1595,10 +1601,13 @@ class App:
         def work():
             whole = self._whole_text(shot, ctx, lang)
             same = builds_store.level_from_text(whole) == lv
-            stats = _panel_stats(self._whole_rows(shot), ctx) if same else {}
-            if builds_store.who_from_text(text) is not None:
+            near, who = builds_store.who_from_text(text), builds_store.who_from_text(whole)
+            # the window's numbers count only when the whole picture names the SAME character as the crop (or the
+            # crop names none): two different names = whose window it is isn't sure, nothing saved (review 1de58fd)
+            agree = same and who is not None and (near is None or _same_who(near, who))
+            stats = _panel_stats(self._whole_rows(shot), ctx) if agree else {}
+            if near is not None:
                 return text, stats
-            who = builds_store.who_from_text(whole)
             return (whole if who is not None and same else text), stats
 
         def done(r):
@@ -1793,9 +1802,9 @@ class App:
         who = builds_store.who_from_text(text)
         print(f'[read] F6 level {lv}: character {"seen " + who["class"] + "/" + str(who["asc"]) if who else "not read"}'
               f' · window stats {len(stats)}', flush=True)
-        self._panel_now = stats if who else {}
-        if who and stats:
-            self._save_panel_stats(who, lv, stats)
+        self._panel_now = {}
+        if who and stats and self._save_panel_stats(who, lv, stats):
+            self._panel_now = stats                         # the card says "저장 ✔" only when it really was saved
         me = self.state.build
         if not self.state.settings.build_is_mine:          # a guide is open: compare with the character in use
             from .. import gear_store
@@ -1830,7 +1839,12 @@ class App:
     def _save_panel_stats(self, who, lv, stats):
         """The character window's numbers go on THAT character's record (never on another one's)."""
         from .. import chars
-        key = chars.find(who['class'], who.get('asc')) or (f"{who['class']}/{who['asc']}" if who.get('asc') else None)
+        if not who.get('asc'):
+            # no ascendancy read: it may be an unascended character or a name the OCR lost, and the only record of
+            # that class may be someone else's, so nothing is written (review 1de58fd)
+            print('[read] window stats not saved: ascendancy not read', flush=True)
+            return False
+        key = chars.find(who['class'], who['asc']) or f"{who['class']}/{who['asc']}"
         if key:
             chars.set_stats(key, lv, stats)
             page = self.pages.get('빌드')
@@ -1841,6 +1855,8 @@ class App:
                         page.show_summary()               # "계산값 ≠ 게임 창" right away
                     except Exception as exc:
                         print(f'[read] build tab refresh failed: {str(exc)[:80]}', flush=True)
+            return True
+        return False
 
     def _other_character(self, ctx, lv, who):
         """Another class/ascendancy is on screen: nothing of the loaded build changes (level, stage, guide)."""

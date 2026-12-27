@@ -114,6 +114,15 @@ def read(rows, height=1440) -> dict:
         boxes[key] = got[0][2]                           # "최대 ..." line below agrees, else nothing
         if len(values) > 1:
             out['_clash_' + key] = True
+    shared = {}                                          # one value box claimed by two labels (one value lost):
+    for key, b in boxes.items():                         # whose it is isn't known, so neither is kept (review 1de58fd)
+        shared.setdefault(id(b), []).append(key)
+    for keys in shared.values():
+        if len(keys) > 1:
+            for key in keys:
+                out.pop(key, None)
+                out.pop('_clash_' + key, None)
+                boxes.pop(key, None)
     _fill_grid(rows, out, boxes)
     for key, word in MAX_LINES.items():                  # cross-check with "최대 생명력 1174"
         for r in rows:
