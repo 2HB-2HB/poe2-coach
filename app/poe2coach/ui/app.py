@@ -27,6 +27,17 @@ from .page_waystone import WaystonePage
 from .page_design import DesignPage
 from .page_settings import SettingsPage
 
+def _panel_stats(rows, ctx):
+    """The character window's numbers from this picture's OCR boxes ({} when it isn't that window)."""
+    from .. import char_panel
+    try:
+        height = (ctx[5] - ctx[3]) if ctx and len(ctx) > 5 and ctx[5] > ctx[3] else 1440
+        return char_panel.read(rows or [], height)
+    except Exception as exc:                            # never lose the level because of the stats
+        print(f'[read] F6 window stats failed: {str(exc)[:80]}', flush=True)
+        return {}
+
+
 _SHOT_LOCK = threading.Lock()   # whole-window OCR memo / priced-reward marks are per picture (F6 workers)
 _SHOT_KEEP = 3                  # a few recent pictures: overlapping presses each keep their own
 
@@ -1583,20 +1594,23 @@ class App:
 
         def work():
             whole = self._whole_text(shot, ctx, lang)
+            same = builds_store.level_from_text(whole) == lv
+            stats = _panel_stats(self._whole_rows(shot), ctx) if same else {}
+            if builds_store.who_from_text(text) is not None:
+                return text, stats
             who = builds_store.who_from_text(whole)
-            same = who is not None and builds_store.level_from_text(whole) == lv
-            return whole if same else text
+            return (whole if who is not None and same else text), stats
 
-        def done(chosen):
+        def done(r):
             if self._press_stale(seq, 'level'):
                 return
-            self._lv_text = chosen
+            self._lv_text, self._lv_stats = r
             self._level_found(ctx, lv)
 
         def fail(_msg):
             if self._press_stale(seq, 'level'):
                 return
-            self._lv_text = text
+            self._lv_text, self._lv_stats = text, {}
             self._level_found(ctx, lv)
 
         run_bg(self.root, work, done, fail, state=self.state, busy='캐릭터 확인 중...', alive=fresh)
@@ -1624,7 +1638,7 @@ class App:
         words = list(CLASS_KO.values()) + list(CLASS_KO.keys())
         lv = builds_store.level_from_text(text, words)
         if lv:
-            if builds_store.who_from_text(text) is None and shot is not None:
+            if shot is not None:                       # whole picture: who it is + the window's stats
                 self._level_whole_check(ctx, shot, text, lv, seq, fresh)
                 return
             self._lv_text = text
@@ -1668,6 +1682,7 @@ class App:
             lv2 = None if (near and tree_open) else builds_store.level_from_text(whole, words)
             if lv2:
                 held['lv_text'] = whole                # this press's text (set on the Tk thread in done)
+                held['lv_stats'] = _panel_stats(self._whole_rows(shot), ctx)
                 return lv2, None
             if near and not tree_open:
                 print(f'[read] F6: {len(near)} node name(s) near the mouse but no passive tree window on screen '
@@ -1704,6 +1719,7 @@ class App:
             lv2, rows = r
             if lv2:
                 self._lv_text = held.get('lv_text', '')
+                self._lv_stats = held.get('lv_stats') or {}
                 self._level_found(ctx, lv2)
                 return
             if isinstance(rows, tuple) and rows[0] == 'tree_off':
@@ -1773,9 +1789,13 @@ class App:
     def _level_found(self, ctx, lv):
         from .. import builds_store
         text, self._lv_text = getattr(self, '_lv_text', ''), ''
+        stats, self._lv_stats = getattr(self, '_lv_stats', None) or {}, {}
         who = builds_store.who_from_text(text)
-        print(f'[read] F6 level {lv}: character {"seen " + who["class"] + "/" + str(who["asc"]) if who else "not read"}',
-              flush=True)
+        print(f'[read] F6 level {lv}: character {"seen " + who["class"] + "/" + str(who["asc"]) if who else "not read"}'
+              f' · window stats {len(stats)}', flush=True)
+        self._panel_now = stats if who else {}
+        if who and stats:
+            self._save_panel_stats(who, lv, stats)
         me = self.state.build
         if not self.state.settings.build_is_mine:          # a guide is open: compare with the character in use
             from .. import gear_store
@@ -1799,7 +1819,23 @@ class App:
             rows = [(f'캐릭터 레벨 {lv}', 'title')]
             rows.append((f'빌드 단계: {title}', 'gold') if title else ('빌드 단계는 그대로예요', 'dim'))
             rows.append(('레벨 가이드도 이 레벨로 바꿨어요', 'body'))
+            rows += self._panel_rows()
             self.card.show(ctx, rows, 6)
+
+    def _panel_rows(self):
+        from .. import char_panel
+        st = getattr(self, '_panel_now', None) or {}
+        return [('캐릭터 창 능력치 저장 ✔', 'gold'), (char_panel.summary(st), 'body')] if st else []
+
+    def _save_panel_stats(self, who, lv, stats):
+        """The character window's numbers go on THAT character's record (never on another one's)."""
+        from .. import chars
+        key = chars.find(who['class'], who.get('asc')) or (f"{who['class']}/{who['asc']}" if who.get('asc') else None)
+        if key:
+            chars.set_stats(key, lv, stats)
+            page = self.pages.get('빌드')
+            if page is not None and hasattr(page, 'show_game_stats'):
+                page.show_game_stats()
 
     def _other_character(self, ctx, lv, who):
         """Another class/ascendancy is on screen: nothing of the loaded build changes (level, stage, guide)."""
@@ -1835,6 +1871,7 @@ class App:
             if guides:
                 rows.append((f'이 캐릭터 빌드: 앱 → 빌드 → 📚 빌드 라이브러리 ({builds_store.asc_kr(who["asc"])} 가이드 {len(guides)}개)',
                              'gold'))
+            rows += self._panel_rows()
             rows.append(('그 빌드를 열고 "이 빌드는 내 캐릭터예요"를 체크하면 다음부터 F6으로 바로 바뀌어요', 'dim'))
             self.card.show(ctx, rows, 8)
 

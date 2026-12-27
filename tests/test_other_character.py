@@ -69,7 +69,7 @@ class NearCutWholeCheck(unittest.TestCase):
         from poe2coach.ui import app as appmod
         seen = []
         app = SimpleNamespace(_f6_seq=3, root=None, state=SimpleNamespace(settings=SimpleNamespace(ocr_language='ko')),
-                              _whole_text=lambda shot, ctx, lang: whole,
+                              _whole_text=lambda shot, ctx, lang: whole, _whole_rows=lambda shot: [],
                               _level_found=lambda ctx, lv: seen.append((lv, app._lv_text)))
         app._press_stale = lambda seq, what: appmod.App._press_stale(app, seq, what)
         old = appmod.run_bg
@@ -99,6 +99,7 @@ class AppPath(unittest.TestCase):
                                              offer_level=lambda lv: calls.append(('offer', lv)))}
         fake.card = SimpleNamespace(show=lambda ctx, rows, t: cards.append(rows))
         fake._other_character = A.App._other_character.__get__(fake)
+        fake._panel_rows = A.App._panel_rows.__get__(fake)
         fake._lv_text = PANEL
         A.App._level_found(fake, None, 62)
         self.assertNotIn(('set', 62), calls)
@@ -253,6 +254,7 @@ class Characters(unittest.TestCase):
                                              set_char_level=lambda *a, **k: self.fail('Ranger level touched'))}
         fake.card = SimpleNamespace(show=lambda ctx, rows, t: cards.append(rows))
         fake._other_character = A.App._other_character.__get__(fake)
+        fake._panel_rows = A.App._panel_rows.__get__(fake)
         fake._lv_text = PANEL
         A.App._level_found(fake, None, 62)
         self.assertEqual(opened, [bid])

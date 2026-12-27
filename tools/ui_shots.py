@@ -37,6 +37,12 @@ if os.environ.get('POE2COACH_SHOT_TEMPLE'):
     _ud.mkdir(parents=True, exist_ok=True)
     (_ud / 'temple.json').write_bytes(Path(os.environ['POE2COACH_SHOT_TEMPLE']).read_bytes())
 
+# a sample character-window read (POE2COACH_SHOT_CHARS = a characters.json), shown on the build tab
+if os.environ.get('POE2COACH_SHOT_CHARS'):
+    _ud = Path(os.environ['LOCALAPPDATA']) / 'POE2Coach'
+    _ud.mkdir(parents=True, exist_ok=True)
+    (_ud / 'characters.json').write_bytes(Path(os.environ['POE2COACH_SHOT_CHARS']).read_bytes())
+
 import tkinter as tk  # noqa: E402
 
 from poe2coach.ui import updater  # noqa: E402

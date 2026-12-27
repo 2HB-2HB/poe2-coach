@@ -74,6 +74,23 @@ def switch(old_key, new_key, level_now: int) -> int:
     return int(rec.get('level') or 0)
 
 
+def set_stats(key, level, stats: dict):
+    """The game's character window as read by F6 (char_panel.read): kept on this character's record with the time.
+    A character seen for the first time gets a record (level too) but no build: it is picked in the build tab."""
+    if not key or key == '/' or not stats:
+        return
+    d = load()
+    rec = d.setdefault(key, {})
+    rec['level'] = int(level or rec.get('level') or 0)
+    rec['stats'] = dict(stats, at=int(time.time()), level=int(level or 0))
+    rec.setdefault('seen', int(time.time()))
+    _save(d)
+
+
+def stats_of(key):
+    return (load().get(key or '') or {}).get('stats')
+
+
 def find(cls, asc=None):
     """The record key for a character seen on screen: exact class/ascendancy, or the only one of that class."""
     d = load()

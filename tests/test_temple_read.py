@@ -284,6 +284,7 @@ class LevelTextPerPress(unittest.TestCase):
                                                                        ocr_language='ko', league='L',
                                                                        send_copy=True, hotkeys={})),
             _whole_text=lambda shot, ctx, lang: '레벨 70 레인저 디드아이',
+            _whole_rows=lambda shot: [],
             _level_found=lambda ctx, lv: seen.append((lv, app._lv_text)))
         app._press_stale = lambda seq, what: appmod.App._press_stale(app, seq, what)
 

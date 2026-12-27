@@ -169,6 +169,10 @@ class BuildPage(ttk.Frame):
         self.kind_lab = tk.Label(grid, text='', bg=COLORS['bg'], fg=COLORS['warn'], font=FONT, anchor='e')
         self.kind_lab.grid(row=1, column=2, columnspan=2, sticky='e', pady=(4, 0))
         self.sheet_btn.bind('<Button-1>', lambda _e: self.toggle_sheet())
+        # the game's own character window read by F6 (user 2026-12-27): apart from the calculated numbers above
+        self.game_lab = tk.Label(grid, text='', bg=COLORS['bg'], fg=COLORS['fg'], font=FONT, anchor='w',
+                                 justify='left')
+        self.game_lab.grid(row=3, column=0, columnspan=4, sticky='w', pady=(4, 0))
         # fixed character-sheet table (user: the stat list never changes, so no scrolling text)
         self.sheet = {}
         self.sheet_boxes = []
@@ -799,6 +803,7 @@ class BuildPage(ttk.Frame):
         else:
             stats = stats or (self.state.build_stats or {}).get('stats') or s.stats
         self._fill_tiles(stats or {})
+        self.show_game_stats()
         self._fill_sheet(stats or {})
         if self.game_builds:
             o.line('※ 게임 빌드 파일(.build)에는 장비 옵션 수치가 없어서 저항·생명력·방어가 실제보다 낮게 나와요. '
@@ -857,6 +862,46 @@ class BuildPage(ttk.Frame):
         if not self.mine.get():
             return '참고 빌드 계산값 · 내 캐릭터 아님'
         return ''
+
+    def _game_key(self):
+        """Whose game window to show: the character in use, or the one with the loaded build's class/ascendancy."""
+        from .. import chars, gear_store
+        if self.state.settings.build_is_mine and gear_store.owner():
+            return gear_store.owner()
+        b = self.state.build
+        cls = getattr(b, 'class_name', '') if b is not None else ''
+        asc = getattr(b, 'ascendancy', '') if b is not None else ''
+        return chars.find(cls, asc if asc not in ('', 'None') else None) if cls else None
+
+    def show_game_stats(self):
+        """One line: the numbers F6 read from the game's character window (C), with when and for whom."""
+        import time as _time
+        from .. import chars
+        key = self._game_key()
+        st = chars.stats_of(key) if key else None
+        if not st:
+            self.game_lab.configure(text='')
+            return
+        res = []
+        for k, name in (('fire', '화'), ('cold', '냉'), ('lightning', '번'), ('chaos', '카')):
+            r = st.get(k)
+            if isinstance(r, dict):
+                over = f"({r['max']})" if r.get('max') not in (None, r['value']) else ''
+                res.append(f"{name} {r['value']}{over}")
+        parts = [f"{n} {st[k]:,}" for k, n in (('life', '생명력'), ('es', '에너지 보호막'), ('mana', '마나'),
+                                               ('spirit', '정신력')) if k in st]
+        attrs = [st.get(k) for k in ('str', 'dex', 'int')]
+        if all(a is not None for a in attrs):
+            parts.append('힘/민/지 ' + '/'.join(str(a) for a in attrs))
+        parts += [f"{n} {st[k]}%" for k, n in (('armour', '방어도'), ('evasion', '회피'), ('block', '막기')) if k in st]
+        when = _time.strftime('%m/%d %H:%M', _time.localtime(st.get('at', 0)))
+        who = self.char_label(key, 0) + (f" {st['level']}레벨" if st.get('level') else '')
+        defence = [p for p in parts if p.split()[0] in ('방어도', '회피', '막기')]
+        main = [p for p in parts if p not in defence]
+        lines = [f'🎮 게임 캐릭터 창 · {who} · F6 {when} (계산값 아님, 게임 화면 그대로)', '   ' + ' · '.join(main)]
+        if defence or res:
+            lines.append('   ' + ' · '.join(defence + (['저항 ' + '  '.join(res)] if res else [])))
+        self.game_lab.configure(text='\n'.join(lines))
 
     def _fill_tiles(self, stats):
         ref = self._reference()
