@@ -839,7 +839,7 @@ class BuildPage(ttk.Frame):
                 o.line('장비 뺀 미리보기: PoB2 계산 중...', 'dim')
         else:
             stats = stats or (self.state.build_stats or {}).get('stats') or s.stats
-        self._fill_tiles(stats or {})
+        self._fill_tiles(stats or {}, preview=bool(pv))
         self.show_game_stats()
         self._fill_sheet(stats or {})
         if self.game_builds:
@@ -966,16 +966,24 @@ class BuildPage(ttk.Frame):
                 out.append(f'{name} {c:,.0f}→{g:,}')
         return out
 
-    def _fill_tiles(self, stats):
+    def _fill_tiles(self, stats, preview=False):
+        import time as _time
+        from .. import chars
         ref = self._reference()
+        game = chars.stats_of(self._game_key()) if not ref else None
         diff = self._game_diff(stats) if not ref else []
-        if diff is None:
+        if preview and game:
+            # gear taken off on purpose: not the character the game window shows (review 0cb107d)
+            self.kind_lab.configure(text='비교 조건 다름 · 장비 뺀 미리보기 (원래 장비로 돌리면 게임 창과 비교)',
+                                    fg=COLORS['dim'])
+        elif diff is None:
             from .. import chars
             g = chars.stats_of(self._game_key()) or {}
             self.kind_lab.configure(text=f"비교 조건 다름 · 게임 창 {g.get('level')}레벨 / 계산 {self.state.build.level}레벨 "
                                          f"(마지막 F6 기준)", fg=COLORS['dim'])
         elif diff:      # "my character" numbers that the game window says are off: say so right there (home 12-27)
-            self.kind_lab.configure(text='계산값 ≠ 게임 창: ' + ', '.join(diff[:2])
+            when = _time.strftime('%m/%d %H:%M', _time.localtime((game or {}).get('at', 0)))
+            self.kind_lab.configure(text=f'계산값 ≠ 게임 창(F6 {when}): ' + ', '.join(diff[:2])
                                     + (f' 외 {len(diff) - 2}개' if len(diff) > 2 else '') + ' · 장비·트리 확인',
                                     fg=COLORS['warn'])
         else:

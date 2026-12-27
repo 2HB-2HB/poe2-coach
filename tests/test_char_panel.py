@@ -363,5 +363,30 @@ class ReviewCcfeb19(unittest.TestCase):
         self.assertFalse(unsure)
 
 
+class Review0cb107d(unittest.TestCase):
+    """ChatGPT review 2026-12-28 02:31: a gear-off preview is never compared with the game window."""
+
+    def label(self, preview, stats):
+        from unittest import mock
+        from poe2coach.ui.page_build import BuildPage
+        seen = {}
+        page = SimpleNamespace(_reference=lambda: '', _game_key=lambda: 'k', tiles={},
+                               state=SimpleNamespace(build=SimpleNamespace(level=68)),
+                               kind_lab=SimpleNamespace(configure=lambda **k: seen.update(k)))
+        page._game_diff = BuildPage._game_diff.__get__(page)
+        game = {'level': 68, 'life': 1630, 'at': 0}
+        with mock.patch('poe2coach.chars.stats_of', return_value=game):
+            BuildPage._fill_tiles(page, stats, preview=preview)
+        return seen['text']
+
+    def test_preview_says_not_comparable(self):
+        self.assertIn('장비 뺀 미리보기', self.label(True, {'Life': 900}))
+
+    def test_back_to_real_gear_compares_again(self):
+        text = self.label(False, {'Life': 900})
+        self.assertIn('계산값 ≠ 게임 창(F6 ', text)                  # says which F6 it compares with
+        self.assertIn('생명력 900→1,630', text)
+
+
 if __name__ == '__main__':
     unittest.main()
