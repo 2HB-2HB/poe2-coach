@@ -38,6 +38,7 @@ class Target:
     side: str
     min_tier: int | None = None     # 1 = best; None = any tier
     label: str = ''
+    optional: bool = False          # 선택 목표: nice to have, never worth risking the must-have lines (user 2026-12-28)
 
     def met_by(self, base_name, m: moddb.ModDef | None) -> bool:
         if m is None or m.group != self.group or m.side != self.side:
@@ -100,6 +101,13 @@ class State:
     def missing(self):
         met = self.met()
         return [t for t in self.targets if t not in met]
+
+    def missing_required(self):
+        return [t for t in self.missing() if not t.optional]
+
+    def lord_reserved(self, side):
+        """Free slots on `side` that must stay open for must-have desecration-only (lord) mods."""
+        return sum(1 for t in self.missing_required() if t.side == side and t.group.startswith('훼손:'))
 
     def unwanted(self):
         return [s for s in self.slots if not any(t.met_by(self.base.name, s.mod) for t in self.targets)]
@@ -391,25 +399,34 @@ def _desecrate(state, slots, rng, side=None, min_level=0, choices=None, lord=Non
             gone = rng.choice(cands)
             slots.remove(gone)
             side = gone.side or 'prefix'
-    normal = [] if lord else _pool(state, slots, side, min_level)
+    normal = _pool(state, slots, side, min_level)
     taken = {x.mod.group for x in slots if x.mod}
     avg = (sum(w for _, w in normal) / len(normal)) if normal else 1
     extra = [(m, avg) for m in moddb.desecrated_pool(state.base.name)
-             if m.side == side and m.level <= state.ilvl and m.group not in taken and (lord is None or m.affix == lord)]
+             if m.side == side and m.level <= state.ilvl and m.group not in taken]
     pool = normal + extra
-    total = sum(w for _, w in pool)
-    if total <= 0:
-        return False
     picks = []
-    for _ in range(choices):
+    if lord:
+        # poe2db (1.0): "your next Weapon or Jewellery Desecration attempt will guarantee a random Kurgal modifier".
+        # Read as ONE guaranteed lord candidate; which one and what the other candidates are is unconfirmed.
+        own = [m for m, _w in extra if m.affix == lord]
+        if not own:
+            return False
+        first = rng.choice(own)
+        picks.append(first)
+        pool = [(m, w) for m, w in pool if m is not first]
+    while len(picks) < choices and pool:
+        total = sum(w for _, w in pool)
+        if total <= 0:
+            break
         r = rng.uniform(0, total)
-        for m, w in pool:
+        for i, (m, w) in enumerate(pool):
             r -= w
             if r <= 0:
-                picks.append(m)
                 break
-        else:
-            picks.append(pool[-1][0])
+        picks.append(pool.pop(i)[0])
+    if not picks:
+        return False
     missing = [t for t in state.targets if not any(t.met_by(state.base.name, x.mod) for x in slots)]
     good = [m for m in picks if any(t.met_by(state.base.name, m) for t in missing)]
     m = good[0] if good else picks[0]
@@ -536,8 +553,60 @@ def plan(state: State) -> Plan:
     if complete:
         p.finish = list(stages.FINISH)
     if state.base and p.verdict not in ('중단', '베이스 교체'):
-        p.recovery = stages.recovery(state)
+        lines = removal_lines(state)
+        rest = stages.recovery(state)
+        if lines:      # the concrete comparison replaces the generic "mixed with good lines" advice
+            rest = [x for x in rest if '좋은 속성과 섞여' not in x]
+        p.recovery = lines + rest
     return p
+
+
+def _line_ko(s: Slot) -> str:
+    return moddb.ko_line(s.text) if hasattr(moddb, 'ko_line') else s.text
+
+
+def removal_lines(state: State) -> list:
+    """For each line that is not a target: what each way of removing it really does on THIS item (user's pearl
+    ring, 2026-12-28): plain annul, one-side annul, whittling (lowest modifier LEVEL, not tier), with the lines it
+    can take instead. Annul picks uniformly among the non-fractured lines (count-based, not weight-based)."""
+    if state.rarity != 'Rare' or not state.base:
+        return []
+    out = []
+    pool = [s for s in state.slots if not s.fractured]
+    bad = [s for s in state.unwanted() if not s.fractured and not s.desecrated and not s.unrevealed]
+    keep = [s for s in pool if s not in bad and not s.unrevealed]
+    for b in bad:
+        name = _line_ko(b)
+        n = len(pool)
+        side_n = sum(1 for s in pool if s.side == b.side)
+        lost = ', '.join(_line_ko(s) for s in keep) or '없음'
+        side_keep = [s for s in keep if s.side == b.side]
+        omen = '좌측' if b.side == 'prefix' else '우측'
+        part = [f'"{name}" 지우기 비교 · 소멸의 오브: 이 줄 1/{n}, 지킬 줄을 잃을 확률 {n - 1}/{n} (잃을 수 있는 줄: {lost})']
+        part.append(f'{omen} 소멸의 징조 + 소멸: 이 줄 1/{side_n}' + (
+            f', 지킬 줄 잃을 확률 {side_n - 1}/{side_n} ({", ".join(_line_ko(s) for s in side_keep)})' if side_keep else ' (확정)'))
+        known = all(s.mod is not None and s.level_sure for s in pool)
+        if not known:
+            part.append('절사의 징조: 옵션 레벨을 다 알 수 없어서 판정 보류 (고급 복사로 다시 읽어 주세요)')
+        else:
+            low = min(s.mod.level for s in pool)
+            lows = [s for s in pool if s.mod.level == low]
+            if lows == [b]:
+                part.append(f'절사의 징조 + 카오스: 가장 낮은 레벨({low})이 이 줄뿐이라 확정으로 지워져요 (새 옵션 1개가 무작위로 붙어요)')
+            else:
+                who = ', '.join(f'{_line_ko(s)}' for s in lows if s is not b)
+                part.append(f'절사의 징조: 안전하지 않아요. 가장 낮은 옵션 레벨 {low} = {who}'
+                            + (f' (이 줄은 레벨 {b.mod.level})' if b not in lows else ' (같은 레벨이 여럿)')
+                            + ' → 지킬 줄이 지워져요')
+        out.append(' · '.join(part))
+    opt = [t for t in state.missing() if t.optional]
+    req = state.missing_required()
+    if bad and opt and req and all(state.free(t.side) >= state.lord_reserved(t.side) for t in req) and \
+            all(sum(1 for x in req if x.side == sd) <= state.free(sd) for sd in ('prefix', 'suffix')):
+        out.append('추천: 지우지 말고 그대로 두세요. 꼭 필요한 목표는 남은 칸으로 아직 넣을 수 있고, 지우는 방법은 모두 '
+                   '지킬 줄을 잃을 위험이 있어요. 선택 목표(' + ', '.join(t.label or t.group for t in opt)
+                   + ')는 포기하는 쪽이 차선책이에요.')
+    return out
 
 
 def _available(state: State, keys):
@@ -597,6 +666,17 @@ def _plan(state: State) -> Plan:
     if not missing:
         return Plan(state, '완성', '원하는 옵션이 모두 붙었어요! 여기서 더 굴리지 말고 아래 마무리 순서대로 끝내세요 '
                                    '(품질 → 소켓 → 신성한 오브 → 바알은 선택).', [], stop_rules)
+    required = state.missing_required()
+    if not required:
+        opt = ', '.join(t.label or t.group for t in missing)
+        room = state.rarity == 'Rare' and any(state.free(t.side) > 0 for t in missing)
+        extra = [s for s in state.unwanted() if not s.unrevealed]
+        harmless = (' 목표가 아닌 줄(' + ', '.join(_line_ko(s) for s in extra) + ')은 능력치가 더 붙어 있을 뿐이라 '
+                    '그대로 써도 손해는 없어요.') if extra else ''
+        if not room:
+            return Plan(state, '완성', f'꼭 필요한 옵션은 다 붙었어요. 선택 목표({opt})는 칸이 없어서 지금 줄을 지워야만 '
+                                       '넣을 수 있어요. 그러면 지킬 줄을 잃을 위험이 커서 여기서 멈추는 걸 추천해요.'
+                        + harmless + ' 아래 마무리 순서대로 끝내세요.', [], stop_rules)
     # sides that still have to receive a target
     need_side = {t.side for t in missing}
     blocked = [sd for sd in need_side if state.rarity == 'Rare' and state.free(sd) == 0]
@@ -674,7 +754,8 @@ def _plan(state: State) -> Plan:
                 side = next(iter(need_side))
                 okey = 'sinistral_exaltation' if side == 'prefix' else 'dextral_exaltation'
                 o = _omen(okey)
-                if state.free(side) > 0:
+                other = 'suffix' if side == 'prefix' else 'prefix'
+                if state.free(side) > 0 and state.free(other) > 0:
                     add_option(key + '+' + okey, f'{o["ko"]} 켜고 {c["ko"]} 사용',
                                f'징조를 먼저 활성화하면 {"접두" if side == "prefix" else "접미"}에만 옵션이 붙어요.',
                                lambda s, g, c=c, side=side: _add(state, s, g, 1, side, c.get('min_mod_level', 0)),
@@ -793,6 +874,8 @@ def _plan(state: State) -> Plan:
         _desecration_options(state, add_option, need_side, options)
         _forgemark_options(state, add_option, options)
         _fracture_option(state, options)
+    if r == 'Rare' and state.base:
+        _exalt_compare(state, options)
     if not options:
         return Plan(state, '중단', '지금 상태에서 원하는 옵션을 붙일 방법이 보이지 않아요. '
                                    '칸이 꽉 찼는지, 목표 등급이 너무 높은지 확인하고 새 베이스나 완성품 구매를 고려하세요.',
@@ -837,7 +920,9 @@ def _plan(state: State) -> Plan:
                     options, stop_rules, list(rules().get('tips', [])))
     verdict = '진행'
     what = '쓸모없는 옵션을 지울' if '지울 확률' in best.note else '목표 옵션이 붙을'
-    head = f'지금 할 일: {best.title}. 이번 한 번으로 {what} 가능성 {best.odds_text}'
+    odds = best.odds_text
+    head = (f'지금 할 일: {best.title}. {odds}' if odds.startswith('이번 한 번에')
+            else f'지금 할 일: {best.title}. 이번 한 번으로 {what} 가능성 {odds}')
     if '지울 확률' in best.note:
         head += ' (빈 칸이 생기면 다음은 엑잘티드)'
     if best.p_loss > 0:
@@ -853,6 +938,63 @@ def _plan(state: State) -> Plan:
 
 
 # ------------------------------------------------------------------ 1.0 steps: desecration, forgemark, fracture
+
+EXALTS = ('exalt', 'greater_exalt', 'perfect_exalt')
+
+
+def _exalt_compare(state: State, options):
+    """Plain / greater / perfect exalt side by side (user's ring 2026-12-28):
+    - a grade whose minimum modifier level drops a wanted mod family entirely is named (e.g. rarity's best tier 47 <
+      perfect's 50), even when that grade is not offered at all;
+    - when a higher grade keeps every wanted candidate and only cuts low tiers, it is at least as likely as the lower
+      grade whatever the weights are (same wanted weight, smaller total): the lower grade is pushed below it;
+    - a free slot that must stay open for a must-have lord (desecration-only) mod is not spent by an exalt."""
+    missing = [t for t in state.missing() if not t.group.startswith('훼손:')]
+    by = {}
+    for o in options:
+        head = o.key.split('+')[0]
+        if head in EXALTS:
+            by.setdefault(o.key[len(head):], {})[head] = o
+    dropped = []
+    for key in EXALTS[1:]:
+        ml = _cur(key).get('min_mod_level', 0)
+        for t in missing:
+            lst = [m for m in moddb.tiers(state.base.name).get((t.group, t.side), []) if m.level <= state.ilvl]
+            fit = [m for m in lst if t.met_by(state.base.name, m)]
+            if fit and max(m.level for m in fit) < ml:
+                dropped.append(f'{_cur(key)["ko"]}(최소 옵션 레벨 {ml})로는 "{t.label or t.group}"이(가) 아예 안 붙어요 '
+                               f'(원하는 등급 중 가장 높은 레벨 {max(m.level for m in fit)})')
+    for tail, grp in by.items():
+        side = 'prefix' if 'sinistral' in tail else 'suffix' if 'dextral' in tail else None
+        wanted = {}
+        for key, o in grp.items():
+            pool = _pool(state, state.slots, side, _cur(key).get('min_mod_level', 0))
+            wanted[key] = ({m.id for m, _w in pool if any(t.met_by(state.base.name, m) for t in missing)}, len(pool))
+        for lo, hi in (('exalt', 'greater_exalt'), ('greater_exalt', 'perfect_exalt'), ('exalt', 'perfect_exalt')):
+            if lo in grp and hi in grp and wanted[hi][0] and wanted[hi][0] == wanted[lo][0] and wanted[hi][1] < wanted[lo][1]:
+                o = grp[lo]
+                if '더 유리' not in o.note:
+                    o.penalty += 0.05
+                    o.note = (o.note + ' · ' if o.note else '') + (
+                        f'{_cur(hi)["ko"]}가 원하는 후보는 그대로 두고 낮은 등급 {wanted[lo][1] - wanted[hi][1]}종만 빼서 '
+                        '더 유리해요 (가중치를 몰라도 성립)')
+        for o in grp.values():
+            if dropped:
+                o.note = (o.note + ' · ' if o.note else '') + ' · '.join(dropped)
+            lands = [side] if side else [sd for sd in ('prefix', 'suffix') if state.free(sd) > 0]
+            held = [sd for sd in lands if state.lord_reserved(sd) and state.free(sd) <= state.lord_reserved(sd)]
+            if held:
+                lords = ', '.join(t.label or t.group for t in state.missing_required()
+                                  if t.group.startswith('훼손:') and t.side in held)
+                o.penalty += 0.6 if len(held) == len(lands) else 0.3
+                o.note = (o.note + ' · ' if o.note else '') + (
+                    f'마지막 {"·".join(_side_ko(sd) for sd in held)} 칸은 꼭 필요한 훼손 목표({lords})용으로 남겨요. '
+                    '엑잘을 쓰면 그 칸이 없어져요')
+            other = [sd for sd in ('prefix', 'suffix') if state.free(sd) == 0]
+            if not side and len(lands) == 1 and other:
+                o.note = (o.note + ' · ' if o.note else '') + (
+                    f'{_side_ko(other[0])}가 꽉 차서 징조 없이도 {_side_ko(lands[0])}에만 붙어요 (찬미의 징조 필요 없음)')
+
 
 def _side_ko(side):
     return '접두' if side == 'prefix' else '접미'
@@ -936,13 +1078,31 @@ def _desecration_options(state: State, add_option, need_side, options):
         gk = 'preserved' if state.ilvl > bones['grades']['gnawed'].get('max_ilvl', 0) else 'gnawed'   # lord mods are level 65: ancient adds nothing
         g = bones['grades'][gk]
         name = f'{g["ko"]} {bone}'
-        add_option(f'bone_{gk}+{okey}', f'{om["ko"]} 켜고 {name}로 훼손',
-                   f'이 징조를 켜면 공개 후보가 {moddb.LORD_KO[om["lord"]]} 전용 속성만 나와요. 원하는 {moddb.LORD_KO[om["lord"]]} '
-                   '속성이 있을 때 써요. 빈 칸이 없으면 무작위 속성 1개가 먼저 지워져요.',
-                   lambda s, rng, lord=om['lord']: _desecrate(state, s, rng, None, 0, lord=lord),
-                   [om['ko'], name, '영혼의 우물'], True, '원하는 속성이 후보에 있으면 그걸 고르세요.',
-                   '다 별로면 심연의 메아리의 징조로 한 번 다시.',
-                   note='군주 전용 속성 목록은 1.0 데이터, 후보끼리 확률은 같다고 보고 계산', keys=('bone_' + gk, okey))
+        lk = moddb.LORD_KO[om['lord']]
+        if any(t.group.startswith(f'훼손:{om["lord"]}:') for t in state.missing_required()):
+            for x in options:
+                if x.key.startswith('bone_') and '+' not in x.key.replace('+sinistral_necromancy', '').replace(
+                        '+dextral_necromancy', '') and not x.key.endswith(('liege', 'blackblooded', 'sovereign')):
+                    x.penalty += 0.05
+                    if '보장' not in x.note:
+                        x.note += f' · 꼭 필요한 {lk} 속성이 목표라 {om["ko"]}(그 계열 후보 1개 보장) 쪽이 더 나아요'
+        sides_free = [sd for sd in ('prefix', 'suffix') if state.free(sd) > 0]
+        own = sorted({moddb.ko_mod_text(m) for m in moddb.desecrated_pool(state.base.name)
+                      if m.affix == om['lord'] and m.level <= state.ilvl and (not sides_free or m.side in sides_free)})
+        lo = add_option(f'bone_{gk}+{okey}', f'{om["ko"]} 켜고 {name}로 훼손',
+                        f'이 징조를 켜면 이번 훼손에서 {lk} 속성 1개가 보장돼요 (공식 문구: "무작위 {lk} 속성 보장"). '
+                        f'어떤 {lk} 속성이 나올지, 나머지 후보가 뭔지는 정해지지 않아요. '
+                        + (f'이 아이템에 붙을 수 있는 {lk} 속성 {len(own)}종: ' + ' / '.join(own) + '. ' if own else '')
+                        + ('빈 칸에 붙어요. ' if sides_free else '빈 칸이 없으면 무작위 속성 1개가 먼저 지워져요. '),
+                        lambda s, rng, lord=om['lord']: _desecrate(state, s, rng, None, 0, lord=lord),
+                        [om['ko'], name, '영혼의 우물'], False, '원하는 속성이 후보에 있으면 그걸 고르세요.',
+                        '공개할 때 후보가 별로면 심연의 메아리의 징조로 한 번 다시 굴려요. 이미 골랐다면 빛의 징조 + '
+                        '소멸의 오브로 훼손된 줄만 지우고 다시 훼손.',
+                        note=f'{lk} 계열 1개 보장 ≠ 원하는 속성 보장. 후보 범위·확률 미확인 (계산은 후보끼리 같다고 가정)',
+                        keys=('bone_' + gk, okey))
+        if lo and state.free('prefix') + state.free('suffix') > 1:
+            lo.penalty = 0.5
+            lo.note += ' · 빈 칸이 2개 이상이면 다른 칸을 먼저 채우고 마지막 칸에 쓰는 게 정석이에요'
 
 
 def _forgemark_options(state: State, add_option, options):
@@ -1109,6 +1269,15 @@ def short(plan: Plan) -> dict:
         return out
     if out['done']:
         out['now'] = '완성! 더 굴리지 마세요'
+        if st.missing():            # only optional targets left (user's ring 2026-12-28)
+            out['now'] = '완성 (꼭 필요한 것 다 붙음) · 여기서 멈춤'
+            opt = ', '.join(t.label or t.group for t in st.missing())
+            extra = [s for s in st.unwanted() if not s.unrevealed]
+            out['why'] = (f'선택 목표({opt})는 포기 추천, 빈 칸이 없어서 넣으려면 지킬 줄을 지워야 해요. '
+                          + (f'남는 줄({", ".join(_line_ko(s) for s in extra)})은 능력치가 더 붙은 것뿐이라 손해 없어요. '
+                             if extra else '')
+                          + '마무리: 품질 → 소켓 → 신성한 오브 (바알은 선택).')
+            return out
         out['why'] = '원하는 속성이 다 붙었어요. 마무리: 품질 → 소켓 → 신성한 오브 (바알은 선택).'
         return out
     best = plan.best

@@ -100,7 +100,7 @@ def main():
     while time.time() < t_end:
         root.update()
         time.sleep(0.1)
-    for i, title in enumerate(app.nav.order(), 1):
+    for i, title in enumerate([] if os.environ.get('POE2COACH_SHOT_SKIP_PAGES') else app.nav.order(), 1):
         try:
             app.show(title)
         except Exception as exc:                    # noqa: BLE001
@@ -142,6 +142,24 @@ def main():
             shot(root, '96_제작_시뮬_반지')
         except Exception as exc:                    # noqa: BLE001
             print('craft:', exc)
+    if os.environ.get('POE2COACH_SHOT_CRAFT'):       # a copied item + targets: JSON {"text", "targets": [[g, s, tier, opt]]}
+      for _f in os.environ['POE2COACH_SHOT_CRAFT'].split(','):
+        try:
+            import json as _json
+            spec = _json.loads(open(_f, encoding='utf-8').read())
+            cp = app.pages['제작 코치']
+            app.show('제작 코치')
+            cp.set_mode('real')
+            cp.receive(spec['text'])
+            cp.chosen = {(t[0], t[1]): t[2] for t in spec['targets']}
+            if hasattr(cp, 'optional'):
+                cp.optional = {(t[0], t[1]) for t in spec['targets'] if len(t) > 3 and t[3]}
+            cp.save_targets()
+            cp.fill_targets()
+            cp.advise()
+            shot(root, '95_제작코치_' + spec.get('name', '아이템'))
+        except Exception as exc:                    # noqa: BLE001
+            print('craft item:', exc)
     if os.environ.get('POE2COACH_SHOT_GEM_SEARCH'):   # a gem by search (e.g. a renamed one), all gems listed
         gp = app.pages['젬']
         app.show('젬')

@@ -220,12 +220,19 @@ def desecrate(item: SimItem, rng, grade='preserved', side=None, want=(), lord=No
     lords = [(m, avg) for m in moddb.desecrated_pool(item.base)
              if m.side == side and m.level <= item.ilvl and m.group not in groups]
     pool = list(normal) + lords
-    if lord:
-        pool = [(m, w) for m, w in lords if m.affix == lord]
-    if not pool:
-        raise SimError('훼손으로 붙을 옵션 후보가 없어요.')
     picks = []
-    for _ in range(min(3, len(pool))):
+    if lord:
+        # poe2db 1.0: the lord omen "will guarantee a random <lord> modifier": one candidate of that lord is sure;
+        # the other candidates come as usual (which ones, and how often, is unconfirmed)
+        own = [m for m, _w in lords if m.affix == lord]
+        if not own:
+            raise SimError(f'이 칸에는 {moddb.LORD_KO.get(lord, lord)} 전용 속성이 없어요.')
+        first = rng.choice(own)
+        picks.append(first)
+        pool = [(m, w) for m, w in pool if m is not first]
+    if not pool and not picks:
+        raise SimError('훼손으로 붙을 옵션 후보가 없어요.')
+    for _ in range(min(3 - len(picks), len(pool))):
         total = sum(w for _m, w in pool)
         x = rng.uniform(0, total)
         for i, (m, w) in enumerate(pool):
@@ -239,6 +246,33 @@ def desecrate(item: SimItem, rng, grade='preserved', side=None, want=(), lord=No
     item.mods.append(r)
     return r, gone, picks
 
+
+
+def from_copy(text: str) -> SimItem:
+    """A practice copy of a real game item (advanced copy text): same base, item level, rarity and lines, so the
+    simulator and the coach start from exactly what the game shows. Lines the data can't name are refused (no
+    guessing), as are unrevealed desecrated lines (reveal first)."""
+    from ..items import reader
+    from . import coach
+    try:
+        it = reader.read(text)
+    except Exception as exc:                        # noqa: BLE001
+        raise SimError(f'아이템을 읽지 못했어요: {exc}') from exc
+    if not it.base or not moddb.base(it.base):
+        raise SimError(f'베이스 "{it.base or "?"}"는 제작 데이터에 없어요.')
+    if it.rarity not in ('Normal', 'Magic', 'Rare'):
+        raise SimError('일반·마법·희귀 아이템만 연습으로 옮길 수 있어요.')
+    if it.item_level is None:
+        raise SimError('아이템 레벨이 복사본에 없어요. 아이템 전체를 복사하세요.')
+    st = coach.analyze(it, [])
+    bad = [s.text for s in st.slots if s.mod is None or s.unrevealed]
+    if bad:
+        raise SimError('데이터에서 못 찾은 줄이 있어서 연습으로 옮기지 않았어요: ' + ' / '.join(bad[:2]))
+    out = SimItem(moddb.base(it.base).name, int(it.item_level), it.rarity)
+    for s in st.slots:
+        out.mods.append(Rolled(s.mod, [s.text] if len(s.mod.lines) == 1 else list(s.mod.lines), s.desecrated, s.fractured))
+    out.log.append('게임 아이템 복사본에서 시작 (실제 재화는 안 써요)')
+    return out
 
 
 def omens_for(what: str) -> list:

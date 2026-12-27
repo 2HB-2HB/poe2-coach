@@ -255,6 +255,28 @@ class SimWindow:
             self.ess.set('')
         self.push()
 
+    def load(self, item):
+        """Start practising on a copy of a real item (sim.from_copy)."""
+        self.item = item
+        self.undo = []
+        self.page.last_result = None
+        self._picked = item.base
+        try:
+            self.ilvl.set(str(item.ilvl))
+        except (tk.TclError, AttributeError):
+            pass
+        if self.picker.base != item.base:
+            self.picker.select(item.base)
+        self._fold_picker(False)
+        b = moddb.base(item.base)
+        self.essences = sorted(moddb.essences_for(b), key=lambda em: (em[0].get('level') or 0)) if b else []
+        self.ess['values'] = [f'{sim.essence_ko(e)} → {moddb.ko_mod_text(m)}' for e, m in self.essences]
+        if self.essences:
+            self.ess.current(0)
+        else:
+            self.ess.set('')
+        self.push()
+
     # ------------------------------------------------------------ actions
     def _snapshot(self):
         it = self.item

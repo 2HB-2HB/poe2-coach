@@ -52,6 +52,7 @@ class CraftPage(ttk.Frame):
         self.last_error = None    # why the newest copy could not be coached (F10 card shows this, not old advice)
         self.rows = []            # possible_targets rows shown in the tree
         self.chosen = {}          # (group, side) -> min_tier or None
+        self.optional = set()     # (group, side) ticked as 선택 목표 (nice to have; never risk must-have lines for it)
         self.history = []
 
         # ---- top: title + real item / simulation switch (review 2744018); switching never wipes either side
@@ -90,6 +91,7 @@ class CraftPage(ttk.Frame):
         self.other_btn = button(r, '다른 아이템', self._new_input)
         self.other_btn.pack(side='left', padx=4)
         button(r, '거래소에서 비슷한 매물', self.buy_similar).pack(side='left', padx=4)
+        button(r, '🧪 이 아이템으로 연습', self.practice_this).pack(side='left', padx=4)
         self.owned_btn = button(r, '가진 징조·재료 ▾', self.edit_owned)    # not shown (user: not needed); kept
         self.owned_panel = None                                                  # for old settings / tests
         self._owned_job = None
@@ -137,6 +139,7 @@ class CraftPage(ttk.Frame):
         tb.pack(side='left')
         tb.bind('<<ComboboxSelected>>', lambda _e: self.set_tier())
         button(fr, '모두 해제', self.clear_targets).pack(side='left', padx=(6, 0))
+        button(fr, '꼭 / 선택 바꾸기', self.toggle_optional).pack(side='left', padx=(6, 0))
         cols = ('pick', 'side', 'text', 'tier')
         self.tv = ttk.Treeview(left, columns=cols, show='headings', height=7, selectmode='browse')
         for c, t, w in (('pick', '선택', 40), ('side', '자리', 42), ('text', '옵션 (이 레벨 최고 등급)', 200),
@@ -148,6 +151,7 @@ class CraftPage(ttk.Frame):
         self.tv.tag_configure('have', foreground=COLORS['good'])
         self.tv.pack(fill='both', expand=True)
         self.tv.bind('<Button-1>', self._click_target)
+        self.tv.bind('<Button-3>', self._right_click_target)
         self.tv.bind('<Double-1>', lambda _e: 'break')    # a double click counts once (first press already toggled)
         bb = ttk.Frame(left)
         bb.pack(fill='x', pady=(4, 0))
@@ -520,7 +524,9 @@ class CraftPage(ttk.Frame):
             saved = _load_saved(kind).get(b.name)
             if saved is None and kind == 'sim':
                 saved = _load_saved('real').get(b.name, {})      # a copy to start from; saves go to the sim file
-            self.chosen = {(g, s): t for g, s, t in (saved or {}).get('targets', [])}
+            rows = (saved or {}).get('targets', [])
+            self.chosen = {(r[0], r[1]): r[2] for r in rows}
+            self.optional = {(r[0], r[1]) for r in rows if len(r) > 3 and r[3] == 'optional'}
         self.fill_targets()
         self._show_item_card(item, b)
         if auto_advise or not self.chosen:
@@ -778,6 +784,8 @@ class CraftPage(ttk.Frame):
                 if r['best_tier'] else '레벨 부족'
             if on and self.chosen[key]:
                 tier = f'{self.chosen[key]}등급 이상'
+            if on:
+                tier = ('선택 · ' if key in self.optional else '꼭 · ') + tier
             side = '접두' if r['side'] == 'prefix' else '접미'
             tags = ('on',) if on else (('have',) if key in have else ())
             self.tv.insert('', 'end', iid=f'{r["group"]}|{r["side"]}',
@@ -806,6 +814,7 @@ class CraftPage(ttk.Frame):
         g, s = sel.split('|')
         if (g, s) in self.chosen:
             del self.chosen[(g, s)]
+            self.optional.discard((g, s))
         else:
             t = self.tier.get()
             self.chosen[(g, s)] = int(t[0]) if t[0].isdigit() else None
@@ -817,6 +826,33 @@ class CraftPage(ttk.Frame):
             if getattr(self, '_advise_job', None):
                 self.after_cancel(self._advise_job)
             self._advise_job = self.after(400, self._advise_soon)
+
+    def _right_click_target(self, e):
+        row = self.tv.identify_row(e.y)
+        if row and '|' in row:
+            self.tv.focus(row)
+            self.tv.selection_set(row)
+            self.toggle_optional()
+        return 'break'
+
+    def toggle_optional(self):
+        """꼭 필요한 목표 <-> 선택 목표 (user's ring 2026-12-28: 쿠르갈 = must, 희귀도 = nice to have)."""
+        sel = self.tv.focus()
+        if not sel or '|' not in sel:
+            return
+        key = tuple(sel.split('|'))
+        if key not in self.chosen:
+            return
+        if key in self.optional:
+            self.optional.discard(key)
+        else:
+            self.optional.add(key)
+        self.save_targets()
+        self.fill_targets()
+        if self.tv.exists(sel):
+            self.tv.focus(sel)
+        if self.item is not None and self.chosen:
+            self.advise()
 
     def _advise_soon(self):
         self._advise_job = None
@@ -848,6 +884,7 @@ class CraftPage(ttk.Frame):
 
     def clear_targets(self):
         self.chosen = {}
+        self.optional = set()
         self.save_targets()
         self.fill_targets()
 
@@ -856,7 +893,8 @@ class CraftPage(ttk.Frame):
             return
         kind = self.item_kind
         data = _load_saved(kind)
-        data[self.item.base] = {'targets': [[g, s, t] for (g, s), t in self.chosen.items()]}
+        data[self.item.base] = {'targets': [[g, s, t] + (['optional'] if (g, s) in self.optional else [])
+                                            for (g, s), t in self.chosen.items()]}
         try:
             _targets_file(kind).write_text(json.dumps(data, ensure_ascii=False), encoding='utf-8')
         except OSError:
@@ -878,7 +916,7 @@ class CraftPage(ttk.Frame):
 
     def targets(self):
         label = {(r['group'], r['side']): r['text'] for r in self.rows}
-        return [coach.Target(g, s, t, label.get((g, s), g)) for (g, s), t in self.chosen.items()]
+        return [coach.Target(g, s, t, label.get((g, s), g), (g, s) in self.optional) for (g, s), t in self.chosen.items()]
 
     # ------------------------------------------------------------ advice
     def show_item(self, state=None, clear=True):
@@ -1452,6 +1490,29 @@ class CraftPage(ttk.Frame):
             else:
                 o.line('이 베이스는 가중치 데이터가 없어서 "붙을 수 있는 옵션 수"로 낸 대략값이에요 (같은 확률로 가정).', 'dim')
         self._section('확률은 어떻게 계산했나', w_odds)
+
+    def practice_this(self):
+        """Copy the real item (as read from the game copy) into the simulator, targets included, so a plan can be
+        tried without spending currency (user's ring 2026-12-28: same result from F7 copy and the simulator)."""
+        from ..craft import sim as S
+        text = self.inp.get() if self.item is not None else ''
+        if not text:
+            messagebox.showinfo('제작 코치', '먼저 게임 아이템을 복사해서 읽어 주세요.', parent=self)
+            return
+        try:
+            it = S.from_copy(text)
+        except S.SimError as exc:
+            messagebox.showinfo('제작 코치', str(exc), parent=self)
+            return
+        rows = [[g, s, t] + (['optional'] if (g, s) in self.optional else []) for (g, s), t in self.chosen.items()]
+        data = _load_saved('sim')
+        data[it.base] = {'targets': rows}
+        try:
+            _targets_file('sim').write_text(json.dumps(data, ensure_ascii=False), encoding='utf-8')
+        except OSError:
+            pass
+        self.set_mode('sim')
+        self.open_sim().load(it)
 
     def open_sim(self):
         """Practice tab (same screen): pick a base and item level, use currency on a virtual item; the work bench
