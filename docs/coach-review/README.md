@@ -1845,3 +1845,13 @@ DPS         실질 생존력         생명력         저항(화/냉/번)
 - 2.4.0의 옛 레벨 확인 버튼과 스냅샷 비교 조건 검토(170ce89)는 이 버전에서 변경되지 않았으므로 별도 신규 중복 등록 없이 후속에 유지합니다. 한 숫자 중복 제거 합성 검사와 13/14 실측 상자 fixture는 긍정적이며, 다른 DPI/Windows 실기 및 최신·이전 F6 완료 역전과 결합한 검사는 아직 확인 전.
 
 유효 키당 화면 캡처 1회, 무입력/자동 재캡처 0 유지. 문서 전용 검토, 앱 코드/PC 변경 없음.
+
+
+## 2026-12-28 02:31 KST · v2.4.2 레벨 제안·비교 조건 수정 확인
+
+[384066a](https://github.com/2HB-2HB/poe2-coach/commit/384066af4a4e0a73066bf8120045fd6dd6704a9d), [CI 52138413697](https://github.com/2HB-2HB/poe2-coach/actions/runs/52138413697) Tests/Build/Publish 성공. 2.4.0 검토(170ce89)에 대해 `_offer_for`가 현재 소유자·빌드·레벨 쓰기 세대를 비교하고 `set_char_level`에서 제안을 제거하도록 수정한 것, 게임과 계산 레벨이 다르면 경고 대신 비교 조건 다름 표시, 저항 2%p 허용치 반영 및 [회귀 검사](https://github.com/2HB-2HB/poe2-coach/blob/384066af4a4e0a73066bf8120045fd6dd6704a9d/tests/test_char_panel.py) 확인했습니다. [1280×800 전후](https://github.com/2HB-2HB/poe2-coach/blob/384066af4a4e0a73066bf8120045fd6dd6704a9d/screenshots/README.md)도 확인. 68레벨 실측/90레벨 계산 안내가 기존 영역 내에 깔끔하게 표시되며 UI 전면 변경은 없습니다. 화면은 테스트값입니다.
+
+- 옛 제안이 다른 현재 빌드에 적용되는 직접 경로 및 다른 레벨 경고는 이번 수정으로 개선됐습니다. 실제 레벨 저장 경로/기존 F6 완료 순서와의 결합은 [2.4.1 검토](https://github.com/2HB-2HB/poe2-coach/commit/ccfeb194ff7cd20c46d99892836ced84c797fe5b) 후속에서 같이 검증하면 됩니다(모호한 신원/신원 충돌에서 레벨·단계까지 0 변경).
+- **P2 · 비교 조건 보완, 기존 2.4.0 의견의 남은 구체적 사례:** [show_summary](https://github.com/2HB-2HB/poe2-coach/blob/384066af4a4e0a73066bf8120045fd6dd6704a9d/app/poe2coach/ui/page_build.py#L805-L844)는 장비를 뺀 미리보기(`pv['stats']`)에도 `_fill_tiles`를 호출합니다. [`_game_diff`](https://github.com/2HB-2HB/poe2-coach/blob/384066af4a4e0a73066bf8120045fd6dd6704a9d/app/poe2coach/ui/page_build.py#L941-L984)는 같은 레벨이면 미리보기의 의도적 장비 차이도 게임 수치 불일치 경고로 표시합니다. 장비 뺀 미리보기는 실제 게임과 비교 가능한 상태가 아니므로 '비교 조건 다름 · 장비 뺀 미리보기'로 기존 안내를 사용하고, 원래 장비를 복원하면 정상 비교로 복귀. 같은 레벨에서도 장비·트리 변경 전의 오래된 실측은 마지막 F6 기준임을 경고 줄에 함께 표시(과도한 UI 변경 불필요). 장비 제거→계산 완료→원복, 동일 레벨 장비 변경→새 F6, 비교 필드 미인식 테스트를 기존 후속에 포함.
+
+키당 1회 캡처, 무입력/자동 재캡처 0 및 현재 UI 유지. Windows 다중 DPI 실측은 별도. 문서 검토만 수행, 앱 소스·PC 변경 없음.
