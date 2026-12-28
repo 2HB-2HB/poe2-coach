@@ -1743,6 +1743,12 @@ class App:
                 self._lv_unsure = bool(held.get('lv_unsure'))
                 self._level_found(ctx, lv2)
                 return
+            if isinstance(rows, tuple) and rows[0] in ('tree_off', 'tree'):
+                rec = getattr(self, '_rec', None)  # the tree was on screen: keep this press in captures\passive
+                if rec is not None:
+                    rec.set_kind('passive')
+                note_capture(self, tree_screen=True, tree_read={'tried': False, 'why': 'reading_off'}
+                             if rows[0] == 'tree_off' else {'node_names': [str(getattr(c, 'name', c)) for c in rows[1][:8]]})
             if isinstance(rows, tuple) and rows[0] == 'tree_off':
                 print('[read] F6: passive tree screen, tree reading is off', flush=True)
                 if card:
@@ -1755,6 +1761,8 @@ class App:
                 print(f'[read] F6: passive tree screen, node name {"near the mouse" if near else "in the whole picture"}'
                       f' {bool(found)} -> start marking', flush=True)
                 if not self.state.build:
+                    print('[read] F6: passive tree screen, no build loaded -> not read', flush=True)
+                    note_capture(self, tree_read={'tried': False, 'why': 'no_build'})
                     self.card.show(ctx, [('패시브 트리네요', 'title'),
                                          ('화살표를 띄우려면 앱 빌드 탭에서 빌드를 먼저 불러와 주세요.', 'body')], 10)
                     return

@@ -1,6 +1,8 @@
 """패시브 길 탭: 목표 노드(한글 검색) -> 다음에 찍을 노드 순서, 게임 위 화살표, 게임 빌드 플래너 내보내기."""
 from __future__ import annotations
 
+import time
+
 import tkinter as tk
 from tkinter import ttk, messagebox
 
@@ -17,6 +19,25 @@ def stat_text(s):
     from ..craft import moddb
     plain = re.sub(r'\[(?:[^|\]]*\|)?([^\]]*)\]', r'\1', s)
     return moddb.ko_line(plain)
+
+
+def press_note(state):
+    """note(kind=None, **facts) into THIS F6 press's record (taken now, on the Tk thread): what the tree read
+    found or why it stopped, kept beside the picture in captures\\passive (never in log.txt)."""
+    rec = getattr(getattr(state, 'app', None), '_rec', None)
+
+    def note(kind=None, **facts):
+        if rec is None:
+            return
+        try:
+            if kind:
+                rec.set_kind(kind)
+            old = dict(rec.data.get('tree_read') or {})
+            old.update(facts)
+            rec.add(tree_read=old)
+        except Exception:                          # a record must never break F6
+            pass
+    return note
 
 
 class PassivePage(ttk.Frame):
@@ -622,9 +643,12 @@ class PassivePage(ttk.Frame):
         new capture) and read the taken nodes. on_fail() when the tree can't be found (then ask for marks).
         still() False = a newer F6 press came meanwhile: nothing is saved or shown."""
         from ..passive import snap
+        note = press_note(self.state)
         t = self.tree()
         cls = self._read_class() if t else None
         if not cls:
+            print(f'[read] F6 fixed zoom: not tried ({"no tree data" if t is None else "no build class"})', flush=True)
+            note(tried=False, why='no_tree_data' if t is None else 'no_build_class')
             return
         self.pin_key()
         before = len(self.read_nodes)
@@ -636,6 +660,8 @@ class PassivePage(ttk.Frame):
             return getattr(self, '_read_token', 0) == token and self.tree_key() == key0 \
                 and getattr(self, '_saved_cls', key0) == key0 and (still is None or still())
 
+        t0 = time.perf_counter()
+
         def work():
             f = snap.locate_fixed(t, shot)
             if f is None:
@@ -645,19 +671,39 @@ class PassivePage(ttk.Frame):
             return snap.read_tree(t, cls, f, shot, known=())
 
         def done(res):
-            print(f'[read] F6 fixed zoom: {"found " + str(len(res[0])) + " nodes" if res else "tree not found"}',
-                  flush=True)
+            if getattr(self, '_read_note', None) is note:
+                self._read_note = None             # only the _read_finish call below may use it
+            ms = round((time.perf_counter() - t0) * 1000)
+            print(f'[read] F6 fixed zoom: {"found " + str(len(res[0])) + " nodes" if res else "tree not found"}'
+                  f' · {ms} ms', flush=True)
+            fit = res[1] if res else None
+            facts = dict(tried=True, cls=cls, ms=ms, found=len(res[0]) if res else 0, min_nodes=min_nodes,
+                         nodes=sorted(res[0]) if res else [],
+                         fit=[round(getattr(fit, k), 5) for k in ('scale', 'dx', 'dy', 'error') if hasattr(fit, k)] if fit else None)
             if not current():
                 print('[read] F6 fixed zoom: build or read changed meanwhile -> not saved', flush=True)
+                note('passive' if res else None, saved=False, why='changed_meanwhile', **facts)
                 return
             if not res or len(res[0]) < min_nodes:
+                print(f'[read] F6 fixed zoom: not used ({"tree not found" if not res else "fewer than " + str(min_nodes) + " nodes"})',
+                      flush=True)
+                note('passive' if res else None, saved=False, why='not_found' if not res else 'too_few_nodes', **facts)
                 on_fail()
                 return
+            note('passive', **facts)
             if self.marking:                       # found by the picture: "hover 3 nodes" is no longer needed
                 self.marking = False
                 self.marks = []
+            self._read_note = note
             self._read_finish(cls, shot, res, before, whole=True)
-        run_bg(self, work, done, fail=lambda m: on_fail() if current() else None, state=self.state,
+        def fail(m):
+            if getattr(self, '_read_note', None) is note:
+                self._read_note = None
+            print(f'[read] F6 fixed zoom failed: {str(m).splitlines()[0][:120] if str(m) else "?"}', flush=True)
+            note(saved=False, why='error', error=str(m).splitlines()[0][:120] if str(m) else '?')
+            if current():
+                on_fail()
+        run_bg(self, work, done, fail=fail, state=self.state,
                busy='게임 화면에서 트리 읽는 중... (몇 초)', alive=current)
 
     def _reader_wait(self):
@@ -685,10 +731,25 @@ class PassivePage(ttk.Frame):
         def current():                          # same rule as read_fixed (review c78d6e3)
             return getattr(self, '_read_token', 0) == token and self.tree_key() == key0 \
                 and getattr(self, '_saved_cls', key0) == key0
-        run_bg(self, lambda: snap.read_tree(t, cls, fit_, shot, known=known),
-               lambda res: self._read_finish(cls, shot, res, len(known)) if current() else None,
-               fail=lambda m: messagebox.showwarning('내 트리 읽기', f'트리를 읽지 못했어요: {m}', parent=self)
-               if current() else None,
+        note = press_note(self.state)
+
+        def done(res):
+            print(f'[read] F6 lined-up read: found {len(res[0]) if res else 0} nodes', flush=True)
+            note('passive', tried=True, how='lined_up', cls=cls, found=len(res[0]) if res else 0,
+                 nodes=sorted(res[0]) if res else [])
+            if not current():
+                print('[read] F6 lined-up read: build or read changed meanwhile -> not saved', flush=True)
+                note(saved=False, why='changed_meanwhile')
+                return
+            self._read_note = note
+            self._read_finish(cls, shot, res, len(known))
+
+        def fail(m):
+            print(f'[read] F6 lined-up read failed: {str(m).splitlines()[0][:120] if str(m) else "?"}', flush=True)
+            note('passive', saved=False, why='error', error=str(m).splitlines()[0][:120] if str(m) else '?')
+            if current():
+                messagebox.showwarning('내 트리 읽기', f'트리를 읽지 못했어요: {m}', parent=self)
+        run_bg(self, lambda: snap.read_tree(t, cls, fit_, shot, known=known), done, fail=fail,
                state=self.state, busy='게임 화면에서 트리 읽는 중... (몇 초)')
 
     def _read_finish(self, cls, shot, res, before, whole=False):
@@ -714,11 +775,17 @@ class PassivePage(ttk.Frame):
             # without the start the read keeps only its biggest piece: a real small branch joined off screen can be
             # missing from it, so this read only ADDS nodes and removes none (review cef6cb3)
             visible = set()
+        note, self._read_note = getattr(self, '_read_note', None) or (lambda kind=None, **f: None), None
         if not self._pinned_ok():
+            print('[read] tree read: build changed since lining up -> not saved', flush=True)
+            note(saved=False, why='build_changed')
             return
         agree = snap._agree(t, better, found, self.read_nodes, shot[0], shot[1], box=snap.game_box(shot))
-        print(f'[read] tree read: found={len(found)} agree={agree:.2f}', flush=True)
-        if not whole and 0 <= agree < 0.5:            # most of what we knew on this screen is "gone": the alignment is off
+        print(f'[read] tree read: found={len(found)} agree={agree:.2f} start_seen={start_seen}', flush=True)
+        note(agree=round(agree, 3), start_seen=start_seen)
+        if not whole and 0 <= agree < 0.5:
+            print('[read] tree read: most known nodes missing -> not saved', flush=True)
+            note(saved=False, why='low_agree')            # most of what we knew on this screen is "gone": the alignment is off
             messagebox.showwarning(
                 '내 트리 읽기',
                 '이번 화면은 저장하지 않았어요. 전에 읽은 노드 대부분이 안 보여서, 트리 위치 맞추기가 어긋난 것 같아요.\n'
@@ -732,6 +799,8 @@ class PassivePage(ttk.Frame):
         if self.tree_view is not None and self.tree_view.alive():
             self.tree_view.real_changed()
         new = len(self.read_nodes) - before
+        note(saved=True, total=len(self.read_nodes), new=new)
+        print(f'[read] tree read: saved, {len(self.read_nodes)} nodes ({new:+d})', flush=True)
         self.show_read(new)
         card = self.state.app.card if self.state.app else None
         if card is not None:

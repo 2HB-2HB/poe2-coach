@@ -74,9 +74,30 @@ class Record:
         return d / self.stamp
 
     def set_kind(self, kind):
-        if kind in KINDS and kind != self.kind and self.path is None:
-            self.kind = kind
+        """Which folder the record goes to. Also after save(): the files move (a tree read is often known only
+        after the picture was already kept, home 2026-12-28 "captures\\passive" empty)."""
+        if kind not in KINDS:
+            return
+        with self._lock:
+            if kind == self.kind:
+                return
+            old_kind, self.kind = self.kind, kind
             self.data['kind'] = kind
+            if self.path is None:
+                return                             # save() not finished: it writes into the new folder
+            new = folder(kind)
+            new.mkdir(parents=True, exist_ok=True)
+            for ext in ('.json', '.png', '.bmp'):
+                f = self.path.with_suffix(ext)
+                if f.exists():
+                    try:
+                        f.replace(new / f.name)
+                    except OSError:
+                        pass
+            self.path = new / self.path.name
+            self._write_json()
+        _trim(kind)
+        print(f'[capture] {self.stamp} moved {old_kind} -> {kind}', flush=True)
 
     def add(self, **facts):
         with self._lock:
@@ -94,21 +115,31 @@ class Record:
     def save(self):
         """Write picture + JSON (background thread). Later add() calls keep updating the JSON."""
         shot, self._shot = self._shot, None
-        base = self._base()
 
         def work():
             pic = None
+            with self._lock:
+                base = self._base()                # kind as it is now (set_kind may still change it)
             if shot:
                 try:
                     pic = _save_picture(shot, base)
                 except Exception as exc:              # a record must never break F6
                     print('[capture] picture not saved:', type(exc).__name__, flush=True)
             with self._lock:
+                if base.parent != folder(self.kind):  # set_kind came while the picture was written
+                    new = folder(self.kind)
+                    new.mkdir(parents=True, exist_ok=True)
+                    if pic:
+                        try:
+                            pic = pic.replace(new / pic.name)
+                        except OSError:
+                            pass
+                    base = new / base.name
                 self.path = base
                 if pic:
                     self.data['picture'] = pic.name
                 self._write_json()
-            _trim(self.kind)
+            _trim(base.parent.name)
             # one line per press for side-by-side tests: time + file name only, never what was read
             print(f'[capture] {self.data["time"][11:]} {self.kind}/{self.stamp}.json'
                   + (f' + {pic.name}' if pic else ''), flush=True)

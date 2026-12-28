@@ -179,6 +179,24 @@ class CaptureView:
             self._line(f'노드 이름: {", ".join(m.get("node_names") or []) or "못 찾음"} ({m.get("where") or "-"})')
             self._line(f'트리 화면으로 보임: {m.get("tree_screen")} · 레벨 글자: {m.get("level_seen")} · '
                        f'누르기 전 {m.get("marks_before", 0)}/3')
+        tr = d.get('tree_read')
+        if tr:
+            why = {'not_found': '트리 위치를 못 찾음', 'too_few_nodes': f'찍힌 노드가 {tr.get("min_nodes")}개 미만',
+                   'changed_meanwhile': '읽는 사이 빌드·다음 F6이 와서 버림', 'error': f'오류 ({tr.get("error", "")})',
+                   'low_agree': '전에 읽은 노드 대부분이 안 보여 저장 안 함', 'build_changed': '맞춘 뒤 빌드가 바뀜',
+                   'no_build': '빌드가 안 불러와져 있음', 'no_build_class': '빌드 직업을 모름',
+                   'no_tree_data': '트리 데이터 없음', 'reading_off': '트리 읽기 꺼짐'}.get(tr.get('why'), '')
+            self._line('패시브 트리 읽기', 'h')
+            if tr.get('tried') is False:
+                self._line(f'안 읽음: {why or "-"}')
+            else:
+                self._line(f'찾은 노드 {tr.get("found", 0)}개 · {tr.get("ms", "?")} ms · '
+                           + ('저장함' + (f' (전체 {tr.get("total")}개, 새로 {tr.get("new")}개)' if 'total' in tr else '')
+                              if tr.get('saved') else f'저장 안 함: {why or "-"}'))
+                if tr.get('fit'):
+                    self._line(f'맞춘 위치: 배율 {tr["fit"][0]} · 이동 {tr["fit"][1:3]}', 'dim')
+                if 'agree' in tr:
+                    self._line(f'전 기록과 일치 {tr["agree"]} · 직업 시작점 화면 안: {tr.get("start_seen")}', 'dim')
         if d.get('kind') == 'item':
             self._item(d)
             return
