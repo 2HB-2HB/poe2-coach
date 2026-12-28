@@ -1,0 +1,71 @@
+{
+ "app": "2.6.1 (02a6fa0)",
+ "count": {
+  "pass": 2,
+  "fail": 4,
+  "unsupported": 0,
+  "error": 0
+ },
+ "checks": [
+  {
+   "id": "X1",
+   "rule": "붙을 쪽이 꽉 차면 그 쪽에서만 지움",
+   "given": "접두 3 + 접미 3인 활에 완벽한 전투의 에센스(접미), 징조 없음",
+   "expect": "접미 하나가 바뀌고 접두는 그대로",
+   "source": "https://mobalytics.gg/poe-2/guides/essences",
+   "rule_status": "guide",
+   "result": "fail",
+   "observed": "{'ok': 144, 'prefix_lost': 0, 'refused': 156, 'why': '지워진 뒤에도 그 옵션이 들어갈 칸이 없어요. 반대쪽 옵션이 지워졌어요 (아이템은 그대로).'}"
+  },
+  {
+   "id": "X2",
+   "rule": "균열의 에센스가 제작 칸을 씀",
+   "given": "균열의 에센스를 쓴 반지에 다른 제작 옵션(완벽한 에센스)",
+   "expect": "두 번째는 거절",
+   "source": "https://poe2db.tw/us/Crafted_Modifiers",
+   "rule_status": "game_text",
+   "result": "fail",
+   "observed": "{'Essence of Hysteria': '허용됨', 'Perfect Essence of the Mind': '허용됨', 'Runic Alloy': '허용됨', 'Sovereign Alloy': '허용됨', 'Swift Alloy': '허용됨'}"
+  },
+  {
+   "id": "X3",
+   "rule": "베이스마다 막힌 스킬 레벨 옵션",
+   "given": "완드·지팡이 베이스 전부의 일반 옵션 묶음",
+   "expect": "PoB2 1.0.1과 같음",
+   "source": "PoB2 Data/Bases 태그",
+   "rule_status": "game_data",
+   "result": "pass",
+   "observed": "72개 베이스 모두 같음"
+  },
+  {
+   "id": "X4",
+   "rule": "마법 아이템에 연금술을 쓰면 옛 옵션은 없어짐",
+   "given": "마법 반지에 연금술의 오브",
+   "expect": "되고, 옛 옵션을 잃는다고 알림",
+   "source": "https://conquestcapped.com/guides/path-of-exile-2/crafting/",
+   "rule_status": "guide",
+   "result": "fail",
+   "observed": "거절: 연금술의 오브는 일반(흰) 아이템에만 써요."
+  },
+  {
+   "id": "X5",
+   "rule": "마지막 칸을 없애는 두 줄 엑잘",
+   "given": "접두 2칸이 비고 쿠르갈 훼손이 필수일 때 추천 목록 전체",
+   "expect": "상위 찬미(2개 추가)가 목록에 없거나 \"이 칸이 없어진다\"고 알림",
+   "source": "user-pearl-ring-01",
+   "rule_status": "confirmed",
+   "result": "pass",
+   "observed": "[(9, 'perfect_exalt+greater_exaltation', True), (10, 'exalt+greater_exaltation', True), (11, 'greater_exalt+greater_exaltation', True)]"
+  },
+  {
+   "id": "X6",
+   "rule": "옵션 수치가 1.0.1인지",
+   "given": "앱 옵션 데이터 전체를 PoB2 1.0.1과 비교",
+   "expect": "글과 레벨이 모두 같음",
+   "source": "PoB2 v0.28.1",
+   "rule_status": "game_data",
+   "result": "fail",
+   "observed": "{'compared': 9626, 'different': 23, 'not_in_1.0.1': 0, 'examples': ['ChaosDamagePercent1', 'ChaosDamagePercent2', 'ChaosDamagePercent3', 'ChaosDamagePercent4', 'ColdDamagePercent1', 'ColdDamagePercent2', 'ColdDamagePercent3', 'ColdDamagePercent4', 'FireDamagePercent1', 'FireDamagePercent2', 'FireDamagePercent3', 'FireDamagePercent4', 'LightningDamagePercent1', 'LightningDamagePercent2', 'LightningDamagePercent3', 'LightningDamagePercent4', 'SpellDamage1', 'SpellDamage2', 'SpellDamage3', 'SpellDamage4', 'SpellDamage5', 'SpellDamage6', 'UniqueRecoverLifeBasedOnRegen1']}"
+  }
+ ]
+}

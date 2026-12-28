@@ -1,0 +1,1021 @@
+{
+ "pob": "0.28.1",
+ "bases_that_refuse": {
+  "crossbow": {
+   "Makeshift Crossbow": [
+    "GrenadeProjectiles",
+    "GrenadeSkillCooldownSpeed"
+   ],
+   "Tense Crossbow": [
+    "GrenadeProjectiles",
+    "GrenadeSkillCooldownSpeed"
+   ],
+   "Sturdy Crossbow": [
+    "GrenadeProjectiles",
+    "GrenadeSkillCooldownSpeed"
+   ],
+   "Varnished Crossbow": [
+    "GrenadeProjectiles",
+    "GrenadeSkillCooldownSpeed"
+   ],
+   "Dyad Crossbow": [
+    "GrenadeProjectiles",
+    "GrenadeSkillCooldownSpeed"
+   ],
+   "Alloy Crossbow": [
+    "GrenadeProjectiles",
+    "GrenadeSkillCooldownSpeed"
+   ],
+   "Bombard Crossbow": [
+    "GrenadeProjectiles",
+    "GrenadeSkillCooldownSpeed"
+   ],
+   "Construct Crossbow": [
+    "GrenadeProjectiles",
+    "GrenadeSkillCooldownSpeed"
+   ],
+   "Blackfire Crossbow": [
+    "GrenadeProjectiles",
+    "GrenadeSkillCooldownSpeed"
+   ],
+   "Piercing Crossbow": [
+    "GrenadeProjectiles",
+    "GrenadeSkillCooldownSpeed"
+   ],
+   "Cumbrous Crossbow": [
+    "GrenadeProjectiles",
+    "GrenadeSkillCooldownSpeed"
+   ],
+   "Dedalian Crossbow": [
+    "GrenadeProjectiles",
+    "GrenadeSkillCooldownSpeed"
+   ],
+   "Esoteric Crossbow": [
+    "GrenadeProjectiles",
+    "GrenadeSkillCooldownSpeed"
+   ],
+   "Taut Crossbow": [
+    "GrenadeProjectiles",
+    "GrenadeSkillCooldownSpeed"
+   ],
+   "Robust Crossbow": [
+    "GrenadeProjectiles",
+    "GrenadeSkillCooldownSpeed"
+   ],
+   "Painted Crossbow": [
+    "GrenadeProjectiles",
+    "GrenadeSkillCooldownSpeed"
+   ],
+   "Twin Crossbow": [
+    "GrenadeProjectiles",
+    "GrenadeSkillCooldownSpeed"
+   ],
+   "Cannonade Crossbow": [
+    "GrenadeProjectiles",
+    "GrenadeSkillCooldownSpeed"
+   ],
+   "Bleak Crossbow": [
+    "GrenadeProjectiles",
+    "GrenadeSkillCooldownSpeed"
+   ],
+   "Runeforged Tense Crossbow": [
+    "GrenadeProjectiles",
+    "GrenadeSkillCooldownSpeed"
+   ],
+   "Runeforged Dyad Crossbow": [
+    "GrenadeProjectiles",
+    "GrenadeSkillCooldownSpeed"
+   ],
+   "Desolate Crossbow": [
+    "GrenadeProjectiles",
+    "GrenadeSkillCooldownSpeed"
+   ],
+   "Infernal Crossbow": [
+    "GrenadeProjectiles",
+    "GrenadeSkillCooldownSpeed"
+   ],
+   "Extravagant Crossbow": [
+    "GrenadeProjectiles",
+    "GrenadeSkillCooldownSpeed"
+   ],
+   "Trarthan Cannon": [
+    "AdditionalAmmo"
+   ],
+   "Runeforged Bombard Crossbow": [
+    "GrenadeProjectiles",
+    "GrenadeSkillCooldownSpeed"
+   ],
+   "Runeforged Makeshift Crossbow": [
+    "GrenadeProjectiles",
+    "GrenadeSkillCooldownSpeed"
+   ],
+   "Runeforged Piercing Crossbow": [
+    "GrenadeProjectiles",
+    "GrenadeSkillCooldownSpeed"
+   ],
+   "Runeforged Sturdy Crossbow": [
+    "GrenadeProjectiles",
+    "GrenadeSkillCooldownSpeed"
+   ],
+   "Stout Crossbow": [
+    "GrenadeProjectiles",
+    "GrenadeSkillCooldownSpeed"
+   ],
+   "Engraved Crossbow": [
+    "GrenadeProjectiles",
+    "GrenadeSkillCooldownSpeed"
+   ],
+   "Flexed Crossbow": [
+    "GrenadeProjectiles",
+    "GrenadeSkillCooldownSpeed"
+   ],
+   "Gemini Crossbow": [
+    "GrenadeProjectiles",
+    "GrenadeSkillCooldownSpeed"
+   ],
+   "Siege Crossbow": [
+    "GrenadeProjectiles",
+    "GrenadeSkillCooldownSpeed"
+   ],
+   "Elegant Crossbow": [
+    "GrenadeProjectiles",
+    "GrenadeSkillCooldownSpeed"
+   ],
+   "Intricate Crossbow": [
+    "GrenadeProjectiles",
+    "GrenadeSkillCooldownSpeed"
+   ]
+  },
+  "wand": {
+   "Volatile Wand": [
+    "AdditionalPowerChargeChance",
+    "FreezeDamageIncrease",
+    "GlobalIncreaseChaosSpellSkillGemLevelWeapon",
+    "GlobalIncreaseColdSpellSkillGemLevelWeapon",
+    "GlobalIncreaseLightningSpellSkillGemLevelWeapon",
+    "GlobalIncreasePhysicalSpellSkillGemLevelWeapon",
+    "IncreasedDecay",
+    "ShockChanceIncrease",
+    "WitheredEffect"
+   ],
+   "Searing Wand": [
+    "AdditionalPowerChargeChance",
+    "FreezeDamageIncrease",
+    "GlobalIncreaseChaosSpellSkillGemLevelWeapon",
+    "GlobalIncreaseColdSpellSkillGemLevelWeapon",
+    "GlobalIncreaseLightningSpellSkillGemLevelWeapon",
+    "GlobalIncreasePhysicalSpellSkillGemLevelWeapon",
+    "IncreasedDecay",
+    "ShockChanceIncrease",
+    "WitheredEffect"
+   ],
+   "Primordial Wand": [
+    "AdditionalPowerChargeChance",
+    "ElementalExposureEffect",
+    "FreezeDamageIncrease",
+    "GlobalIncreaseColdSpellSkillGemLevelWeapon",
+    "GlobalIncreaseFireSpellSkillGemLevelWeapon",
+    "GlobalIncreaseLightningSpellSkillGemLevelWeapon",
+    "GlobalIncreasePhysicalSpellSkillGemLevelWeapon",
+    "IgniteChanceIncrease",
+    "MaximumElementalInfusion",
+    "ShockChanceIncrease"
+   ],
+   "Frigid Wand": [
+    "AdditionalPowerChargeChance",
+    "GlobalIncreaseChaosSpellSkillGemLevelWeapon",
+    "GlobalIncreaseFireSpellSkillGemLevelWeapon",
+    "GlobalIncreaseLightningSpellSkillGemLevelWeapon",
+    "GlobalIncreasePhysicalSpellSkillGemLevelWeapon",
+    "IgniteChanceIncrease",
+    "IncreasedDecay",
+    "ShockChanceIncrease",
+    "WitheredEffect"
+   ],
+   "Offering Wand": [
+    "ElementalExposureEffect",
+    "FreezeDamageIncrease",
+    "GlobalIncreaseChaosSpellSkillGemLevelWeapon",
+    "GlobalIncreaseColdSpellSkillGemLevelWeapon",
+    "GlobalIncreaseFireSpellSkillGemLevelWeapon",
+    "GlobalIncreaseLightningSpellSkillGemLevelWeapon",
+    "IgniteChanceIncrease",
+    "IncreasedDecay",
+    "MaximumElementalInfusion",
+    "ShockChanceIncrease",
+    "WitheredEffect"
+   ],
+   "Galvanic Wand": [
+    "AdditionalPowerChargeChance",
+    "FreezeDamageIncrease",
+    "GlobalIncreaseChaosSpellSkillGemLevelWeapon",
+    "GlobalIncreaseColdSpellSkillGemLevelWeapon",
+    "GlobalIncreaseFireSpellSkillGemLevelWeapon",
+    "GlobalIncreasePhysicalSpellSkillGemLevelWeapon",
+    "IgniteChanceIncrease",
+    "IncreasedDecay",
+    "WitheredEffect"
+   ],
+   "Bone Wand": [
+    "ElementalExposureEffect",
+    "FreezeDamageIncrease",
+    "GlobalIncreaseChaosSpellSkillGemLevelWeapon",
+    "GlobalIncreaseColdSpellSkillGemLevelWeapon",
+    "GlobalIncreaseFireSpellSkillGemLevelWeapon",
+    "GlobalIncreaseLightningSpellSkillGemLevelWeapon",
+    "IgniteChanceIncrease",
+    "IncreasedDecay",
+    "MaximumElementalInfusion",
+    "ShockChanceIncrease",
+    "WitheredEffect"
+   ],
+   "Withered Wand": [
+    "AdditionalPowerChargeChance",
+    "ElementalExposureEffect",
+    "FreezeDamageIncrease",
+    "GlobalIncreaseColdSpellSkillGemLevelWeapon",
+    "GlobalIncreaseFireSpellSkillGemLevelWeapon",
+    "GlobalIncreaseLightningSpellSkillGemLevelWeapon",
+    "GlobalIncreasePhysicalSpellSkillGemLevelWeapon",
+    "IgniteChanceIncrease",
+    "MaximumElementalInfusion",
+    "ShockChanceIncrease"
+   ]
+  },
+  "staff": {
+   "Icicle Staff": [
+    "AdditionalPowerChargeChance",
+    "GlobalIncreaseChaosSpellSkillGemLevelWeapon",
+    "GlobalIncreaseFireSpellSkillGemLevelWeapon",
+    "GlobalIncreaseLightningSpellSkillGemLevelWeapon",
+    "GlobalIncreasePhysicalSpellSkillGemLevelWeapon",
+    "IgniteChanceIncrease",
+    "IncreasedDecay",
+    "ShockChanceIncrease",
+    "WitheredEffect"
+   ],
+   "Ashen Staff": [
+    "AdditionalPowerChargeChance",
+    "FreezeDamageIncrease",
+    "GlobalIncreaseChaosSpellSkillGemLevelWeapon",
+    "GlobalIncreaseColdSpellSkillGemLevelWeapon",
+    "GlobalIncreaseLightningSpellSkillGemLevelWeapon",
+    "GlobalIncreasePhysicalSpellSkillGemLevelWeapon",
+    "IncreasedDecay",
+    "ShockChanceIncrease",
+    "WitheredEffect"
+   ],
+   "Gelid Staff": [
+    "AdditionalPowerChargeChance",
+    "GlobalIncreaseChaosSpellSkillGemLevelWeapon",
+    "GlobalIncreaseFireSpellSkillGemLevelWeapon",
+    "GlobalIncreaseLightningSpellSkillGemLevelWeapon",
+    "GlobalIncreasePhysicalSpellSkillGemLevelWeapon",
+    "IgniteChanceIncrease",
+    "IncreasedDecay",
+    "ShockChanceIncrease",
+    "WitheredEffect"
+   ],
+   "Voltaic Staff": [
+    "AdditionalPowerChargeChance",
+    "FreezeDamageIncrease",
+    "GlobalIncreaseChaosSpellSkillGemLevelWeapon",
+    "GlobalIncreaseColdSpellSkillGemLevelWeapon",
+    "GlobalIncreaseFireSpellSkillGemLevelWeapon",
+    "GlobalIncreasePhysicalSpellSkillGemLevelWeapon",
+    "IgniteChanceIncrease",
+    "IncreasedDecay",
+    "WitheredEffect"
+   ],
+   "Druidic Staff": [
+    "ElementalExposureEffect",
+    "FreezeDamageIncrease",
+    "GlobalIncreaseChaosSpellSkillGemLevelWeapon",
+    "GlobalIncreaseColdSpellSkillGemLevelWeapon",
+    "GlobalIncreaseFireSpellSkillGemLevelWeapon",
+    "GlobalIncreaseLightningSpellSkillGemLevelWeapon",
+    "IgniteChanceIncrease",
+    "IncreasedDecay",
+    "MaximumElementalInfusion",
+    "ShockChanceIncrease",
+    "WitheredEffect"
+   ],
+   "Pyrophyte Staff": [
+    "AdditionalPowerChargeChance",
+    "FreezeDamageIncrease",
+    "GlobalIncreaseChaosSpellSkillGemLevelWeapon",
+    "GlobalIncreaseColdSpellSkillGemLevelWeapon",
+    "GlobalIncreaseLightningSpellSkillGemLevelWeapon",
+    "GlobalIncreasePhysicalSpellSkillGemLevelWeapon",
+    "IncreasedDecay",
+    "ShockChanceIncrease",
+    "WitheredEffect"
+   ],
+   "Rending Staff": [
+    "AdditionalPowerChargeChance",
+    "ElementalExposureEffect",
+    "FreezeDamageIncrease",
+    "GlobalIncreaseColdSpellSkillGemLevelWeapon",
+    "GlobalIncreaseFireSpellSkillGemLevelWeapon",
+    "GlobalIncreaseLightningSpellSkillGemLevelWeapon",
+    "GlobalIncreasePhysicalSpellSkillGemLevelWeapon",
+    "IgniteChanceIncrease",
+    "MaximumElementalInfusion",
+    "ShockChanceIncrease"
+   ],
+   "Paralysing Staff": [
+    "AdditionalPowerChargeChance",
+    "FreezeDamageIncrease",
+    "GlobalIncreaseChaosSpellSkillGemLevelWeapon",
+    "GlobalIncreaseColdSpellSkillGemLevelWeapon",
+    "GlobalIncreaseFireSpellSkillGemLevelWeapon",
+    "GlobalIncreasePhysicalSpellSkillGemLevelWeapon",
+    "IgniteChanceIncrease",
+    "IncreasedDecay",
+    "WitheredEffect"
+   ],
+   "Reaping Staff": [
+    "ElementalExposureEffect",
+    "FreezeDamageIncrease",
+    "GlobalIncreaseChaosSpellSkillGemLevelWeapon",
+    "GlobalIncreaseColdSpellSkillGemLevelWeapon",
+    "GlobalIncreaseFireSpellSkillGemLevelWeapon",
+    "GlobalIncreaseLightningSpellSkillGemLevelWeapon",
+    "IgniteChanceIncrease",
+    "IncreasedDecay",
+    "MaximumElementalInfusion",
+    "ShockChanceIncrease",
+    "WitheredEffect"
+   ]
+  },
+  "tower_shield": {
+   "Splintered Tower Shield": [
+    "LocalArmourAndEnergyShield",
+    "LocalArmourAndEvasion",
+    "LocalEnergyShieldPercent",
+    "LocalEvasionAndEnergyShield",
+    "LocalEvasionRatingIncreasePercent"
+   ],
+   "Heraldric Tower Shield": [
+    "LocalArmourAndEnergyShield",
+    "LocalArmourAndEvasion",
+    "LocalEnergyShieldPercent",
+    "LocalEvasionAndEnergyShield",
+    "LocalEvasionRatingIncreasePercent"
+   ],
+   "Aged Tower Shield": [
+    "LocalArmourAndEnergyShield",
+    "LocalArmourAndEvasion",
+    "LocalEnergyShieldPercent",
+    "LocalEvasionAndEnergyShield",
+    "LocalEvasionRatingIncreasePercent"
+   ],
+   "Cultist Tower Shield": [
+    "LocalArmourAndEnergyShield",
+    "LocalArmourAndEvasion",
+    "LocalEnergyShieldPercent",
+    "LocalEvasionAndEnergyShield",
+    "LocalEvasionRatingIncreasePercent"
+   ],
+   "Noble Tower Shield": [
+    "LocalArmourAndEnergyShield",
+    "LocalArmourAndEvasion",
+    "LocalEnergyShieldPercent",
+    "LocalEvasionAndEnergyShield",
+    "LocalEvasionRatingIncreasePercent"
+   ],
+   "Royal Tower Shield": [
+    "LocalArmourAndEnergyShield",
+    "LocalArmourAndEvasion",
+    "LocalEnergyShieldPercent",
+    "LocalEvasionAndEnergyShield",
+    "LocalEvasionRatingIncreasePercent"
+   ],
+   "Tawhoan Tower Shield": [
+    "LocalArmourAndEnergyShield",
+    "LocalArmourAndEvasion",
+    "LocalEnergyShieldPercent",
+    "LocalEvasionAndEnergyShield",
+    "LocalEvasionRatingIncreasePercent"
+   ],
+   "Runeforged Painted Tower Shield": [
+    "LocalArmourAndEnergyShield",
+    "LocalArmourAndEvasion",
+    "LocalEnergyShieldPercent",
+    "LocalEvasionAndEnergyShield",
+    "LocalEvasionRatingIncreasePercent"
+   ],
+   "Runeforged Braced Tower Shield": [
+    "LocalArmourAndEnergyShield",
+    "LocalArmourAndEvasion",
+    "LocalEnergyShieldPercent",
+    "LocalEvasionAndEnergyShield",
+    "LocalEvasionRatingIncreasePercent"
+   ],
+   "Runeforged Barricade Tower Shield": [
+    "LocalArmourAndEnergyShield",
+    "LocalArmourAndEvasion",
+    "LocalEnergyShieldPercent",
+    "LocalEvasionAndEnergyShield",
+    "LocalEvasionRatingIncreasePercent"
+   ],
+   "Runeforged Effigial Tower Shield": [
+    "LocalArmourAndEnergyShield",
+    "LocalArmourAndEvasion",
+    "LocalEnergyShieldPercent",
+    "LocalEvasionAndEnergyShield",
+    "LocalEvasionRatingIncreasePercent"
+   ],
+   "Runeforged Blacksteel Tower Shield": [
+    "LocalArmourAndEnergyShield",
+    "LocalArmourAndEvasion",
+    "LocalEnergyShieldPercent",
+    "LocalEvasionAndEnergyShield",
+    "LocalEvasionRatingIncreasePercent"
+   ],
+   "Runeforged Goldworked Tower Shield": [
+    "LocalArmourAndEnergyShield",
+    "LocalArmourAndEvasion",
+    "LocalEnergyShieldPercent",
+    "LocalEvasionAndEnergyShield",
+    "LocalEvasionRatingIncreasePercent"
+   ],
+   "Runeforged Vaal Tower Shield": [
+    "LocalArmourAndEnergyShield",
+    "LocalArmourAndEvasion",
+    "LocalEnergyShieldPercent",
+    "LocalEvasionAndEnergyShield",
+    "LocalEvasionRatingIncreasePercent"
+   ],
+   "Runeforged Heraldric Tower Shield": [
+    "LocalArmourAndEnergyShield",
+    "LocalArmourAndEvasion",
+    "LocalEnergyShieldPercent",
+    "LocalEvasionAndEnergyShield",
+    "LocalEvasionRatingIncreasePercent"
+   ],
+   "Painted Tower Shield": [
+    "LocalArmourAndEnergyShield",
+    "LocalArmourAndEvasion",
+    "LocalEnergyShieldPercent",
+    "LocalEvasionAndEnergyShield",
+    "LocalEvasionRatingIncreasePercent"
+   ],
+   "Barricade Tower Shield": [
+    "LocalArmourAndEnergyShield",
+    "LocalArmourAndEvasion",
+    "LocalEnergyShieldPercent",
+    "LocalEvasionAndEnergyShield",
+    "LocalEvasionRatingIncreasePercent"
+   ],
+   "Runeforged Splintered Tower Shield": [
+    "LocalArmourAndEnergyShield",
+    "LocalArmourAndEvasion",
+    "LocalEnergyShieldPercent",
+    "LocalEvasionAndEnergyShield",
+    "LocalEvasionRatingIncreasePercent"
+   ],
+   "Golden Shield": [
+    "ArmourAppliesToElementalDamage",
+    "LocalArmourAndStunThreshold",
+    "LocalPhysicalDamageReductionRating",
+    "ReducedPhysicalDamageTaken",
+    "Strength"
+   ],
+   "Runeforged Stone Tower Shield": [
+    "LocalArmourAndEnergyShield",
+    "LocalArmourAndEvasion",
+    "LocalEnergyShieldPercent",
+    "LocalEvasionAndEnergyShield",
+    "LocalEvasionRatingIncreasePercent"
+   ],
+   "Runeforged Tawhoan Tower Shield": [
+    "LocalArmourAndEnergyShield",
+    "LocalArmourAndEvasion",
+    "LocalEnergyShieldPercent",
+    "LocalEvasionAndEnergyShield",
+    "LocalEvasionRatingIncreasePercent"
+   ],
+   "Runeforged Fortress Tower Shield": [
+    "LocalArmourAndEnergyShield",
+    "LocalArmourAndEvasion",
+    "LocalEnergyShieldPercent",
+    "LocalEvasionAndEnergyShield",
+    "LocalEvasionRatingIncreasePercent"
+   ],
+   "Runeforged Defiant Tower Shield": [
+    "LocalArmourAndEnergyShield",
+    "LocalArmourAndEvasion",
+    "LocalEnergyShieldPercent",
+    "LocalEvasionAndEnergyShield",
+    "LocalEvasionRatingIncreasePercent"
+   ],
+   "Runeforged Phalanx Tower Shield": [
+    "LocalArmourAndEnergyShield",
+    "LocalArmourAndEvasion",
+    "LocalEnergyShieldPercent",
+    "LocalEvasionAndEnergyShield",
+    "LocalEvasionRatingIncreasePercent"
+   ],
+   "Runeforged Crucible Tower Shield": [
+    "LocalArmourAndEnergyShield",
+    "LocalArmourAndEvasion",
+    "LocalEnergyShieldPercent",
+    "LocalEvasionAndEnergyShield",
+    "LocalEvasionRatingIncreasePercent"
+   ],
+   "Vaal Tower Shield": [
+    "LocalArmourAndEnergyShield",
+    "LocalArmourAndEvasion",
+    "LocalEnergyShieldPercent",
+    "LocalEvasionAndEnergyShield",
+    "LocalEvasionRatingIncreasePercent"
+   ],
+   "Fortress Tower Shield": [
+    "LocalArmourAndEnergyShield",
+    "LocalArmourAndEvasion",
+    "LocalEnergyShieldPercent",
+    "LocalEvasionAndEnergyShield",
+    "LocalEvasionRatingIncreasePercent"
+   ],
+   "Goldworked Tower Shield": [
+    "LocalArmourAndEnergyShield",
+    "LocalArmourAndEvasion",
+    "LocalEnergyShieldPercent",
+    "LocalEvasionAndEnergyShield",
+    "LocalEvasionRatingIncreasePercent"
+   ],
+   "Bulwark Tower Shield": [
+    "LocalArmourAndEnergyShield",
+    "LocalArmourAndEvasion",
+    "LocalEnergyShieldPercent",
+    "LocalEvasionAndEnergyShield",
+    "LocalEvasionRatingIncreasePercent"
+   ],
+   "Metalworked Tower Shield": [
+    "LocalArmourAndEnergyShield",
+    "LocalArmourAndEvasion",
+    "LocalEnergyShieldPercent",
+    "LocalEvasionAndEnergyShield",
+    "LocalEvasionRatingIncreasePercent"
+   ],
+   "Blacksteel Tower Shield": [
+    "LocalArmourAndEnergyShield",
+    "LocalArmourAndEvasion",
+    "LocalEnergyShieldPercent",
+    "LocalEvasionAndEnergyShield",
+    "LocalEvasionRatingIncreasePercent"
+   ],
+   "Defiant Tower Shield": [
+    "LocalArmourAndEnergyShield",
+    "LocalArmourAndEvasion",
+    "LocalEnergyShieldPercent",
+    "LocalEvasionAndEnergyShield",
+    "LocalEvasionRatingIncreasePercent"
+   ],
+   "Phalanx Tower Shield": [
+    "LocalArmourAndEnergyShield",
+    "LocalArmourAndEvasion",
+    "LocalEnergyShieldPercent",
+    "LocalEvasionAndEnergyShield",
+    "LocalEvasionRatingIncreasePercent"
+   ],
+   "Ancestor Tower Shield": [
+    "LocalArmourAndEnergyShield",
+    "LocalArmourAndEvasion",
+    "LocalEnergyShieldPercent",
+    "LocalEvasionAndEnergyShield",
+    "LocalEvasionRatingIncreasePercent"
+   ],
+   "Crucible Tower Shield": [
+    "LocalArmourAndEnergyShield",
+    "LocalArmourAndEvasion",
+    "LocalEnergyShieldPercent",
+    "LocalEvasionAndEnergyShield",
+    "LocalEvasionRatingIncreasePercent"
+   ],
+   "Stone Tower Shield": [
+    "LocalArmourAndEnergyShield",
+    "LocalArmourAndEvasion",
+    "LocalEnergyShieldPercent",
+    "LocalEvasionAndEnergyShield",
+    "LocalEvasionRatingIncreasePercent"
+   ],
+   "Rampart Tower Shield": [
+    "LocalArmourAndEnergyShield",
+    "LocalArmourAndEvasion",
+    "LocalEnergyShieldPercent",
+    "LocalEvasionAndEnergyShield",
+    "LocalEvasionRatingIncreasePercent"
+   ],
+   "Effigial Tower Shield": [
+    "LocalArmourAndEnergyShield",
+    "LocalArmourAndEvasion",
+    "LocalEnergyShieldPercent",
+    "LocalEvasionAndEnergyShield",
+    "LocalEvasionRatingIncreasePercent"
+   ],
+   "Braced Tower Shield": [
+    "LocalArmourAndEnergyShield",
+    "LocalArmourAndEvasion",
+    "LocalEnergyShieldPercent",
+    "LocalEvasionAndEnergyShield",
+    "LocalEvasionRatingIncreasePercent"
+   ],
+   "Runeforged Ancestor Tower Shield": [
+    "LocalArmourAndEnergyShield",
+    "LocalArmourAndEvasion",
+    "LocalEnergyShieldPercent",
+    "LocalEvasionAndEnergyShield",
+    "LocalEvasionRatingIncreasePercent"
+   ],
+   "Runeforged Bulwark Tower Shield": [
+    "LocalArmourAndEnergyShield",
+    "LocalArmourAndEvasion",
+    "LocalEnergyShieldPercent",
+    "LocalEvasionAndEnergyShield",
+    "LocalEvasionRatingIncreasePercent"
+   ],
+   "Runeforged Rampart Tower Shield": [
+    "LocalArmourAndEnergyShield",
+    "LocalArmourAndEvasion",
+    "LocalEnergyShieldPercent",
+    "LocalEvasionAndEnergyShield",
+    "LocalEvasionRatingIncreasePercent"
+   ],
+   "Runeforged Royal Tower Shield": [
+    "LocalArmourAndEnergyShield",
+    "LocalArmourAndEvasion",
+    "LocalEnergyShieldPercent",
+    "LocalEvasionAndEnergyShield",
+    "LocalEvasionRatingIncreasePercent"
+   ],
+   "Runeforged Noble Tower Shield": [
+    "LocalArmourAndEnergyShield",
+    "LocalArmourAndEvasion",
+    "LocalEnergyShieldPercent",
+    "LocalEvasionAndEnergyShield",
+    "LocalEvasionRatingIncreasePercent"
+   ]
+  }
+ },
+ "recipes_with_a_wrong_base": [],
+ "recipes_with_a_wrong_optional": [],
+ "recipes_that_need_a_warning": {
+  "crossbow.grenade.mirror": [
+   "Trarthan Cannon"
+  ],
+  "staff.fire_spell.low": [
+   "Druidic Staff",
+   "Gelid Staff",
+   "Icicle Staff",
+   "Paralysing Staff",
+   "Reaping Staff",
+   "Rending Staff",
+   "Voltaic Staff"
+  ],
+  "staff.fire_spell.mid": [
+   "Druidic Staff",
+   "Gelid Staff",
+   "Icicle Staff",
+   "Paralysing Staff",
+   "Reaping Staff",
+   "Rending Staff",
+   "Voltaic Staff"
+  ],
+  "staff.fire_spell.high": [
+   "Druidic Staff",
+   "Gelid Staff",
+   "Icicle Staff",
+   "Paralysing Staff",
+   "Reaping Staff",
+   "Rending Staff",
+   "Voltaic Staff"
+  ],
+  "staff.fire_spell.mirror": [
+   "Druidic Staff",
+   "Gelid Staff",
+   "Icicle Staff",
+   "Paralysing Staff",
+   "Reaping Staff",
+   "Rending Staff",
+   "Voltaic Staff"
+  ],
+  "staff.cold_spell.low": [
+   "Ashen Staff",
+   "Druidic Staff",
+   "Paralysing Staff",
+   "Pyrophyte Staff",
+   "Reaping Staff",
+   "Rending Staff",
+   "Voltaic Staff"
+  ],
+  "staff.cold_spell.mid": [
+   "Ashen Staff",
+   "Druidic Staff",
+   "Paralysing Staff",
+   "Pyrophyte Staff",
+   "Reaping Staff",
+   "Rending Staff",
+   "Voltaic Staff"
+  ],
+  "staff.cold_spell.high": [
+   "Ashen Staff",
+   "Druidic Staff",
+   "Paralysing Staff",
+   "Pyrophyte Staff",
+   "Reaping Staff",
+   "Rending Staff",
+   "Voltaic Staff"
+  ],
+  "staff.cold_spell.mirror": [
+   "Ashen Staff",
+   "Druidic Staff",
+   "Paralysing Staff",
+   "Pyrophyte Staff",
+   "Reaping Staff",
+   "Rending Staff",
+   "Voltaic Staff"
+  ],
+  "staff.lightning_spell.low": [
+   "Ashen Staff",
+   "Druidic Staff",
+   "Gelid Staff",
+   "Icicle Staff",
+   "Pyrophyte Staff",
+   "Reaping Staff",
+   "Rending Staff"
+  ],
+  "staff.lightning_spell.mid": [
+   "Ashen Staff",
+   "Druidic Staff",
+   "Gelid Staff",
+   "Icicle Staff",
+   "Pyrophyte Staff",
+   "Reaping Staff",
+   "Rending Staff"
+  ],
+  "staff.lightning_spell.high": [
+   "Ashen Staff",
+   "Druidic Staff",
+   "Gelid Staff",
+   "Icicle Staff",
+   "Pyrophyte Staff",
+   "Reaping Staff",
+   "Rending Staff"
+  ],
+  "staff.lightning_spell.mirror": [
+   "Ashen Staff",
+   "Druidic Staff",
+   "Gelid Staff",
+   "Icicle Staff",
+   "Pyrophyte Staff",
+   "Reaping Staff",
+   "Rending Staff"
+  ],
+  "staff.chaos_spell.low": [
+   "Ashen Staff",
+   "Druidic Staff",
+   "Gelid Staff",
+   "Icicle Staff",
+   "Paralysing Staff",
+   "Pyrophyte Staff",
+   "Reaping Staff",
+   "Voltaic Staff"
+  ],
+  "staff.chaos_spell.mid": [
+   "Ashen Staff",
+   "Druidic Staff",
+   "Gelid Staff",
+   "Icicle Staff",
+   "Paralysing Staff",
+   "Pyrophyte Staff",
+   "Reaping Staff",
+   "Voltaic Staff"
+  ],
+  "staff.chaos_spell.high": [
+   "Ashen Staff",
+   "Druidic Staff",
+   "Gelid Staff",
+   "Icicle Staff",
+   "Paralysing Staff",
+   "Pyrophyte Staff",
+   "Reaping Staff",
+   "Voltaic Staff"
+  ],
+  "staff.chaos_spell.mirror": [
+   "Ashen Staff",
+   "Druidic Staff",
+   "Gelid Staff",
+   "Icicle Staff",
+   "Paralysing Staff",
+   "Pyrophyte Staff",
+   "Reaping Staff",
+   "Voltaic Staff"
+  ],
+  "staff.physical_spell.low": [
+   "Ashen Staff",
+   "Gelid Staff",
+   "Icicle Staff",
+   "Paralysing Staff",
+   "Pyrophyte Staff",
+   "Rending Staff",
+   "Voltaic Staff"
+  ],
+  "staff.physical_spell.mid": [
+   "Ashen Staff",
+   "Gelid Staff",
+   "Icicle Staff",
+   "Paralysing Staff",
+   "Pyrophyte Staff",
+   "Rending Staff",
+   "Voltaic Staff"
+  ],
+  "staff.physical_spell.high": [
+   "Ashen Staff",
+   "Gelid Staff",
+   "Icicle Staff",
+   "Paralysing Staff",
+   "Pyrophyte Staff",
+   "Rending Staff",
+   "Voltaic Staff"
+  ],
+  "staff.physical_spell.mirror": [
+   "Ashen Staff",
+   "Gelid Staff",
+   "Icicle Staff",
+   "Paralysing Staff",
+   "Pyrophyte Staff",
+   "Rending Staff",
+   "Voltaic Staff"
+  ],
+  "wand.fire_spell.low": [
+   "Bone Wand",
+   "Frigid Wand",
+   "Galvanic Wand",
+   "Offering Wand",
+   "Primordial Wand",
+   "Withered Wand"
+  ],
+  "wand.fire_spell.mid": [
+   "Bone Wand",
+   "Frigid Wand",
+   "Galvanic Wand",
+   "Offering Wand",
+   "Primordial Wand",
+   "Withered Wand"
+  ],
+  "wand.fire_spell.high": [
+   "Bone Wand",
+   "Frigid Wand",
+   "Galvanic Wand",
+   "Offering Wand",
+   "Primordial Wand",
+   "Withered Wand"
+  ],
+  "wand.fire_spell.mirror": [
+   "Bone Wand",
+   "Frigid Wand",
+   "Galvanic Wand",
+   "Offering Wand",
+   "Primordial Wand",
+   "Withered Wand"
+  ],
+  "wand.cold_spell.low": [
+   "Bone Wand",
+   "Galvanic Wand",
+   "Offering Wand",
+   "Primordial Wand",
+   "Searing Wand",
+   "Volatile Wand",
+   "Withered Wand"
+  ],
+  "wand.cold_spell.mid": [
+   "Bone Wand",
+   "Galvanic Wand",
+   "Offering Wand",
+   "Primordial Wand",
+   "Searing Wand",
+   "Volatile Wand",
+   "Withered Wand"
+  ],
+  "wand.cold_spell.high": [
+   "Bone Wand",
+   "Galvanic Wand",
+   "Offering Wand",
+   "Primordial Wand",
+   "Searing Wand",
+   "Volatile Wand",
+   "Withered Wand"
+  ],
+  "wand.cold_spell.mirror": [
+   "Bone Wand",
+   "Galvanic Wand",
+   "Offering Wand",
+   "Primordial Wand",
+   "Searing Wand",
+   "Volatile Wand",
+   "Withered Wand"
+  ],
+  "wand.lightning_spell.low": [
+   "Bone Wand",
+   "Frigid Wand",
+   "Offering Wand",
+   "Primordial Wand",
+   "Searing Wand",
+   "Volatile Wand",
+   "Withered Wand"
+  ],
+  "wand.lightning_spell.mid": [
+   "Bone Wand",
+   "Frigid Wand",
+   "Offering Wand",
+   "Primordial Wand",
+   "Searing Wand",
+   "Volatile Wand",
+   "Withered Wand"
+  ],
+  "wand.lightning_spell.high": [
+   "Bone Wand",
+   "Frigid Wand",
+   "Offering Wand",
+   "Primordial Wand",
+   "Searing Wand",
+   "Volatile Wand",
+   "Withered Wand"
+  ],
+  "wand.lightning_spell.mirror": [
+   "Bone Wand",
+   "Frigid Wand",
+   "Offering Wand",
+   "Primordial Wand",
+   "Searing Wand",
+   "Volatile Wand",
+   "Withered Wand"
+  ],
+  "wand.chaos_spell.low": [
+   "Bone Wand",
+   "Frigid Wand",
+   "Galvanic Wand",
+   "Offering Wand",
+   "Searing Wand",
+   "Volatile Wand"
+  ],
+  "wand.chaos_spell.mid": [
+   "Bone Wand",
+   "Frigid Wand",
+   "Galvanic Wand",
+   "Offering Wand",
+   "Searing Wand",
+   "Volatile Wand"
+  ],
+  "wand.chaos_spell.high": [
+   "Bone Wand",
+   "Frigid Wand",
+   "Galvanic Wand",
+   "Offering Wand",
+   "Searing Wand",
+   "Volatile Wand"
+  ],
+  "wand.chaos_spell.mirror": [
+   "Bone Wand",
+   "Frigid Wand",
+   "Galvanic Wand",
+   "Offering Wand",
+   "Searing Wand",
+   "Volatile Wand"
+  ],
+  "wand.physical_spell.low": [
+   "Frigid Wand",
+   "Galvanic Wand",
+   "Primordial Wand",
+   "Searing Wand",
+   "Volatile Wand",
+   "Withered Wand"
+  ],
+  "wand.physical_spell.mid": [
+   "Frigid Wand",
+   "Galvanic Wand",
+   "Primordial Wand",
+   "Searing Wand",
+   "Volatile Wand",
+   "Withered Wand"
+  ],
+  "wand.physical_spell.high": [
+   "Frigid Wand",
+   "Galvanic Wand",
+   "Primordial Wand",
+   "Searing Wand",
+   "Volatile Wand",
+   "Withered Wand"
+  ],
+  "wand.physical_spell.mirror": [
+   "Frigid Wand",
+   "Galvanic Wand",
+   "Primordial Wand",
+   "Searing Wand",
+   "Volatile Wand",
+   "Withered Wand"
+  ]
+ }
+}

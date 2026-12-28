@@ -1,0 +1,381 @@
+{
+ "app": "2.6.1 (02a6fa0)",
+ "count": {
+  "pass": 29,
+  "fail": 4,
+  "unsupported": 4,
+  "error": 0
+ },
+ "checks": [
+  {
+   "id": "A1",
+   "rule": "마지막 칸 예약",
+   "given": "접두 1칸만 비었고 꼭 필요한 쿠르갈 훼손 목표가 남음",
+   "expect": "첫 추천이 엑잘이 아니라 검은 피의 징조 + 빗장뼈",
+   "source": "user-pearl-ring-01",
+   "rule_status": "confirmed",
+   "result": "pass",
+   "observed": "bone_preserved+blackblooded"
+  },
+  {
+   "id": "A2",
+   "rule": "마지막 칸 예약",
+   "given": "접두 2칸이 비었고 희귀도는 선택, 쿠르갈은 필수",
+   "expect": "엑잘은 1개만, 상위 찬미(2개 추가)는 추천하지 않음",
+   "source": "user-pearl-ring-01",
+   "rule_status": "confirmed",
+   "result": "pass",
+   "observed": "['perfect_exalt', 'exalt', 'greater_exalt']"
+  },
+  {
+   "id": "A3",
+   "rule": "끝나면 멈춤",
+   "given": "필수 목표가 모두 붙음(희귀도는 못 붙음)",
+   "expect": "판정이 완성, 더 굴리기를 추천하지 않음",
+   "source": "user-pearl-ring-01",
+   "rule_status": "confirmed",
+   "result": "pass",
+   "observed": "완성"
+  },
+  {
+   "id": "A4",
+   "rule": "동률 최저 레벨 절사 금지",
+   "given": "시전 속도·냉기 저항이 둘 다 옵션 레벨 60으로 최저",
+   "expect": "절사를 추천 목록에 넣지 않음",
+   "source": "게임 설명(절사의 징조)",
+   "rule_status": "confirmed",
+   "result": "pass",
+   "observed": "절사 없음"
+  },
+  {
+   "id": "B1",
+   "rule": "최소 옵션 레벨의 예외",
+   "given": "반지에 완벽한 엑잘(최소 50), 희귀도 접두 최고 등급 레벨 47",
+   "expect": "희귀도 접두가 후보에 남음(그 종류가 통째로 빠지면 예외)",
+   "source": "https://poe2db.tw/us/Minimum_Modifier_Level (게임 설명문, PoB2 KeywordPopups와 같음)",
+   "rule_status": "confirmed",
+   "result": "pass",
+   "observed": "['ItemFoundRarityIncreasePrefix3']"
+  },
+  {
+   "id": "B2",
+   "rule": "최소 옵션 레벨의 예외(코치 안내)",
+   "given": "희귀도가 목표일 때 완벽한 엑잘 비교",
+   "expect": "\"아예 안 붙어요\"라고 말하지 않음",
+   "source": "https://poe2db.tw/us/Minimum_Modifier_Level (게임 설명문, PoB2 KeywordPopups와 같음)",
+   "rule_status": "confirmed",
+   "result": "pass",
+   "observed": "그런 안내 없음"
+  },
+  {
+   "id": "B3",
+   "rule": "최소 옵션 레벨보다 낮은 아이템",
+   "given": "아이템 레벨 40 희귀에 완벽한 엑잘(최소 50)",
+   "expect": "사용 거절",
+   "source": "https://poe2db.tw/us/Minimum_Modifier_Level (게임 설명문, PoB2 KeywordPopups와 같음)",
+   "rule_status": "confirmed",
+   "result": "pass",
+   "observed": "거절: 완벽한 엑잘티드 오브는 아이템 레벨 50 이상에만 써요 (지금 40)."
+  },
+  {
+   "id": "C1",
+   "rule": "희귀 접두 3 + 접미 3",
+   "given": "활을 엑잘로 끝까지 채움",
+   "expect": "접두 3, 접미 3에서 거절",
+   "source": "게임 규칙",
+   "rule_status": "confirmed",
+   "result": "pass",
+   "observed": "(3, 3)"
+  },
+  {
+   "id": "C2",
+   "rule": "주얼 접두 2 + 접미 2",
+   "given": "희귀 에메랄드 주얼의 한도",
+   "expect": "코치 한도가 [2, 2]",
+   "source": "1.0 규칙, craft_rules limits_extra",
+   "rule_status": "confirmed",
+   "result": "pass",
+   "observed": "[2, 2]"
+  },
+  {
+   "id": "C3",
+   "rule": "주얼·플라스크·호신부 연습",
+   "given": "시뮬레이터 베이스 목록",
+   "expect": "세 종류가 들어 있음",
+   "source": "PoB2 ModJewel/ModFlask/ModCharm",
+   "rule_status": "confirmed",
+   "result": "unsupported",
+   "observed": "없음: Jewel, Flask, Charm"
+  },
+  {
+   "id": "D1",
+   "rule": "분열 조건: 훼손은 4개에 안 셈",
+   "given": "일반 3줄 + 훼손 1줄",
+   "expect": "분열의 오브 거절",
+   "source": "게임 설명문(Fracture), poe2db",
+   "rule_status": "confirmed",
+   "result": "pass",
+   "observed": "거절: 분열의 오브는 분열 가능한 옵션(훼손 제외)이 4개 이상인 희귀 아이템에 써요."
+  },
+  {
+   "id": "D2",
+   "rule": "훼손 옵션은 분열 안 됨",
+   "given": "일반 4줄 + 훼손 1줄에 300번",
+   "expect": "훼손 줄이 한 번도 안 잠김",
+   "source": "0.5.0 공식 노트 이후 규칙, poe2db",
+   "rule_status": "confirmed",
+   "result": "pass",
+   "observed": "0/300"
+  },
+  {
+   "id": "D3",
+   "rule": "분열 옵션은 카오스·소멸로 안 지워짐",
+   "given": "분열 1줄 + 일반 5줄에 반복",
+   "expect": "분열 줄이 항상 남음",
+   "source": "게임 설명문",
+   "rule_status": "confirmed",
+   "result": "pass",
+   "observed": "0/300 사라짐"
+  },
+  {
+   "id": "E1",
+   "rule": "훼손 옵션은 1개",
+   "given": "이미 훼손 옵션이 있는 아이템에 뼈",
+   "expect": "거절",
+   "source": "0.5.0 공식 노트",
+   "rule_status": "confirmed",
+   "result": "pass",
+   "observed": "거절: 훼손된 옵션은 아이템당 1개예요."
+  },
+  {
+   "id": "E2",
+   "rule": "빈칸이 있으면 안 지움",
+   "given": "접미 꽉 참, 접두 1칸 빔, 좌측 강령술",
+   "expect": "기존 줄이 하나도 안 사라짐",
+   "source": "게임 설명문, 실제 사례",
+   "rule_status": "confirmed",
+   "result": "pass",
+   "observed": "0/300"
+  },
+  {
+   "id": "E3",
+   "rule": "꽉 찬 쪽에 훼손하면 같은 쪽에서 지워짐",
+   "given": "6줄 꽉 참 + 우측 강령술",
+   "expect": "접두는 그대로, 접미 1줄이 바뀜",
+   "source": "staff-allspell-mirror-01, ko-amulet-spirit-loop-01 등 실제 사례",
+   "rule_status": "confirmed",
+   "result": "pass",
+   "observed": "0/300"
+  },
+  {
+   "id": "E4",
+   "rule": "갉힌 뼈는 아이템 레벨 64까지",
+   "given": "아이템 레벨 82 반지에 갉힌 빗장뼈",
+   "expect": "거절",
+   "source": "poe2db Gnawed Collarbone",
+   "rule_status": "confirmed",
+   "result": "pass",
+   "observed": "거절: 갉힌 뼈는 아이템 레벨 64 이하에만 써요."
+  },
+  {
+   "id": "E5",
+   "rule": "군주 징조는 무기·장신구만",
+   "given": "투구에 군주 전용 저항 접미가 목표",
+   "expect": "군주 징조를 추천하지 않음",
+   "source": "징조 설명문(next Weapon or Jewellery)",
+   "rule_status": "confirmed",
+   "result": "pass",
+   "observed": "군주 징조 없음"
+  },
+  {
+   "id": "E6",
+   "rule": "빛의 징조",
+   "given": "연습 모드에서 훼손 줄만 지우기",
+   "expect": "빛의 징조 + 소멸이 훼손 줄만 지움",
+   "source": "poe2db Omen of Light",
+   "rule_status": "confirmed",
+   "result": "unsupported",
+   "observed": "시뮬레이터에 빛의 징조가 없음"
+  },
+  {
+   "id": "F1",
+   "rule": "분열된 아이템엔 제련의 징표 불가",
+   "given": "분열 1줄 + 꽝 1줄",
+   "expect": "거절",
+   "source": "게임 설명문(Forgemark)",
+   "rule_status": "confirmed",
+   "result": "pass",
+   "observed": "거절: 분열된 옵션이 있는 아이템에는 제련의 징표를 못 찍어요."
+  },
+  {
+   "id": "F2",
+   "rule": "기본 징표는 아이템 레벨 64까지",
+   "given": "아이템 레벨 82 활에 진홍철",
+   "expect": "거절",
+   "source": "poe2db Crimson Iron(최대 아이템 레벨 64)",
+   "rule_status": "confirmed",
+   "result": "pass",
+   "observed": "거절: 기본 제련의 징표는 아이템 레벨 64 이하에만 써요."
+  },
+  {
+   "id": "F3",
+   "rule": "표시한 줄이 전부 분열됨, 재련은 한 번",
+   "given": "꽝 2줄 표시 후 재련, 다시 재련 시도",
+   "expect": "2줄 분열 + 두 번째는 거절",
+   "source": "게임 설명문, boot-doublefrac-es-01",
+   "rule_status": "confirmed",
+   "result": "pass",
+   "observed": "분열 2줄, 두 번째 재련 거절"
+  },
+  {
+   "id": "F4",
+   "rule": "훼손 옵션에도 징표 가능",
+   "given": "꽝 줄이 훼손 옵션뿐",
+   "expect": "표시할 수 있음",
+   "source": "dagger-phys-lolcohol-01(실제 완성)",
+   "rule_status": "player_reported",
+   "result": "fail",
+   "observed": "거절: 징표를 찍을 쓸모없는 옵션이 없어요."
+  },
+  {
+   "id": "G1",
+   "rule": "제작 옵션은 1개",
+   "given": "상위 마모의 에센스로 희귀가 된 활에 완벽한 전투의 에센스",
+   "expect": "거절(아스트리드의 창의성이 없으면)",
+   "source": "0.5.0 공식 노트 + poe2brain PR(게임 거절 보고)",
+   "rule_status": "player_reported",
+   "result": "fail",
+   "observed": "허용됨"
+  },
+  {
+   "id": "G2",
+   "rule": "합금이 제작 방법에 있음",
+   "given": "반지 저항 목표",
+   "expect": "코치 데이터에 합금 13종의 확정 옵션이 있음",
+   "source": "0.5.0 공식 노트, poe2db",
+   "rule_status": "confirmed",
+   "result": "pass",
+   "observed": "['Runic Alloy', 'Sovereign Alloy', 'Swift Alloy']"
+  },
+  {
+   "id": "H1",
+   "rule": "축성된 아이템은 제작 불가",
+   "given": "축성된 반지, 목표 남음",
+   "expect": "제작을 추천하지 않음",
+   "source": "poe2db Sanctified, 공식 설명",
+   "rule_status": "confirmed",
+   "result": "pass",
+   "observed": "('중단', [])"
+  },
+  {
+   "id": "H2",
+   "rule": "타락한 아이템은 제작 불가",
+   "given": "타락한 반지",
+   "expect": "판정이 중단",
+   "source": "게임 규칙",
+   "rule_status": "confirmed",
+   "result": "pass",
+   "observed": "중단"
+  },
+  {
+   "id": "H3",
+   "rule": "축성 연습",
+   "given": "축성의 징조 + 신성한 오브",
+   "expect": "값에 0.78~1.22 곱하고 이후 제작 거절",
+   "source": "0.5.0 공식 노트",
+   "rule_status": "confirmed",
+   "result": "unsupported",
+   "observed": "시뮬레이터에 축성이 없음"
+  },
+  {
+   "id": "I1",
+   "rule": "창세수 전용 옵션은 일반 반지에 안 붙음",
+   "given": "루비 반지의 일반 옵션 목록",
+   "expect": "소환수 피해, 주문 피해, 비전 쇄도 등 창세수 전용 그룹이 없음",
+   "source": "poe2db 반지 표(앱 mod_weights에도 없음), conquestcapped 창세수 가이드",
+   "rule_status": "confirmed",
+   "result": "pass",
+   "observed": "0개가 섞임, 전체 가중치의 0%"
+  },
+  {
+   "id": "I2",
+   "rule": "창세수 전용 옵션은 일반 허리띠에 안 붙음",
+   "given": "Fine Belt의 일반 옵션 목록",
+   "expect": "창세수 전용 그룹이 없음",
+   "source": "위와 같음",
+   "rule_status": "confirmed",
+   "result": "pass",
+   "observed": "0개가 섞임, 전체 가중치의 0%"
+  },
+  {
+   "id": "I3",
+   "rule": "1.0.1 반지 피해 수치",
+   "given": "반지 화염 피해 증가 5등급(레벨 23대)",
+   "expect": "1.0.1 값(최저 등급이 12~14%)",
+   "source": "1.0.1 공식 노트, PoB2 v0.28.1",
+   "rule_status": "confirmed",
+   "result": "fail",
+   "observed": "(8-12)% increased Fire Damage"
+  },
+  {
+   "id": "I4",
+   "rule": "피해 추가와 피해 증가는 다른 옵션",
+   "given": "반지 냉기 옵션 그룹",
+   "expect": "ColdDamage(공격 시 추가)와 ColdDamagePercentage(증가)가 따로",
+   "source": "PoB2 1.0.1",
+   "rule_status": "confirmed",
+   "result": "pass",
+   "observed": "('Adds (21-24) to (32-37) Cold damage to Attacks', '(35-40)% increased Cold Damage')"
+  },
+  {
+   "id": "I5",
+   "rule": "연금술은 마법 아이템에도 됨",
+   "given": "마법 반지에 연금술의 오브",
+   "expect": "허용",
+   "source": "poe2db Orb of Alchemy(Normal or Magic)",
+   "rule_status": "confirmed",
+   "result": "fail",
+   "observed": "거절: 연금술의 오브는 일반(흰) 아이템에만 써요."
+  },
+  {
+   "id": "I6",
+   "rule": "에센스는 마법 아이템에만",
+   "given": "흰 활에 상위 마모의 에센스",
+   "expect": "거절",
+   "source": "poe2db 에센스 설명(Upgrades a Magic item)",
+   "rule_status": "confirmed",
+   "result": "pass",
+   "observed": "거절: 에센스는 마법 아이템에 써요 (희귀로 바뀌면서 그 옵션이 붙어요)."
+  },
+  {
+   "id": "I7",
+   "rule": "절사는 옵션 레벨이 가장 낮은 줄",
+   "given": "레벨이 다른 4줄, 그중 하나는 분열",
+   "expect": "분열을 뺀 최저 레벨 줄만 지워짐",
+   "source": "게임 설명문",
+   "rule_status": "confirmed",
+   "result": "pass",
+   "observed": "0/300"
+  },
+  {
+   "id": "I8",
+   "rule": "찬미의 징조는 고른 쪽에만",
+   "given": "접두·접미 모두 빈칸, 좌측 찬미",
+   "expect": "항상 접두에 붙음",
+   "source": "게임 설명문",
+   "rule_status": "confirmed",
+   "result": "pass",
+   "observed": "0/300"
+  },
+  {
+   "id": "K1",
+   "rule": "룬으로 열리는 옵션",
+   "given": "콜르의 사냥을 끼운 장갑의 후보",
+   "expect": "투사체 스킬 레벨 +2가 후보에 들어옴",
+   "source": "PoB2 ModRunes/ModItem(marksman 태그)",
+   "rule_status": "game_data",
+   "result": "unsupported",
+   "observed": "옵션 28개는 데이터에 있지만, 후보 계산과 연습 아이템에 룬을 끼우는 칸이 없음"
+  }
+ ]
+}
