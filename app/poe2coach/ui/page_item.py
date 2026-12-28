@@ -528,6 +528,10 @@ class ItemPage(ttk.Frame):
                '앞으로 앱을 켤 때나 단계를 바꿀 때도 내 장비로 자동 계산해요 ("내 장비 쓰기" 끄면 가이드 장비로).')
         if bad:
             msg += '\n읽지 못한 칸: ' + ', '.join(bad)
+        part = gear_store.partial(put)
+        if part:
+            msg += ('\n번역 못 한 옵션이 있는 칸: ' + ', '.join(f'{slot_ko(k)} {n}줄' for k, n in part.items())
+                    + '\n그 줄은 계산에서 빠져서, DPS·생존 같은 숫자는 참고값이에요 (장비 카드의 주황 줄).')
         messagebox.showinfo('내 장비', msg, parent=self)
 
     def _use_gear_toggled(self):

@@ -64,6 +64,27 @@ class Jewel(unittest.TestCase):
         _out, put, _bad = gear_store.apply(pob_code.decode(CODE))
         self.assertNotIn('Jewel 999999', put)
 
+    def test_full_sockets_never_overwrite_after_a_new_round(self):
+        # review 2026-12-29 08:20: A in the only socket, register toggled (new round), B must not replace A
+        a = JEWEL
+        b = JEWEL.replace('둠 별', '빛 조각').replace('화염 저항 +12%', '냉기 저항 +15%')
+        key = gear_store.jewel_slot(['100'], a, set())
+        gear_store.put(key, a, 'A')
+        key_b = gear_store.jewel_slot(['100'], b, set())          # fresh round, as after a restart
+        self.assertEqual(key_b, 'Jewel ?1')
+        gear_store.put(key_b, b, 'B')
+        d = gear_store.load()
+        self.assertEqual(d['Jewel 100']['text'], a)               # A still saved, untouched
+        self.assertEqual(d['Jewel ?1']['text'], b)
+
+    def test_untranslated_lines_are_counted(self):
+        # review 2026-12-29 07:47: a line left out of the calculation is said when gear is applied
+        odd = JEWEL.replace('화염 저항 +12%', '화염 저항 +12%\n코치가 모르는 신비한 옵션 3')
+        gear_store.put('Jewel 100', odd, 'A')
+        gear_store.put('Jewel 200', JEWEL, 'B')
+        self.assertEqual(gear_store.partial(), {'Jewel 100': 1})
+        self.assertEqual(gear_store.partial(['Jewel 200']), {})
+
     def test_same_name_unique_keeps_the_build_spot(self):
         socks = ['100', '200']
         uniq = JEWEL.replace('아이템 희귀도: 희귀\n둠 별', '아이템 희귀도: 희귀\n특별한 별')

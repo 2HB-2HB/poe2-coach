@@ -1052,7 +1052,7 @@ class BuildPage(ttk.Frame):
         for ln in lines[2 if rarity in ('UNIQUE', 'RARE') else 1:]:
             tags = re.findall(r'\{(\w+)[^}]*\}', ln)
             text = re.sub(r'^(\{[^}]*\})+', '', ln).strip()
-            if not text or text.startswith(('Item Level', 'Unique ID', 'Variant', 'Selected', 'Has ', 'Catalyst')):
+            if not text or text.startswith(('Item Level', 'Unique ID', 'Variant', 'Selected', 'Has Alt Variant', 'Catalyst')):
                 continue
             label = ' (룬)' if 'rune' in tags else (' (인챈트)' if 'enchant' in tags else (' (고유)' if 'implicit' in tags else ''))
             o.line('  ' + moddb.ko_line(text) + label, 'dim' if label else ())

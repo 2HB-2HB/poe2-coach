@@ -54,7 +54,7 @@ BASE_KO = {'Armour': '방어도', 'Evasion': '회피', 'Energy Shield': '에너�
            'Block': '막기 확률', 'Spirit': '정신력', 'Physical Damage': '물리 피해', 'Elemental Damage': '원소 피해',
            'Critical Hit Chance': '치명타 확률', 'Attacks per Second': '초당 공격 횟수', 'Reload Time': '재장전 시간',
            'Charm Slots': '호신부 칸'}
-SKIP_TEXT = ('Item Level', 'Unique ID', 'Variant', 'Selected', 'Has ', 'Catalyst', '--------', 'Requirements',
+SKIP_TEXT = ('Item Level', 'Unique ID', 'Variant', 'Selected', 'Has Alt Variant', 'Catalyst', '--------', 'Requirements',
              'Level:', 'Str:', 'Dex:', 'Int:', 'Sockets:', 'Stack Size', 'Weapon Range', 'Corrupted', 'Mirrored',
              'Sanctified', 'Unidentified', 'Unmodifiable', 'Twice Corrupted', '# 미확인')
 KO_KIND = {'implicit': 'implicit', 'rune': 'rune', 'enchant': 'enchant', 'base': 'base', 'crafted': 'crafted',
@@ -148,8 +148,19 @@ class ItemTip:
         if e.widget is not top:
             return
         self._alt_down = None                       # Alt+Tab etc.: the release never comes here
-        if self.pinned and not self.sticky:
-            self.unpin()
+        if not self.pinned:
+            return
+
+        def check():
+            # another program got the keyboard (click elsewhere, Alt+Tab): let go, sticky too, so a pinned card
+            # never stays over the game (review 2026-12-29 08:30). Focus moving inside the coach keeps it.
+            try:
+                inside = top.focus_get() is not None
+            except (KeyError, tk.TclError):
+                inside = False
+            if not inside:
+                self.unpin()
+        top.after(60, check)
 
     def _alt_press(self, _e=None):
         if self._alt_down is not None:
@@ -360,6 +371,7 @@ class Paperdoll(tk.Canvas):
 
     def set(self, items: dict):
         self.items = dict(items or {})
+        self.tip.hide(force=True)          # new gear / build: a pinned card of the old item must not stay
         self.draw()
 
     def set_marks(self, marks: dict):
@@ -542,6 +554,7 @@ class JewelStrip(tk.Canvas):
 
     def set(self, rows):
         self.rows = list(rows)
+        self.tip.hide(force=True)
         self.draw()
 
     def _spot(self, i):

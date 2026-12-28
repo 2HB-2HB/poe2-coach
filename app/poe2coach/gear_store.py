@@ -218,8 +218,8 @@ def is_jewel_slot(slot) -> bool:
 
 def jewel_slot(sockets, text, this_round, build_names=None) -> str:
     """Where a copied jewel goes: the socket where the build has a jewel of the same name (unique / radius jewels
-    keep their spot), else the first socket without a registered jewel (not filled this round), else a loose
-    'Jewel ?n' kept for later. sockets = [node id] in tree order, build_names = {node id: jewel name}."""
+    keep their spot), else the first socket without a registered jewel, else a loose 'Jewel ?n' kept for later
+    (a registered jewel is replaced only by a same-name copy in the build's spot for it). sockets = [node id] in tree order, build_names = {node id: jewel name}."""
     from .items import reader
     d = load()
     name = ''
@@ -235,10 +235,8 @@ def jewel_slot(sockets, text, this_round, build_names=None) -> str:
         key = f'Jewel {nid}'
         if key not in this_round and key not in d:
             return key
-    for nid in sockets:
-        key = f'Jewel {nid}'
-        if key not in this_round:
-            return key
+    # every socket already holds a registered jewel: never overwrite one silently (review 2026-12-29 08:20: after
+    # the register toggle or a restart, B replaced A in Jewel 100). Kept loose; the player moves or removes it.
     n = 1
     while f'Jewel ?{n}' in d or f'Jewel ?{n}' in this_round:
         n += 1
@@ -280,3 +278,27 @@ def apply(xml: bytes, skip=()):
     if jewels:
         xml = pob_code.with_jewels(xml, jewels)
     return xml, list(put) + [f'Jewel {n}' for n in jewels], bad
+
+
+def unread_lines(text: str) -> int:
+    """Mod lines of a registered Korean copy the coach could not translate: left out of the PoB2 calculation, so
+    numbers with this item are a reference only (review 2026-12-29 07:47)."""
+    from .items import korean
+    if not korean.is_korean(text or ''):
+        return 0
+    try:
+        return len(korean.translate(text).unknown_lines)
+    except Exception:
+        return 0
+
+
+def partial(slots=None) -> dict:
+    """{slot: untranslated line count} of my registered gear (only slots with some)."""
+    out = {}
+    for slot, v in load().items():
+        if slots is not None and slot not in slots:
+            continue
+        n = unread_lines(v.get('text', ''))
+        if n:
+            out[slot] = n
+    return out

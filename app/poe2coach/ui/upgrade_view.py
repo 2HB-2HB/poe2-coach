@@ -165,6 +165,11 @@ class UpgradeView(tk.Toplevel):
                      + ', '.join(self._slot_ko(s) for s in res['unregistered'][:10]),
                      bg=COLORS['bg'], fg=COLORS['dim'], font=(FONT[0], 9), wraplength=px(680), justify='left').pack(
                 anchor='w', pady=(2, 0))
+        part = gear_store.partial()
+        if part:
+            tk.Label(self.steps, text='번역 못 한 옵션이 있는 칸 (그 줄은 계산에서 빠져서 숫자는 참고값): '
+                     + ', '.join(f'{self._slot_ko(k)} {n}줄' for k, n in part.items()),
+                     bg=COLORS['bg'], fg='#f0954a', font=(FONT[0], 9), wraplength=px(680), justify='left').pack(anchor='w')
         nt = [r for r in res['slots'] if r.verdict == 'no_target']
         if nt:
             tk.Label(self.steps, text='목표 빌드엔 이 칸이 비어 있어요: ' + ', '.join(self._slot_ko(r.slot) for r in nt),

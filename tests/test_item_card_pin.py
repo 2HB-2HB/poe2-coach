@@ -68,6 +68,43 @@ class Pin(unittest.TestCase):
         self.assertIsNone(tip.win)
         self.assertFalse(tip.pinned)
 
+    def test_new_items_close_a_pinned_card(self):
+        from poe2coach.ui.paperdoll import Paperdoll
+        doll = Paperdoll(self.root)
+        doll.pack()
+        item = types.SimpleNamespace(text='Rarity: RARE\nX\nVaal Wraps\n--------\n+10 to maximum Life\n')
+        doll.tip.show('Gloves', item, 10, 10)
+        doll.tip._alt_press()
+        doll.tip._alt_release()
+        self.assertTrue(doll.tip.pinned)
+        doll.set({})
+        self.assertIsNone(doll.tip.win)
+        self.assertFalse(doll.tip.pinned)
+
+    def test_focus_leaving_the_coach_unpins_sticky(self):
+        tip = self._tip()
+        tip._alt_press()
+        tip._alt_release()
+        top = tip.owner.winfo_toplevel()
+        orig = top.focus_get
+        top.focus_get = lambda: None                 # another program has the keyboard
+        try:
+            tip._focus_out(types.SimpleNamespace(widget=top), top)
+            self.root.after(100)
+            self.root.update()
+            time.sleep(0.1)
+            self.root.update()
+        finally:
+            top.focus_get = orig
+        self.assertIsNone(tip.win)
+
+    def test_has_mod_lines_are_shown(self):
+        from poe2coach.ui.paperdoll import item_lines
+        rows = [t for t, _k in item_lines('Rarity: UNIQUE\nX\nY\nHas Alt Variant: true\n--------\n'
+                                          'Has no Attribute Requirements\n+10 to maximum Life\n')]
+        self.assertTrue(any('Attribute' in r or '능력치' in r or '요구' in r for r in rows), rows)
+        self.assertFalse(any('Alt Variant' in r for r in rows))
+
     def test_escape_and_click_unpin(self):
         tip = self._tip()
         tip._alt_press()
