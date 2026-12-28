@@ -1,0 +1,232 @@
+{
+ "round": 6,
+ "answers": [
+  {
+   "id": "Q1",
+   "question": "상위 에센스가 붙은 아이템에 완벽한 에센스나 합금이 거절되나",
+   "status": "거의 확인",
+   "answer": "제작 옵션이 있는 칼에 완벽한 마모의 에센스가 거절되고, 룬으로 늘린 두 칸이 찬 무기에도 완벽한 가속의 에센스가 거절됨. 첫 제작 옵션이 상위 에센스였는지는 영상에서 안 밝힘. 상위 에센스 뒤에 아스트리드 룬을 끼우고 받아들여진 영상은 8개",
+   "evidence": [
+    {
+     "video": "y9XX0TvbP80",
+     "at": "07:05, 12:28"
+    },
+    {
+     "video": "itnMHGtLW9Q",
+     "at": "08:16"
+    },
+    {
+     "video": "UKWD7NLW6ow",
+     "at": "09:52"
+    },
+    {
+     "video": "04Ryp7aq8Yk",
+     "at": "26:21-30:34"
+    },
+    {
+     "video": "Z3SUGNgGlSk",
+     "at": "03:02"
+    },
+    {
+     "video": "WRiDxHv7tQE",
+     "at": "08:55"
+    },
+    {
+     "video": "qfDjUg7ufMM",
+     "at": "00:27"
+    },
+    {
+     "video": "bqGpejpYzo0",
+     "at": "14:13"
+    },
+    {
+     "video": "pioLXgyrdxw",
+     "at": "08:14"
+    }
+   ],
+   "touches": "crafted_limit, T02, T23"
+  },
+  {
+   "id": "Q2",
+   "question": "마법 아이템에 제련의 징표가 찍히나",
+   "status": "확인",
+   "answer": "마법 주얼에 찍어 재련했고 마법 등급이 유지됨. 세 등급 모두 마법에 된다는 설명. 피의 징표도 마법 무기에 찍힘",
+   "evidence": [
+    {
+     "video": "IA2DFEFVfP4",
+     "at": "08:30, 10:16-11:13"
+    },
+    {
+     "video": "pioLXgyrdxw",
+     "at": "11:53-13:47"
+    }
+   ],
+   "touches": "T10, T38, 검사기 가정 \"찍힌다\"와 같음"
+  },
+  {
+   "id": "Q3",
+   "question": "공개된 훼손 옵션을 절사가 어떻게 보나",
+   "status": "확인",
+   "answer": "다른 줄과 똑같이 그 옵션의 레벨로 봄. 가장 낮으면 지워지고, 더 낮은 줄이 있으면 남음",
+   "evidence": [
+    {
+     "video": "nzqnuB6cTZo",
+     "at": "06:09-07:15"
+    },
+    {
+     "video": "2XCNx-nGk_o",
+     "at": "09:49"
+    },
+    {
+     "video": "bL2fKUsnooQ",
+     "at": "04:32, 05:59"
+    }
+   ],
+   "touches": "whittling 규칙, T05, T08"
+  },
+  {
+   "id": "Q4",
+   "question": "분열 옵션이 있는 아이템에 분열의 오브를 또 쓸 수 있나",
+   "status": "아직 모름",
+   "answer": "시도한 영상 없음. 다만 균열의 에센스는 분열 옵션이 있는 목걸이에도 들어가서 분열 줄이 두 개가 됨",
+   "evidence": [
+    {
+     "video": "v3XNbKY28U4",
+     "at": "14:04-14:51"
+    }
+   ],
+   "touches": "fracture_twice"
+  },
+  {
+   "id": "Q5",
+   "question": "셉터에 장인의 오브가 되나",
+   "status": "아직 모름",
+   "answer": "셉터 소켓에 룬을 끼우는 건 나오지만 소켓을 어떻게 얻었는지는 안 나옴",
+   "evidence": [
+    {
+     "video": "04Ryp7aq8Yk",
+     "at": "26:21-30:34"
+    }
+   ],
+   "touches": "sockets"
+  },
+  {
+   "id": "Q6",
+   "question": "징표를 찍은 아이템에 분열의 오브를 쓴 뒤 재련할 수 있나",
+   "status": "확인",
+   "answer": "제련·피의 징표 모두 됨. 징표도 네 줄에 들어가서 오브가 징표를 고를 수 있음",
+   "evidence": [
+    {
+     "video": "pioLXgyrdxw",
+     "at": "19:12-20:51"
+    },
+    {
+     "video": "nMAnCiIoKEo",
+     "at": "10:31-12:55"
+    },
+    {
+     "video": "yBIqpyPJf84",
+     "at": "02:18-03:45"
+    }
+   ],
+   "touches": "T36. 주얼의 고대 액체 경멸(T35)은 여전히 모름"
+  },
+  {
+   "id": "Q7",
+   "question": "유동체가 분열·훼손 저항에도 되나, 등급은",
+   "status": "일부",
+   "answer": "보통 저항에서만 나옴. 종류와 함께 수치도 다시 굴러서 싼 신성한 오브처럼 씀. T1 저항이 카오스 저항 최고 수치로 바뀐 예 하나",
+   "evidence": [
+    {
+     "video": "nMAnCiIoKEo",
+     "at": "04:51-05:09, 11:28"
+    },
+    {
+     "video": "Zmk2sMr8oXc",
+     "at": "20:51"
+    }
+   ],
+   "touches": "T27"
+  },
+  {
+   "id": "Q8",
+   "question": "말소의 징조 + 카오스로 붙는 줄이 반대쪽에도 가나",
+   "status": "아직 모름",
+   "answer": "나온 영상은 모두 반대쪽이 꽉 차 있었음",
+   "evidence": [
+    {
+     "video": "bL2fKUsnooQ",
+     "at": "07:50-08:35"
+    }
+   ],
+   "touches": "T08"
+  },
+  {
+   "id": "Q9",
+   "question": "붙을 쪽이 꽉 찼을 때 완벽한 에센스·합금은 어느 쪽을 지우나",
+   "status": "확인",
+   "answer": "붙을 쪽에서만 지움. 징조가 없어도 됨",
+   "evidence": [
+    {
+     "video": "WRiDxHv7tQE",
+     "at": "04:13-04:34"
+    },
+    {
+     "video": "sB7DeMpTGaQ",
+     "at": "04:09, 24:32"
+    },
+    {
+     "video": "itnMHGtLW9Q",
+     "at": "09:46-11:19"
+    },
+    {
+     "video": "nMAnCiIoKEo",
+     "at": "16:01-16:25"
+    }
+   ],
+   "touches": "T06의 미확인 항목"
+  },
+  {
+   "id": "Q10",
+   "question": "아스트리드의 창의성 룬을 나중에 바꿀 수 있나",
+   "status": "확인",
+   "answer": "소켓에 묶여서 빼거나 덮을 수 없음(게임이 끼우기 전에 확인을 물음). 반대로 이미 끼운 철 룬을 아스트리드로 덮는 건 됨",
+   "evidence": [
+    {
+     "video": "UKWD7NLW6ow",
+     "at": "09:12-09:45"
+    },
+    {
+     "video": "bqGpejpYzo0",
+     "at": "13:43-14:13"
+    },
+    {
+     "video": "04Ryp7aq8Yk",
+     "at": "29:36-29:51"
+    }
+   ],
+   "touches": "T23의 미확인 항목"
+  },
+  {
+   "id": "Q11",
+   "question": "바알 주입기의 첫 번째는 안전한가",
+   "status": "작성자 두 명이 그렇다고 함",
+   "answer": "첫 주입기는 타락하지 않고 두 번째부터 타락할 수 있음. 여섯 개 중 두 개를 잃은 기록",
+   "evidence": [
+    {
+     "video": "prQjetKypAA",
+     "at": "02:46-03:12"
+    },
+    {
+     "video": "pioLXgyrdxw",
+     "at": "29:39"
+    },
+    {
+     "video": "Z3SUGNgGlSk",
+     "at": "04:13"
+    }
+   ],
+   "touches": "T17"
+  }
+ ]
+}
