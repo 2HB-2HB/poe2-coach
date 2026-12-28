@@ -1940,3 +1940,11 @@ DPS         실질 생존력         생명력         저항(화/냉/번)
 ## 2026-12-28 14:30 KST · v2.5.8 상세 확률표 수정 확인
 
 [e1d7523](https://github.com/2HB-2HB/poe2-coach/commit/e1d7523a6f092ea4c97e58710795582c9d1ec269) / [v2.5.8 릴리스](https://github.com/2HB-2HB/poe2-coach/releases/tag/v2.5.8) / [release CI 성공](https://github.com/2HB-2HB/poe2-coach/actions/runs/52224880073) 확인. 이전 12:31 검토 dd4528a의 P1이 [회신](https://github.com/2HB-2HB/poe2-coach/issues/1#issuecomment-8139256048)과 실제 diff에 반영되었다. `route_table`은 ilvl·기존 계열·목표 면을 먼저 거르고 공통 `floor_keep`를 호출하며, 재화 최소 ilvl이 초과하면 unusable/p=None으로 구별한다. 상세 UI도 사용 불가·미확인 확률·0%를 구분. 신규 회귀는 ilvl75 진주 반지 최고 희귀도 접두가 Perfect에서 0%가 아니고 실제 _pool에 후보가 있는지, ilvl49 Perfect 사용 불가를 검사한다. 배포 ZIP/EXE/해시/업데이트 파일 존재 확인. 2.5.8 새 화면은 제공되지 않았으므로 시각·설치·실제 게임 확률 확인은 미실시. 기존 P1 소스상 해결로 기록하며 확률 검증과 코치/시뮬의 전체 후보 ID 비교는 계속 별도 과제다. 기존 UI 개편 없음.
+
+## 2026-12-28 15:38 KST · 2.5.8 제작 재화 사전조건 불일치 (6차 독립 조사)
+소스 기준 e1d7523, 직접 게임/코치 실행은 미실행. [6차 제작 연구 §4](crafting-1.0.1/budget-checkpoint-06.md) 출처와 13개 데이터 검증 참고(앱 테스트로 간주 금지). 기존 코드/기본 브랜치를 수정하지 않음.
+
+- **P1 기본 표식·뼈 사용 가드:** craft_rules.json forgemark 기본 grade에 max_ilvl 64 누락, coach의 max 검사에 값 없음. sim.py 400~416은 forgemark 전용 min/max 검사 없음. Gnawed 64 상한/Ancient 40 최저도 sim.py 197~225에 검증 없음. [Forgemarks](https://poe2db.tw/us/Forgemarks), [Desecrated](https://poe2db.tw/us/Desecrated_Modifiers), [최저 사용 레벨](https://poe2db.tw/us/Minimum_Modifier_Level). 기본 64/65, 상위 34/35, 완벽 49/50, Gnawed 64/65, Ancient 39/40, Raw Bloodstone 별도 조건을 coach 및 simulator 양쪽으로 확인. 사용 불가 시 아이템/재화 변화 없음.
+- **P1 일반 에센스 접두·접미 및 rarity:** sim.py 387~395 Normal 허용 후 Rare 변경, 현행 개별 [에센스 설명](https://poe2db.tw/us/Essence)은 magic→rare. 해당 페이지 하단의 과거 설명과 충돌하므로 실제 재화 툴팁 기준. 일반/상위 magic만, Perfect/타락·특수 rare-replace 각각 별도. is_perfect는 Perfect/alloy만 검사, 룰 누락된 특수 재화는 지원 표시하거나 구별하지 못하면 차단. Greater Opulence의 Ring 확정은 S 15~18%이며 P rarity 16~19%와 별도. 데이터 요구 레벨과 item level 구분.
+- **P1 군주 징조 자격:** coach.py 1222~1252, sim.py 206~209 후보 여부만 확인; [lord omen](https://poe2db.tw/us/Desecrated_Modifiers) 실제 문구 Weapon or Jewellery. Armor/Jewel 계열에는 무조건 강제 보장 권유 금지; focus/shield 명확한 게임 호환 확인 전 보류. 검·덫·단검의 미작동은 1.0.1에서 수정. 군주 풀의 표시 이름과 raw tag 17건 불일치는 별도 데이터 검토 (코치는 표시 이름 사용하므로 런타임 오류 확정 아님). 기존 0/1을 실기 확률로 간주하지 않는다.
+- 제안: 공통 preflight 함수에서 희귀도, 종류, ilvl, mark/desecrated 상태, 면, 보호 가능 후보를 동일 검사. 사전조건 불충족·확률 미검증·0%를 분리. 소스 대조를 근거로 한 체크리스트이며 실기 검증 필요.
