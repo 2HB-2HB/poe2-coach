@@ -1428,6 +1428,15 @@ def follow_recipe(plan: Plan, recipe: dict | None, tier: str) -> int:
     if not steps:
         return -1
     st = plan.state
+    if st.unrevealed:
+        # the plan says "reveal first" (only that option): no recipe step may override it (review 3ba18f9);
+        # the next step is worked out from the copy taken after the reveal
+        plan.recipe_route = {'now': -1, 'check': 'reveal', 'step': None, 'matched': False}
+        return -1
+    if R.recorded(recipe) and any(s.side is None for s in st.slots):
+        # a line whose side the copy didn't give: the route can't be placed safely, ask for an advanced copy
+        plan.recipe_route = {'now': -1, 'check': 'unknown_side', 'step': None, 'matched': False}
+        return -1
     free = st.free('prefix') + st.free('suffix') if st.rarity != 'Normal' else 6
     if R.is_real(recipe):
         # real route: follow its order, including '체크 → 계속 / 리셋' gates (research 2026-12-19)

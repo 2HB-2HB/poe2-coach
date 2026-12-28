@@ -213,6 +213,36 @@ class Page(unittest.TestCase):
         CraftPage._route_card(plan, a, r)
         self.assertIn('끝', a['now'])
 
+    def test_reveal_first_wins_over_the_recipe(self):
+        from poe2coach.craft import coach
+        from poe2coach.ui.page_craft import CraftPage
+        r = next(x for x in R.all_recipes() if x['id'] == 'r101_ring_chaos_spell_high')
+        tg = [coach.Target('IncreasedChaosDamage', 'prefix'), coach.Target('IncreasedCastSpeed', 'suffix'),
+              coach.Target('훼손:Kurgal:IncreasedSpellDamageOnFullEnergyShield', 'prefix')]
+        fr = RING.replace('{ Prefix Modifier "Vile"', '{ Fractured Prefix Modifier "Vile"')
+        hidden = fr + '{ Desecrated Suffix Modifier }\nUnrevealed Desecrated Suffix\n'
+        from poe2coach.items import reader
+        for text, reveal in ((hidden, True), (fr, False)):
+            plan = coach.plan(coach.analyze(reader.read(text), tg))
+            now = coach.follow_recipe(plan, r, r['tiers'][0]['tier'])
+            a = coach.short(plan)
+            CraftPage._route_card(plan, a, r)
+            if reveal:
+                self.assertEqual(now, -1)
+                self.assertEqual(plan.recipe_route['check'], 'reveal')
+                self.assertIn('공개', a['now'])                                # the coach's reveal card, untouched
+            else:
+                self.assertNotEqual(plan.recipe_route.get('check'), 'reveal')   # control: route followed again
+        # a line whose side the copy didn't give: no recipe step, ask for an advanced copy
+        st = coach.analyze(reader.read(fr), tg)
+        st.slots.append(coach.Slot(None, None, '+7 to something'))
+        plan = coach.plan(st)
+        self.assertEqual(coach.follow_recipe(plan, r, r['tiers'][0]['tier']), -1)
+        self.assertEqual(plan.recipe_route['check'], 'unknown_side')
+        a = coach.short(plan)
+        CraftPage._route_card(plan, a, r)
+        self.assertIn('고급 복사', a['now'])
+
 
 RING = ('Item Class: Rings\nRarity: Rare\nTest Finger\nPearl Ring\n--------\nItem Level: 82\n--------\n'
         '10% increased Cast Speed (implicit)\n--------\n'

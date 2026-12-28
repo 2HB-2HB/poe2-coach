@@ -45,6 +45,9 @@ ROUTE_STATE = {
               '채우는 중인지). 맞는 단계를 직접 보고 하세요.',
     'fracture_miss': '분열이 원하는 줄에 안 붙었어요: 이 제작법대로는 계속할 수 없어요. 지금 상태로 쓰거나, 팔거나, '
                      '목표를 바꾸거나, 새 베이스로 가요.',
+    'reveal': '공개 안 된 훼손 옵션이 있어요: 제작법 다음 단계는 영혼의 우물에서 공개하고 다시 복사한 뒤에 정해요.',
+    'unknown_side': '접두인지 접미인지 모르는 옵션이 있어요: 제작법 단계를 정할 수 없어요. 고급 복사(Ctrl+Alt+C)로 다시 '
+                    '읽어 주세요.',
     'no_core': '분열로 잠글 핵심 옵션이 아직 없어요 (훼손 옵션은 분열 안 돼요): 신성·분열의 오브를 쓰지 말고, 핵심 옵션을 '
                '먼저 얻거나 다른 베이스로 가요.',
     'breach_need_prefix': '균열의 에센스가 지울 접두가 없어요 (분열된 접두 말고 버릴 접두 필요): 먼저 접두를 하나 채워 '
@@ -1069,6 +1072,11 @@ class CraftPage(ttk.Frame):
                      'breach_risk': '균열의 에센스: 지킬 접두가 지워질 수 있음 (직접 결정)',
                      'breach_stuck': '균열의 에센스를 쓸 수 없는 상태'}[rt['check']]
             a.update(now=short, why=ROUTE_STATE[rt['check']], uses=[], odds='', ok='', fail='', rare='')
+            return
+        if rt and rt.get('check') == 'reveal':
+            return                                        # the coach's own "reveal first" card stays as it is
+        if R.recorded(r) and rt and not a.get('done') and rt.get('check') == 'unknown_side':
+            a.update(now='고급 복사로 다시 읽기', why=ROUTE_STATE['unknown_side'], uses=[], odds='', ok='', fail='', rare='')
             return
         if R.recorded(r) and rt and not a.get('done') and rt.get('check') == 'unsure':
             a['why'] = ROUTE_STATE['unsure'] + ('\n' + a['why'] if a.get('why') else '')
