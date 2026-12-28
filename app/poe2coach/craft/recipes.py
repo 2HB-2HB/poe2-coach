@@ -327,27 +327,58 @@ def route_now(steps: list, rarity: str, n_mods: int, free: int, met: int, wanted
     return now, None
 
 
+BREACH_GROUP = 'LocalMaximumQuality'      # Essence of the Breach: "+20% to Maximum Quality", fractured + crafted
+
+
+def route_marks(state) -> dict:
+    """What the copy says about where a recorded fracture / Breach route stands (review a439ce9): how many lines
+    a Fracturing Orb could hit (not desecrated, not fractured), whether a fractured line from the orb (not the
+    Breach line) is a wanted one, whether the crafted slot holds the Breach line or something else."""
+    slots = [s for s in state.slots if s.side in ('prefix', 'suffix')]
+    wanted = [t for t in state.targets if not t.optional]
+    base = state.base.name
+
+    def is_wanted(s):
+        return any(t.met_by(base, s.mod) for t in wanted)
+    orb = [s for s in slots if s.fractured and not s.crafted]
+    breach = [s for s in slots if s.crafted and s.mod is not None and s.mod.group == BREACH_GROUP]
+    other = [s for s in slots if s.crafted and s not in breach]
+    return {'fracturable': sum(1 for s in slots if not s.fractured and not s.desecrated and not s.unrevealed),
+            'fractured': bool(orb), 'fracture_ok': any(is_wanted(s) for s in orb),
+            'breach': bool(breach), 'crafted_full': len(other) + len(breach) >= state.crafted_cap,
+            'crafted_other': bool(other)}
+
+
 def _route_marked(steps, kinds, checks, optional, free, met, wanted, marks):
-    """route_now for a recorded route with fracture / Breach steps (Rare items). Returns (step, check),
-    (-1, 'unsure') when the item's state can't tell two steps apart, or None to fall back."""
+    """route_now for a recorded route with fracture / Breach steps (Rare items). Returns (step, check) where check
+    may also be 'unsure' (the copy can't tell two steps apart), 'fracture_miss' (the orb locked a line that isn't
+    wanted) or 'crafted_full' (another crafted line holds the slot Breach needs); -1 step in those cases. None =
+    fall back to the plain rules."""
     ops = [s.get('op') for s in steps]
     ok = [not checks[i] and not optional[i] for i in range(len(steps))]
     frac = next((i for i, o in enumerate(ops) if o == 'fracture'), None)
     breach = next((i for i, o in enumerate(ops) if o == 'breach'), None)
     to_rare = next((i for i in range(len(steps)) if ok[i] and kinds[i]['to_rare'] and ops[i] != 'breach'), -1)
-    fractured, crafted = bool(marks.get('fractured')), bool(marks.get('crafted'))
-    if frac is not None and not fractured:
-        # before the fracture: fill (first fill template), then the steps leading to the fracture
-        if free > 0:
-            i = next((i for i in range(to_rare + 1, frac) if ok[i] and kinds[i]['add']), None)
-            if i is not None:
-                return i, None
+    if frac is not None and not marks.get('fractured'):
+        # before the fracture: fill until exactly 4 lines the orb can hit (desecrated ones don't count), then stop
+        n = marks.get('fracturable')
+        enough = n >= 4 if n is not None else free == 0
+        if not enough:
+            if free > 0:
+                i = next((i for i in range(to_rare + 1, frac) if ok[i] and kinds[i]['add']), None)
+                if i is not None:
+                    return i, None
+            return -1, 'unsure'
         last_add = max((i for i in range(to_rare + 1, frac) if ok[i] and kinds[i]['add']), default=to_rare)
         i = next((i for i in range(last_add + 1, frac + 1) if ok[i]), frac)
         return i, None
+    if frac is not None and not marks.get('fracture_ok', True):
+        return -1, 'fracture_miss'
     floor = frac if frac is not None else to_rare
     if breach is not None and breach > floor:
-        if not crafted:
+        if not marks.get('breach', marks.get('crafted')):
+            if marks.get('crafted_full'):
+                return -1, 'crafted_full'
             return breach, None
         floor = breach
     loop = [i for i in range(floor + 1, len(steps)) if ops[i] in ('annul_down', 'chaos_one')]

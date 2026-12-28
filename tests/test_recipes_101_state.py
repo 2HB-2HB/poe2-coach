@@ -41,25 +41,64 @@ class Marks(unittest.TestCase):
         second_fill = len(ops) - 1 - ops[::-1].index('exalt_fill')
         self.assertLess(first_fill, second_fill)
 
-        def at(free, fr, cr, met=1, wanted=4):
-            return R.route_now(s, 'Rare', 6 - free, free, met, wanted, {'fractured': fr, 'crafted': cr})
-        self.assertEqual(at(2, False, False), (first_fill, None))             # before the fracture: first fill
-        now, _ = at(0, False, False)
-        self.assertEqual(ops[now], 'divine')                                    # full: the way to the fracture
-        self.assertEqual(ops[at(0, True, False)[0]], 'breach')                  # fractured, slot unused: Breach
-        self.assertEqual(at(2, True, True), (-1, 'unsure'))                     # rolling or refilling: can't tell
-        self.assertEqual(at(0, True, True)[1], 'stop')
-        self.assertGreater(at(0, True, True)[0], ops.index('breach'))
+        def at(free, n=None, fr=False, ok=True, br=False, full=False, met=1, wanted=4):
+            m = {'fracturable': 6 - free if n is None else n, 'fractured': fr, 'fracture_ok': ok, 'breach': br,
+                 'crafted_full': full}
+            return R.route_now(s, 'Rare', 6 - free, free, met, wanted, m)
+        self.assertEqual(at(3), (first_fill, None))                            # 3 lines: fill
+        self.assertEqual(ops[at(2)[0]], 'divine')                               # 4 lines the orb can hit: stop
+        self.assertEqual(ops[at(1)[0]], 'divine')                               # 5: no more exalts either
+        self.assertEqual(at(2, n=3), (first_fill, None))                        # one is desecrated: 3 count
+        self.assertEqual(ops[at(0, fr=True)[0]], 'breach')                      # fractured, slot unused: Breach
+        self.assertEqual(at(0, fr=True, ok=False), (-1, 'fracture_miss'))       # orb locked an unwanted line
+        self.assertEqual(at(0, fr=True, full=True), (-1, 'crafted_full'))       # another crafted line holds it
+        self.assertEqual(at(2, fr=True, br=True), (-1, 'unsure'))               # rolling or refilling: can't tell
+        self.assertEqual(at(0, fr=True, br=True)[1], 'stop')
+        self.assertGreater(at(0, fr=True, br=True)[0], ops.index('breach'))
         # no marks given (built-in recipes): old behaviour
         self.assertEqual(R.route_now(s, 'Rare', 4, 2, 1, 4)[0], first_fill)
 
     def test_staff_route_without_breach(self):
         s = steps('r101_quarterstaff_critical_attack_high')
         ops = [x['op'] for x in s]
-        r = R.route_now(s, 'Rare', 4, 2, 1, 4, {'fractured': False, 'crafted': False})
+        m = {'fracturable': 3, 'fractured': False}
+        r = R.route_now(s, 'Rare', 3, 3, 1, 4, m)
         self.assertEqual(ops[r[0]], 'exalt_fill')
         self.assertLess(r[0], ops.index('fracture'))
-        self.assertEqual(R.route_now(s, 'Rare', 4, 2, 1, 4, {'fractured': True, 'crafted': False}), (-1, 'unsure'))
+        m = {'fracturable': 3, 'fractured': True, 'fracture_ok': True}
+        self.assertEqual(R.route_now(s, 'Rare', 4, 2, 1, 4, m), (-1, 'unsure'))
+
+    def test_marks_from_real_copies(self):
+        from poe2coach.craft import coach
+        from poe2coach.items import reader
+        head = ('Item Class: Rings\nRarity: Rare\nTest Finger\nPearl Ring\n--------\nItem Level: 82\n--------\n'
+                '10% increased Cast Speed (implicit)\n--------\n')
+        chaos = '{ Prefix Modifier "Vile" (Tier: 1) }\n37(35-40)% increased Chaos Damage'
+        cold = '{ Prefix Modifier "Crystalline" (Tier: 1) }\n39(35-40)% increased Cold Damage'
+        cast = '{ Suffix Modifier "of Legerdemain" (Tier: 1) }\n20(19-20)% increased Cast Speed'
+        fire = '{ Suffix Modifier "of Magma" (Tier: 2) }\n+40(36-40)% to Fire Resistance'
+        spell = ('{ Desecrated Prefix Modifier "Kurgal" (Tier: 1) }\n'
+                 '18(15-25)% increased Spell Damage while on Full Energy Shield')
+        breach = '{ Fractured Crafted Prefix Modifier "Breachlord\'s" }\n+20% to Maximum Quality'
+        tg = [coach.Target('IncreasedChaosDamage', 'prefix'), coach.Target('IncreasedCastSpeed', 'suffix'),
+              coach.Target('FireResistance', 'suffix'),
+              coach.Target('훼손:Kurgal:IncreasedSpellDamageOnFullEnergyShield', 'prefix')]
+
+        def marks(*lines):
+            return R.route_marks(coach.analyze(reader.read(head + '\n'.join(lines) + '\n'), tg))
+        m = marks(chaos, cold, cast, fire)
+        self.assertEqual((m['fracturable'], m['fractured']), (4, False))
+        self.assertEqual(marks(chaos, spell, cast, fire)['fracturable'], 3)    # desecrated not counted
+        m = marks(chaos.replace('{ Prefix', '{ Fractured Prefix'), cold, cast, fire)
+        self.assertTrue(m['fractured'] and m['fracture_ok'])
+        m = marks(chaos, cold.replace('{ Prefix', '{ Fractured Prefix'), cast, fire)
+        self.assertTrue(m['fractured'])
+        self.assertFalse(m['fracture_ok'])                                     # the unwanted line got locked
+        m = marks(chaos.replace('{ Prefix', '{ Fractured Prefix'), breach, cast, fire)
+        self.assertTrue(m['breach'] and m['fractured'] and m['fracture_ok'])   # Breach line is not the orb's
+        m = marks(chaos.replace('{ Prefix', '{ Fractured Prefix'), cast.replace('{ Suffix', '{ Crafted Suffix'), fire)
+        self.assertFalse(m['breach'])
+        self.assertTrue(m['crafted_full'])                                     # another crafted line: no Breach
 
     def test_one_side_lord_reserve_text(self):
         for x in steps('r101_ring_chaos_spell_high'):
@@ -115,6 +154,38 @@ class Page(unittest.TestCase):
         self.assertEqual(len(self.stars()), hi)
         self.assertEqual(p._recipe()['id'], 'r101_quarterstaff_critical_attack_high')
         self.assertFalse(p.recipe_blocked)
+
+
+    def test_top_card_follows_the_recorded_step(self):
+        from poe2coach.craft import coach
+        from poe2coach.ui.page_craft import CraftPage
+        p = self.p
+        p.receive(RING)
+        r = next(x for x in R.all_recipes() if x['id'] == 'r101_ring_chaos_spell_high')
+        p.recipe_pick.current(p.recipe_list.index(r) + 1)
+        p._recipe_changed(run=False)
+        tg = [coach.Target('IncreasedChaosDamage', 'prefix'), coach.Target('IncreasedCastSpeed', 'suffix'),
+              coach.Target('FireResistance', 'suffix'),
+              coach.Target('훼손:Kurgal:IncreasedSpellDamageOnFullEnergyShield', 'prefix')]
+        plan = coach.plan(coach.analyze(p.item, tg))
+        coach.follow_recipe(plan, r, p._tier())
+        self.assertEqual(plan.recipe_route['step']['op'], 'divine')        # 4 lines: stop filling
+        a = coach.short(plan)
+        CraftPage._route_card(plan, a, r)
+        self.assertIn('제작법', a['now'])
+        self.assertNotIn('훼손', a['now'])                                  # not the coach's loose bone pick
+        plan.recipe_route = {'now': -1, 'check': 'fracture_miss'}
+        a = coach.short(plan)
+        CraftPage._route_card(plan, a, r)
+        self.assertIn('끝', a['now'])
+
+
+RING = ('Item Class: Rings\nRarity: Rare\nTest Finger\nPearl Ring\n--------\nItem Level: 82\n--------\n'
+        '10% increased Cast Speed (implicit)\n--------\n'
+        '{ Prefix Modifier "Vile" (Tier: 1) }\n37(35-40)% increased Chaos Damage\n'
+        '{ Prefix Modifier "Crystalline" (Tier: 1) }\n39(35-40)% increased Cold Damage\n'
+        '{ Suffix Modifier "of Legerdemain" (Tier: 1) }\n20(19-20)% increased Cast Speed\n'
+        '{ Suffix Modifier "of Magma" (Tier: 2) }\n+40(36-40)% to Fire Resistance\n')
 
 
 if __name__ == '__main__':

@@ -1435,8 +1435,7 @@ def follow_recipe(plan: Plan, recipe: dict | None, tier: str) -> int:
         # room that still helps: free slots on the sides of the wanted mods still missing
         sides = {t.side for t in st.missing()} if st.rarity != 'Normal' else set()
         room = sum(st.free(sd) for sd in sides if sd in ('prefix', 'suffix')) if sides else free
-        marks = {'fractured': any(s.fractured for s in st.slots),
-                 'crafted': st.crafted_count() > 0} if R.recorded(recipe) else None
+        marks = R.route_marks(st) if R.recorded(recipe) else None
         now, check = R.route_now(steps, st.rarity, n_mods, room, len(st.met()), len(st.targets), marks)
         plan.recipe_route = {'now': now, 'check': check, 'step': steps[now] if now >= 0 else None,
                              'matched': False, 'free': free}

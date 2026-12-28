@@ -39,6 +39,16 @@ def datastore_ko(name):
     return _ko_name(name) or name or '?'
 
 
+# recorded routes: states the copy can't place on one step (recipes.route_now), said instead of a ▶ step
+ROUTE_STATE = {
+    'unsure': '현재 단계 미확인: 복사본으로는 어느 단계인지 몰라요 (예: 카오스로 한 줄을 굴리는 중인지, 끝내고 다시 '
+              '채우는 중인지). 맞는 단계를 직접 보고 하세요.',
+    'fracture_miss': '분열이 원하는 줄에 안 붙었어요: 이 제작법대로는 계속할 수 없어요. 지금 상태로 쓰거나, 팔거나, '
+                     '목표를 바꾸거나, 새 베이스로 가요.',
+    'crafted_full': '제작 칸에 다른 제작 옵션이 있어서 균열의 에센스를 쓸 수 없어요 (제작 옵션은 1개, 아스트리드의 '
+                    '창의성 룬이면 2개). 이 제작법대로는 계속할 수 없어요.',
+}
+
 class CraftPage(ttk.Frame):
     title = '제작 코치'
     icon = 'craft'
@@ -622,9 +632,9 @@ class CraftPage(ttk.Frame):
         if why:
             o.line('  ! 이 아이템엔 안 맞는 제작법이에요: ' + why, 'warn')
         now = getattr(self, 'recipe_now', -1)
-        if (getattr(getattr(self, 'last_plan', None), 'recipe_route', None) or {}).get('check') == 'unsure':
-            o.line('  현재 단계 미확인: 카오스로 한 줄을 굴리는 중인지, 다 끝내고 다시 채우는 중인지 복사본으론 몰라요. '
-                   '맞는 단계를 직접 보고 하세요.', 'warn')
+        why = ROUTE_STATE.get((getattr(getattr(self, 'last_plan', None), 'recipe_route', None) or {}).get('check'))
+        if why:
+            o.line('  ' + why, 'warn')
         for sv in (R.steps_view(r, tier, None, getattr(self, '_recipe_base', '')) if steps else []):
             sv.now = sv.index - 1 == now
             mark = '▶' if sv.now else f'{sv.index}.'
@@ -1038,6 +1048,13 @@ class CraftPage(ttk.Frame):
         its number, its stop point and its fixed warnings (Vaal, roll runes). Above the low budget the 💎 fix
         (omen + orb, whittling...) is offered first: good gear isn't always "cheapest = new base"."""
         rt = plan.recipe_route
+        if R.recorded(r) and rt and not a.get('done') and rt.get('check') in ('fracture_miss', 'crafted_full'):
+            a.update(now='이 제작법은 여기서 끝: 쓰거나, 팔거나, 목표를 바꾸거나, 새 베이스', why=ROUTE_STATE[rt['check']],
+                     uses=[], odds='', ok='', fail='', rare='', reset=True)
+            return
+        if R.recorded(r) and rt and not a.get('done') and rt.get('check') == 'unsure':
+            a['why'] = ROUTE_STATE['unsure'] + ('\n' + a['why'] if a.get('why') else '')
+            return
         if not R.is_real(r) or not rt or rt.get('now', -1) < 0 or a.get('done'):
             return
         step, n = rt['step'], rt['now'] + 1
@@ -1058,6 +1075,13 @@ class CraftPage(ttk.Frame):
                      rare='', reset=True)
             return
         if not rt.get('matched'):
+            if R.recorded(r):
+                # recorded route: its next move (e.g. stop at 4 lines and fracture) is the answer even when the coach
+                # has no option for it - never a loose exalt / bone the route doesn't do here (review a439ce9)
+                t = step['do']
+                t = t.split(':')[0] if ':' in t[:40] else (t[:40] + '…' if len(t) > 40 else t)
+                a.update(now=f'제작법 {n}단계: ' + t, why=step['do'] + fix_line,
+                         uses=[], odds='', ok=step.get('on_success', ''), fail=step.get('on_fail', ''), rare='')
             return
         head = f'제작법 {n}단계: {step["do"]}'
         if rt.get('check'):
@@ -1266,8 +1290,8 @@ class CraftPage(ttk.Frame):
             rt = plan.recipe_route if plan is not None else {}
             if rt.get('blocked'):
                 o.line('이 아이템엔 안 맞는 제작법이라 보기만 해요 (지금 할 것에 안 씀): ' + rt['blocked'], 'warn')
-            elif rt.get('check') == 'unsure':
-                o.line('현재 단계 미확인: 카오스 반복 중인지, 끝내고 다시 채우는 중인지 복사본으론 몰라요.', 'warn')
+            elif ROUTE_STATE.get(rt.get('check')):
+                o.line(ROUTE_STATE[rt['check']], 'warn')
             failed = rt.get('check') is False
             stop = rt.get('check') == 'stop'
             st = plan.state if plan is not None else None
