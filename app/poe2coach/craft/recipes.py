@@ -348,9 +348,10 @@ def route_marks(state) -> dict:
     can = [s for s in slots if not s.fractured and not s.desecrated and not s.unrevealed]
     # Breach goes in as a prefix and removes one of the prefixes the sim / game may pick: every non-fractured
     # prefix, desecrated or unrevealed ones included (review 9cf9fd2). Safe only when every one of them is a line
-    # to lose; an unrevealed one counts as kept (unknown).
+    # to lose.
     cands = [s for s in slots if s.side == 'prefix' and not s.fractured]
-    kept = [s for s in cands if s.unrevealed or is_kept(s)]
+    # a line whose mod the data can't name (mod None) is never "to lose": unknown counts as kept (review d355af8)
+    kept = [s for s in cands if s.unrevealed or s.mod is None or is_kept(s)]
     if not cands:
         bp = 'need_prefix' if state.free('prefix') > 0 else 'stuck'
     elif not kept:

@@ -60,6 +60,9 @@ class Marks(unittest.TestCase):
         for bp in ('need_prefix', 'stuck', 'protect', 'risk'):
             self.assertEqual(R.route_now(s, 'Rare', 4, 2, 1, 4, dict(base, breach_prefix=bp)), (-1, 'breach_' + bp))
         self.assertEqual(ops[R.route_now(s, 'Rare', 4, 2, 1, 4, dict(base, breach_prefix='safe'))[0]], 'breach')
+        self.assertEqual(at(2, fr=True, br=True), (-1, 'unsure'))               # rolling or refilling: can't tell
+        self.assertEqual(at(0, fr=True, br=True)[1], 'stop')
+        self.assertGreater(at(0, fr=True, br=True)[0], ops.index('breach'))
         # no marks given (built-in recipes): old behaviour
         self.assertEqual(R.route_now(s, 'Rare', 4, 2, 1, 4)[0], first_fill)
 
@@ -117,6 +120,11 @@ class Marks(unittest.TestCase):
         self.assertEqual(marks(fchaos, rar, cold, cast, fire)['breach_prefix'], 'risk')    # mixed 3P (review)
         tg.pop()
         self.assertEqual(marks(fchaos, spell, cold, cast, fire)['breach_prefix'], 'risk')  # must-have Kurgal P
+        odd = '{ Prefix Modifier "Strange" (Tier: 1) }\n+7 to Nonsense That Matches No Mod'
+        st = coach.analyze(reader.read(head + '\n'.join([fchaos, odd, cast, fire]) + '\n'), tg)
+        self.assertTrue(any(x.side == 'prefix' and x.mod is None for x in st.slots))   # side known, mod unknown
+        self.assertEqual(R.route_marks(st)['breach_prefix'], 'protect')       # unknown line is never 'to lose'
+        self.assertEqual(marks(fchaos, odd, cold, cast, fire)['breach_prefix'], 'risk')
         hidden = '{ Desecrated Prefix Modifier }\nUnrevealed Desecrated Prefix'
         self.assertEqual(marks(fchaos, hidden, cold, cast, fire)['breach_prefix'], 'risk')  # unknown = kept
         m = marks(chaos.replace('{ Prefix', '{ Fractured Prefix'), breach.replace('Fractured Crafted', 'Crafted'),
