@@ -17,7 +17,7 @@ class RealRoutes(unittest.TestCase):
     def test_every_real_recipe_has_routes_as_tiers(self):
         from poe2coach.craft import recipes as R
         real = [r for r in R.all_recipes() if R.is_real(r)]
-        self.assertEqual(len(real), 14)
+        self.assertEqual(len([r for r in real if not R.recorded(r)]), 14)     # + recorded real crafts (2.6.4)
         for r in real:
             self.assertTrue(r['tiers'])
             for t in r['tiers']:

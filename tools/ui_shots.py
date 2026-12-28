@@ -157,6 +157,17 @@ def main():
             cp.save_targets()
             cp.fill_targets()
             cp.advise()
+            rid = os.environ.get('POE2COACH_SHOT_RECIPE')     # show one built-in recipe (by id) for this item
+            if rid:
+                ids = [r['id'] for r in cp.recipe_list]
+                if rid in ids:
+                    cp._recipe_user = True
+                    cp.recipe_pick.current(ids.index(rid) + 1)
+                    cp._recipe_changed()
+                    cp.open_secs = set(cp.open_secs) | {'제작법 자세히 (출처·베이스·목표)', '제작법 출처·베이스·목표'}
+                    cp.open_secs -= {'아이템 상태'}
+                    cp.advise()
+                    root.update()
             shot(root, '95_제작코치_' + spec.get('name', '아이템'))
         except Exception as exc:                    # noqa: BLE001
             print('craft item:', exc)

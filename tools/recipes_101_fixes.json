@@ -1,0 +1,37 @@
+{
+ "source": {"branch": "research/crafting-1.0.1", "commit": "07cbefd", "files": ["data/recipes.json", "data/templates.json", "data/cases.json"], "taken": "2026-12-28", "game_patch": "1.0.1"},
+ "notes": [
+  "실제 제작 기록 = 누군가 이 부위·용도·자본으로 실제로 만든 기록이 있다는 뜻이에요. 우리가 게임에서 해 본 건 아니에요.",
+  "재료값은 시도 1번 기준이에요 (베이스 값·다시 하기는 빠짐). 확률과 기대 횟수는 공개된 값이 없어서 미확인이에요."
+ ],
+ "unconfirmed_methods": ["V01", "V04", "V06", "V08", "V12", "T36"],
+ "remove_bases": [
+  {"recipes": ["quarterstaff.critical_attack.high", "quarterstaff.lightning_attack.high"], "bases": ["Dreaming Quarterstaff"],
+   "why": "기본 치명타 확률이 0%라 치명타가 꼭 필요한 제작법에 안 맞아요 (비교 문서 D6)",
+   "source": "https://github.com/PathOfBuildingCommunity/PathOfBuilding-PoE2/blob/cce19dded62c037ef570ebbcb7080dc18adb83cb/src/Data/Bases/quarterstaff.lua (CritChanceBase = 0)"}
+ ],
+ "warnings": [
+  {"recipes": ["quarterstaff.physical_attack.mid", "quarterstaff.fire_attack.mid", "quarterstaff.cold_attack.mid", "quarterstaff.lightning_attack.mid"],
+   "text": "드리밍 육척봉(Dreaming Quarterstaff)은 기본 치명타가 0%예요. 치명타 옵션을 쓸 거면 다른 베이스로.",
+   "why": "치명타가 선택인 제작법에는 주의 문구 (비교 문서 D6)",
+   "source": "https://github.com/PathOfBuildingCommunity/PathOfBuilding-PoE2/blob/cce19dded62c037ef570ebbcb7080dc18adb83cb/src/Data/Bases/quarterstaff.lua"},
+  {"recipes": ["staff.fire_spell.low", "staff.fire_spell.mirror"],
+   "text": "이 지팡이 베이스들엔 목표 스킬 레벨 옵션이 안 붙어요: Druidic, Gelid, Icicle, Paralysing, Reaping, Rending, Voltaic Staff.",
+   "why": "베이스마다 막힌 옵션이 달라요 (비교 문서 D5, compare/results_base_blocks.json)",
+   "source": "https://github.com/PathOfBuildingCommunity/PathOfBuilding-PoE2/commit/cce19dded62c037ef570ebbcb7080dc18adb83cb"},
+  {"recipes": ["staff.cold_spell.mirror"],
+   "text": "이 지팡이 베이스들엔 목표 스킬 레벨 옵션이 안 붙어요: Ashen, Druidic, Paralysing, Pyrophyte, Reaping, Rending, Voltaic Staff.",
+   "why": "베이스마다 막힌 옵션이 달라요 (비교 문서 D5, compare/results_base_blocks.json)",
+   "source": "https://github.com/PathOfBuildingCommunity/PathOfBuilding-PoE2/commit/cce19dded62c037ef570ebbcb7080dc18adb83cb"}
+ ],
+ "research_fixes": [
+  {"file": "data/cases.json", "case": "w2-focus-spell-level-01", "field": "steps[2].currency",
+   "was": "Crimson Iron (진홍철)", "now": "Scarlet Hide (다홍색 가죽), 아이템 레벨 65 이상이면 Incurable Hide / Undying Hide",
+   "why": "철 징표는 무기·화살통, 가죽 징표는 방어구·허리띠에 찍어요. 집중구는 방어구예요 (비교 문서 D4). 65개 제작법에는 이 사례가 연결되어 있지 않아 코치 데이터는 바뀌지 않아요.",
+   "source": "https://poe2db.tw/us/Scarlet_Hide , https://poe2db.tw/us/Crimson_Iron"},
+  {"file": "data/rules.json", "rule": "crafted_limit", "field": "sources",
+   "was": "dcinside 1342519 = player_report", "now": "dcinside 1342519 = 간접 근거 (룬을 먼저 끼웠다는 기록이지 규칙을 적은 글이 아님); conquestcapped 제작 가이드(12-13)를 근거로 둠 (이미 목록에 있음)",
+   "why": "비교 문서 D1",
+   "source": "https://conquestcapped.com/guides/path-of-exile-2/crafting/"}
+ ]
+}

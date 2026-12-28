@@ -14,7 +14,9 @@ from .. import datastore
 TIER_KO = {'budget': '간단', 'cheap': '저예산', 'mid': '중간', 'high': '고급',
            # real_* routes (research 2026-12-19: the ways people actually craft)
            'endgame_perfect': '완벽 재화', 'abyssal': '훼손', 'conqueror_reforge': '정복자 재련',
-           'fracture_chaos': '분열 + 카오스'}
+           'fracture_chaos': '분열 + 카오스',
+           # recipes with a recorded real craft (research crafting-1.0.1, data/recipes_101.json)
+           'r101_low': '저자본', 'r101_mid': '중자본', 'r101_high': '고자본', 'r101_mirror': '미러급'}
 # how much the player wants to spend: low while levelling, no limit for endgame gear (user, 2026-12-19:
 # "레벨업 단계때는 싼 아이템 제작하겠지만 결국은 좋은 아이템을 제작하긴 해야")
 BUDGETS = ('auto', 'low', 'normal', 'max')
@@ -22,7 +24,8 @@ BUDGET_KO = {'auto': '자동 (레벨에 맞춰)', 'low': '저예산', 'normal': 
 BUDGET_RANK = {'budget': 0, 'cheap': 0,
                'mid': 1, 'abyssal': 1, 'fracture_chaos': 1, 'hysteria_prefix': 1,
                'high': 2, 'endgame_perfect': 2, 'conqueror_reforge': 2, 'astrid_battle': 2,
-               'perfect_enhancement': 2}
+               'perfect_enhancement': 2,
+               'r101_low': 0, 'r101_mid': 1, 'r101_high': 2, 'r101_mirror': 2}
 ENDGAME_LEVEL = 65          # maps open around here: from now on gear is made to keep
 
 
@@ -58,16 +61,32 @@ MARTIAL = {'Two Hand Mace', 'One Hand Mace', 'Spear', 'Crossbow', 'Flail', 'Two 
 @lru_cache(maxsize=1)
 def data():
     d = datastore.load('recipes.json')
+    extra = datastore.load('recipes_101.json') or {}
+    if extra.get('recipes'):
+        d = dict(d)                       # recipes with a recorded real craft go after the built-in ones
+        d['recipes'] = list(d['recipes']) + [r for r in extra['recipes'] if r['id'] not in {x['id'] for x in d['recipes']}]
+        d['glossary'] = {**extra.get('glossary', {}), **d['glossary']}
+        d['essences'] = {**extra.get('essences', {}), **d['essences']}
     for r in d['recipes']:
         _normalize(r)
     return d
+
+
+def recorded(recipe) -> bool:
+    """A recipe from the research's recorded real crafts (someone made it for this slot/purpose/budget)."""
+    return bool(recipe and recipe.get('r101'))
+
+
+def price_date(recipe: dict, tier: str) -> str:
+    t = next((x for x in (recipe or {}).get('tiers', []) if x['tier'] == tier), None)
+    return (t or {}).get('price_date') or ''
 
 
 def _normalize(r: dict):
     """real_* recipes keep their routes in 'routes'; give them the same 'tiers' shape the rest of the app reads."""
     if 'routes' in r and 'tiers' not in r:
         r['tiers'] = [{'tier': rt['route'], 'name': rt.get('name_kr', ''), 'est_cost': rt.get('est_cost', ''),
-                       'steps': rt.get('steps', [])} for rt in r['routes']]
+                       'steps': rt.get('steps', []), 'price_date': rt.get('price_date', '')} for rt in r['routes']]
         r['real'] = True
         r.setdefault('archetype', '실제 제작 루트')
 
@@ -78,6 +97,8 @@ def is_real(recipe) -> bool:
 
 
 def _slot_matches(slot: str, base_type: str, sub_type: str | None) -> bool:
+    if slot == 'Quarterstaff':
+        return base_type == 'Staff' and sub_type == 'Warstaff'
     if slot == 'Martial Weapon':
         return base_type in MARTIAL or (base_type == 'Staff' and sub_type == 'Warstaff')
     parts = [p.strip() for p in slot.split('/')]
@@ -95,7 +116,7 @@ def for_base(base_type: str, sub_type: str | None = None) -> list:
     """Recipes for this base: slot-specific ones first, then the generic 'Any' ones."""
     rs = data()['recipes']
     own = [r for r in rs if not is_generic(r) and _slot_matches(r['slot'], base_type, sub_type)]
-    own.sort(key=lambda r: not is_real(r))                 # real routes first, order kept otherwise
+    own.sort(key=lambda r: (not is_real(r) or recorded(r), not recorded(r)))   # real routes, recorded crafts, rest
     return own + [r for r in rs if is_generic(r)]
 
 
@@ -340,7 +361,8 @@ def best_for_targets(recipes: list, labels: list):
                     score += wt
         if is_generic(r):
             score -= 0.5
-        if is_real(r):
+        if is_real(r) and not recorded(r):
+            # recorded real crafts (r101) compete on how well their mods match, no bonus
             # the ways people actually craft come first (user 2026-12-19: '이런건 제작법이 아니잖아');
             # a real route fits its slot even when the words of the wanted mods differ
             score = max(score, 0) + 1.5

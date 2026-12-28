@@ -176,7 +176,9 @@ class Recipes(unittest.TestCase):
         from poe2coach.craft import recipes as R
         ids = [r['id'] for r in R.for_base('Ring')]
         self.assertEqual(ids[0], 'real_ring', ids)               # real route first
-        self.assertTrue(ids[1].startswith('ring'), ids)          # then the own slot ones
+        rec = [i for i in ids if i.startswith('r101_')]
+        self.assertEqual(ids[1:1 + len(rec)], rec)               # then the recorded real crafts (2.6.4)
+        self.assertTrue(ids[1 + len(rec)].startswith('ring'), ids)   # then the own slot ones
         self.assertIn('beginner_simple_4mod', ids)               # generic recipes after
         r = next(x for x in R.all_recipes() if x['id'] == 'beginner_simple_4mod')
         bone = lambda base: next(v.uses for v in R.steps_view(r, 'budget', None, base) if any('뼈' in u for u in v.uses))

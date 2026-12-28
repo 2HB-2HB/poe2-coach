@@ -588,7 +588,10 @@ class CraftPage(ttk.Frame):
         tier = self._tier()
         o = self.out
         o.line(f'📖 제작법: {r["slot_kr"]} · {r["archetype"]}', 'bold', 'gold')
-        o.line(f'예산 {R.tier_label(r, tier)} ({R.tier_cost(r, tier)}, 12/15 시세 기준) · 신뢰도 {r.get("confidence", "")}', 'dim')
+        when = R.price_date(r, tier) or '12/15'
+        o.line(f'예산 {R.tier_label(r, tier)} ({R.tier_cost(r, tier)}, {when} 시세 기준) · 신뢰도 {r.get("confidence", "")}', 'dim')
+        if R.recorded(r):
+            o.line('  확률·기대 횟수: 미확인 (공개된 값 없음)', 'dim')
         b = r.get('base', {})
         if b:
             o.line(f'베이스: {", ".join(b.get("examples", []))} · 아이템 레벨 최소 {b.get("ilvl_min")} / 이상 {b.get("ilvl_ideal")}')
@@ -637,6 +640,12 @@ class CraftPage(ttk.Frame):
             o.line(f'      출처: {tip[1]}', 'dim')
         if r.get('buy_instead_if'):
             o.line('  사는 게 나을 때: ' + r['buy_instead_if'], 'warn')
+        if r.get('stop_rule'):
+            o.line('  멈출 때: ' + r['stop_rule'], 'warn')
+        for a in r.get('alternatives', []) or []:
+            o.line(f'  다른 길 · {a["when"]}: ' + ' → '.join(a['route']), 'dim')
+        for ev in r.get('evidence', []) or []:
+            o.line(f'  실제 제작 기록: {ev["title"]} ({ev.get("date") or "날짜 모름"}) {ev["url"]}', 'dim')
 
     # ------------------------------------------------------------ what the player owns
     def _owned_text(self):
@@ -1395,7 +1404,9 @@ class CraftPage(ttk.Frame):
         o = self.out
         if r:
             o.line(f'📖 {r["slot_kr"]} · {r["archetype"]}', 'bold', 'gold')
-            o.line(f'예산 {R.tier_label(r, tier)} ({R.tier_cost(r, tier)}) · 신뢰도 {r.get("confidence", "")}', 'dim')
+            o.line(f'예산 {R.tier_label(r, tier)} ({R.tier_cost(r, tier)}'
+                   + (f', {R.price_date(r, tier)} 시세' if R.price_date(r, tier) else '')
+                   + f') · 신뢰도 {r.get("confidence", "")}', 'dim')
             now = getattr(self, 'recipe_now', -1)
             for sv in R.steps_view(r, tier, None, getattr(self, '_recipe_base', '')):
                 i = sv.index - 1
