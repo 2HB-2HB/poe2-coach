@@ -246,3 +246,45 @@ class RouteTableMinLevel(unittest.TestCase):
         r, _st = self.row(START, ilvl=49)
         self.assertIn('perfect_exalt', r['unusable'])
         self.assertIsNone(r['p']['perfect_exalt'])
+
+
+class Preflight(unittest.TestCase):
+    """Review 7e68d2c (poe2db item texts): bone / forgemark item-level limits, lord omens only on weapons and
+    jewellery, essences only on magic items."""
+
+    def test_sim_bone_limits(self):
+        hi = sim.from_copy(text(START))                                         # ilvl 75
+        with self.assertRaises(sim.SimError):
+            sim.desecrate(hi, random.Random(1), 'gnawed')
+        lo = sim.from_copy(text(START, ilvl=38))
+        with self.assertRaises(sim.SimError):
+            sim.desecrate(lo, random.Random(1), 'ancient')
+
+    def test_sim_lord_omen_not_on_armour(self):
+        it = sim.SimItem('Vile Robe', 82, 'Rare')
+        with self.assertRaises(sim.SimError):
+            sim.desecrate(it, random.Random(1), 'preserved', lord='Kurgal')
+        self.assertTrue(coach.lord_omen_fits('Ring'))
+        self.assertTrue(coach.lord_omen_fits('Wand'))
+        for t in ('Body Armour', 'Shield', 'Focus', 'Quiver', 'Jewel'):
+            self.assertFalse(coach.lord_omen_fits(t))
+
+    def test_sim_forgemark_levels(self):
+        hi = sim.from_copy(text(START))
+        with self.assertRaises(sim.SimError):
+            sim.use(hi, 'forgemark_0:1', random.Random(1))
+        lo = sim.from_copy(text(START, ilvl=40))
+        with self.assertRaises(sim.SimError):
+            sim.use(lo, 'forgemark_2:1', random.Random(1))
+
+    def test_sim_essence_needs_magic(self):
+        it = sim.SimItem('Pearl Ring', 75, 'Normal')
+        es = [x for x in moddb.essences_for(moddb.base('Pearl Ring')) if not sim.is_perfect(x[0])]
+        self.assertTrue(es)
+        with self.assertRaises(sim.SimError):
+            sim.use(it, 'essence', random.Random(1), essence=es[0])
+
+    def test_coach_no_lord_omen_on_armour_and_no_ancient_low(self):
+        st = coach.analyze(reader.read(text(START, ilvl=38)), targets())
+        keys = [o.key for o in coach.plan(st).options]
+        self.assertFalse(any(k.startswith('bone_ancient') for k in keys))

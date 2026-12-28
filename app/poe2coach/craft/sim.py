@@ -203,6 +203,14 @@ def desecrate(item: SimItem, rng, grade='preserved', side=None, want=(), lord=No
     if any(r.desecrated for r in item.mods):
         raise SimError('훼손된 옵션은 아이템당 1개예요.')
     ml = BONES.get(grade, 0)
+    if grade == 'gnawed' and item.ilvl > 64:
+        raise SimError('갉힌 뼈는 아이템 레벨 64 이하에만 써요.')
+    if ml and item.ilvl < ml:
+        raise SimError(f'고대 뼈는 아이템 레벨 {ml} 이상에만 써요 (지금 {item.ilvl}).')
+    if lord:
+        from . import coach
+        if not coach.lord_omen_fits(moddb.base(item.base).type):
+            raise SimError('군주 징조는 무기·장신구 훼손에만 써요.')
     if lord and side is None:              # a lord omen: only sides where that lord has a mod for this item
         sides = {m.side for m in moddb.desecrated_pool(item.base) if m.affix == lord and m.level <= item.ilvl}
         if not sides:
@@ -384,8 +392,8 @@ def _use(item, what, rng, essence, omens, want=()):
             line = f'{ko}: {_ko(gone)} 빠지고 → {_ko(r)}'
             item.log.append(line)
             return line
-        if item.rarity not in ('Normal', 'Magic'):
-            raise SimError('에센스는 일반·마법 아이템에 써요 (희귀로 바뀌면서 그 옵션이 붙어요).')
+        if item.rarity != 'Magic':
+            raise SimError('에센스는 마법 아이템에 써요 (희귀로 바뀌면서 그 옵션이 붙어요).')
         if any(r.mod.group == m.group for r in item.mods):
             raise SimError('같은 종류 옵션이 이미 있어요.')
         if sum(1 for r in item.mods if r.side == m.side) >= LIMIT['Rare']:
@@ -401,6 +409,11 @@ def _use(item, what, rng, essence, omens, want=()):
         gi, n = forgemark_parts(what)
         grades = (datastore.load('craft_rules.json').get('forgemark') or {}).get('grades') or []
         fml = int((grades[gi] if gi < len(grades) else {}).get('min_mod_level') or 0)
+        gmax = int((grades[gi] if gi < len(grades) else {}).get('max_ilvl') or 0)
+        if gmax and item.ilvl > gmax:
+            raise SimError(f'기본 제련의 징표는 아이템 레벨 {gmax} 이하에만 써요.')
+        if fml and item.ilvl < fml:
+            raise SimError(f'이 징표는 아이템 레벨 {fml} 이상에만 써요 (지금 {item.ilvl}).')
         if item.rarity != 'Rare':
             raise SimError('제련의 징표는 희귀 아이템에 써요.')
         if any(r.fractured for r in item.mods):

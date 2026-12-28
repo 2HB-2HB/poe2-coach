@@ -83,9 +83,10 @@ class Bench(unittest.TestCase):
             sim.use(it, 'forgemark_0:1', rng, want=tuple(keep))
         self.assertIn('제련의 징표 × 2', sim.currency_ko('forgemark_2:2'))
 
-    def test_basic_forgemark_not_level_capped(self):
+    def test_basic_forgemark_level_capped(self):
+        # poe2db Crimson Iron / Vermilion Gold 2026-12-28: "Maximum Item Level: 64" (review 7e68d2c)
         from poe2coach.craft import coach
-        self.assertNotIn('max_ilvl', coach.rules()['forgemark']['grades'][0])
+        self.assertEqual(coach.rules()['forgemark']['grades'][0]['max_ilvl'], 64)
 
     def test_two_step_omen_way_is_one_alternative(self):
         from poe2coach.craft import coach

@@ -63,6 +63,10 @@ class CraftSim(unittest.TestCase):
         b = moddb.base('Gemini Bow')
         ess = moddb.essences_for(b)
         normal = next(em for em in ess if not sim.is_perfect(em[0]))
+        with self.assertRaises(sim.SimError):                  # essences upgrade a MAGIC item (poe2db, 1.0)
+            sim.use(self.it, 'essence', self.rng, normal)
+        sim.use(self.it, 'transmute', self.rng)
+        self.it.mods = []                                      # empty magic item: the essence mod is the first
         sim.use(self.it, 'essence', self.rng, normal)
         self.assertEqual(self.it.rarity, 'Rare')
         self.assertEqual(self.it.mods[0].mod.id, normal[1].id)

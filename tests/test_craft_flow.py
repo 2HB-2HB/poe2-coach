@@ -119,8 +119,10 @@ class Forgemark(unittest.TestCase):
         plan = coach.plan(st)
         fm = [o for o in plan.options if o.key.startswith('forgemark_')]
         self.assertTrue(fm)
-        self.assertTrue(any('주홍빛 골드' in o.title for o in fm))       # basic marks: no ilvl cap (poe2db Forgemarks)
+        self.assertFalse(any('주홍빛 골드' in o.title for o in fm))      # basic marks: item level 64 max (poe2db)
         self.assertTrue(any('금빛 골드' in o.title for o in fm))
+        low = coach.plan(coach.analyze(ring([LIFE, ACC, COLD, LIGHT, DEX], ilvl=60), st.targets))
+        self.assertTrue(any('주홍빛 골드' in o.title for o in low.options if o.key.startswith('forgemark_')))
 
 
 class Route(unittest.TestCase):

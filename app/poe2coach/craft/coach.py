@@ -1146,6 +1146,12 @@ def _exalt_compare(state: State, options):
                     f'{_side_ko(other[0])}가 꽉 차서 징조 없이도 {_side_ko(lands[0])}에만 붙어요 (좌측·우측 찬미의 징조 필요 없음)')
 
 
+def lord_omen_fits(base_type) -> bool:
+    """Liege / Blackblooded / Sovereign: "your next Weapon or Jewellery Desecration attempt" (poe2db). Quivers,
+    shields and foci are left out until a game copy shows them working (review 7e68d2c)."""
+    return base_type in stages.JEWELLERY_TYPES or (base_type in stages.WEAPON_TYPES and base_type != 'Quiver')
+
+
 def _side_ko(side):
     return '접두' if side == 'prefix' else '접미'
 
@@ -1186,6 +1192,8 @@ def _desecration_options(state: State, add_option, need_side, options):
         g = bones['grades'][gk]
         if g.get('max_ilvl') and state.ilvl > g['max_ilvl']:
             continue
+        if state.ilvl < g.get('min_mod_level', 0):
+            continue                            # ancient bone (min level 40) can't be used below item level 40
         if gk == 'preserved' and state.ilvl <= bones['grades']['gnawed'].get('max_ilvl', 0):
             continue                            # same result as the cheaper gnawed bone
         name = f'{g["ko"]} {bone}'
@@ -1221,9 +1229,10 @@ def _desecration_options(state: State, add_option, need_side, options):
                 o2.penalty = 0.5
     lord_targets = {t for t in state.missing() if t.group.startswith('훼손:')}
     lords = {m.affix for m in moddb.desecrated_pool(state.base.name) if any(m.group == t.group for t in lord_targets)}
+    lord_ok = lord_omen_fits(state.base.type)
     for okey in ('liege', 'blackblooded', 'sovereign'):
         om = _omen(okey)
-        if om['lord'] not in lords:
+        if om['lord'] not in lords or not lord_ok:
             continue
         gk = 'preserved' if state.ilvl > bones['grades']['gnawed'].get('max_ilvl', 0) else 'gnawed'   # lord mods are level 65: ancient adds nothing
         g = bones['grades'][gk]
@@ -1273,6 +1282,8 @@ def _forgemark_options(state: State, add_option, options):
         if not mat or (g.get('max_ilvl') and state.ilvl > g['max_ilvl']):
             continue
         ml = g.get('min_mod_level', 0)
+        if state.ilvl < ml:
+            continue                            # greater/perfect marks need item level >= their minimum level
 
         def apply(slots, rng, bad=bad, ml=ml):
             sides = []
