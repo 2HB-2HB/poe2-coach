@@ -1,0 +1,118 @@
+{
+  "schema": "protected_affix_gate_synthetic_v1",
+  "status": "independent synthetic JS structural test; no app or game execution; assumptions are test inputs, not verified real item state",
+  "base_fixture": {
+    "rarity": "Rare",
+    "base_id": "Metadata/Items/Rings/FourRing8",
+    "ilvl": 75,
+    "explicit_ilvl_is_fixture": true,
+    "ordinary_cap": {
+      "P": 3,
+      "S": 3
+    },
+    "mods": [
+      {
+        "id": "chaos",
+        "group": "IncreasedChaosDamage",
+        "side": "P",
+        "value": 37,
+        "protected": true,
+        "fractured": false
+      },
+      {
+        "id": "cold",
+        "group": "ColdDamagePercentage",
+        "side": "P",
+        "value": 39,
+        "protected": false,
+        "fractured": false
+      },
+      {
+        "id": "cast",
+        "side": "S",
+        "value": 20,
+        "protected": true,
+        "fractured": false
+      },
+      {
+        "id": "fire",
+        "side": "S",
+        "value": 40,
+        "protected": true,
+        "fractured": false
+      },
+      {
+        "id": "coldres",
+        "side": "S",
+        "value": 31,
+        "protected": true,
+        "fractured": false
+      }
+    ]
+  },
+  "tests": [
+    {
+      "id": "legal_single_add",
+      "expected": "impossible",
+      "actual": "impossible",
+      "pass": true
+    },
+    {
+      "id": "full_suffix_add_illegal",
+      "expected": "illegal",
+      "actual": "illegal",
+      "pass": true
+    },
+    {
+      "id": "prefix_annul_guard",
+      "expected": "possible",
+      "actual": "possible",
+      "pass": true
+    },
+    {
+      "id": "fractured_prefix_annul_structurally_excluded",
+      "expected": "impossible",
+      "actual": "impossible",
+      "pass": true
+    },
+    {
+      "id": "suffix_all_guard",
+      "expected": "possible",
+      "actual": "possible",
+      "pass": true
+    },
+    {
+      "id": "unknown_source_guard",
+      "expected": "not_resolved",
+      "actual": "not_resolved",
+      "pass": true
+    },
+    {
+      "id": "sampled_zero_loss_does_not_change_gate",
+      "expected": false,
+      "actual": false,
+      "pass": true
+    },
+    {
+      "id": "same_tier_value_change_exact_loss",
+      "expected": true,
+      "actual": true,
+      "pass": true
+    },
+    {
+      "id": "all_unsafe_missing_market_choose_keep",
+      "expected": "keep",
+      "actual": "keep",
+      "pass": true
+    }
+  ],
+  "passed": 9,
+  "source_code": "https://github.com/2HB-2HB/poe2-coach/blob/514245717ee1e91e20648d1e4ed7178db41e0b97/app/poe2coach/craft/coach.py#L454-L478",
+  "synthetic_zero_observation_example": {
+    "hypothetical_loss_chance": 0.001,
+    "draws": 1000,
+    "probability_no_loss_observed": 0.36769542477096373,
+    "is_game_odds": false
+  },
+  "note": "The fixture assumes compatible normal addition and a known deletion rule. Whole item/action class preflight and actual source must be confirmed before recommendation. Full prefix/suffix caps, source state, exact ID/value and fracture, crafted/other constraints need real implementation."
+}
