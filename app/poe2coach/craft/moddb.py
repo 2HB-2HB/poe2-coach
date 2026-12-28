@@ -436,8 +436,14 @@ def match_detail(base_name: str, line: str, side: str | None = None, affix_name:
     t = template(line).casefold()
     vals = [float(x) for x in NUMBER_RE.findall(line)]
     candidates = []
+    every, ids = [], set()
+    # essence-only lines (perfect / special essences, Breach) too, so a copy that has one is read (2.6.2)
     for m in list(pool(b)) + list(desecrated_pool(base_name)) + [m for _a, m in alloys_for(b)] + \
-            list(context_pool(b.name)):
+            list(context_pool(b.name)) + [m for _e, m in essences_for(b)]:
+        if m.id not in ids:
+            ids.add(m.id)
+            every.append(m)
+    for m in every:
         if side and m.side != side:
             continue
         for ml in m.lines:

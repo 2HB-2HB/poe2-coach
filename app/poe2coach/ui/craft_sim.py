@@ -280,7 +280,7 @@ class SimWindow:
     # ------------------------------------------------------------ actions
     def _snapshot(self):
         it = self.item
-        return sim.SimItem(it.base, it.ilvl, it.rarity, list(it.mods), list(it.log), dict(it.used))
+        return sim.SimItem(it.base, it.ilvl, it.rarity, list(it.mods), list(it.log), dict(it.used), it.crafted_cap)
 
     def act(self, what, essence=None, omens=None):
         if not self.item:

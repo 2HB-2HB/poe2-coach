@@ -111,6 +111,7 @@ class Rolled:
     lines: list               # rolled English lines
     desecrated: bool = False  # came from an abyssal bone (shown revealed: the practice picks at once)
     fractured: bool = False   # Fracturing Orb: stays, never removed by chaos / annul / essence
+    crafted: bool = False     # essence / alloy / Breach line (an item holds 1, 2 with Astrid's Creativity)
 
     @property
     def side(self):
@@ -125,6 +126,7 @@ class SimItem:
     mods: list = field(default_factory=list)       # [Rolled]
     log: list = field(default_factory=list)        # Korean, newest last
     used: dict = field(default_factory=dict)       # currency key -> count
+    crafted_cap: int = 1                           # 2 with an Astrid's Creativity rune socketed
 
     def count(self, side):
         return sum(1 for r in self.mods if r.side == side)
@@ -293,7 +295,9 @@ def from_copy(text: str) -> SimItem:
         raise SimError('데이터에서 못 찾은 줄이 있어서 연습으로 옮기지 않았어요: ' + ' / '.join(bad[:2]))
     out = SimItem(moddb.base(it.base).name, int(it.item_level), it.rarity)
     for s in st.slots:
-        out.mods.append(Rolled(s.mod, [s.text] if len(s.mod.lines) == 1 else list(s.mod.lines), s.desecrated, s.fractured))
+        out.mods.append(Rolled(s.mod, [s.text] if len(s.mod.lines) == 1 else list(s.mod.lines), s.desecrated, s.fractured,
+                               s.crafted))
+    out.crafted_cap = st.crafted_cap
     out.log.append('게임 아이템 복사본에서 시작 (실제 재화는 안 써요)')
     return out
 
@@ -344,10 +348,15 @@ def _use(item, what, rng, essence, omens, want=()):
         item.rarity = 'Rare'
         got = [_add(item, rng, min_level=ml)]
     elif what == 'alchemy':
-        if item.rarity != 'Normal':
-            raise SimError('연금술의 오브는 일반(흰) 아이템에만 써요.')
+        # poe2db: Normal or Magic -> Rare with 4 random mods, "Current modifiers are not retained"
+        if item.rarity not in ('Normal', 'Magic'):
+            raise SimError('연금술의 오브는 일반(흰)·마법(파랑) 아이템에만 써요.')
+        had = len(item.mods)
+        item.mods = []
         item.rarity = 'Rare'
         got = [_add(item, rng, min_level=ml) for _ in range(4)]
+        if had:
+            ko += f' (있던 옵션 {had}개 사라짐)'
     elif what == 'exalt':
         if item.rarity != 'Rare' or len(item.mods) >= 6:
             raise SimError('엑잘티드 오브는 빈 칸이 있는 희귀(노랑) 아이템에만 써요.')
@@ -378,6 +387,12 @@ def _use(item, what, rng, essence, omens, want=()):
             raise SimError('에센스를 골라 주세요.')
         e, m = essence
         ko = essence_ko(e)
+        crafted_now = sum(1 for r in item.mods if r.crafted)
+        if crafted_now >= item.crafted_cap:
+            # 0.5.0 notes / poe2db: an item holds one crafted modifier (Astrid's Creativity +1); essence and alloy
+            # lines are crafted (normal/greater essence = guides, not seen marked in game yet)
+            raise SimError(f'제작 옵션이 이미 {crafted_now}개 있어요. 에센스·합금 옵션도 제작 옵션이라 더 못 붙여요 '
+                           f'(아이템당 {item.crafted_cap}개, 아스트리드의 창의성 룬이 있으면 2개).')
         if is_perfect(e):
             # Perfect essence: rare only, one random mod is removed and the essence mod added.
             if item.rarity != 'Rare' or not item.mods:
@@ -385,16 +400,20 @@ def _use(item, what, rng, essence, omens, want=()):
             if any(r.mod.group == m.group for r in item.mods):
                 raise SimError('같은 종류 옵션이 이미 있어요.')
             trial = list(item.mods)
+            if rm_side is None and item.count(m.side) >= LIMIT['Rare']:
+                rm_side = m.side      # its side is full: the line removed comes from that side (guides, 3 sources)
             pick = [r for r in trial if (rm_side is None or r.side == rm_side) and not r.fractured]
             if not pick:
-                raise SimError('징조가 고른 쪽에 지울 옵션이 없어요.')
+                raise SimError('징조가 고른 쪽에 지울 옵션이 없어요.' if any(o in OMENS for o in omens) and eff
+                               else '그 옵션 쪽이 꽉 찼는데 지울 수 있는 줄이 없어요 (분열된 줄은 안 지워져요).')
             gone = rng.choice(pick)
             trial.remove(gone)
             if sum(1 for r in trial if r.side == m.side) >= LIMIT['Rare']:
                 raise SimError('지워진 뒤에도 그 옵션이 들어갈 칸이 없어요. 반대쪽 옵션이 지워졌어요 (아이템은 그대로).')
             item.mods = trial
             # Essence of the Breach: "a new guaranteed Fractured Crafted modifier" (poe2db) - it stays
-            r = Rolled(m, [_roll_line(line, rng) for line in m.lines], fractured=e.get('name') == 'Essence of the Breach')
+            r = Rolled(m, [_roll_line(line, rng) for line in m.lines], fractured=e.get('name') == 'Essence of the Breach',
+                       crafted=True)
             item.mods.append(r)
             item.used['essence'] = item.used.get('essence', 0) + 1
             line = f'{ko}: {_ko(gone)} 빠지고 → {_ko(r)}'
@@ -407,7 +426,7 @@ def _use(item, what, rng, essence, omens, want=()):
         if sum(1 for r in item.mods if r.side == m.side) >= LIMIT['Rare']:
             raise SimError('그 옵션이 들어갈 칸이 없어요.')
         item.rarity = 'Rare'
-        r = Rolled(m, [_roll_line(line, rng) for line in m.lines])
+        r = Rolled(m, [_roll_line(line, rng) for line in m.lines], crafted=True)
         item.mods.append(r)
         got = [r]
     elif what.startswith('forgemark_'):
@@ -520,6 +539,7 @@ def to_text(item: SimItem) -> str:
         kind = 'Prefix' if r.side == 'prefix' else 'Suffix'
         tier = game_tier(item.base, r.mod)
         mark = 'Desecrated ' if r.desecrated else 'Fractured ' if r.fractured else ''
+        mark += 'Crafted ' if r.crafted else ''
         lines.append(f'{{ {mark}{kind} Modifier "{r.mod.affix}"'
                      + (f' (Tier: {tier})' if tier else '') + ' }')
         lines += r.lines

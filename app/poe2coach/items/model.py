@@ -12,7 +12,7 @@ from ..textutil import clean
 SEPARATOR = re.compile(r'^-{4,}$')
 KIND_MARK = re.compile(r'\s+\((implicit|enchant|rune|fractured|crafted|desecrated)\)$', re.I)
 BRACE = re.compile(
-    r'^\{\s*(?:(?P<pre>Desecrated|Fractured)\s+(?=Prefix|Suffix))?(?P<kind>Prefix|Suffix|Implicit|Unique|Corrupted|Desecrated|Rune|Enchant|Fractured|Crafted)?\s*'
+    r'^\{\s*(?:(?P<pre>Desecrated|Fractured|Crafted)\s+(?=Prefix|Suffix|Crafted|Fractured))?(?:(?P<pre2>Crafted|Fractured)\s+(?=Prefix|Suffix))?(?P<kind>Prefix|Suffix|Implicit|Unique|Corrupted|Desecrated|Rune|Enchant|Fractured|Crafted)?\s*'
     r'(?:Modifier)?\s*(?:"(?P<name>[^"]*)")?\s*(?:\((?:Tier|Rank):\s*(?P<tier>\d+)\))?(?P<rest>[^}]*)\}$', re.I)
 PROPERTY = re.compile(r'^([A-Za-z][A-Za-z \']+):\s*(.*)$')
 PROPERTY_NAMES = {
@@ -32,6 +32,7 @@ class Mod:
     affix: str | None = None        # 'prefix' / 'suffix' when the advanced copy says so
     affix_name: str | None = None
     tier: int | None = None
+    crafted: bool = False           # a crafted line (essence, alloy, Breach); a Breach line is fractured too
 
     @property
     def label(self):
@@ -147,7 +148,13 @@ def parse(text: str, *, language='en') -> Item:
                 mod_kind = 'desecrated'
             elif (b.group('pre') or '').lower() == 'fractured':
                 mod_kind = 'fractured'
-            pending = (mod_kind, affix, b.group('name'), int(b.group('tier')) if b.group('tier') else None)
+            pres = {(b.group('pre') or '').lower(), (b.group('pre2') or '').lower()}
+            if 'fractured' in pres and mod_kind != 'desecrated':
+                mod_kind = 'fractured'
+            crafted = kind == 'crafted' or 'crafted' in pres or 'Crafted' in rest
+            if mod_kind == 'explicit' and crafted:
+                mod_kind = 'crafted'
+            pending = (mod_kind, affix, b.group('name'), int(b.group('tier')) if b.group('tier') else None, crafted)
             continue
         p = PROPERTY.match(line)
         if p and p.group(1).strip() in PROPERTY_NAMES:
@@ -169,12 +176,16 @@ def parse(text: str, *, language='en') -> Item:
         text_line = line
         kind = 'explicit'
         m = KIND_MARK.search(text_line)
+        crafted = False
         if m:
             kind = m.group(1).lower()
             text_line = text_line[:m.start()]
+            crafted = kind == 'crafted'
         affix = name = tier = None
         if pending:
-            kind = pending[0] if kind == 'explicit' else kind
+            crafted = crafted or pending[4]
+            if kind == 'explicit' or (kind == 'crafted' and pending[0] == 'fractured'):
+                kind = pending[0]       # a fractured crafted line (Breach) stays fractured, crafted kept below
             affix, name, tier = pending[1], pending[2], pending[3]
             # a hybrid modifier has several lines under one header: same affix, count once
             if any(x.affix_name == name and x.affix == affix and x.tier == tier and name for x in item.mods):
@@ -182,9 +193,9 @@ def parse(text: str, *, language='en') -> Item:
             else:
                 affix_dupe = False
             mod = Mod(re.sub(r'(?<=\d)\((-?[\d.]+)-(-?[\d.]+)\)', '', text_line), kind,
-                      None if affix_dupe else affix, name, tier)
+                      None if affix_dupe else affix, name, tier, crafted)
         else:
-            mod = Mod(text_line, kind)
+            mod = Mod(text_line, kind, crafted=crafted)
         # "(implicit)" lines in a normal copy come before the first separator of mods
         item.mods.append(mod)
     return item

@@ -13,6 +13,7 @@ Rules marked unverified in data/craft_rules.json are shown as 미확인.
 from __future__ import annotations
 
 import random
+import re
 from dataclasses import dataclass, field
 from functools import lru_cache
 
@@ -59,11 +60,15 @@ class Slot:
     desecrated: bool = False
     unrevealed: bool = False
     level_sure: bool = True          # mod level certain (numbers + name fit one level); False = a guess
+    crafted: bool = False            # crafted line (essence, alloy, Breach) as the copy marks it
 
 
 # research 2026-12-19 (Exiled-Exchange-2 ko client strings): an unrevealed desecrated mod copies as
 # '훼손된 접두어' / '훼손된 접미어' (the whole line), English 'Unrevealed Desecrated Prefix/Suffix'
 UNREVEALED = ('unrevealed', '공개되지', '드러나지', '미공개', '훼손된 접두어', '훼손된 접미어')
+
+
+ASTRID = re.compile(r'additional Crafted Modifier|제작 속성 부여 추가', re.I)
 
 
 def _hidden_side(text):
@@ -94,6 +99,16 @@ class State:
 
     def used(self, side):
         return sum(1 for s in self.slots if s.side == side)
+
+    @property
+    def crafted_cap(self):
+        """Crafted modifiers the item may hold: 1 (poe2db Crafted Modifiers, 0.5.0 notes), +1 with an Astrid's
+        Creativity rune socketed ("Can have 1 additional Crafted Modifiers")."""
+        raw = (self.item.raw or '') if self.item is not None else ''
+        return 2 if ASTRID.search(raw) else 1
+
+    def crafted_count(self, slots=None):
+        return sum(1 for s in (self.slots if slots is None else slots) if s.crafted)
 
     def free(self, side):
         lim = self.limits[0 if side == 'prefix' else 1]
@@ -276,7 +291,8 @@ def analyze(item: Item, targets: list, owned=None) -> State:
             if side is None and not hidden:
                 problems.append(f'옵션의 접두/접미를 알 수 없어요: {m.text}')
             slots.append(Slot(side, mdef, m.text, m.kind == 'fractured', m.kind == 'desecrated' or hidden, hidden,
-                              level_sure=bool(mdef) and level_sure))
+                              level_sure=bool(mdef) and level_sure,
+                              crafted=m.kind == 'crafted' or bool(getattr(m, 'crafted', False))))
     for ln in hidden_lines:
         slots.append(Slot(_hidden_side(ln), None, ln, False, True, True))
     state = State(item, b, item.rarity, item.item_level or 0, slots, list(targets), inferred, problems,
@@ -583,6 +599,9 @@ def plan(state: State) -> Plan:
             p.finish.append('(선택, 되돌릴 수 없음) 축성의 징조 + 신성한 오브 = 축성: 모든 수치가 78~122% 범위로 다시 굴러가요 '
                             '(예: 젬 레벨 +4가 +5가 될 수도, 다른 줄은 떨어질 수도). 축성 후엔 제작·복제가 안 돼요. '
                             '(78~122%: poe2db 축성 설명)')
+    if state.base and state.rarity in ('Magic', 'Rare') and state.crafted_count() >= state.crafted_cap:
+        p.tips.insert(0, f'제작 옵션이 이미 {state.crafted_count()}개라 에센스·합금은 못 써요 (아이템당 {state.crafted_cap}개, '
+                         '아스트리드의 창의성 룬이 있으면 2개). 제작 줄을 소멸·카오스로 지우면 다시 쓸 수 있어요.')
     if state.base and p.verdict not in ('중단', '베이스 교체'):
         lines = removal_lines(state)
         rest = stages.recovery(state)
@@ -837,6 +856,15 @@ def _plan(state: State) -> Plan:
                            [o['ko'], c['ko']], c['verified'] and o['verified'], '원하는 쪽에 붙었어요. 남은 칸은 엑잘티드로.',
                            '같은 쪽에 다른 옵션이 붙었어요.', rarity='Rare', side=side,
                            min_level=c.get('min_mod_level', 0), single_add=True, keys=(key, okey))
+        # poe2db Orb of Alchemy: "Upgrades a Normal or Magic item to a Rare item with 4 random modifiers ...
+        # Current modifiers are not retained." Wanted lines already on the item count as lost.
+        c = _cur('alchemy')
+        add_option('alchemy', f'{c["ko"]} 사용 (지금 옵션은 사라져요)',
+                   '마법 아이템을 희귀로 바꾸며 무작위 옵션 4개를 붙여요. 지금 있는 옵션은 모두 사라져요.',
+                   lambda s, g: (s.clear() or True) and _add(state, s, g, 4), [c['ko']], c['verified'],
+                   '쓸만한 옵션이 붙었으면 엑잘티드로 남은 칸을 채우세요.',
+                   '건질 게 없으면 카오스로 굴리거나 새 베이스.', rarity='Rare',
+                   note='지금 있는 옵션은 남지 않아요 (poe2db 연금술의 오브 설명)')
     if r == 'Rare':
         for key in ('exalt', 'greater_exalt', 'perfect_exalt'):
             c = _cur(key)
@@ -940,6 +968,7 @@ def _plan(state: State) -> Plan:
     # essences
     if state.base:
         er = rules()['essence_rules']
+        crafted_full = state.crafted_count() >= state.crafted_cap
         from .sim import is_perfect as _rare_replace          # perfect + special essences + alloys (one rule)
         for e, m in moddb.essences_for(state.base):
             hit = [t for t in missing if t.met_by(base_name, m)]
@@ -949,22 +978,27 @@ def _plan(state: State) -> Plan:
             rule = er['perfect' if perfect else 'normal']
             if r not in rule['from']:
                 continue
+            if crafted_full:
+                continue          # every essence/alloy line is crafted: no room for another one
             ko_name = e.get('ko') or datastore.ko_name(e['name'])
             if perfect:
                 def apply(slots, g, m=m, side=None, fr=e.get('name') == 'Essence of the Breach'):
+                    lim = state.limits[0 if m.side == 'prefix' else 1]
+                    if side is None and sum(1 for s in slots if s.side == m.side) >= lim:
+                        side = m.side         # the essence's side is full: the line removed comes from that side
                     if not _remove(slots, g, side):
                         return False
                     if any(s.mod and s.mod.group == m.group for s in slots):
                         return False
-                    if sum(1 for s in slots if s.side == m.side) >= state.limits[0 if m.side == 'prefix' else 1]:
+                    if sum(1 for s in slots if s.side == m.side) >= lim:
                         return False
-                    slots.append(Slot(m.side, m, m.text, fractured=fr))
+                    slots.append(Slot(m.side, m, m.text, fractured=fr, crafted=True))
                     return True
             else:
                 def apply(slots, g, m=m):
                     if any(s.mod and s.mod.group == m.group for s in slots):
                         return False
-                    slots.append(Slot(m.side, m, m.text))
+                    slots.append(Slot(m.side, m, m.text, crafted=True))
                     return True
             n_before = len(options)
             add_option('essence:' + e['id'], f'{ko_name} 사용', rule['text'] + f' (확정 옵션: {moddb.ko_mod_text(m)})',
