@@ -249,6 +249,8 @@ def analyze(item: Item, targets: list, owned=None) -> State:
         problems.append('복제됐거나 수정할 수 없는 아이템이에요.')
     if 'Unidentified' in item.flags:
         problems.append('미확인 아이템이에요. 먼저 감정하세요.')
+    if 'Sanctified' in item.flags:
+        problems.append('축성된 아이템이에요. 대부분의 제작·수정을 더 할 수 없어요 (poe2db).')
     if item.rarity not in ('Normal', 'Magic', 'Rare'):
         problems.append('일반·마법·희귀 장비만 제작 안내를 해요.')
     if item.item_level is None:
@@ -347,15 +349,17 @@ def _pool(state: State, slots, side=None, min_level=0):
     taken = {s.mod.group for s in slots if s.mod}
     free = {sd: state.limits[i] - sum(1 for s in slots if s.side == sd) for i, sd in enumerate(('prefix', 'suffix'))}
     out = []
+    if min_level > state.ilvl:
+        return []                                 # the orb itself can't be used below its minimum level
     for m, w in moddb.weighted_pool(b.name):
-        if m.level > state.ilvl or m.level < min_level or m.group in taken:
+        if m.level > state.ilvl or m.group in taken:
             continue
         if side and m.side != side:
             continue
         if free[m.side] <= 0:
             continue
         out.append((m, w))
-    return out
+    return moddb.floor_keep(out, min_level)
 
 
 def _add(state, slots, rng, n=1, side=None, min_level=0):
@@ -481,8 +485,11 @@ def next_add_chance(state, side=None, min_level=0):
     if not missing or not state.base:
         return 0.0
     taken = {s.mod.group for s in state.slots if s.mod}
-    pool = [(m, w) for m, w in moddb.weighted_pool(state.base.name)
-            if m.level <= state.ilvl and m.level >= min_level and m.group not in taken and (side is None or m.side == side)]
+    if min_level > state.ilvl:
+        return 0.0
+    pool = moddb.floor_keep([(m, w) for m, w in moddb.weighted_pool(state.base.name)
+                             if m.level <= state.ilvl and m.group not in taken and (side is None or m.side == side)],
+                            min_level)
     total = sum(w for _m, w in pool)
     hit = sum(w for m, w in pool if any(t.met_by(state.base.name, m) for t in missing))
     return hit / total if total else 0.0
@@ -568,7 +575,7 @@ def plan(state: State) -> Plan:
         if state.rarity == 'Rare' and 'Sanctified' not in state.item.flags:
             p.finish.append('(선택, 되돌릴 수 없음) 축성의 징조 + 신성한 오브 = 축성: 모든 수치가 78~122% 범위로 다시 굴러가요 '
                             '(예: 젬 레벨 +4가 +5가 될 수도, 다른 줄은 떨어질 수도). 축성 후엔 제작·복제가 안 돼요. '
-                            '범위는 커뮤니티 자료 기준 (미확인)')
+                            '(78~122%: poe2db 축성 설명)')
     if state.base and p.verdict not in ('중단', '베이스 교체'):
         lines = removal_lines(state)
         rest = stages.recovery(state)
@@ -705,7 +712,8 @@ def _available(state: State, keys):
 def _plan(state: State) -> Plan:
     stop_rules = list(stages.STOP)
     if state.problems and (state.base is None or state.item.corrupted or state.rarity not in ('Normal', 'Magic', 'Rare')
-                           or 'Mirrored' in state.item.flags or 'Unidentified' in state.item.flags):
+                           or any(f in state.item.flags for f in ('Mirrored', 'Unidentified', 'Unmodifiable',
+                                                                   'Sanctified'))):
         return Plan(state, '중단', state.problems[0], [], stop_rules)
     if state.unrevealed and state.base and not state.item.corrupted:
         tip = ('2막 매스토돈 황무지 → 빛 없는 통로의 "영혼의 우물"에서 공개하면 후보 3개가 나와요. 목표에 맞는 걸 고르세요. '
@@ -770,6 +778,8 @@ def _plan(state: State) -> Plan:
         need = _available(state, keys)
         if need is None:
             return None
+        if any(_cur(k).get('min_mod_level', 0) > state.ilvl for k in keys if k in rules()['currencies']):
+            return None                           # orb not usable below its minimum modifier level
         p, l, c = _simulate(state, apply, rarity, clear=clear)
         if p <= 0 and c <= 0:
             return None
@@ -1089,7 +1099,9 @@ def _exalt_compare(state: State, options):
         for t in missing:
             lst = [m for m in moddb.tiers(state.base.name).get((t.group, t.side), []) if m.level <= state.ilvl]
             fit = [m for m in lst if t.met_by(state.base.name, m)]
-            if fit and max(m.level for m in fit) < ml:
+            # a type whose best rollable tier is below the floor still rolls that tier (min-level exception), so
+            # only a wanted tier under the floor while higher tiers of the same type exist is really lost
+            if fit and max(m.level for m in fit) < ml and lst and max(m.level for m in lst) >= ml:
                 dropped.append(f'{_cur(key)["ko"]}(최소 옵션 레벨 {ml})로는 "{t.label or t.group}"이(가) 아예 안 붙어요 '
                                f'(원하는 등급 중 가장 높은 레벨 {max(m.level for m in fit)})')
     for tail, grp in by.items():
@@ -1110,7 +1122,10 @@ def _exalt_compare(state: State, options):
             if dropped:
                 o.note = (o.note + ' · ' if o.note else '') + ' · '.join(dropped)
             lands = [side] if side else [sd for sd in ('prefix', 'suffix') if state.free(sd) > 0]
-            held = [sd for sd in lands if state.lord_reserved(sd) and state.free(sd) <= state.lord_reserved(sd)]
+            n_add = 2 if 'greater_exaltation' in tail else 1        # the omen adds two mods
+            room = sum(state.free(sd) for sd in lands)
+            held = [sd for sd in lands if state.lord_reserved(sd) and
+                    (state.free(sd) <= state.lord_reserved(sd) or room - n_add < state.lord_reserved(sd))]
             if held:
                 lords = ', '.join(t.label or t.group for t in state.missing_required()
                                   if t.group.startswith('훼손:') and t.side in held)

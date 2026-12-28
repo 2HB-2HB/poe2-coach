@@ -521,3 +521,18 @@ def desecrated_pool(base_name: str) -> tuple:
 
 def lord_of(m: ModDef) -> str:
     return m.affix if is_desecrated_only(m) else ''
+
+
+def floor_keep(cands, min_level):
+    """Minimum modifier level (greater/perfect orbs, bones): added mods are at least that level, EXCEPT when a
+    whole modifier type would be left out - then that type keeps its best tier the item can roll (poe2db
+    Minimum_Modifier_Level, review 3110e9c). `cands` = [(ModDef, weight)] already cut by item level, groups on
+    the item and open sides. Type = (group, side)."""
+    if not min_level:
+        return list(cands)
+    best = {}
+    for m, _w in cands:
+        k = (m.group, m.side)
+        best[k] = max(best.get(k, 0), m.level)
+    return [(m, w) for m, w in cands
+            if m.level >= min_level or (best[(m.group, m.side)] < min_level and m.level == best[(m.group, m.side)])]

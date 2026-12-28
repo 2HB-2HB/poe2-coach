@@ -148,10 +148,10 @@ def candidates(item: SimItem, side: str | None = None, forced_group=None, min_le
     sides = [s for s in ('prefix', 'suffix') if item.free(s) > 0 and (side is None or s == side)]
     out = []
     for m, w in moddb.weighted_pool(item.base):
-        if m.level > item.ilvl or m.level < min_level or m.group in groups or m.side not in sides:
+        if m.level > item.ilvl or m.group in groups or m.side not in sides:
             continue
         out.append((m, w))
-    return out
+    return moddb.floor_keep(out, min_level)
 
 
 def _add(item: SimItem, rng, side=None, min_level=0) -> Rolled:
@@ -268,7 +268,11 @@ def from_copy(text: str) -> SimItem:
         raise SimError('일반·마법·희귀 아이템만 연습으로 옮길 수 있어요.')
     if it.item_level is None:
         raise SimError('아이템 레벨이 복사본에 없어요. 아이템 전체를 복사하세요.')
+    if moddb.base(it.base).type not in CLASS_NAME:
+        raise SimError('이 종류(주얼 등)는 시뮬레이터가 아직 지원하지 않아요. 칸 수·옵션 규칙이 달라서 옮기지 않았어요.')
     st = coach.analyze(it, [])
+    if st.problems:          # corrupted / mirrored / unmodifiable / sanctified / unidentified / untranslated lines
+        raise SimError('게임 아이템과 같은 상태로 옮길 수 없어서 연습으로 옮기지 않았어요: ' + st.problems[0])
     bad = [s.text for s in st.slots if s.mod is None or s.unrevealed]
     if bad:
         raise SimError('데이터에서 못 찾은 줄이 있어서 연습으로 옮기지 않았어요: ' + ' / '.join(bad[:2]))
@@ -303,6 +307,8 @@ def _use(item, what, rng, essence, omens, want=()):
     ko = currency_ko(what)
     full = what
     what, ml = tiered(what)                       # greater/perfect = same orb, higher minimum mod level
+    if ml and item.ilvl < ml:
+        raise SimError(f'{ko}는 아이템 레벨 {ml} 이상에만 써요 (지금 {item.ilvl}).')
     eff = {OMENS[o][1] for o in omens if o in OMENS and OMENS[o][0] == family(full)}
     rm_side = 'prefix' if 'remove_prefix' in eff else 'suffix' if 'remove_suffix' in eff else None
     add_side = 'prefix' if 'add_prefix' in eff else 'suffix' if 'add_suffix' in eff else None

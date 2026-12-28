@@ -61,12 +61,14 @@ class PearlRing(unittest.TestCase):
         st, p = plan(START)
         self.assertEqual((st.free('prefix'), st.free('suffix')), (2, 0))       # implicit not counted
         self.assertTrue(all(s.level_sure for s in st.slots))
-        self.assertEqual(p.best.key, 'greater_exalt')
+        # rarity's best tier is level 47 < 50, but a whole type is never cut by the minimum level: it keeps its
+        # best tier (poe2db Minimum_Modifier_Level, review 3110e9c). So the perfect exalt keeps the wanted rarity
+        # tier and drops only weaker ones: it is the best grade (was greater in 2.5.3-2.5.6).
+        self.assertEqual(p.best.key, 'perfect_exalt')
         keys = [o.key for o in p.options]
         self.assertNotIn('greater_exalt+sinistral_exaltation', keys)          # suffixes full: omen changes nothing
-        self.assertNotIn('perfect_exalt', keys)
-        self.assertIn('완벽한 엑잘티드 오브(최소 옵션 레벨 50)', p.best.note)   # rarity's best tier is level 47
-        self.assertIn('더 유리', next(o for o in p.options if o.key == 'exalt').note)
+        self.assertNotIn('최소 옵션 레벨 50', p.best.note)
+        self.assertIn('더 유리', next(o for o in p.options if o.key == 'greater_exalt').note)
 
     def test_success_branch_then_kurgal_bone(self):
         st, p = plan([CHAOS, RAR, CAST, FIRE, COLDR])
@@ -137,3 +139,88 @@ class SameInSimulator(unittest.TestCase):
 
 if __name__ == '__main__':
     unittest.main()
+
+
+class MinimumLevelException(unittest.TestCase):
+    """Review 3110e9c (poe2db Minimum_Modifier_Level): added mods are at least the floor level, except when a whole
+    modifier type would be cut - that type keeps its best tier the item can roll."""
+
+    def ids(self, lines, key, ilvl=75, side=None):
+        st = coach.analyze(reader.read(text(lines, ilvl)), targets())
+        ml = coach.rules()['currencies'][key].get('min_mod_level', 0)
+        return {m.id for m, _w in coach._pool(st, st.slots, side, ml)}, st
+
+    def test_a_rarity_best_tier_kept_lower_dropped(self):
+        got, _st = self.ids(START, 'perfect_exalt')
+        rar = {m.id: m.level for m, _w in moddb.weighted_pool('Pearl Ring')
+               if m.group == 'ItemFoundRarityIncreasePrefix' and m.level <= 75}
+        best = max(rar.values())
+        self.assertLess(best, 50)
+        self.assertEqual({i for i in rar if i in got}, {i for i, lv in rar.items() if lv == best})
+
+    def test_b_family_on_item_excluded(self):
+        got, _st = self.ids([RAR, CAST, FIRE, COLDR], 'perfect_exalt')
+        self.assertFalse(any(i.startswith('ItemFoundRarityIncreasePrefix') for i in got))
+
+    def test_c_full_prefix_or_suffix_forced(self):
+        got, _st = self.ids(START, 'perfect_exalt', side='suffix')
+        self.assertFalse(got)                                  # suffixes full: nothing, rarity prefix not revived
+
+    def test_d_type_with_tier_over_floor_keeps_only_those(self):
+        got, _st = self.ids(START, 'perfect_exalt')
+        lv = {m.id: m for m, _w in moddb.weighted_pool('Pearl Ring')}
+        for i in got:
+            m = lv[i]
+            same = [x for x, _w in moddb.weighted_pool('Pearl Ring')
+                    if x.group == m.group and x.side == m.side and x.level <= 75]
+            if max(x.level for x in same) >= 50:
+                self.assertGreaterEqual(m.level, 50)
+
+    def test_e_orb_refused_below_its_level(self):
+        got, st = self.ids(START, 'perfect_exalt', ilvl=49)
+        self.assertEqual(got, set())
+        p = coach.plan(st)
+        self.assertNotIn('perfect_exalt', [o.key for o in p.options])
+        item = sim.SimItem('Pearl Ring', 49, 'Rare')
+        with self.assertRaises(sim.SimError):
+            sim.use(item, 'perfect_exalt', random.Random(1))
+
+    def test_sim_candidates_match_coach(self):
+        item = sim.from_copy(text(START))
+        sim_ids = {m.id for m, _w in sim.candidates(item, min_level=50)}
+        got, _st = self.ids(START, 'perfect_exalt')
+        self.assertEqual(sim_ids, got)
+
+
+class CopyGuards(unittest.TestCase):
+    """Review dafd27e: practice copies keep the game item's state or are refused."""
+
+    def test_flags_refused(self):
+        for flag in ('Corrupted', 'Mirrored', 'Unmodifiable', 'Sanctified', 'Unidentified'):
+            with self.subTest(flag=flag):
+                with self.assertRaises(sim.SimError):
+                    sim.from_copy(text(START) + '--------\n' + flag + '\n')
+
+    def test_jewel_refused(self):
+        t = ('Item Class: Jewels\nRarity: Rare\nTest Gem\nSapphire\n--------\nItem Level: 82\n--------\n'
+             '{ Prefix Modifier "Annealed" (Tier: 1) }\n12% increased Spell Damage\n')
+        with self.assertRaises(sim.SimError):
+            sim.from_copy(t)
+
+    def test_plain_copy_kept(self):
+        item = sim.from_copy(text(START))
+        self.assertEqual(len(item.mods), 4)
+
+    def test_unmodifiable_and_sanctified_stop_coach(self):
+        for flag in ('Unmodifiable', 'Sanctified'):
+            st = coach.analyze(reader.read(text(START) + '--------\n' + flag + '\n'), targets())
+            self.assertEqual(coach.plan(st).verdict, '중단')
+
+
+class GreaterExaltationKeepsLordSlot(unittest.TestCase):
+    def test_two_mod_omen_pushed_down_when_it_would_fill_the_kurgal_slot(self):
+        st, p = plan(START)
+        o = next(o for o in p.options if o.key == 'perfect_exalt+greater_exaltation')
+        self.assertIn('남겨요', o.note)
+        keys = [x.key for x in p.options]
+        self.assertLess(keys.index('perfect_exalt'), keys.index('perfect_exalt+greater_exaltation'))
