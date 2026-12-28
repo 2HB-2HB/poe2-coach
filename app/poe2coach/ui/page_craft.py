@@ -45,6 +45,12 @@ ROUTE_STATE = {
               '채우는 중인지). 맞는 단계를 직접 보고 하세요.',
     'fracture_miss': '분열이 원하는 줄에 안 붙었어요: 이 제작법대로는 계속할 수 없어요. 지금 상태로 쓰거나, 팔거나, '
                      '목표를 바꾸거나, 새 베이스로 가요.',
+    'no_core': '분열로 잠글 핵심 옵션이 아직 없어요 (훼손 옵션은 분열 안 돼요): 신성·분열의 오브를 쓰지 말고, 핵심 옵션을 '
+               '먼저 얻거나 다른 베이스로 가요.',
+    'breach_need_prefix': '균열의 에센스가 지울 접두가 없어요 (분열된 접두 말고 버릴 접두 필요): 먼저 접두를 하나 채워 '
+                          '지울 재료를 만들어요.',
+    'breach_protect': '남은 접두가 모두 원하는 옵션이라 균열의 에센스를 쓰면 하나를 잃어요: 그 접두를 지킬지 직접 정하세요 '
+                      '(코치는 권하지 않아요).',
     'crafted_full': '제작 칸에 다른 제작 옵션이 있어서 균열의 에센스를 쓸 수 없어요 (제작 옵션은 1개, 아스트리드의 '
                     '창의성 룬이면 2개). 이 제작법대로는 계속할 수 없어요.',
 }
@@ -1052,6 +1058,12 @@ class CraftPage(ttk.Frame):
             a.update(now='이 제작법은 여기서 끝: 쓰거나, 팔거나, 목표를 바꾸거나, 새 베이스', why=ROUTE_STATE[rt['check']],
                      uses=[], odds='', ok='', fail='', rare='', reset=True)
             return
+        if R.recorded(r) and rt and not a.get('done') and rt.get('check') in ('no_core', 'breach_need_prefix',
+                                                                               'breach_protect'):
+            short = {'no_core': '분열 전에 핵심 옵션부터', 'breach_need_prefix': '균열의 에센스 전에 접두 하나 채우기',
+                     'breach_protect': '균열의 에센스: 지킬 접두를 먼저 정하기'}[rt['check']]
+            a.update(now=short, why=ROUTE_STATE[rt['check']], uses=[], odds='', ok='', fail='', rare='')
+            return
         if R.recorded(r) and rt and not a.get('done') and rt.get('check') == 'unsure':
             a['why'] = ROUTE_STATE['unsure'] + ('\n' + a['why'] if a.get('why') else '')
             return
@@ -1080,7 +1092,7 @@ class CraftPage(ttk.Frame):
                 # has no option for it - never a loose exalt / bone the route doesn't do here (review a439ce9)
                 t = step['do']
                 t = t.split(':')[0] if ':' in t[:40] else (t[:40] + '…' if len(t) > 40 else t)
-                a.update(now=f'제작법 {n}단계: ' + t, why=step['do'] + fix_line,
+                a.update(now=f'제작법 {n}단계: ' + t, why=step['do'] + '\n(코치 계산엔 없는 단계라 확률·결과는 미확인이에요)' + fix_line,
                          uses=[], odds='', ok=step.get('on_success', ''), fail=step.get('on_fail', ''), rare='')
             return
         head = f'제작법 {n}단계: {step["do"]}'

@@ -52,6 +52,16 @@ class Marks(unittest.TestCase):
         self.assertEqual(ops[at(0, fr=True)[0]], 'breach')                      # fractured, slot unused: Breach
         self.assertEqual(at(0, fr=True, ok=False), (-1, 'fracture_miss'))       # orb locked an unwanted line
         self.assertEqual(at(0, fr=True, full=True), (-1, 'crafted_full'))       # another crafted line holds it
+        m = {'fracturable': 4, 'core_fracturable': 0, 'fractured': False}
+        self.assertEqual(R.route_now(s, 'Rare', 4, 2, 0, 4, m), (-1, 'no_core'))
+        m['core_fracturable'] = 1
+        self.assertEqual(ops[R.route_now(s, 'Rare', 4, 2, 1, 4, m)[0]], 'divine')
+        base = {'fractured': True, 'fracture_ok': True, 'breach': False, 'crafted_full': False}
+        self.assertEqual(R.route_now(s, 'Rare', 4, 2, 1, 4, dict(base, breach_discard=False)),
+                         (-1, 'breach_need_prefix'))
+        self.assertEqual(R.route_now(s, 'Rare', 4, 2, 1, 4, dict(base, breach_discard=False, breach_kept_only=True)),
+                         (-1, 'breach_protect'))
+        self.assertEqual(ops[R.route_now(s, 'Rare', 4, 2, 1, 4, dict(base, breach_discard=True))[0]], 'breach')
         self.assertEqual(at(2, fr=True, br=True), (-1, 'unsure'))               # rolling or refilling: can't tell
         self.assertEqual(at(0, fr=True, br=True)[1], 'stop')
         self.assertGreater(at(0, fr=True, br=True)[0], ops.index('breach'))
@@ -96,6 +106,26 @@ class Marks(unittest.TestCase):
         self.assertFalse(m['fracture_ok'])                                     # the unwanted line got locked
         m = marks(chaos.replace('{ Prefix', '{ Fractured Prefix'), breach, cast, fire)
         self.assertTrue(m['breach'] and m['fractured'] and m['fracture_ok'])   # Breach line is not the orb's
+        self.assertEqual(marks(cold, cold.replace('Crystalline', 'Frosted'), cast.replace('Cast', 'Cast'),
+                               fire)['core_fracturable'], 2)
+        nothing = '{ Suffix Modifier "of the Polar Bear" (Tier: 3) }\n+31(31-35)% to Cold Resistance'
+        m = marks(cold, nothing, nothing.replace('Polar Bear', 'Yeti'), nothing.replace('Polar Bear', 'Walrus'))
+        self.assertEqual((m['fracturable'], m['core_fracturable']), (4, 0))    # 4 lines, nothing worth locking
+        fchaos = chaos.replace('{ Prefix', '{ Fractured Prefix')
+        m = marks(fchaos, cast, fire, nothing)                                 # 1P (fractured) 3S
+        self.assertFalse(m['breach_discard'])
+        self.assertFalse(m['breach_kept_only'])
+        m = marks(fchaos, cold, cast, fire)                                    # 2P: an unwanted prefix to lose
+        self.assertTrue(m['breach_discard'])
+        rar = '{ Prefix Modifier "Hoarder\'s" (Tier: 1) }\n18(16-19)% increased Rarity of Items found'
+        tg.append(coach.Target('ItemFoundRarityIncreasePrefix', 'prefix', optional=True))
+        m = marks(fchaos, rar, cast, fire)                                     # 2P: the other prefix is kept
+        self.assertFalse(m['breach_discard'])
+        self.assertTrue(m['breach_kept_only'])
+        tg.pop()
+        m = marks(chaos.replace('{ Prefix', '{ Fractured Prefix'), breach.replace('Fractured Crafted', 'Crafted'),
+                  cast, fire)
+        self.assertFalse(m['breach'])                                          # Breach line is fractured AND crafted
         m = marks(chaos.replace('{ Prefix', '{ Fractured Prefix'), cast.replace('{ Suffix', '{ Crafted Suffix'), fire)
         self.assertFalse(m['breach'])
         self.assertTrue(m['crafted_full'])                                     # another crafted line: no Breach
