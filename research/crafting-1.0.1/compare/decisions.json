@@ -180,17 +180,17 @@
   {
    "id": "D10",
    "topic": "저자본·중자본의 아이템 레벨",
-   "ours": "추천 베이스보다 낮을 수 있으면 그렇다고 적음",
-   "theirs": "베이스 레벨 74~80에 목표 아이템 레벨 60·75를 적은 줄이 88개 중 33개",
-   "verdict": "챗지피티 쪽에 설명이 필요함",
-   "why": "베이스 레벨보다 낮은 아이템 레벨로는 그 베이스가 안 떨어짐. 더 낮은 베이스를 쓰라는 뜻으로 보임",
+   "ours": "지적을 취소함. 처음에는 33줄의 아이템 레벨이 베이스보다 낮다고 적었음",
+   "theirs": "그 칸은 옵션 등급을 나누는 기준. 실제 아이템 레벨은 따로 확인하라고 적혀 있음",
+   "verdict": "우리가 잘못 읽음 (2026-12-28 고침)",
+   "why": "떨어지는 아이템 레벨이 아니라 옵션 등급 기준이고, 저자본 줄에는 더 낮은 베이스도 있음",
    "src": [
     {
-     "name": "PoB2 1.0.1 자료(cce19dd)",
-     "url": "https://github.com/PathOfBuildingCommunity/PathOfBuilding-PoE2/commit/cce19dded62c037ef570ebbcb7080dc18adb83cb"
+     "name": "챗지피티 final-catalog.json",
+     "url": "https://github.com/2HB-2HB/poe2-coach/blob/docs/coach-review/docs/coach-review/crafting-1.0.1/final-catalog.json"
     }
    ],
-   "action": "합치게 되면 베이스 이름을 낮은 것으로 바꾸기"
+   "action": "없음"
   },
   {
    "id": "D11",
