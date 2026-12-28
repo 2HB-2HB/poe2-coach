@@ -1,0 +1,108 @@
+{
+ "pob": "0.28.1",
+ "recipes": 696,
+ "pasted_items": 3303,
+ "problems": [],
+ "pool_problems": [
+  [
+   "mod_missing_in_ours",
+   "crossbow / Trarthan Cannon: ['GrenadeSkillAdditionalCooldownUse3', 'GrenadeSkillAdditionalProjectile1', 'GrenadeSkillAdditionalProjectile2', 'GrenadeSkillCooldownRecovery1'] (9)"
+  ],
+  [
+   "mod_not_on_this_base",
+   "crossbow / Trarthan Cannon: ['AdditionalAmmo1', 'AdditionalAmmo2'] (2)"
+  ],
+  [
+   "mod_not_on_this_base",
+   "wand / Withered Wand: ['ChanceForAdditionalPower1', 'ExposureEffect1', 'ExposureEffect2', 'FreezeDamageIncrease1'] (36)"
+  ],
+  [
+   "mod_not_on_this_base",
+   "wand / Bone Wand: ['DecayGain1', 'DecayGain2', 'ExposureEffect1', 'ExposureEffect2'] (39)"
+  ],
+  [
+   "mod_not_on_this_base",
+   "wand / Volatile Wand: ['ChanceForAdditionalPower1', 'DecayGain1', 'DecayGain2', 'FreezeDamageIncrease1'] (31)"
+  ],
+  [
+   "mod_not_on_this_base",
+   "wand / Galvanic Wand: ['ChanceForAdditionalPower1', 'DecayGain1', 'DecayGain2', 'FreezeDamageIncrease1'] (31)"
+  ],
+  [
+   "mod_not_on_this_base",
+   "wand / Offering Wand: ['DecayGain1', 'DecayGain2', 'ExposureEffect1', 'ExposureEffect2'] (39)"
+  ],
+  [
+   "mod_not_on_this_base",
+   "wand / Frigid Wand: ['ChanceForAdditionalPower1', 'DecayGain1', 'DecayGain2', 'GlobalChaosSpellGemsLevelWeaponPrefix1'] (31)"
+  ],
+  [
+   "mod_not_on_this_base",
+   "wand / Searing Wand: ['ChanceForAdditionalPower1', 'DecayGain1', 'DecayGain2', 'FreezeDamageIncrease1'] (31)"
+  ],
+  [
+   "mod_not_on_this_base",
+   "wand / Primordial Wand: ['ChanceForAdditionalPower1', 'ExposureEffect1', 'ExposureEffect2', 'FreezeDamageIncrease1'] (36)"
+  ],
+  [
+   "mod_not_on_this_base",
+   "staff / Ashen Staff: ['ChanceForAdditionalPower1', 'DecayGain1', 'DecayGain2', 'FreezeDamageIncrease1'] (35)"
+  ],
+  [
+   "mod_not_on_this_base",
+   "staff / Gelid Staff: ['ChanceForAdditionalPower1', 'DecayGain1', 'DecayGain2', 'GlobalChaosSpellGemsLevelTwoHandWeaponPrefix1'] (35)"
+  ],
+  [
+   "mod_not_on_this_base",
+   "staff / Voltaic Staff: ['ChanceForAdditionalPower1', 'DecayGain1', 'DecayGain2', 'FreezeDamageIncrease1'] (35)"
+  ],
+  [
+   "mod_not_on_this_base",
+   "staff / Druidic Staff: ['DecayGain1', 'DecayGain2', 'ExposureEffect1', 'ExposureEffect2'] (43)"
+  ],
+  [
+   "mod_not_on_this_base",
+   "staff / Pyrophyte Staff: ['ChanceForAdditionalPower1', 'DecayGain1', 'DecayGain2', 'FreezeDamageIncrease1'] (35)"
+  ],
+  [
+   "mod_not_on_this_base",
+   "staff / Rending Staff: ['ChanceForAdditionalPower1', 'ExposureEffect1', 'ExposureEffect2', 'FreezeDamageIncrease1'] (40)"
+  ],
+  [
+   "mod_not_on_this_base",
+   "staff / Icicle Staff: ['ChanceForAdditionalPower1', 'DecayGain1', 'DecayGain2', 'GlobalChaosSpellGemsLevelTwoHandWeaponPrefix1'] (35)"
+  ],
+  [
+   "mod_not_on_this_base",
+   "staff / Paralysing Staff: ['ChanceForAdditionalPower1', 'DecayGain1', 'DecayGain2', 'FreezeDamageIncrease1'] (35)"
+  ],
+  [
+   "mod_not_on_this_base",
+   "staff / Reaping Staff: ['DecayGain1', 'DecayGain2', 'ExposureEffect1', 'ExposureEffect2'] (43)"
+  ],
+  [
+   "mod_missing_in_ours",
+   "tower_shield / Golden Shield: ['LocalIncreasedArmourAndEnergyShield8', 'LocalIncreasedArmourAndEvasion8', 'LocalIncreasedEnergyShieldPercent8', 'LocalIncreasedEvasionAndEnergyShield8'] (5)"
+  ],
+  [
+   "mod_not_on_this_base",
+   "tower_shield / Golden Shield: ['AdditionalPhysicalDamageReduction1', 'AdditionalPhysicalDamageReduction2', 'AdditionalPhysicalDamageReduction3', 'AdditionalPhysicalDamageReduction4'] (42)"
+  ],
+  [
+   "desecrated_missing_in_ours",
+   "tower_shield / Golden Shield: ['AbyssModBodyShieldKurgalSuffixElementalEnergyShieldRecoup', 'AbyssModShieldKurgalSuffixEnergyShieldRechargeRateBlockedRecently', 'AbyssModShieldUlamanSuffixParryDebuffDuration', 'AbyssModShieldUlamanSuffixParryDebuffMagnitude'] (4)"
+  ]
+ ],
+ "not_in_pob": [
+  "Mystic Alloy",
+  "Sovereign Alloy",
+  "Swift Alloy"
+ ],
+ "read_but_not_calculated": {
+  "Skills which Throw Traps have +# Cooldown use": 10,
+  "#% increased bonuses gained from Shapeshifting forms": 25,
+  "Bow Attacks have +#% Surpassing chance to fire an additional Projectile": 20,
+  "Projectile Attacks have #% chance to Chain": 15,
+  "Recover # Life when Used": 2
+ }
+}

@@ -59,7 +59,7 @@ for r in R:
         say('mark after fracture')
     if 'T18_divine_sanctify' in route and route[-1] != 'T18_divine_sanctify':
         say('step after sanctify')
-    if src['rune_unlocked'] and route[0] != 'T25_rune_first':
+    if src['rune_unlocked'] and [x for x in route if not x.startswith('T24')][0] != 'T25_rune_first':
         say('rune not first')
     il = r['start']['item_level_min']
     if any((t.get('min_mod_level') or 1) > il for t in r['targets']):

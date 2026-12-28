@@ -1,0 +1,38 @@
+{
+ "recipes": 675,
+ "routes": 4526,
+ "structure": [],
+ "declared_risks": [
+  {
+   "route": "alt",
+   "template": "T06_crafted_finish",
+   "what": "crafted modifier removes a random line of that side",
+   "routes": 535
+  },
+  {
+   "route": "alt",
+   "template": "T23_astrid_double_crafted",
+   "what": "crafted modifier removes a random line of that side",
+   "routes": 455
+  },
+  {
+   "route": "alt",
+   "template": "T05_desecrate_finish",
+   "what": "annul before the bone may take a wanted line of that side",
+   "routes": 65
+  },
+  {
+   "route": "main",
+   "template": "T06_crafted_finish",
+   "what": "crafted modifier removes a random line of that side",
+   "routes": 20
+  },
+  {
+   "route": "main",
+   "template": "T05_desecrate_finish",
+   "what": "annul before the bone may take a wanted line of that side",
+   "routes": 4
+  }
+ ],
+ "findings": []
+}

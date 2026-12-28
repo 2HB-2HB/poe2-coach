@@ -1,0 +1,101 @@
+{
+ "cases": 324,
+ "ranges": {
+  "ok": 537,
+  "genesis": 9,
+  "range": 4,
+  "side": 2
+ },
+ "ranges_to_read": [
+  [
+   "belt-minion-genesis-01",
+   "range",
+   "Minions have #% increased Attack and Cast Speed | suffix | lowest (3-4) to highest (9-10)"
+  ],
+  [
+   "belt-minion-genesis-01",
+   "side",
+   "Minions have #% increased Critical Damage Bonus | suffix | lowest (6-10) to highest (31-35)"
+  ],
+  [
+   "bow-phys-rankedboost-abyss-01",
+   "range",
+   "Amanamu desecrated suffix | suffix | (12-18)% attack speed with companions; (40-60)% surpassing p"
+  ],
+  [
+   "helm-es-fubgun-02",
+   "range",
+   "(39-42)% ES hybrid | prefix | (39-42)%"
+  ],
+  [
+   "amulet-spell3-perfect-01",
+   "range",
+   "(39-45)% increased Spell Damage | prefix | (39-45)"
+  ],
+  [
+   "w2-body-warlord-arkk-01",
+   "side",
+   "Armour applies to Elemental Damage | prefix | (44-50)%"
+  ]
+ ],
+ "rules_flagged": {
+  "sword1h-cc-low-01": [
+   "step 4: Crimson Iron above item level 64"
+  ],
+  "mace1h-poexile-first": [
+   "two crafted modifiers: 1 Greater Essence of Abrasion, 4 Perfect Essence of Battle"
+  ],
+  "amulet-proj3-reforge-loop-real-01": [
+   "two crafted modifiers: 3 Runic Alloy, 4 Perfect Essence of Enhancement"
+  ],
+  "w2-spear-phys-first-01": [
+   "two crafted modifiers: 1 Greater Essence of Abrasion, 2 Perfect Essence of Battle"
+  ],
+  "w2-spear-amazon-accuracy-02": [
+   "two crafted modifiers: 1 Greater Essence of Battle, 3 Perfect Essence of Battle"
+  ],
+  "w2-quiver-magic-essence-01": [
+   "two crafted modifiers: 1 Greater Essence of Battle, 2 Essence of Hysteria"
+  ],
+  "w2-wand-element-levels-01": [
+   "two crafted modifiers: 1 Greater Essence of Sorcery, 4 Greater Essence of Alacrity"
+  ],
+  "w2-focus-spell-level-01": [
+   "step 3: Crimson Iron does not fit ['focus']"
+  ],
+  "w2-staff-astrid-double-02": [
+   "step 5: Crimson Iron above item level 64"
+  ],
+  "user-staff-chaos5-01": [
+   "two crafted modifiers: 2 Greater Essence of Sorcery, 5 Celestial Alloy"
+  ]
+ },
+ "rules_recorded": [
+  "amulet-proj-gold-01",
+  "body-shield-life-basic-01",
+  "boot-armour-hysteria-arkk-01",
+  "bow-phys-conquestcapped-weapon-01",
+  "bow-phys-fubgun-budget-01",
+  "glove-forgemark-mana-01",
+  "helm-forgemark-reddit-01",
+  "ko-gloves-upgrade-mark-01",
+  "ko-helmet-es-forgemark-01",
+  "mace2h-poe2craft-ruination",
+  "martial-2h-mmogah-forgemark-finish",
+  "quiver-fubgun-fracture-01",
+  "ring-forgemark-bad-prefix-01",
+  "spear-phys-conquestcapped-01",
+  "sword1h-cc-low-01",
+  "sword2h-flatbase-mmogah-01",
+  "trap-levelling-cc-01",
+  "w2-focus-spell-level-01",
+  "w2-gloves-proj2-buildexile-02",
+  "w2-jewel-fracture-emotion-03",
+  "w2-spear-amazon-accuracy-02",
+  "w2-spear-phys-first-01",
+  "w2-staff-perfect-solo-01",
+  "w2-sword2h-mirror-solver-01",
+  "w2-weapon-fracture-crystal-01",
+  "w4-dagger-attackspeed-budget-01"
+ ]
+}

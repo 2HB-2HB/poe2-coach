@@ -60,6 +60,7 @@ for s in cov['slots']:
                 md.append(f'| {text}{src} | {"접두" if t["side"] == "prefix" else "접미"} | {t.get("accept_tiers", "고정")} | {"필수" if t["required"] else "선택"} |')
             c = r['cost']
             md += ['', '순서: ' + ' → '.join(T[x] for x in r['route']), '',
+                   *[f'- {int(i) + 1}번째({T[r["route"][int(i)]]}): {v["note"]}' for i, v in r.get('route_steps', {}).items()], *([''] if r.get('route_steps') else []),
                    f'재료 1회분: 약 {c["one_pass_divine"]} 디바인' + (f' (시세 못 읽은 재료 {len(c["unpriced"])}종 제외)' if c.get('unpriced') else '') + f' · 멈춤: {r["stop_rule"]}', '']
             if r.get('alternative_routes'):
                 md += ['다른 길:'] + [f'- {x["when"]}: ' + ' → '.join(T[y] for y in x['route']) for x in r['alternative_routes']] + ['']

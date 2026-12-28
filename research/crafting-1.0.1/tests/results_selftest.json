@@ -1,0 +1,241 @@
+{
+ "broken": 39,
+ "caught": 39,
+ "clean_flagged": 0,
+ "rows": [
+  {
+   "checker": "PoB",
+   "mistake": "고유 아이템 전용 베이스",
+   "expected": "unique_only_base",
+   "caught": true
+  },
+  {
+   "checker": "PoB",
+   "mistake": "없는 베이스",
+   "expected": "unknown_base",
+   "caught": true
+  },
+  {
+   "checker": "PoB",
+   "mistake": "다른 부위의 베이스",
+   "expected": "base_of_other_class",
+   "caught": true
+  },
+  {
+   "checker": "PoB",
+   "mistake": "접두·접미를 뒤바꿈",
+   "expected": "wrong_side",
+   "caught": true
+  },
+  {
+   "checker": "PoB",
+   "mistake": "그 부위에 안 붙는 옵션",
+   "expected": "cannot_spawn",
+   "caught": true
+  },
+  {
+   "checker": "PoB",
+   "mistake": "창세수 전용 옵션을 일반 옵션으로",
+   "expected": "genesis_only",
+   "caught": true
+  },
+  {
+   "checker": "PoB",
+   "mistake": "옵션 레벨보다 낮은 아이템 레벨",
+   "expected": "item_level_below_mod",
+   "caught": true
+  },
+  {
+   "checker": "PoB",
+   "mistake": "재화 최소 레벨보다 낮은 아이템 레벨",
+   "expected": "item_level_below_currency",
+   "caught": true
+  },
+  {
+   "checker": "PoB",
+   "mistake": "한쪽에 4줄",
+   "expected": "too_many_on_a_side",
+   "caught": true
+  },
+  {
+   "checker": "PoB",
+   "mistake": "같은 그룹 두 번",
+   "expected": "same_group_twice",
+   "caught": true
+  },
+  {
+   "checker": "PoB",
+   "mistake": "훼손 옵션 두 줄",
+   "expected": "two_desecrated",
+   "caught": true
+  },
+  {
+   "checker": "PoB",
+   "mistake": "틀린 수치",
+   "expected": "values",
+   "caught": true
+  },
+  {
+   "checker": "PoB",
+   "mistake": "틀린 옵션 레벨",
+   "expected": "mod_level",
+   "caught": true
+  },
+  {
+   "checker": "PoB",
+   "mistake": "룬 전용 옵션을 일반 옵션으로",
+   "expected": "cannot_spawn",
+   "caught": true
+  },
+  {
+   "checker": "PoB",
+   "mistake": "주얼에 6줄 한도",
+   "expected": "limit",
+   "caught": true
+  },
+  {
+   "checker": "단계",
+   "mistake": "분열 뒤에 제련의 징표",
+   "expected": "fractured modifier",
+   "caught": true
+  },
+  {
+   "checker": "단계",
+   "mistake": "옵션 3개로 분열의 오브",
+   "expected": "needs 4 modifiers",
+   "caught": true
+  },
+  {
+   "checker": "단계",
+   "mistake": "옵션 5개까지 채우고 분열",
+   "expected": "fracture_with_more_than_4",
+   "caught": true
+  },
+  {
+   "checker": "단계",
+   "mistake": "상위 에센스 뒤에 합금",
+   "expected": "second crafted",
+   "caught": true
+  },
+  {
+   "checker": "단계",
+   "mistake": "희귀 아이템에 상위 에센스",
+   "expected": "needs Magic",
+   "caught": true
+  },
+  {
+   "checker": "단계",
+   "mistake": "흰 아이템에 제왕의 오브",
+   "expected": "needs Magic",
+   "caught": true
+  },
+  {
+   "checker": "단계",
+   "mistake": "축성한 뒤에 품질",
+   "expected": "sanctified",
+   "caught": true
+  },
+  {
+   "checker": "단계",
+   "mistake": "훼손 두 번",
+   "expected": "second desecrated",
+   "caught": true
+  },
+  {
+   "checker": "단계",
+   "mistake": "방어구에 군주 징조",
+   "expected": "lord omen",
+   "caught": true
+  },
+  {
+   "checker": "단계",
+   "mistake": "반지에 갈비뼈",
+   "expected": "does not fit",
+   "caught": true
+  },
+  {
+   "checker": "단계",
+   "mistake": "허리띠에 금 징표",
+   "expected": "does not fit",
+   "caught": true
+  },
+  {
+   "checker": "단계",
+   "mistake": "레벨 65 이상에 갉힌 뼈",
+   "expected": "gnawed bone",
+   "caught": true
+  },
+  {
+   "checker": "단계",
+   "mistake": "레벨 65 이상에 기본 징표",
+   "expected": "basic mark",
+   "caught": true
+  },
+  {
+   "checker": "단계",
+   "mistake": "자물쇠 건 뒤 품질 작업",
+   "expected": "Lock",
+   "caught": true
+  },
+  {
+   "checker": "단계",
+   "mistake": "반지에 숫돌·소켓",
+   "expected": "quality on this slot",
+   "caught": true
+  },
+  {
+   "checker": "단계",
+   "mistake": "에센스와 같은 옵션을 이미 산 베이스",
+   "expected": "already has a modifier of that group",
+   "caught": true
+  },
+  {
+   "checker": "단계",
+   "mistake": "룬부터 끼우고 베이스를 삼",
+   "expected": "already done on an item",
+   "caught": true
+  },
+  {
+   "checker": "단계",
+   "mistake": "완벽한 엑잘보다 낮은 아이템 레벨",
+   "expected": "needs modifier level",
+   "caught": true
+  },
+  {
+   "checker": "단계",
+   "mistake": "피의 징표를 레벨 60에",
+   "expected": "item level 65",
+   "caught": true
+  },
+  {
+   "checker": "단계",
+   "mistake": "비워 둔 칸이 있는데 카오스로 고침",
+   "expected": "chaos may add",
+   "caught": true
+  },
+  {
+   "checker": "단계",
+   "mistake": "빈칸 채우는 단계를 빠뜨림(필수 옵션이 안 붙음)",
+   "expected": "misses a required",
+   "caught": true
+  },
+  {
+   "checker": "템플릿",
+   "mistake": "실패했을 때 할 일이 없음",
+   "expected": "without a next action",
+   "caught": true
+  },
+  {
+   "checker": "템플릿",
+   "mistake": "없는 템플릿으로 보냄",
+   "expected": "unknown template",
+   "caught": true
+  },
+  {
+   "checker": "템플릿",
+   "mistake": "분열 뒤에 징표로 고치라고 함",
+   "expected": "marks are impossible",
+   "caught": true
+  }
+ ]
+}

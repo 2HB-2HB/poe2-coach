@@ -103,10 +103,11 @@ RES = {'FireResistance', 'ColdResistance', 'LightningResistance', 'ChaosResistan
 def method_routes(slot, cat, level, tg):
     """Other ways seen in 1.0.x posts that fit this slot (methods.json says where)."""
     out, plain = [], [t for t in tg if t['source'] == 'normal']
+    first = ['T25_rune_first'] if any(t['source'] == 'rune_unlocked' for t in tg) else []
     if level in ('mid', 'high') and len(plain) >= 2 and slot not in ('trap', 'quiver'):
-        out.append({'when': '베이스가 싸고, 분열의 오브 없이 핵심 두 줄을 한꺼번에 잠그고 싶을 때', 'route': ['T26_bulk_double_fracture', 'T05_desecrate_finish']})
+        out.append({'when': '베이스가 싸고, 분열의 오브 없이 핵심 두 줄을 한꺼번에 잠그고 싶을 때', 'route': [*first, 'T26_bulk_double_fracture', 'T05_desecrate_finish']})
     if level in ('low', 'mid') and len(plain) >= 2 and slot not in ('trap', 'quiver'):
-        out.append({'when': '싼 흰/마법 베이스에서 접두 하나 + 접미 하나를 먼저 잠그고 시작할 때', 'route': ['T38_magic_double_fracture', 'T05_desecrate_finish']})
+        out.append({'when': '싼 흰/마법 베이스에서 접두 하나 + 접미 하나를 먼저 잠그고 시작할 때', 'route': [*first, 'T38_magic_double_fracture', 'T05_desecrate_finish']})
     if any(t.get('group') in RES for t in tg):
         out.append({'when': '저항 등급은 좋은데 종류가 틀렸을 때', 'route': ['T27_flux_resistance']})
     if level in ('high', 'mirror') and cat not in ('sceptre',):
@@ -434,6 +435,16 @@ def main():
             TYPE[f'{_s}_{_a}'] = (_t, SUB[_a])
     all_bases = moddb._data()['bases'].values()
 
+    # bases that only exist as part of a unique item: PoB2 marks them hidden, the app's own list does not say so
+    names = Counter()
+    unique_only = set()
+    for f in sorted((pob / 'Bases').glob('*.lua')):
+        for block in f.read_text(encoding='utf-8').split('itemBases[')[1:]:
+            nm = re.search(r'\bname = "([^"]+)"', block)
+            if nm:
+                names[nm[1]] += 'hidden = true' not in block
+    unique_only = {n for n, v in names.items() if not v}
+
     def candidates(cl, groups):
         """Best-level bases on which every wanted normal group can roll (some staves and wands are locked to one element)."""
         rows, locked = [], 0
@@ -443,7 +454,7 @@ def main():
                 continue
             fit = []
             for b in all_bases:
-                if (b.type, b.sub_type) != TYPE[c] or b.tags & {'not_for_sale', 'demigods', 'runeforged'}:
+                if (b.type, b.sub_type) != TYPE[c] or b.tags & {'not_for_sale', 'demigods', 'runeforged'} or b.name in unique_only:
                     continue
                 have = {g for g, _s in pob_mods.pool(tables['gear'], {t for t in b.tags if not t.startswith('genesis_tree')} | {'default'})}
                 if groups.get(c, set()) <= have:
@@ -510,6 +521,7 @@ def main():
             bone = {'low': 'Preserved ', 'mid': 'Preserved ', 'high': 'Ancient ', 'mirror': 'Ancient '}[level] + (
                 'Jawbone' if cat in ('martial', 'caster', 'sceptre', 'quiver') else 'Collarbone' if cat == 'jewellery' else 'Rib')
             mark = {'martial': 'Iron', 'caster': 'Iron', 'sceptre': 'Iron', 'quiver': 'Iron', 'armour': 'Hide', 'jewellery': 'Gold'}.get(cat)
+            mark = 'Hide' if slot == 'belt' else mark            # game text: Hide = armour or belt, Gold = amulet or ring
             mark = {'Iron': ('Sanguine Iron', 'Sovereign Iron'), 'Hide': ('Incurable Hide', 'Undying Hide'), 'Gold': ('Auric Gold', 'Eternal Gold')}[mark][0 if level in ('low', 'mid') else 1] if mark else None
             params = {'transmute': f'{grade}Orb of Transmutation', 'augment': f'{grade}Orb of Augmentation', 'regal': f'{grade}Regal Orb' if level != 'low' else 'Regal Orb',
                       'exalt': {'low': 'Exalted Orb', 'mid': 'Greater Exalted Orb'}.get(level, 'Perfect Exalted Orb'),
@@ -538,23 +550,33 @@ def main():
                     route = ['T24_buy_semi_finished' if level == 'high' else 'T01_magic_two_mods', 'T03_regal_to_rare', 'T04_exalt_fill_reserve', 'T09_fracture_lock', 'T07_chaos_loop',
                              'T04_exalt_fill_reserve', 'T08_side_repair']
                     if slot in ('ring', 'amulet') and not ct and side['prefix'] <= 2 and len(tg) <= 5:
-                        route.insert(5, 'T14_breach_quality')       # the quality line takes one prefix
+                        route.insert(4, 'T14_breach_quality')       # the quality line takes one prefix; before the chaos loop there is nothing worth keeping yet
+                        route.insert(6, 'T14_breach_quality')       # the catalyst part comes after it
                     elif ct:
                         route.append('T06_crafted_finish')
                     route.append('T05_desecrate_finish')
-                    if level == 'mirror':
-                        route.append('T19_hinekora_preview')
                     route += ['T17_quality_sockets', 'T18_divine_sanctify']
                 if cat in ('quiver', 'jewellery'):
                     route = [r for r in route if r != 'T17_quality_sockets']
             rune = next((t for t in tg if t['source'] == 'rune_unlocked'), None)
             if rune:
-                route.insert(0, 'T25_rune_first')
+                route.insert(int(route[0].startswith('T24')), 'T25_rune_first')      # bought base: buy first, then the rune
                 params['rune'], params['rune_ko'] = rune['rune'], rune['rune_ko']
             if 'T02_essence_to_rare' in route:
                 want = [t.get('group') for t in tg[1:] + tg[:1]]        # the first target comes from the magic base
                 e0 = min(gre, key=lambda x: want.index(x['group']) if x['group'] in want else 99)
                 params['essence'], params['essence_ko'], params['essence_gives'] = e0['name'], e0['ko'], ' / '.join(e0['ko_text'])
+            # what the general template leaves open for this route
+            rsteps = {}
+            for i, x in enumerate(route):
+                if x.startswith('T04') and 'T09_fracture_lock' in route[i:]:
+                    rsteps[i] = {'fill_to_mods': 4, 'note': '여기서는 옵션이 모두 4개가 될 때까지만 채워요. 5개가 되면 분열이 1/5로 떨어져요.'}
+                if x.startswith('T09') and level == 'mirror':
+                    rsteps[i] = {'preview_step': 3, 'note': '3단계(분열의 오브) 바로 앞에 T19로 결과를 미리 봐요. 신성한 오브는 그 전에 끝내요.'}
+                if x.startswith('T14') and route.count(x) == 2:
+                    rsteps[i] = {'only_steps': [1] if i == route.index(x) else [2, 3], 'note': '1단계(균열의 에센스)만 먼저 해요. 지울 접두가 아직 꽝이라 손해가 없어요.' if i == route.index(x) else '2~3단계(기폭제)를 이어서 해요.'}
+                if x.startswith('T08') and any(y.startswith('T05') for y in route[i:]):
+                    rsteps[i] = {'repair_with': 'annul', 'note': '훼손용으로 비워 둔 칸이 있으니 2C(소멸 + 그 쪽 엑잘)로 고쳐요. 카오스는 새 줄이 비워 둔 쪽에 붙을 수 있어요.'}
             if ct:
                 params['crafted'], params['crafted_ko'] = ct['currency'], ct['currency_ko']
             params = {k: v for k, v in params.items() if v}
@@ -567,18 +589,21 @@ def main():
                             'T05_desecrate_finish': {params['bone']: 1, f"Omen of {'Sinistral' if reserve == 'prefix' else 'Dextral'} Necromancy": 1, params.get('lord_omen'): 1,
                                                      'Omen of Abyssal Echoes': 1 if level in ('high', 'mirror') else 0},
                             'T06_crafted_finish': {params.get('crafted'): 1, f"Omen of {'Sinistral' if (ct or {}).get('side') == 'prefix' else 'Dextral'} Crystallisation": 1},
-                            'T10_forgemark_repair': {params.get('mark'): 1}, 'T25_rune_first': {params.get('rune'): 1, "Artificer's Orb": 1}, 'T09_fracture_lock': {'Fracturing Orb': 1}, 'T14_breach_quality': {'Essence of the Breach': 1, 'Omen of Sinistral Crystallisation': 1},
-                            'T18_divine_sanctify': {'Divine Orb': 1}, 'T19_hinekora_preview': {"Hinekora's Lock": 1},
+                            'T10_forgemark_repair': {params.get('mark'): 1}, 'T25_rune_first': {params.get('rune'): 1, "Artificer's Orb": 1}, 'T09_fracture_lock': {'Fracturing Orb': 1, "Hinekora's Lock": 1 if level == 'mirror' else 0}, 'T14_breach_quality': {'Essence of the Breach': .5, 'Omen of Sinistral Crystallisation': .5},
+                            'T18_divine_sanctify': {'Divine Orb': 1},
                             'T17_quality_sockets': {"Artificer's Orb": 2 if two_h else 1}, 'T21_jewel': {params['transmute']: 1, params['augment']: 1, 'Regal Orb': 1, 'Exalted Orb': 1},
                             'T22_flask_charm': {"Glassblower's Bauble": 4, params['transmute']: 1, params['augment']: 1}}.get(r, {}))
-            mat = {k: v for k, v in mat.items() if k and v}
+            mat = {k: int(v) if v == int(v) else v for k, v in mat.items() if k and v}
             known = {k: round(price[k]['chaos'] * v, 3) for k, v in mat.items() if k in price}
             total = round(sum(known.values()), 1)
-            other = next((t for t in tg[1:] if t['side'] != tg[0]['side'] and t['source'] in ('normal', 'rune_unlocked')), None)
-            keep = [t['key'] for t in (tg[0], other) if t and t['source'] in ('normal', 'rune_unlocked')]     # a magic item holds one prefix + one suffix
+            # a magic item holds one prefix + one suffix; the essence's own group and rune-only lines cannot be on it yet
+            buyable = [t for t in tg if t['source'] == 'normal' and not ('T02_essence_to_rare' in route and t.get('group') == e0['group'])]
+            keep = [t['key'] for t in (next((t for t in buyable if t['side'] == s), None) for s in ('prefix', 'suffix')) if t]
+            keep.sort(key=[t['key'] for t in tg].index)
             ilvls = [t['min_mod_level'] or 1 for t in tg]
             tops = [t.get('top_mod_level') or t['min_mod_level'] or 1 for t in tg]
             cur_need = {'low': 44, 'mid': 50, 'high': 70, 'mirror': 82}[level]
+            start_il = max(ilvls + ([] if jew else [44] if flk else [cur_need]))
             groups = {c: {(t.get('group_by_class') or {}).get(c) or t.get('group') for t in tg if t['source'] == 'normal'} - {None} for c in cl}
             ck = json.dumps({k: sorted(v) for k, v in groups.items()})
             if ck not in cand_cache:
@@ -589,22 +614,24 @@ def main():
             recipes.append({
                 'id': rid, 'slot': slot, 'slot_ko': sko, 'purpose': purpose, 'purpose_ko': pko, 'level': level, 'level_ko': LEVEL_KO[level], 'applicable': True,
                 'note': note or None, 'classes': cl, 'base_candidates': bases,
-                'base_note': (f'이 옵션들이 다 붙을 수 없는 베이스 {locked}종은 뺐어요(원소 고정 지팡이 등). ' if locked else '') + '높은 레벨 순서일 뿐이에요. 고정 옵션과 기본 수치는 따로 비교하세요.' if bases else None,
+                'base_note': (f'이 옵션들이 다 붙을 수 없는 베이스 {locked}종은 뺐어요(원소 고정 지팡이 등). ' if locked else '') + '높은 레벨 순서일 뿐이에요. 고정 옵션과 기본 수치는 따로 비교하세요.' + (
+                    f' 최소 아이템 레벨이 {start_il}이라, 그보다 높은 레벨의 베이스를 고르면 아이템 레벨도 그만큼 높아야 해요.' if any(b['base_level'] > start_il for b in bases) else '') if bases else None,
+                'special_bases': [{'name': 'Trarthan Cannon', 'ko': datastore.ko_name('Trarthan Cannon'), 'why': '볼트를 못 쏘는 유탄 전용 베이스예요. 유탄 투사체 추가·유탄 재사용 옵션은 여기에만 붙고, 탄창 옵션은 안 붙어요.'}] if slot == 'crossbow' and purpose == 'grenade' else None,
                 'start': {'rarity': 'Normal' if route[1 if route[0].startswith('T25') else 0] in ('T01_magic_two_mods', 'T21_jewel', 'T22_flask_charm') else 'Magic (핵심 2줄) 또는 Rare 반제품',
-                          'item_level_min': max(ilvls + ([] if jew else [44] if flk else [cur_need])), 'item_level_ideal': max(tops + [82 if level in ('high', 'mirror') else 1]),
+                          'item_level_min': start_il, 'item_level_ideal': max(tops + [82 if level in ('high', 'mirror') else 1]),
                           'keep_mods': keep if 'T24_buy_semi_finished' in route else [], 'must_be_open': f'{reserve} 1칸(마지막 {"훼손" if not ct else "훼손/제작"}용)' if not (flk or jew) else None,
                           'must_not_have': ['타락', '축성'] + ([] if flk or jew else ['원치 않는 분열 옵션', '제작 옵션(이 계획에서 쓸 경우)']),
                           'sockets': '없어도 됨(마지막에 장인의 오브)' if 'T17_quality_sockets' in route else '해당 없음'},
                 'targets': tg, 'optional_targets': optional,
                 'affix_plan': {'prefix': side['prefix'], 'suffix': side['suffix'], 'limit_each_side': lim, 'reserve_last': reserve if not (flk or jew) else None,
                                'reserve_fills': (dt or tg[-1])['key'] if not (flk or jew) else None},
-                'params': params, 'route': route, 'route_note': '희귀 반제품으로 시작하면 T02/T03은 건너뛰어요. T10은 꽝이 있을 때만 써요.' if 'T24_buy_semi_finished' in route else None,
+                'params': params, 'route': route, 'route_steps': {str(k): v for k, v in rsteps.items()}, 'route_note': '희귀 반제품으로 시작하면 T02/T03은 건너뛰어요. T10은 꽝이 있을 때만 써요.' if 'T24_buy_semi_finished' in route else None,
                 'alternative_routes': [] if flk else [
                     {'when': '다이아몬드(세 색 옵션이 다 붙는 주얼) 베이스가 필요하거나 실패한 주얼이 3개 이상 쌓였을 때', 'route': ['T30_three_to_one', 'T21_jewel']}] if jew else [
                     {'when': '꽝이 2줄 이상이고 분열의 오브를 안 썼을 때', 'route': ['T10_forgemark_repair', 'T05_desecrate_finish']}] + (
                     [{'when': '한 줄이 끝까지 안 나와서 확정 옵션으로 바꾸고 싶고 제작 칸이 비었을 때', 'route': ['T06_crafted_finish']}] if rare_ess and not ct else []) + (
                     [{'when': '상위 에센스로 시작했는데 완벽한 에센스/합금도 쓰고 싶을 때', 'route': ['T23_astrid_double_crafted']}] if cat in ('martial', 'caster', 'sceptre', 'armour') else [])
-                    + ([{'when': '피 약병 전용 접미가 목표일 때', 'route': ['T11_bloodmark_finish'], 'bloodmark_mods': [m['id'] for m in blood[c0]]}] if blood[c0] and level != 'low' else [])
+                    + ([{'when': '피 약병 전용 접미가 목표일 때', 'route': ['T11_bloodmark_finish'], 'item_level_min': 65, 'bloodmark_mods': [m['id'] for m in blood[c0]]}] if blood[c0] and level != 'low' and side['suffix'] < lim else [])
                     + ([{'when': '훼손 등급을 더 높이고 싶고 제작 칸이 비었을 때', 'route': ['T13_abyssal_mark']}] if level != 'low' and slot != 'trap' else [])
                     + method_routes(slot, cat, level, tg),
                 'crafted_options': rare_ess if not ct else [], 'on_failure': 'templates.json의 recovery_table',

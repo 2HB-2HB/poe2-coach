@@ -54,11 +54,11 @@ tpl('T03_regal_to_rare', '제왕의 오브로 희귀 만들기(제작 칸 아끼
 tpl('T04_exalt_fill_reserve', '빈칸 채우기 + 마지막 칸 예약',
     '희귀 아이템에 빈칸이 있을 때. 훼손·합금에 쓸 칸을 먼저 정하고 나머지만 채워요.',
     {'rarity': ['Rare'], 'open_slots_min': 1, 'item_level_min': '상위 35 / 완벽한 50'},
-    [step('마지막에 쓸 칸(훼손 옵션이 붙을 쪽)을 먼저 정하고 그 쪽 1칸을 비워 둬요.', ok='예약 칸 말고 빈칸이 있으면 2단계',
+    [step('마지막에 쓸 칸(훼손 옵션이 붙을 쪽)을 먼저 정하고 그 쪽 1칸을 비워 둬요. 그 쪽이 이미 꽉 찼으면 반대쪽 1칸을 비워요. 다음이 분열의 오브(T09)면 옵션 4개에서 멈춰요.', ok='예약 칸 말고 빈칸이 있으면 2단계',
           fail=[('예약 칸만 남음', '엑잘을 쓰지 말고 바로 훼손(T05)')]),
      step('채울 쪽을 징조로 고정하고 {exalt}를 써요. 두 칸을 채울 땐 상위 찬미의 징조로 한 번에.', ['{exalt}'],
           ['Omen of Sinistral Exaltation 또는 Omen of Dextral Exaltation', 'Omen of Greater Exaltation (2칸일 때)'],
-          ok='목표 옵션이면 반복', fail=[('쓸모없는 옵션', 'T08로 그 쪽만 다시, 또는 T10으로 징표 표시. 예약 칸은 그대로')])],
+          ok='목표 옵션이면 반복', fail=[('쓸모없는 옵션', 'T08로 그 쪽만 다시. 아직 분열 옵션이 없고 분열의 오브를 쓸 계획도 없으면 T10으로 징표 표시. 예약 칸은 그대로')])],
     leaves={'open_slots': 1}, stop='예약 칸만 남으면 멈춰요.', cases=['bow-phys-fubgun-budget-01', 'body-es-spirit-heart-of-ice-01', 'user-pearl-ring-01'],
     status='game_text')
 
@@ -66,7 +66,8 @@ tpl('T05_desecrate_finish', '훼손으로 마지막 칸 채우기',
     '목표가 군주 전용 옵션이거나, 후보 3개 중 고르는 방식이 엑잘보다 나을 때.',
     {'rarity': ['Rare'], 'desecrated_mods_max': 0},
     [step('붙일 쪽을 강령술 징조로 고정해요. 무기·장신구면 원하는 군주의 징조도 같이 켜요. 방어구에는 군주 징조가 안 들어요.', (),
-          ['Omen of Sinistral Necromancy 또는 Omen of Dextral Necromancy', '{lord_omen}']),
+          ['Omen of Sinistral Necromancy 또는 Omen of Dextral Necromancy', '{lord_omen}'], ok='그 쪽에 빈칸이 있으면 2단계',
+          fail=[('그 쪽이 꽉 찼고 반대쪽에 빈칸이 있음(제작 옵션을 넣으며 지워진 쪽 등)', '반대쪽에 훼손하기. 단, 훼손 목표가 그 쪽 전용이면 아래 줄로'), ('꽉 찼고 버릴 줄이 있음', '좌/우측 소멸로 그 줄을 먼저 지우기(같은 쪽 좋은 줄도 후보라 위험을 비교)'), ('꽉 찼고 전부 좋은 줄', '훼손하지 말고 여기서 완성')]),
      step('{bone}을 써요. 그 쪽이 비어 있으면 아무것도 안 지워지고, 꽉 찼으면 그 쪽 옵션 1개가 무작위로 지워져요.', ['{bone}'],
           ok='미공개 훼손 옵션 1개', fail=[('꽉 찬 쪽에서 목표 옵션이 지워짐', '그 옵션을 다시 붙일 수 있는지 먼저 보고(에센스·합금이면 다시 가능), 아니면 여기서 멈춤')],
           can_lose='그 쪽이 꽉 찼을 때만 그 쪽 옵션 1개 무작위(분열 옵션은 제외)'),
@@ -89,7 +90,7 @@ tpl('T05R_abyss_retry', '훼손 실패 복구(4가지 길)',
      step('C. 분열 옵션이 없는 아이템이면 훼손 옵션에 제련의 징표를 찍어요. 훼손 칸이 비어서 다시 훼손할 수 있어요.', ['{mark}'], ok='T05 다시. 여러 번 실패해도 표시만 늘리고, 재련은 맨 끝에 한 번만(T10)',
           fail=[('다음 뼈가 찍어 둔 징표를 지움', '징표를 다시 찍기. 그래서 마지막 빈칸은 엑잘로 채우지 말고 두 번째 뼈까지 비워 두기'), ('실패한 줄이 접미이고 전용 접미도 괜찮음', '첫 표시만 피 약병으로(아이템당 1개), 다음부터는 제련의 징표')], can_lose='없음(표시한 줄만 바뀜). 꽉 찬 쪽에 뼈를 쓰면 찍어 둔 징표도 지워질 수 있음'),
      step('D. 소멸의 오브 + 좌/우측 소멸 징조: 싸지만 같은 쪽 좋은 옵션이 지워질 수 있어요.', ['Orb of Annulment'],
-          ['Omen of Sinistral Annulment 또는 Omen of Dextral Annulment'], ok='T05 다시', can_lose='그 쪽 옵션 1개 무작위')],
+          ['Omen of Sinistral Annulment 또는 Omen of Dextral Annulment'], ok='훼손 옵션이 지워졌으면 T05 다시', fail=[('좋은 줄이 지워지고 훼손 옵션이 남음', '훼손 옵션이 남아 있으면 다시 훼손할 수 없어요. A로 지우거나, 그 값이 아까우면 여기서 멈춤')], can_lose='그 쪽 옵션 1개 무작위')],
     status='player_reported', cases=['ko-amulet-spirit-loop-01', 'dagger-phys-lolcohol-01', 'staff-allspell-mirror-01'],
     unconfirmed=['공개된 훼손 옵션을 절사가 몇 레벨로 보는지(보고가 서로 다름). 절사로 훼손 옵션만 노리지 않기'])
 
@@ -118,24 +119,24 @@ tpl('T07_chaos_loop', '카오스로 한 줄만 계속 굴리기',
 tpl('T08_side_repair', '한쪽만 고치기(말소·절사·소멸)',
     '옵션 한 줄이 쓸모없고 나머지는 지키고 싶을 때.',
     {'rarity': ['Rare'], 'unwanted_mods_min': 1},
-    [step('지울 줄의 쪽과 옵션 레벨을 적어요. 지울 줄이 전체에서 레벨이 가장 낮은 단 하나면 절사가 안전해요.', ok='절사 가능하면 2A, 그 쪽에 버릴 줄만 있으면 2B, 그 밖에는 2C',
+    [step('지울 줄의 쪽과 옵션 레벨을 적어요. 지울 줄이 전체에서 레벨이 가장 낮은 단 하나면 절사가 안전해요.', ok='훼손용으로 비워 둔 칸이 있으면 2C, 없으면 절사 가능할 때 2A, 그 쪽에 버릴 줄만 있을 때 2B',
           fail=[('같은 최저 레벨이 여러 줄', '절사 금지: 그중 무작위로 지워져요')]),
      step('2A. 절사의 징조 + {chaos}: 레벨이 가장 낮은 줄을 지우고 새 줄을 붙여요.', ['{chaos}'], ['Omen of Whittling'], ok='목표면 끝',
           fail=[('또 꽝', '새로 붙은 줄이 다시 최저 레벨인지 확인하고 반복')], can_lose='옵션 레벨이 가장 낮은 줄(같은 레벨이면 그중 무작위)'),
-     step('2B. 좌/우측 말소의 징조 + {chaos}: 고른 쪽에서만 지워요.', ['{chaos}'], ['Omen of Sinistral Erasure 또는 Omen of Dextral Erasure'], ok='목표면 끝',
+     step('2B. 좌/우측 말소의 징조 + {chaos}: 고른 쪽에서만 지워요. 새 줄은 빈칸이 있으면 반대쪽에도 붙을 수 있으니 양쪽이 꽉 찼을 때 써요.', ['{chaos}'], ['Omen of Sinistral Erasure 또는 Omen of Dextral Erasure'], ok='목표면 끝',
           fail=[('좋은 줄이 지워짐', '그 쪽 목표 수를 다시 세고 예산 확인')], can_lose='고른 쪽 옵션 1개 무작위'),
      step('2C. 좌/우측 소멸 징조 + 소멸의 오브로 지운 뒤 T04로 다시 붙여요. 새 옵션 등급을 완벽한 엑잘로 고를 수 있어요.', ['Orb of Annulment', '{exalt}'],
-          ['Omen of Sinistral Annulment 또는 Omen of Dextral Annulment'], ok='T04로', can_lose='고른 쪽 옵션 1개 무작위')],
+          ['Omen of Sinistral Annulment 또는 Omen of Dextral Annulment'], ok='T04로', fail=[('좋은 줄이 지워짐', '그 줄은 T04로 다시. 같은 쪽에 좋은 줄이 둘 이상 남아 있으면 더 지우지 말고 값을 비교')], can_lose='고른 쪽 옵션 1개 무작위')],
     status='official', cases=['staff-allspell-mirror-01', 'amulet-melee4-spirit-life-real-01'],
     unconfirmed=['공개된 훼손 옵션이 절사 대상 계산에 어떻게 들어가는지'])
 
 tpl('T09_fracture_lock', '분열의 오브로 핵심 옵션 잠그기',
     '비싼 핵심 옵션 1개를 확보했고 나머지를 반복해서 굴릴 때(고자본 이상).',
     {'rarity': ['Rare'], 'fracturable_mods_min': 4, 'fractured_mods_max': 0, 'desecrated_counts': False},
-    [step('핵심 옵션 수치를 먼저 신성한 오브로 올려요. 분열된 뒤에는 바꿀 수 없어요.', ['Divine Orb'], ok='2단계'),
+    [step('핵심 옵션 수치를 먼저 신성한 오브로 올려요. 분열된 뒤에는 바꿀 수 없어요.', ['Divine Orb'], ok='2단계', fail=[('핵심 수치가 떨어짐', '되돌릴 수 없어요. 2~3개까지만 다시, 그래도 낮으면 그 수치로 분열할지 새로 할지 결정')]),
      step('분열 가능한 옵션이 정확히 4개인지 세요. 훼손 옵션은 안 세요. 5~6개면 확률이 1/5, 1/6로 떨어져요.', ok='정확히 4개면 3단계',
           fail=[('3개 이하', 'T04로 4개까지만 채우기'), ('5개 이상', '필요 없는 줄을 T08로 지우기(지키는 줄이 위험하면 그대로 1/5로)')]),
-     step('분열의 오브를 써요. 분열 가능한 옵션 중 하나가 무작위로 잠겨요.', ['Fracturing Orb'], ok='핵심이 잠기면 T07',
+     step('분열의 오브를 써요. 분열 가능한 옵션 중 하나가 무작위로 잠겨요. 비싼 아이템이면 바로 앞에 T19로 미리 봐요.', ['Fracturing Orb'], ok='핵심이 잠기면 T07',
           fail=[('다른 줄이 잠김', '잠긴 줄도 쓸 만하면 다른 목표로 완성, 아니면 판매. 되돌릴 수 없어요')])],
     leaves={'fractured_mods': 1}, fractured='무작위 1개', never_after=['제련의 징표', '피의 징표'],
     stop='핵심이 이미 분열된 베이스 값이 (베이스 + 오브) × 4보다 싸면 사요.', cases=['staff-allspell-mirror-01', 'amulet-melee4-spirit-life-real-01', 'sceptre-fractured-plus4-spirit-07'],
@@ -146,7 +147,7 @@ tpl('T10_forgemark_repair', '제련의 징표로 꽝 옵션 한꺼번에 바꾸�
     {'rarity': ['Rare'], 'fractured_mods_max': 0, 'item_level': '기본 징표는 아이템 레벨 64 이하만, 상위 35 이상, 완벽한 50 이상'},
     [step('남길 줄과 바꿀 줄을 정해요. 분열 가능한 아이템이면 T09 계획과 겹치지 않는지 먼저 확인해요(둘 중 하나만 가능).', ok='2단계',
           fail=[('미공개 훼손 옵션이 있음', '재련 전에 먼저 공개하기. 꽝이면 그 줄도 같이 표시(재련 뒤에 꽝이 나오면 못 고침)'), ('흔한 꽝(생명력·마나 등)이 이미 붙어 있음', '그 줄은 표시하지 말고 남기기. 같은 그룹은 재련 결과로 다시 안 나와서 후보가 줄어요'), ('이미 분열 옵션 있음', '징표 불가. T08로'), ('나중에 분열의 오브를 쓸 계획', '징표를 찍지 않기')]),
-     step('바꿀 줄마다 {mark}를 찍어요. 몇 개든 표시할 수 있고, 표시만으로는 아직 안 바뀌어요.', ['{mark}'], ok='모두 표시한 뒤 바로 3단계(재련 전에 카오스·소멸·뼈를 쓰면 징표가 지워질 수 있음)', can_lose='표시한 줄'),
+     step('바꿀 줄마다 {mark}를 찍어요. 철은 무기·화살통, 가죽은 방어구·허리띠, 금은 목걸이·반지용이에요. 몇 개든 표시할 수 있고, 표시만으로는 아직 안 바뀌어요.', ['{mark}'], ok='모두 표시한 뒤 바로 3단계(재련 전에 카오스·소멸·뼈를 쓰면 징표가 지워질 수 있음)', can_lose='표시한 줄'),
      step('제련 작업대에서 한 번에 재련해요. 표시한 줄이 전부 분열 옵션으로 바뀌고 다시 못 바꿔요.', ok='남은 빈칸은 T04/T05로',
           fail=[('바뀐 줄도 꽝', '그 줄은 영구예요. 남은 칸으로 완성하거나 판매')])],
     fractured='표시한 줄 전부', never_after=['다른 징표', '분열의 오브(가이드 설명)', '균열의 에센스(확인 안 됨)'],
@@ -184,7 +185,7 @@ tpl('T13_abyssal_mark', '심연의 에센스 표식으로 높은 등급 훼손 �
 tpl('T14_breach_quality', '균열의 에센스 + 기폭제로 핵심 수치 키우기(반지·목걸이)',
     '반지·목걸이에서 품질로 핵심 옵션 수치를 키우거나, 촉진 찬미로 원하는 종류를 당길 때.',
     {'slots': ['ring', 'amulet'], 'rarity': ['Rare'], 'crafted_mods_max': 0},
-    [step('버릴 접두가 있는 쪽을 결정화 징조로 고정하고 균열의 에센스를 써요. 최대 품질 +20%가 제작이면서 분열된 접두로 붙어요.', ['Essence of the Breach'],
+    [step('버릴 접두가 있는 쪽을 결정화 징조로 고정하고 균열의 에센스를 써요. 분열로 핵심을 잠갔다면 카오스 반복(T07) 전에 해요: 이때는 다른 접두가 아직 꽝이에요. 최대 품질 +20%가 제작이면서 분열된 접두로 붙어요.', ['Essence of the Breach'],
           ['Omen of Sinistral Crystallisation'], can_lose='고른 쪽 옵션 1개 무작위(분열 제외)',
           fail=[('분열 옵션이 접두 핵심이고 버릴 접두가 없음', '먼저 접두를 하나 채워 지울 재료 만들기')]),
      step('붙이고 싶은 종류의 기폭제로 품질을 올리고, 촉진하는 찬미의 징조 + {exalt}. 품질이 전부 소모되면서 그 종류가 더 잘 나와요.', ['{catalyst}', '{exalt}'],
@@ -229,7 +230,7 @@ tpl('T18_divine_sanctify', '신성한 오브·축성 마무리', '옵션 종류�
 
 tpl('T19_hinekora_preview', '히네코라의 머리카락으로 미리 보기', '한 번 실패하면 손해가 큰 비싼 아이템(미러급).', {'rarity': ['Magic', 'Rare'], 'corrupted': False},
     [step('쓸 징조를 먼저 켜고 히네코라의 머리카락을 써요. 다음에 쓸 화폐의 결과를 올려 보면 미리 볼 수 있어요.', ["Hinekora's Lock"], ok='좋은 결과가 보이는 화폐를 바로 사용',
-          fail=[('어느 화폐도 별로', '제일 싼 화폐로 소모하고 멈춤')])],
+          fail=[('어느 화폐도 별로', '제일 싼 화폐로 소모하고 멈춤'), ('자물쇠를 건 뒤 품질·소켓·룬을 만짐', '미리보기가 사라져요. 그런 작업은 먼저 끝내기')])],
     status='official', cases=['m-hinekora-01'], unconfirmed=['훼손과 축성 결과도 미리 보이는지'])
 
 tpl('T20_vaal', '바알 오브 타락 마무리', '이미 다 쓴 아이템이고 더 제작하지 않을 때. 그 전에 품질·소켓·향유(T31)·룬벼림(T32)·유동체(T27)를 끝내요.', {'corrupted': False},
@@ -240,9 +241,9 @@ tpl('T20_vaal', '바알 오브 타락 마무리', '이미 다 쓴 아이템이�
 
 tpl('T21_jewel', '주얼 만들기(접두 2 + 접미 2)', '일반 희귀 주얼. 필수 옵션 하나가 붙은 싼 희귀 주얼을 여러 개(5개쯤) 사서 4단계부터 하는 방법도 있어요.', {'rarity': ['Normal', 'Magic', 'Rare'], 'limits': [2, 2]},
     [step('진화 → 확장으로 접두 1 + 접미 1. 둘 다 필요한 줄이 아니면 다음 주얼.', ['{transmute}', '{augment}'], ok='2단계', fail=[('한쪽만 좋음', '소멸 1개로 비우고 확장 다시, 또는 새 주얼')]),
-     step('제왕의 오브로 희귀.', ['Regal Orb'], ok='목표면 4단계, 아니면 3단계'),
+     step('제왕의 오브로 희귀.', ['Regal Orb'], ok='목표면 4단계, 아니면 3단계', fail=[('꽝이 붙음', '3단계에서 그 줄만 바꾸기')]),
      step('좌/우측 찬미로 빈 쪽을 채우거나, 말소·절사로 꽝 한 줄만 바꿔요.', ['Exalted Orb', 'Chaos Orb'],
-          ['Omen of Sinistral Exaltation 또는 Omen of Dextral Exaltation', 'Omen of Whittling'], can_lose='카오스를 쓸 때만 1줄'),
+          ['Omen of Sinistral Exaltation 또는 Omen of Dextral Exaltation', 'Omen of Whittling'], can_lose='카오스를 쓸 때만 1줄', fail=[('꽝이 두 줄 이상', '더 넣지 말고 새 주얼로. 실패한 주얼이 3개 모이면 T30')]),
      step('마지막 한 줄은 액화 감정(제작 옵션 확정) 또는 보존된 두개골 훼손(후보 3개) 중 하나로.', ['{liquid_emotion}', 'Preserved Cranium'], ok='기폭제로 품질',
           fail=[('제작 옵션이 이미 있음', '두개골로')], can_lose='액화 감정은 무작위 1줄')],
     status='game_text', cases=['jewel-emotion-mid-01', 'jewel-emerald-low-01', 'jewel-bloodstone-low-01'], stop='필요한 두 줄 주얼은 싸게 거래돼서, 3줄부터만 만들 가치가 있는지 봐요.',
@@ -291,9 +292,9 @@ tpl('T26_bulk_double_fracture', '싼 베이스 여러 개로 이중 분열부터
      step('표시하지 않을 자리에 흔한 꽝(생명력·마나·재생 등)을 남기거나 채워요. 같은 그룹은 재련으로 다시 안 나와서 후보가 줄어요. 훼손 옵션이 있으면 먼저 공개해요.', ['Exalted Orb', '{bone}'], ok='3단계'),
      step('목표에 맞춰 두 줄을 표시해요: 접두 1 + 접미 1(장화), 또는 접두 2(무기·목걸이). 둘 다 표시한 뒤에 재련해야 해요.', ['{mark}', '{mark}'], ok='4단계', can_lose='표시한 두 줄'),
      step('재련해요. 아이템당 한 번이고, 두 줄이 새 분열 옵션으로 바뀌어요.', ok='둘 다 목표면 5단계',
-          fail=[('둘 다 꽝', '고치지 말고 다음 베이스로'), ('하나만 목표', '한 줄 분열 베이스로 팔거나 다른 목표로 계속할지 값 비교')]),
-     step('소멸의 오브로 분열 두 줄 + 자유 한 줄만 남기고, 카오스로 그 한 줄을 굴려요(T07).', ['Orb of Annulment', '{chaos}'], ok='목표가 나오면 카오스 중단', fail=[('목표가 안 나옴', '정한 개수까지만 반복')], can_lose='자유 한 줄'),
-     step('남은 칸을 채우고 제작 옵션 하나(T06)와 훼손(T05)으로 마무리해요. 한쪽이 분열 2줄 + 훼손 1줄이면 T15 반복을 쓸 수 있어요.', ok='끝')],
+          fail=[('둘 다 꽝', '고치지 말고 다음 베이스로'), ('하나만 목표', '한 줄 분열 베이스로 팔거나 계속할지 값 비교. 꽝 줄이 훼손 목표와 같은 쪽에 잠기면 그 쪽 칸이 모자랄 수 있으니 목표 수부터 다시 세기')]),
+     step('소멸의 오브로 분열 두 줄 + 자유 한 줄만 남기고, 노릴 일반 옵션이 더 있으면 카오스로 그 한 줄을 굴려요(T07).', ['Orb of Annulment', '{chaos}'], ok='목표가 나오면 카오스 중단', fail=[('목표가 안 나옴', '정한 개수까지만 반복')], can_lose='자유 한 줄'),
+     step('훼손할 쪽 1칸만 비우고 남은 칸을 채운 뒤, 제작 옵션 하나(T06)와 훼손(T05)으로 마무리해요. 한쪽이 분열 2줄 + 훼손 1줄이면 T15 반복을 쓸 수 있어요.', ok='끝')],
     fractured='표시한 두 줄', never_after=['다른 징표', '분열의 오브(가이드 설명)'], status='player_reported',
     stop='베이스와 징표 값 × 준비한 개수를 처음부터 총예산으로 잡고, 다 쓰면 두 줄 분열 베이스를 사는 값과 비교해요.',
     cases=['boot-doublefrac-es-01', 'boot-doublefrac-ms35-01', 'ko-boots-reforge-02', 'ko-any-undertaker-loop-01', 'ko-amulet-spirit-loop-01', 'm-reforge-block-01'],
@@ -336,7 +337,7 @@ tpl('T30_three_to_one', '세 개를 합쳐 하나로(실패작 재활용, 특수
     {'corrupted': False, 'count': 3, 'same_rarity': True},
     [step('같은 베이스·같은 등급 3개를 모아요. 결과 아이템 레벨은 셋 중 가장 낮은 것을 따라가니 낮은 걸 섞지 않아요.', ok='2단계'),
      step('3막의 제련 장인의 작업대에서 3개를 합쳐요. 새 미확인 아이템 1개가 나와요. 징표를 재련하는 1막 작업대와는 다른 곳이에요(1.0 전 글의 "재련 작업대"는 대부분 이쪽).', ok='확인하고 T24처럼 남은 단계만 계산', fail=[('꽝', '다시 모아서 합치기')], can_lose='넣은 3개 전부(옵션은 안 이어짐)'),
-     step('특수 조합: 루비 + 에메랄드 + 사파이어 = 다이아몬드(세 색 옵션이 다 붙음, 이후 T21). 청금석 + 호박 + 비취 목걸이 = 진줏빛 목걸이. 오래된 주얼도 같은 방식이에요.', ok='T21 또는 목걸이 제작으로')],
+     step('특수 조합: 루비 + 에메랄드 + 사파이어 = 다이아몬드(세 색 옵션이 다 붙음, 이후 T21). 나온 아이템이 흰색이면 T21의 1단계, 마법이면 2단계, 희귀면 3단계부터예요. 청금석 + 호박 + 비취 목걸이 = 진줏빛 목걸이. 오래된 주얼도 같은 방식이에요.', ok='T21 또는 목걸이 제작으로')],
     status='guide', cases=[], stop='넣을 3개를 파는 값이 새 베이스 값보다 크면 합치지 않아요.',
     unconfirmed=['진줏빛 목걸이는 글마다 필요한 등급 설명이 다름. 작업대 조합표로 확인'])
 
@@ -403,8 +404,8 @@ tpl('T38_magic_double_fracture', '마법 단계에서 두 줄 재련하고 희�
     {'rarity': ['Magic'], 'fractured_mods_max': 0, 'mods': 2, 'corrupted': False},
     [step('진화 → 확장으로 접두 1 + 접미 1을 붙여요. 어차피 둘 다 바꿀 거라 등급은 상관없어요.', ['Orb of Transmutation', 'Orb of Augmentation'], ok='2단계'),
      step('두 줄에 징표를 하나씩 찍고, 다 찍은 뒤 한 번에 재련해요.', ['{mark}', '{mark}'], ok='쓸 만한 두 줄이면 3단계', fail=[('꽝', '다음 싼 베이스로'), ('마법 아이템에 징표가 안 찍힘', '희귀로 올려서 T26으로')], can_lose='두 줄 모두'),
-     step('전용 룬이 필요한 옵션이면 룬을 먼저 끼우고, 제왕의 오브로 희귀로 올려요.', ['Regal Orb'], ok='지워질 수 있는 줄이 한 줄뿐'),
-     step('카오스로 그 한 줄만 목표가 나올 때까지 굴려요(T07).', ['{chaos}'], ok='목표가 나오면 멈추고 T04/T05로 나머지', fail=[('목표가 안 나옴', '정한 개수까지만')], can_lose='자유 한 줄')],
+     step('전용 룬이 필요한 옵션이면 룬을 먼저 끼우고, 제왕의 오브로 희귀로 올려요.', ['Regal Orb'], ok='지워질 수 있는 줄이 한 줄뿐', fail=[('쓸모없는 옵션', '괜찮아요. 4단계에서 그 줄만 바꿔요')]),
+     step('노릴 일반 옵션이 더 있으면 카오스로 그 한 줄만 목표가 나올 때까지 굴려요(T07). 더 없으면 건너뛰고 T04/T05로.', ['{chaos}'], ok='목표가 나오면 멈추고 T04/T05로 나머지', fail=[('목표가 안 나옴', '정한 개수까지만')], can_lose='자유 한 줄')],
     fractured='두 줄 모두', never_after=['다른 징표', '분열의 오브(가이드 설명)'], status='player_reported',
     stop='베이스와 징표 값이 두 줄 분열 베이스를 사는 값을 넘으면 멈춰요.', cases=['ko-helmet-rage-01', 'm-reforge-magic-01'],
     unconfirmed=['마법 아이템에 징표가 되는지 자료가 갈림: 된다는 글 3곳(디시 12-20, poe2tools 12-25, poexile의 플레이어 보고), 희귀만 된다는 가이드 2곳(conquestcapped, poe2crafting). 싼 아이템으로 먼저 확인'])
@@ -423,3 +424,19 @@ RECOVERY = [   # state -> next action (used by every recipe)
     ('실패한 같은 베이스가 3개 이상', 'T30으로 합치기 또는 판매', '넣은 3개'),
     ('마지막 빈칸 1개, 훼손 목표가 남음', '엑잘 금지. 바로 T05', '없음'),
 ]
+
+# What each step does, in one word a program can follow (tests/step_sim.py). 'decide' = nothing changes on the item, 'optional' = not needed for the result.
+OPS = {
+    'T01': 'transmute augment magic_loop', 'T02': 'magic_essence', 'T03': 'regal', 'T04': 'reserve exalt_fill', 'T05_': 'desecrate_side desecrate reveal',
+    'T05R': 'light retry_crafted retry_mark retry_annul', 'T06': 'crafted_check crafted', 'T07': 'annul_down chaos_one', 'T08': 'repair_plan repair repair repair',
+    'T09': 'divine fracture_count fracture', 'T10': 'mark_plan mark reforge', 'T11': 'bloodmark reforge', 'T12': 'upgrade_mark', 'T13': 'abyss abyss_bone',
+    'T14': 'breach catalyst_exalt catalyst', 'T15': 'alloy_over_desecrated desecrate', 'T16': 'finish_quality putrefy', 'T17': 'quality socket socket_rune optional optional',
+    'T18': 'divine sanctify', 'T19': 'lock', 'T20': 'vaal', 'T21': 'magic_pair regal exalt_fill jewel_last', 'T22': 'flask_quality magic_pair optional', 'T23': 'astrid crafted',
+    'T24': 'buy decide', 'T25': 'rune', 'T26': 'fill_junk block mark reforge annul_chaos finish', 'T27': 'decide flux', 'T28': 'junk_bone exalt_two light', 'T29': 'decide decide decide decide',
+    'T30': 'decide three_to_one optional', 'T31': 'decide anoint', 'T32': 'decide runeforge', 'T33': 'optional optional optional', 'T34': 'flux_skill optional',
+    'T35': 'optional optional optional optional', 'T36': 'bloodmark_first fracture_marked reforge', 'T37': 'optional optional', 'T38': 'magic_pair mark_reforge regal chaos_one'}
+for _tid, _t in T.items():
+    _ops = next(v for k, v in OPS.items() if _tid.startswith(k)).split()
+    assert len(_ops) == len(_t['steps']), _tid
+    for _s, _o in zip(_t['steps'], _ops):
+        _s['op'] = _o
