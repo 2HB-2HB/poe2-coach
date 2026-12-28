@@ -2882,7 +2882,7 @@
       "role": "물리 공격",
       "grade": "endgame",
       "base": "ilvl75+ flat phys 마법, 좋은 suffix",
-      "targets": "flat phys; 공격속도/저항; 필요 생명, 희귀도 또는 2원소 추가",
+      "targets": "flat phys; 저항/능력치/물리 공격 흡혈·마나흡수; 필요 생명, 희귀도 또는 다른 flat 피해",
       "templates": [
         "M1",
         "M7",
@@ -2907,7 +2907,9 @@
         "game_execution": "not_run",
         "trade_cost": "not_measured",
         "auto_recommendation": "review_only",
-        "next": "creator source exact step and local mod pool/tag verification; compare each budget route in simulator"
+        "next": "creator source exact step and local mod pool/tag verification; compare each budget route in simulator",
+        "normal_ring_attack_speed": "not naturally eligible in pinned PoB2 regular ring tags; special channels separate",
+        "mod_source": "https://github.com/PathOfBuildingCommunity/PathOfBuilding-PoE2/blob/cce19dded62c037ef570ebbcb7080dc18adb83cb/src/Data/ModItem.lua"
       }
     },
     {
@@ -2916,7 +2918,7 @@
       "role": "냉기 공격",
       "grade": "endgame",
       "base": "ilvl75+ flat cold / 유효 S",
-      "targets": "flat 냉기; 다른 flat/생명; 공격·저항",
+      "targets": "flat 냉기; 다른 flat/생명; 저항·능력치·마나",
       "templates": [
         "M1",
         "M7",
@@ -2940,7 +2942,9 @@
         "game_execution": "not_run",
         "trade_cost": "not_measured",
         "auto_recommendation": "review_only",
-        "next": "creator source exact step and local mod pool/tag verification; compare each budget route in simulator"
+        "next": "creator source exact step and local mod pool/tag verification; compare each budget route in simulator",
+        "normal_ring_attack_speed": "not naturally eligible in pinned PoB2 regular ring tags; special channels separate",
+        "mod_source": "https://github.com/PathOfBuildingCommunity/PathOfBuilding-PoE2/blob/cce19dded62c037ef570ebbcb7080dc18adb83cb/src/Data/ModItem.lua"
       }
     },
     {
@@ -2983,7 +2987,7 @@
       "role": "번개 공격",
       "grade": "endgame",
       "base": "ilvl75+ flat lightning",
-      "targets": "flat 번개; 속도/저항; 생명/다른 flat",
+      "targets": "flat 번개; 저항·능력치·마나; 생명/다른 flat",
       "templates": [
         "M1",
         "M7",
@@ -3008,7 +3012,9 @@
         "game_execution": "not_run",
         "trade_cost": "not_measured",
         "auto_recommendation": "review_only",
-        "next": "creator source exact step and local mod pool/tag verification; compare each budget route in simulator"
+        "next": "creator source exact step and local mod pool/tag verification; compare each budget route in simulator",
+        "normal_ring_attack_speed": "not naturally eligible in pinned PoB2 regular ring tags; special channels separate",
+        "mod_source": "https://github.com/PathOfBuildingCommunity/PathOfBuilding-PoE2/blob/cce19dded62c037ef570ebbcb7080dc18adb83cb/src/Data/ModItem.lua"
       }
     },
     {
@@ -3051,7 +3057,7 @@
       "role": "화염 공격",
       "grade": "endgame",
       "base": "ilvl75+ flat fire",
-      "targets": "flat 화염; other flat/생명; AS; 저항",
+      "targets": "flat 화염; 다른 flat/생명; 저항·능력치·마나",
       "templates": [
         "M1",
         "M7",
@@ -3075,7 +3081,9 @@
         "game_execution": "not_run",
         "trade_cost": "not_measured",
         "auto_recommendation": "review_only",
-        "next": "creator source exact step and local mod pool/tag verification; compare each budget route in simulator"
+        "next": "creator source exact step and local mod pool/tag verification; compare each budget route in simulator",
+        "normal_ring_attack_speed": "not naturally eligible in pinned PoB2 regular ring tags; special channels separate",
+        "mod_source": "https://github.com/PathOfBuildingCommunity/PathOfBuilding-PoE2/blob/cce19dded62c037ef570ebbcb7080dc18adb83cb/src/Data/ModItem.lua"
       }
     },
     {
@@ -3118,7 +3126,7 @@
       "role": "삼원소 공격·브리치",
       "grade": "high",
       "base": "ilvl82 refined breach 특수 베이스 조건 확인",
-      "targets": "3 flat 또는 물리·원소 혼합; 속도; 저항",
+      "targets": "3 flat 또는 물리·원소 혼합; 저항/능력치/마나, 특수 채널에서만 해당 스탯 검증",
       "templates": [
         "M1",
         "M2",
@@ -3145,7 +3153,9 @@
         "game_execution": "not_run",
         "trade_cost": "not_measured",
         "auto_recommendation": "review_only",
-        "next": "creator source exact step and local mod pool/tag verification; compare each budget route in simulator"
+        "next": "creator source exact step and local mod pool/tag verification; compare each budget route in simulator",
+        "normal_ring_attack_speed": "not naturally eligible in pinned PoB2 regular ring tags; special channels separate",
+        "mod_source": "https://github.com/PathOfBuildingCommunity/PathOfBuilding-PoE2/blob/cce19dded62c037ef570ebbcb7080dc18adb83cb/src/Data/ModItem.lua"
       }
     },
     {
@@ -4158,7 +4168,11 @@
     "cross-check full Claude Duet independent research (not divide scope); diff, dedupe and preserve contradictions",
     "track missing categories incl current unique/special, all weapon subtypes; compare buy vs craft and PoB delta before production"
   ],
-  "supplemental_review": [
-    "2026-12-28 09:20 KST: 보통 주얼 2P2S에 필요한 면 예약, 4줄 훼손의 삭제 위험 명시. 예산별 세부 사전 검토는 budget-checkpoint-01.md 참고."
-  ]
+  "supplemental_review": {
+    "0": "2026-12-28 09:20 KST: 보통 주얼 2P2S에 필요한 면 예약, 4줄 훼손의 삭제 위험 명시. 예산별 세부 사전 검토는 budget-checkpoint-01.md 참고.",
+    "checkpoint_03": {
+      "file": "mod-slice-03.json",
+      "note": "정상 반지 공격속도 자연 옵션 후보 없음. 네 장비 부위 201개 선택 접사 ID 및 Eldra 순수 ES 갑옷 5개 후보의 현재 PoB2 태그와 수치 검증. 전체 확률·실기 검증 아님."
+    }
+  }
 }
