@@ -1,5 +1,7 @@
 # POE2 1.0.1 범용 제작 연구 — 1차 체크포인트 (2026-12-28)
 
+> **2026-12-28 Claude 교차검토 1차 정정(최신):** [6개 오류 원출처 검증·수정 및 이견](RECIPE-REVIEW-RESPONSE-01.md). 현재 [catalog.json](catalog.json)과 [final-catalog.json](final-catalog.json)이 수정본이며, 아래 독립 조사 수량/고정 커밋은 정정 이전 역사적 스냅샷이다. A03/A11/A14/W22/B04/U03 수정; crafted 두 번째 사용 기본 차단, 개별 플래그 실게임 검증 보류. 196개 자본별 후보 보존. 현재 출처 236 고유 URL + 1 사용자 사례, seed 슬롯 28개(장비 26개; 한손검은 05-10/05-11에 유지).
+
 > **양쪽 최종 교차검증:** [비교 결과/코치 반영 우선순위](CROSS-REVIEW.md) · [비교 카탈로그](comparison-catalog.json) · [고정 커밋 451208c](https://github.com/2HB-2HB/poe2-coach/commit/451208c6840f2ec912272d7f1ddab0f9d23a1dec). 공통 bare 접사 ID1,696 그룹·면·레벨 일치, 196 자본대 후보와 304 Claude 레시피 인접 매핑. 자동 합병 및 실제 게임 검증 아님.
 
 > **2026-12-28 독립 최종 (7차)**: [최종 보고서](FINAL-RESEARCH.md) · [기계 판독 카탈로그](final-catalog.json) · [동결 커밋 c65e98c](https://github.com/2HB-2HB/poe2-coach/commit/c65e98c16c824e773f75ac6a07f448a2a43d54a8). 91 초기 경로, 49×4 자본 후보, 2,508 접사 ID, 230 고유 출처 URL. 게임 실기·동등 완제품 시세 미검증. 최종 규칙 및 후속 실제 테스트 기준은 최종본 우선. Claude 비교는 이 동결본 이후 별도 기록.
@@ -198,7 +200,7 @@
 ### one_hand_sword
 | ID | 역할 | 기본 단계 | 목표 | 방식 | 근거 |
 |---|---|---|---|---|---|
-| W22 | 원소검 | endgame | flat 원소; 공격속도; 관통 | M1, M5, M8 | creator_route_summary |
+| W22 | 양손 원소검 | endgame | flat 원소; 공격속도; 관통 | M1, M5, M8 | creator_route_summary |
 
 ### mace
 | ID | 역할 | 기본 단계 | 목표 | 방식 | 근거 |
@@ -225,7 +227,7 @@
 |---|---|---|---|---|---|
 | A01 | 순수 회피 | endgame | %회피 101~110; flat 회피 262~300; hybrid 또는 생명/정신력; deflect 24~26 | M1, M2, M5, M8 | creator_route_summary |
 | A02 | 순수 방어도 | endgame | flat 방어도; %방어도; 원소 적용/저항 | M1, M5, M8 | creator_route_summary |
-| A03 | 순수 에너지 보호막 | endgame | flat ES; %ES; hybrid/정신력; 저항 | M1, M3, M5 | creator_route_summary |
+| A03 | 순수 에너지 보호막 | endgame | flat ES +91~96 (ilvl79); %ES 68~79 (Greater Enhancement, 해당 %접두); hybrid ES 또는 정신력(택1); 저항 | M1, M3, M5 | creator_route_summary |
 | A04 | 냉기 주문 Bloodforged Heart of Ice | mirror_candidate | 정신력; ES; Bloodforge Heart of Ice; 저항 | M1, M9, M5, M10 | creator_route_summary |
 | A05 | 회피/ES 하이브리드 | endgame | flat/hybrid 방어; %; 생명/정신력/저항 선택 | M1, M3, M5 | derived_current |
 | A06 | 방어도/ES 또는 방어도/회피 혼합 | endgame | 방어 두 종류; 생명/정신력; 저항/deflect | M1, M2, M5 | derived_current |
@@ -244,7 +246,7 @@
 | A11 | 물리·삼원소 flat 공격 | endgame | 물리12~19/22~32; 화염25~29/37~45; 냉기21~24/32~37; 번개1~4/60~71; AS | M1, M2, M3, M5 | derived_current |
 | A12 | +2 근접/공격속도 | endgame | 스킬; AS14~16 해당 풀; flat/방어·저항 | M2, M3, M4, M5 | creator_route_summary |
 | A13 | +2 투사체 | endgame | Kolr's Hunt 투사체 +2; flat; AS; 저항 | M3, M4, M5, M9 | creator_route_summary |
-| A14 | 주문·시전속도/ES | endgame | ES; 시전속도9~12 Swift Alloy 후보; 저항/생명 | M1, M6, M5 | derived_current |
+| A14 | 주문·시전속도/ES | endgame | ES; 시전속도9~12 Swift Alloy 후보; 저항/생명 | M2, M6, M5 | derived_current |
 | A15 | 생존/희귀도/저항 | entry | 유효 생명/방어; 저항·능력치; 빌드별 희귀도 | M1, M2, M5 | derived_current |
 
 ### boots
@@ -307,7 +309,7 @@
 | B01 | 저자본 생명/저항 | entry | life/mana; 저항; 호신부 슬롯; 필요 충전 | M1, M2, M5 | creator_route_summary |
 | B02 | 고저항/호신부 | endgame | 3저항 또는 혼합 저항; life/mana/충전 | M2, M5 | creator_route_summary |
 | B03 | 소환수 Genesis 전용 | high | minion splash; Bloodforged 접미; 소환 효율/저항 | M9, M5 | creator_route_summary |
-| B04 | 플라스크 충전/호신부 운용 | endgame | flask charge regen T1 .56~.62; 생명/mana/저항 | M1, M2, M5 | derived_current |
+| B04 | 플라스크 충전/호신부 운용 | endgame | 플라스크 충전 T1 0.57~0.62 charges/s (접두, ilvl75); 생명/mana/저항 | M1, M2, M5 | derived_current |
 | B05 | Ingenuity / Mageblood | special | 빌드별 고유 효과 및 수치 | M12, M10 | special_pool |
 
 ### jewel
@@ -326,7 +328,7 @@
 | ID | 역할 | 기본 단계 | 목표 | 방식 | 근거 |
 |---|---|---|---|---|---|
 | U01 | 즉시/신속 생명 회복 | entry | 부분 즉시28~30% 또는 빠른 회복66~70(ilvl81); 충전 | M13, M10 | derived_current |
-| U03 | 소환수·충전 지속 | endgame | 소환수 life recovery75~80 또는 .25/s charge regen / reduced charges 30~32 | M13, M10 | derived_current |
+| U03 | 소환수·충전 지속 | endgame | 소환수 life recovery75~80% (접두 ilvl82) + 충전 접미 1개 선택: 0.25/s (ilvl45) 또는 소모량 30~32% 감소(ilvl83; ilvl82에서는 27~29%) | M13, M10 | derived_current |
 
 ### mana_flask
 | ID | 역할 | 기본 단계 | 목표 | 방식 | 근거 |
