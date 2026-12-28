@@ -85,6 +85,34 @@ for r in R:
                 say(f'unknown case {i}')
     if r.get('odds') is not None:
         say('odds without a published source')
+METHODS = load('methods.json')['methods']
+for m in METHODS:
+    for t in m['templates']:
+        if t not in T:
+            bad.append((m['id'], f'unknown template {t}'))
+    if m['scope'] == 'gear' and not m['templates']:
+        bad.append((m['id'], 'gear method without a template'))
+    for i in m['had_cases_before']:
+        if i not in C:
+            bad.append((m['id'], f'unknown case {i}'))
+    if not m['sources'] or any(not x['url'].startswith('https://') for x in m['sources']):
+        bad.append((m['id'], 'source link'))
+    if m['status'] == 'added' and not any(x['reread'] for x in m['sources']):
+        bad.append((m['id'], 'added without rereading a source'))
+for t in tpl['templates']:                                         # a mark is never placed after a fracture, a crafted mod never twice
+    if t['uses_crafted_slot'] > 1 and t['id'] != 'T23_astrid_double_crafted':
+        bad.append((t['id'], 'two crafted mods'))
+    if t['id'].startswith(('T10', 'T11', 'T26', 'T35', 'T36')) and t['needs'].get('fractured_mods_max') != 0:
+        bad.append((t['id'], 'mark needs an unfractured item'))
+RESG = {'FireResistance', 'ColdResistance', 'LightningResistance', 'ChaosResistance'}
+for r in R:
+    for a in r.get('alternative_routes', []) if r['applicable'] else []:
+        if 'T27_flux_resistance' in a['route'] and not any(t.get('group') in RESG for t in r['targets']):
+            bad.append((r['id'], 'flux without a resistance target'))
+        if 'T26_bulk_double_fracture' in a['route'] and sum(t['source'] == 'normal' for t in r['targets']) < 2:
+            bad.append((r['id'], 'double fracture needs two normal targets'))
+        if 'T26_bulk_double_fracture' in a['route'] and any(x.startswith(('T09', 'T10', 'T11')) for x in a['route']):
+            bad.append((r['id'], 'second fracture step after T26'))
 num = lambda t: int(re.search(r'(\d+)등급$', t['accept_tiers'])[1])        # noqa: E731
 best = {}
 for r in R:
@@ -99,7 +127,7 @@ blob = ' '.join(p.read_text(encoding='utf-8') for p in D.glob('*.json'))
 for word in (r'/mnt/', r'/home/', r'cmsg_', r'[\w.]+@[\w.]+\.(com|net|kr)'):
     if re.search(word, blob):
         bad.append(('data', f'private pattern {word}'))
-print(f'{len(R)} recipes, {len(cases)} cases, {len(rules)} rules, {len(T)} templates: {len(bad)} problems')
+print(f'{len(R)} recipes, {len(cases)} cases, {len(rules)} rules, {len(T)} templates, {len(METHODS)} methods: {len(bad)} problems')
 for k, v in Counter((str(b[1])[:60]) for b in bad).most_common(20):
     print(v, k)
 for b in bad[:25]:

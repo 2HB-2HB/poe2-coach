@@ -97,6 +97,29 @@ def canon(words):
     return out
 
 
+RES = {'FireResistance', 'ColdResistance', 'LightningResistance', 'ChaosResistance'}
+
+
+def method_routes(slot, cat, level, tg):
+    """Other ways seen in 1.0.x posts that fit this slot (methods.json says where)."""
+    out, plain = [], [t for t in tg if t['source'] == 'normal']
+    if level in ('mid', 'high') and len(plain) >= 2 and slot not in ('trap', 'quiver'):
+        out.append({'when': '베이스가 싸고, 분열의 오브 없이 핵심 두 줄을 한꺼번에 잠그고 싶을 때', 'route': ['T26_bulk_double_fracture', 'T05_desecrate_finish']})
+    if level in ('low', 'mid') and len(plain) >= 2 and slot not in ('trap', 'quiver'):
+        out.append({'when': '싼 흰/마법 베이스에서 접두 하나 + 접미 하나를 먼저 잠그고 시작할 때', 'route': ['T38_magic_double_fracture', 'T05_desecrate_finish']})
+    if any(t.get('group') in RES for t in tg):
+        out.append({'when': '저항 등급은 좋은데 종류가 틀렸을 때', 'route': ['T27_flux_resistance']})
+    if level in ('high', 'mirror') and cat not in ('sceptre',):
+        out.append({'when': '좋은 줄이 이미 있는 비싼 베이스의 빈칸 두 개를 엑잘로 채울 때', 'route': ['T28_junk_blocker', 'T05_desecrate_finish']})
+    if slot in ('ring', 'amulet', 'belt'):
+        out.append({'when': '시전자·소환수 전용 옵션이나 특수 베이스가 필요할 때', 'route': ['T29_genesis_start']})
+    if slot == 'amulet':
+        out.append({'when': '완성 뒤, 타락 전에', 'route': ['T31_anoint']})
+    if cat == 'armour':
+        out.append({'when': '룬 보호막이 필요할 때(타락·축성 전)', 'route': ['T32_runeforge_ward']})
+    return out
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('--pob', required=True)
@@ -576,12 +599,14 @@ def main():
                 'affix_plan': {'prefix': side['prefix'], 'suffix': side['suffix'], 'limit_each_side': lim, 'reserve_last': reserve if not (flk or jew) else None,
                                'reserve_fills': (dt or tg[-1])['key'] if not (flk or jew) else None},
                 'params': params, 'route': route, 'route_note': '희귀 반제품으로 시작하면 T02/T03은 건너뛰어요. T10은 꽝이 있을 때만 써요.' if 'T24_buy_semi_finished' in route else None,
-                'alternative_routes': [] if flk or jew else [
+                'alternative_routes': [] if flk else [
+                    {'when': '다이아몬드(세 색 옵션이 다 붙는 주얼) 베이스가 필요하거나 실패한 주얼이 3개 이상 쌓였을 때', 'route': ['T30_three_to_one', 'T21_jewel']}] if jew else [
                     {'when': '꽝이 2줄 이상이고 분열의 오브를 안 썼을 때', 'route': ['T10_forgemark_repair', 'T05_desecrate_finish']}] + (
                     [{'when': '한 줄이 끝까지 안 나와서 확정 옵션으로 바꾸고 싶고 제작 칸이 비었을 때', 'route': ['T06_crafted_finish']}] if rare_ess and not ct else []) + (
                     [{'when': '상위 에센스로 시작했는데 완벽한 에센스/합금도 쓰고 싶을 때', 'route': ['T23_astrid_double_crafted']}] if cat in ('martial', 'caster', 'sceptre', 'armour') else [])
                     + ([{'when': '피 약병 전용 접미가 목표일 때', 'route': ['T11_bloodmark_finish'], 'bloodmark_mods': [m['id'] for m in blood[c0]]}] if blood[c0] and level != 'low' else [])
-                    + ([{'when': '훼손 등급을 더 높이고 싶고 제작 칸이 비었을 때', 'route': ['T13_abyssal_mark']}] if level != 'low' and slot != 'trap' else []),
+                    + ([{'when': '훼손 등급을 더 높이고 싶고 제작 칸이 비었을 때', 'route': ['T13_abyssal_mark']}] if level != 'low' and slot != 'trap' else [])
+                    + method_routes(slot, cat, level, tg),
                 'crafted_options': rare_ess if not ct else [], 'on_failure': 'templates.json의 recovery_table',
                 'odds': None, 'odds_note': '미확인: 공식 가중치가 없어서 확률과 기대 횟수를 적지 않았어요.',
                 'cost': {'materials_one_pass': mat, 'priced_chaos': known, 'one_pass_chaos': total, 'one_pass_divine': round(total / 23, 2),

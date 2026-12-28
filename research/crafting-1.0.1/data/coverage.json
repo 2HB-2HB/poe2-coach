@@ -10,10 +10,10 @@
  "by_level": {
   "low": {
    "author_guide": 44,
-   "adjacent": 88,
-   "real_craft": 12,
+   "adjacent": 87,
+   "real_craft": 14,
    "simulation": 6,
-   "theory": 14,
+   "theory": 13,
    "none": 10
   },
   "mid": {
@@ -27,8 +27,8 @@
   "high": {
    "simulation": 13,
    "adjacent": 88,
-   "author_guide": 21,
-   "none": 24,
+   "author_guide": 23,
+   "none": 22,
    "real_craft": 16,
    "theory": 6,
    "n/a": 6
@@ -213,7 +213,7 @@
     "mirror": "none"
    },
    "elemental_mixed_attack": {
-    "low": "adjacent",
+    "low": "real_craft",
     "mid": "adjacent",
     "high": "adjacent",
     "mirror": "none"
@@ -1047,7 +1047,7 @@
   },
   "jewel": {
    "attack": {
-    "low": "theory",
+    "low": "real_craft",
     "mid": "author_guide",
     "high": "none",
     "mirror": "n/a"
@@ -1073,7 +1073,7 @@
    "spell": {
     "low": "author_guide",
     "mid": "author_guide",
-    "high": "none",
+    "high": "author_guide",
     "mirror": "n/a"
    },
    "cold": {
@@ -1097,7 +1097,7 @@
    "energy_shield": {
     "low": "author_guide",
     "mid": "author_guide",
-    "high": "none",
+    "high": "author_guide",
     "mirror": "n/a"
    }
   },

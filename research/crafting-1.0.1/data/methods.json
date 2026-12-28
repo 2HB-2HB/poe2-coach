@@ -1,0 +1,2550 @@
+{
+ "meta": {
+  "reviewed": "2026-12-28",
+  "searches": 199,
+  "raw_entries": 78,
+  "languages": 12,
+  "count": {
+   "added": 11,
+   "added_unproven": 2,
+   "improved": 11,
+   "had": 10,
+   "outside": 5
+  },
+  "how_to_read": "independent_sources_1_0 = 1.0 기준 글(2026-12-08부터)에서 이 방식을 설명한 서로 다른 출처 수(같은 영상을 옮긴 글은 하나로 셈). 실제로 몇 명이 쓰는지를 뜻하지 않아요."
+ },
+ "methods": [
+  {
+   "id": "bulk_double_fracture",
+   "name_ko": "싼 베이스 여러 개로 이중 분열(장의사 방식)",
+   "status": "added",
+   "scope": "gear",
+   "templates": [
+    "T26_bulk_double_fracture"
+   ],
+   "note": "사례 글은 이미 모아 뒀는데 템플릿으로 정리하지 않았어요.",
+   "had_cases_before": [
+    "boot-doublefrac-es-01",
+    "ko-any-undertaker-loop-01",
+    "ko-amulet-spirit-loop-01"
+   ],
+   "check_in_game": null,
+   "sources": [
+    {
+     "url": "https://gall.dcinside.com/mgallery/board/view/?id=pathofexile&no=1341314",
+     "origin": "CaptainLance9",
+     "date": "2026-12-18",
+     "patch": "1.0.x",
+     "kind": "real_craft",
+     "reread": true
+    },
+    {
+     "url": "https://gall.dcinside.com/mgallery/board/view/?id=pathofexile&no=1342561",
+     "origin": "CaptainLance9",
+     "date": "2026-12-20",
+     "patch": "1.0.x",
+     "kind": "author_guide",
+     "reread": true
+    },
+    {
+     "url": "https://gall.dcinside.com/mgallery/board/view/?id=pathofexile&no=1344456",
+     "origin": "Farmer",
+     "date": "2026-12-23",
+     "patch": "1.0.x",
+     "kind": "real_craft",
+     "reread": true
+    },
+    {
+     "url": "https://gall.dcinside.com/mgallery/board/view/?id=pathofexile&no=1346555",
+     "origin": "dcinside 1346555",
+     "date": "2026-12-26",
+     "patch": "1.0.x",
+     "kind": "author_guide",
+     "reread": true
+    }
+   ],
+   "independent_sources_1_0": 3,
+   "real_craft_1_0": 2,
+   "first_seen": "2026-12-18",
+   "last_seen": "2026-12-26",
+   "uses_1_0_season_material": true
+  },
+  {
+   "id": "magic_double_fracture",
+   "name_ko": "마법 단계에서 두 줄 재련 → 제왕 → 카오스",
+   "status": "added",
+   "scope": "gear",
+   "templates": [
+    "T38_magic_double_fracture"
+   ],
+   "note": "사례 2건은 있었는데 템플릿이 없었어요. 마법 아이템에 징표가 되는지는 자료가 갈려요.",
+   "had_cases_before": [
+    "ko-helmet-rage-01",
+    "m-reforge-magic-01"
+   ],
+   "check_in_game": "싼 마법 아이템에 제련의 징표가 찍히는지",
+   "sources": [
+    {
+     "url": "https://gall.dcinside.com/mgallery/board/view/?id=pathofexile&no=1342567",
+     "origin": "dcinside 1342567",
+     "date": "2026-12-20",
+     "patch": "1.0.x",
+     "kind": "author_guide",
+     "reread": true
+    },
+    {
+     "url": "https://poe2tools.net/guides/forgemarks/",
+     "origin": "poe2tools.net",
+     "date": "2026-12-25",
+     "patch": "1.0.x",
+     "kind": "author_guide",
+     "reread": true
+    },
+    {
+     "url": "https://poexile.com/factions/guide/reforging/",
+     "origin": "poexile.com",
+     "date": "2026-12-27",
+     "patch": "1.0.x",
+     "kind": "author_guide",
+     "reread": true
+    }
+   ],
+   "independent_sources_1_0": 3,
+   "real_craft_1_0": 0,
+   "first_seen": "2026-12-20",
+   "last_seen": "2026-12-27",
+   "uses_1_0_season_material": true
+  },
+  {
+   "id": "flux_resistance",
+   "name_ko": "유동체로 저항 종류 바꾸기",
+   "status": "added",
+   "scope": "gear",
+   "templates": [
+    "T27_flux_resistance"
+   ],
+   "note": "몇몇 사례에 곁가지 단계로만 있었어요. 1.0부터 한 줄만 바뀌어요.",
+   "had_cases_before": [
+    "boot-es-horror-roguemonk-01",
+    "ring-rarity-res-cheap-01"
+   ],
+   "check_in_game": null,
+   "sources": [
+    {
+     "url": "https://poexile.com/news/2026-12-08-hexxat-crafting-changes/",
+     "origin": "Hexxat",
+     "date": "2026-12-10",
+     "patch": "1.0.x",
+     "kind": "author_guide",
+     "reread": true
+    },
+    {
+     "url": "https://www.exiledbench.com/blog/poe2-1-0-crafting-changes",
+     "origin": "exiledbench.com",
+     "date": "2026-12-11",
+     "patch": "1.0.x",
+     "kind": "author_guide",
+     "reread": false
+    },
+    {
+     "url": "https://conquestcapped.com/guides/path-of-exile-2/expedition-rewards/",
+     "origin": "conquestcapped.com",
+     "date": "2026-12-12",
+     "patch": "1.0.x",
+     "kind": "author_guide",
+     "reread": false
+    },
+    {
+     "url": "https://poexile.com/crafting/methods/energy-shield-boots-with-horror/",
+     "origin": "Rogue Monk",
+     "date": "2026-12-22",
+     "patch": "1.0.x",
+     "kind": "real_craft",
+     "reread": true
+    },
+    {
+     "url": "https://news.17173.com/content/12232026/110311255.shtml",
+     "origin": "Rogue Monk",
+     "date": "2026-12-23",
+     "patch": "1.0.x",
+     "kind": "real_craft",
+     "reread": true
+    },
+    {
+     "url": "https://poeshop.ru/blog/kraft-natelnoj-broni-path-of-exile-2",
+     "origin": "poeshop.ru",
+     "date": "2026-12-23",
+     "patch": "1.0.x",
+     "kind": "author_guide",
+     "reread": true
+    },
+    {
+     "url": "https://games.gg/fr/path-of-exile-2/guides/path-of-exile-2-%C3%A9tapes-de-craft-du-chasseur-de-sorci%C3%A8res-pf-fr/",
+     "origin": "games.gg",
+     "date": "2026-12-23",
+     "patch": "1.0.x",
+     "kind": "author_guide",
+     "reread": true
+    },
+    {
+     "url": "https://poexile.com/news/2026-12-24-ragna-seven-tips/",
+     "origin": "Ragna",
+     "date": "2026-12-24",
+     "patch": "1.0.x",
+     "kind": "real_craft",
+     "reread": true
+    },
+    {
+     "url": "https://metabot.gg/en/path-of-exile-2/currency/blazing-flux",
+     "origin": "metabot.gg",
+     "date": "2026-12-24",
+     "patch": "1.0.x",
+     "kind": "author_guide",
+     "reread": false
+    },
+    {
+     "url": "https://news.17173.com/content/12262026/070045770.shtml",
+     "origin": "news.17173.com",
+     "date": "2026-12-26",
+     "patch": "1.0.x",
+     "kind": "author_guide",
+     "reread": true
+    },
+    {
+     "url": "https://gall.dcinside.com/mgallery/board/view/?id=poe2&no=351551",
+     "origin": "dcinside 351551",
+     "date": "2026-06-02",
+     "patch": "0.5",
+     "kind": "real_craft",
+     "reread": false
+    },
+    {
+     "url": "https://www.inven.co.kr/board/poe/6317/38385",
+     "origin": "inven.co.kr",
+     "date": "2026-06-17",
+     "patch": "0.5",
+     "kind": "author_guide",
+     "reread": false
+    },
+    {
+     "url": "https://www.mmogah.com/news/path-of-exile-2/poe-2-05-tips-that-can-save-you-currency",
+     "origin": "mmogah.com",
+     "date": "2026-06-24",
+     "patch": "0.5",
+     "kind": "author_guide",
+     "reread": false
+    },
+    {
+     "url": "https://gall.dcinside.com/mgallery/board/view/?id=poe2&no=403320",
+     "origin": "dcinside 403320",
+     "date": "2026-07-02",
+     "patch": "0.5",
+     "kind": "author_guide",
+     "reread": false
+    },
+    {
+     "url": "https://gall.dcinside.com/mgallery/board/view/?id=poe2&no=407774",
+     "origin": "dcinside 407774",
+     "date": "2026-07-08",
+     "patch": "0.5",
+     "kind": "author_guide",
+     "reread": false
+    }
+   ],
+   "independent_sources_1_0": 9,
+   "real_craft_1_0": 2,
+   "first_seen": "2026-12-10",
+   "last_seen": "2026-12-26",
+   "uses_1_0_season_material": false
+  },
+  {
+   "id": "three_to_one",
+   "name_ko": "세 개를 합쳐 하나로(실패작 재활용, 다이아몬드·진줏빛 목걸이)",
+   "status": "added",
+   "scope": "gear",
+   "templates": [
+    "T30_three_to_one"
+   ],
+   "note": "실패작을 파는 것 말고 다시 쓰는 길이 없었어요.",
+   "had_cases_before": [],
+   "check_in_game": null,
+   "sources": [
+    {
+     "url": "https://dving.net/guides/path-of-exile-2-guides/reforging-bench-guide",
+     "origin": "dving.net",
+     "date": "2026-12-10",
+     "patch": "1.0.x",
+     "kind": "author_guide",
+     "reread": true
+    },
+    {
+     "url": "https://games.gg/path-of-exile-2/guides/path-of-exile-2-how-to-get-diamond-jewels-and-pearlescent-amulets/",
+     "origin": "games.gg",
+     "date": "2026-12-12",
+     "patch": "1.0.x",
+     "kind": "author_guide",
+     "reread": false
+    },
+    {
+     "url": "https://luggnagg.jp/path-of-exile-2/367307/",
+     "origin": "luggnagg.jp",
+     "date": "2026-12-19",
+     "patch": "1.0.x",
+     "kind": "author_guide",
+     "reread": false
+    },
+    {
+     "url": "https://poe2budget.com/guides/poe2-crafting-time-lost-jewels",
+     "origin": "poe2budget.com",
+     "date": "2026-12-22",
+     "patch": "1.0.x",
+     "kind": "author_guide",
+     "reread": false
+    },
+    {
+     "url": "https://poeshop.ru/blog/kraft-v-ssf-path-of-exile-2",
+     "origin": "poeshop.ru",
+     "date": "2026-12-23",
+     "patch": "1.0.x",
+     "kind": "author_guide",
+     "reread": false
+    },
+    {
+     "url": "https://gameplus.com.tr/blog/poe-2-craft-rehberi-esya-yapimi",
+     "origin": "gameplus.com.tr",
+     "date": "2026-12-24",
+     "patch": "1.0.x",
+     "kind": "author_guide",
+     "reread": false
+    },
+    {
+     "url": "https://news.17173.com/content/12262026/070045770.shtml",
+     "origin": "news.17173.com",
+     "date": "2026-12-26",
+     "patch": "1.0.x",
+     "kind": "author_guide",
+     "reread": true
+    },
+    {
+     "url": "https://allthings.how/how-to-craft-diamond-jewels-and-pearlescent-amulets-in-path-of-exile-2/",
+     "origin": "allthings.how",
+     "date": "2026-12-27",
+     "patch": "1.0.x",
+     "kind": "author_guide",
+     "reread": true
+    },
+    {
+     "url": "https://cfnboost.com/tools/poe-2-reforging-bench",
+     "origin": "cfnboost.com",
+     "date": null,
+     "patch": "1.0.x",
+     "kind": "author_guide",
+     "reread": false
+    },
+    {
+     "url": "https://devilcatpoe.com/crafting/crafting-flowchart",
+     "origin": "devilcatpoe.com",
+     "date": "2026-11-21",
+     "patch": "0.5",
+     "kind": "author_guide",
+     "reread": false
+    },
+    {
+     "url": "https://devilcatpoe.com/en/crafting/crafting-flowchart",
+     "origin": "devilcatpoe.com",
+     "date": "2026-11-21",
+     "patch": "written for 0.5",
+     "kind": "author_guide",
+     "reread": false
+    },
+    {
+     "url": "https://www.inven.co.kr/board/poe/6317/40614",
+     "origin": "인벤 40614",
+     "date": "2026-12-15",
+     "patch": "1.0.x",
+     "kind": "author_guide",
+     "reread": true
+    }
+   ],
+   "independent_sources_1_0": 10,
+   "real_craft_1_0": 0,
+   "first_seen": "2026-12-10",
+   "last_seen": "2026-12-27",
+   "uses_1_0_season_material": false
+  },
+  {
+   "id": "genesis_start",
+   "name_ko": "창세수에서 뽑아서 시작",
+   "status": "added",
+   "scope": "gear",
+   "templates": [
+    "T29_genesis_start"
+   ],
+   "note": "사례는 있었고 템플릿이 없었어요.",
+   "had_cases_before": [
+    "belt-minion-genesis-01",
+    "ring-genesis-caster-01",
+    "amulet-genesis-absent-01",
+    "ring-genesis-minion-01"
+   ],
+   "check_in_game": null,
+   "sources": [
+    {
+     "url": "https://conquestcapped.com/guides/path-of-exile-2/genesis-tree/",
+     "origin": "conquestcapped.com",
+     "date": "2026-12-12",
+     "patch": "1.0.x",
+     "kind": "author_guide",
+     "reread": true
+    },
+    {
+     "url": "https://devilcatpoe.com/en/leagues/breach-genesis-tree",
+     "origin": "devilcatpoe.com",
+     "date": "2026-12-25",
+     "patch": "1.0.x",
+     "kind": "author_guide",
+     "reread": false
+    }
+   ],
+   "independent_sources_1_0": 2,
+   "real_craft_1_0": 0,
+   "first_seen": "2026-12-12",
+   "last_seen": "2026-12-25",
+   "uses_1_0_season_material": false
+  },
+  {
+   "id": "anoint",
+   "name_ko": "목걸이 향유",
+   "status": "added",
+   "scope": "gear",
+   "templates": [
+    "T31_anoint"
+   ],
+   "note": "목걸이 마무리 단계가 빠져 있었어요.",
+   "had_cases_before": [],
+   "check_in_game": null,
+   "sources": [
+    {
+     "url": "https://poexile.com/news/2026-12-24-caimogu-hidden-anoints/",
+     "origin": "Caimogu",
+     "date": "2026-12-24",
+     "patch": "1.0.x",
+     "kind": "author_guide",
+     "reread": true
+    },
+    {
+     "url": "https://buildexile.ru/en/poe2/guides/spells-spirit-amulet-crafting/",
+     "origin": "animeprincess",
+     "date": "2026-12-24",
+     "patch": "1.0.x",
+     "kind": "author_guide",
+     "reread": false
+    }
+   ],
+   "independent_sources_1_0": 2,
+   "real_craft_1_0": 0,
+   "first_seen": "2026-12-24",
+   "last_seen": "2026-12-24",
+   "uses_1_0_season_material": false
+  },
+  {
+   "id": "runeforge_ward",
+   "name_ko": "룬벼림으로 룬 보호막 붙이기",
+   "status": "added",
+   "scope": "gear",
+   "templates": [
+    "T32_runeforge_ward"
+   ],
+   "note": "사례만 있고 언제 하는지 적은 템플릿이 없었어요.",
+   "had_cases_before": [
+    "helm-runicward-lolcohol-01",
+    "boot-runicward-lolcohol-01"
+   ],
+   "check_in_game": null,
+   "sources": [
+    {
+     "url": "https://cfnboost.com/blog/path-of-exile-2/guides/poe-2-runeforging-guide",
+     "origin": "cfnboost.com",
+     "date": "2026-12-27",
+     "patch": "1.0.x",
+     "kind": "author_guide",
+     "reread": false
+    },
+    {
+     "url": "https://conquestcapped.com/guides/path-of-exile-2/runeforging/",
+     "origin": "conquestcapped.com",
+     "date": "2026-12-27",
+     "patch": "1.0.x",
+     "kind": "author_guide",
+     "reread": true
+    },
+    {
+     "url": "https://poexile.com/crafting/corrupted/",
+     "origin": "poexile.com",
+     "date": null,
+     "patch": "1.0.x",
+     "kind": "author_guide",
+     "reread": true
+    },
+    {
+     "url": "https://poe2path.com/guides/poe2-verisium-runeforging-guide/",
+     "origin": "poe2path.com",
+     "date": "2026-08-25",
+     "patch": "0.5",
+     "kind": "author_guide",
+     "reread": false
+    }
+   ],
+   "independent_sources_1_0": 3,
+   "real_craft_1_0": 0,
+   "first_seen": "2026-12-27",
+   "last_seen": "2026-12-27",
+   "uses_1_0_season_material": false
+  },
+  {
+   "id": "second_corruption",
+   "name_ko": "2차 타락(건축가·희생의 오브, 광기의 에센스)",
+   "status": "added",
+   "scope": "gear",
+   "templates": [
+    "T33_second_corruption"
+   ],
+   "note": "바알 오브 한 번에서 끝나 있었어요. 희생의 오브와 광기의 에센스 순서는 1.0 제작 기록이 없어요.",
+   "had_cases_before": [
+    "belt-vaal-finish-01"
+   ],
+   "check_in_game": "분열된 줄이 희생의 오브에서도 남는지",
+   "sources": [
+    {
+     "url": "https://dving.net/guides/poe-2-essences-guide",
+     "origin": "dving.net",
+     "date": "2026-12-16",
+     "patch": "1.0.x",
+     "kind": "author_guide",
+     "reread": true
+    },
+    {
+     "url": "https://conquestcapped.com/guides/path-of-exile-2/corruption/",
+     "origin": "conquestcapped.com",
+     "date": "2026-12-17",
+     "patch": "1.0.x",
+     "kind": "author_guide",
+     "reread": true
+    },
+    {
+     "url": "https://www.vhpg.com/poe-2-architect-s-orb/",
+     "origin": "vhpg.com",
+     "date": "2026-12-19",
+     "patch": "1.0.x",
+     "kind": "author_guide",
+     "reread": false
+    },
+    {
+     "url": "https://expcarry.com/poe-2-vaal-orb-corruption-guide",
+     "origin": "expcarry.com",
+     "date": "2026-12-23",
+     "patch": "1.0.x",
+     "kind": "author_guide",
+     "reread": true
+    },
+    {
+     "url": "https://cfnboost.com/blog/path-of-exile-2/guides/poe-2-corruption-guide",
+     "origin": "cfnboost.com",
+     "date": "2026-12-27",
+     "patch": "1.0.x",
+     "kind": "author_guide",
+     "reread": false
+    },
+    {
+     "url": "https://poexile.com/crafting/corrupted/",
+     "origin": "poexile.com",
+     "date": null,
+     "patch": "1.0.x",
+     "kind": "author_guide",
+     "reread": true
+    },
+    {
+     "url": "https://gall.dcinside.com/mgallery/board/view/?id=poe2&no=193184",
+     "origin": "dcinside 193184",
+     "date": "2025-04-17",
+     "patch": "0.2",
+     "kind": "discussion",
+     "reread": false
+    },
+    {
+     "url": "https://www.mmojugg.com/news/poe2-corrupted-essences-mastery-guide.html",
+     "origin": "mmojugg.com",
+     "date": "2025-04-18",
+     "patch": "0.2.0",
+     "kind": "author_guide",
+     "reread": false
+    },
+    {
+     "url": "https://www.iggm.com/news/poe-2-patch-0-5-4-orb-of-sacrifice-broke-corrupted-items-economy",
+     "origin": "iggm.com",
+     "date": "2026-07-01",
+     "patch": "0.5.4",
+     "kind": "author_guide",
+     "reread": false
+    },
+    {
+     "url": "https://www.mmoexp.com/News/path-of-exile-2-crafting-guide-orb-of-sacrifice-and-the-5-projectile-amulet.html",
+     "origin": "mmoexp.com",
+     "date": "2026-07-02",
+     "patch": "0.5.4",
+     "kind": "author_guide",
+     "reread": false
+    },
+    {
+     "url": "https://mobalytics.gg/poe-2/guides/vaal-currency",
+     "origin": "mobalytics.gg",
+     "date": "2026-07-21",
+     "patch": "0.5.x",
+     "kind": "author_guide",
+     "reread": false
+    },
+    {
+     "url": "https://topuplist.com/blogs/detail/poe-2-orb-of-sacrifice-guide",
+     "origin": "topuplist.com",
+     "date": "2026-07-21",
+     "patch": "0.5.4",
+     "kind": "author_guide",
+     "reread": false
+    },
+    {
+     "url": "https://poe2.stratlore.com/en/items/orb-of-sacrifice/",
+     "origin": "poe2.stratlore.com",
+     "date": "2026-07-31",
+     "patch": "0.5.4",
+     "kind": "author_guide",
+     "reread": false
+    },
+    {
+     "url": "https://poe2path.com/guides/poe2-essence-crafting-guide/",
+     "origin": "poe2path.com",
+     "date": "2026-08-16",
+     "patch": "0.5.4e",
+     "kind": "author_guide",
+     "reread": false
+    },
+    {
+     "url": "https://www.ssegold.com/poe-2-orb-of-sacrifice-guide-0-5-4",
+     "origin": "ssegold.com",
+     "date": null,
+     "patch": "0.5.4",
+     "kind": "author_guide",
+     "reread": false
+    },
+    {
+     "url": "https://game8.co/games/Path-of-Exile-2/archives/507843",
+     "origin": "game8.co",
+     "date": null,
+     "patch": "적혀 있지 않음",
+     "kind": "author_guide",
+     "reread": false
+    }
+   ],
+   "independent_sources_1_0": 6,
+   "real_craft_1_0": 0,
+   "first_seen": "2026-12-16",
+   "last_seen": "2026-12-27",
+   "uses_1_0_season_material": false
+  },
+  {
+   "id": "junk_blocker",
+   "name_ko": "일부러 꽝을 붙여 그룹 막고 엑잘",
+   "status": "added",
+   "scope": "gear",
+   "templates": [
+    "T28_junk_blocker"
+   ],
+   "note": "단계까지 적힌 글은 0.5 기준이고, 1.0 글은 짧게 언급만 해요.",
+   "had_cases_before": [],
+   "check_in_game": null,
+   "sources": [
+    {
+     "url": "https://poeshop.ru/blog/kraft-natelnoj-broni-path-of-exile-2",
+     "origin": "poeshop.ru",
+     "date": "2026-12-23",
+     "patch": "1.0.x",
+     "kind": "author_guide",
+     "reread": true
+    },
+    {
+     "url": "https://devilcatpoe.com/en/crafting/fubgun-archer-gloves",
+     "origin": "devilcatpoe.com",
+     "date": "2026-11-21",
+     "patch": "written for 0.5",
+     "kind": "author_guide",
+     "reread": false
+    },
+    {
+     "url": "https://devilcatpoe.com/crafting/universal-craft",
+     "origin": "devilcatpoe.com",
+     "date": "2026-12-02",
+     "patch": "0.5",
+     "kind": "author_guide",
+     "reread": true
+    },
+    {
+     "url": "https://devilcatpoe.com/en/crafting/universal-craft",
+     "origin": "devilcatpoe.com",
+     "date": "2026-12-02",
+     "patch": "written for 0.5",
+     "kind": "author_guide",
+     "reread": true
+    }
+   ],
+   "independent_sources_1_0": 1,
+   "real_craft_1_0": 0,
+   "first_seen": "2026-12-23",
+   "last_seen": "2026-12-23",
+   "uses_1_0_season_material": false
+  },
+  {
+   "id": "perfect_flux_skill",
+   "name_ko": "완벽한 유동체로 아이템 스킬 20레벨",
+   "status": "added",
+   "scope": "gear",
+   "templates": [
+    "T34_perfect_flux_skill"
+   ],
+   "note": "",
+   "had_cases_before": [],
+   "check_in_game": "소켓 수가 어떻게 되는지",
+   "sources": [
+    {
+     "url": "https://conquestcapped.com/guides/path-of-exile-2/expedition-rewards/",
+     "origin": "conquestcapped.com",
+     "date": "2026-12-12",
+     "patch": "1.0.x",
+     "kind": "author_guide",
+     "reread": false
+    },
+    {
+     "url": "https://poexile.com/crafting/corrupted/",
+     "origin": "poexile.com",
+     "date": null,
+     "patch": "1.0.x",
+     "kind": "author_guide",
+     "reread": true
+    },
+    {
+     "url": "https://www.pathofexile.com/forum/view-thread/3952165",
+     "origin": "pathofexile.com",
+     "date": "2026-06-06",
+     "patch": "0.5",
+     "kind": "discussion",
+     "reread": false
+    }
+   ],
+   "independent_sources_1_0": 2,
+   "real_craft_1_0": 0,
+   "first_seen": "2026-12-12",
+   "last_seen": "2026-12-12",
+   "uses_1_0_season_material": false
+  },
+  {
+   "id": "legacy_rune",
+   "name_ko": "알두르의 유산으로 고유 옵션 옮기기",
+   "status": "added",
+   "scope": "gear",
+   "templates": [
+    "T37_legacy_rune"
+   ],
+   "note": "",
+   "had_cases_before": [],
+   "check_in_game": null,
+   "sources": [
+    {
+     "url": "https://conquestcapped.com/guides/path-of-exile-2/poe-2-best-legacy-runes/",
+     "origin": "conquestcapped.com",
+     "date": "2026-12-10",
+     "patch": "1.0.x",
+     "kind": "author_guide",
+     "reread": true
+    },
+    {
+     "url": "https://gamerblurb.com/articles/poe-2-aldurs-legacy-guide-how-to-get-and-use-it",
+     "origin": "gamerblurb.com",
+     "date": "2026-06-22",
+     "patch": "0.5",
+     "kind": "author_guide",
+     "reread": false
+    },
+    {
+     "url": "https://timesaver.gg/blog/poe2-aldurs-legacy-rune-crafting-guide-0-5-5",
+     "origin": "timesaver.gg",
+     "date": "2026-09-09",
+     "patch": "0.5.5",
+     "kind": "author_guide",
+     "reread": false
+    }
+   ],
+   "independent_sources_1_0": 1,
+   "real_craft_1_0": 0,
+   "first_seen": "2026-12-10",
+   "last_seen": "2026-12-10",
+   "uses_1_0_season_material": false
+  },
+  {
+   "id": "timelost_mark_contempt",
+   "name_ko": "오래된 주얼: 표시 → 고대 경멸 → 조건부 재련",
+   "status": "added_unproven",
+   "scope": "gear",
+   "templates": [
+    "T35_timelost_mark_contempt"
+   ],
+   "note": "출처가 글 하나뿐이에요.",
+   "had_cases_before": [],
+   "check_in_game": "경멸이 붙은 뒤에도 먼저 찍은 징표를 재련할 수 있는지",
+   "sources": [
+    {
+     "url": "https://gall.dcinside.com/mgallery/board/view/?id=poe2&no=503871",
+     "origin": "dcinside 503871",
+     "date": "2026-12-27",
+     "patch": "1.0.x",
+     "kind": "author_guide",
+     "reread": true
+    }
+   ],
+   "independent_sources_1_0": 1,
+   "real_craft_1_0": 0,
+   "first_seen": "2026-12-27",
+   "last_seen": "2026-12-27",
+   "uses_1_0_season_material": true
+  },
+  {
+   "id": "bloodmark_then_fracture",
+   "name_ko": "피의 징표 먼저 → 분열 → 나중에 재련",
+   "status": "added_unproven",
+   "scope": "gear",
+   "templates": [
+    "T36_bloodmark_then_fracture"
+   ],
+   "note": "출처가 글 하나뿐이고 완성품이 없어요.",
+   "had_cases_before": [],
+   "check_in_game": "징표를 찍은 아이템에 분열의 오브가 되는지",
+   "sources": [
+    {
+     "url": "https://games.gg/fr/path-of-exile-2/guides/path-of-exile-2-%C3%A9tapes-de-craft-du-chasseur-de-sorci%C3%A8res-pf-fr/",
+     "origin": "games.gg",
+     "date": "2026-12-23",
+     "patch": "1.0.x",
+     "kind": "author_guide",
+     "reread": true
+    }
+   ],
+   "independent_sources_1_0": 1,
+   "real_craft_1_0": 0,
+   "first_seen": "2026-12-23",
+   "last_seen": "2026-12-23",
+   "uses_1_0_season_material": true
+  },
+  {
+   "id": "mark_redesecrate",
+   "name_ko": "실패한 훼손에 징표 → 다시 훼손 → 재련은 맨 끝에 한 번",
+   "status": "improved",
+   "scope": "gear",
+   "templates": [
+    "T05R_abyss_retry"
+   ],
+   "note": "여러 번 이어 가는 법, 마지막 칸을 비워 두는 조건, 첫 표시를 피 약병으로 하는 선택지를 더했어요.",
+   "had_cases_before": [],
+   "check_in_game": null,
+   "sources": [
+    {
+     "url": "https://poexile.com/news/2026-12-22-kingpinuwu-double-desecrate/",
+     "origin": "KingPinUwU",
+     "date": "2026-12-22",
+     "patch": "1.0.x",
+     "kind": "real_craft",
+     "reread": true
+    },
+    {
+     "url": "https://buildexile.ru/en/poe2/guides/physical-dagger-crafting/",
+     "origin": "Lolcohol",
+     "date": "2026-12-23",
+     "patch": "1.0.x",
+     "kind": "author_guide",
+     "reread": false
+    },
+    {
+     "url": "https://gall.dcinside.com/mgallery/board/view/?id=pathofexile&no=1344269",
+     "origin": "냥현",
+     "date": "2026-12-23",
+     "patch": "1.0.x",
+     "kind": "author_guide",
+     "reread": true
+    },
+    {
+     "url": "https://gall.dcinside.com/mgallery/board/view/?id=poe2&no=494989",
+     "origin": "냥현",
+     "date": "2026-12-23",
+     "patch": "1.0.x",
+     "kind": "author_guide",
+     "reread": false
+    },
+    {
+     "url": "https://poeshop.ru/blog/perekovka-i-bagrovaya-ruda-path-of-exile-2",
+     "origin": "poeshop.ru",
+     "date": "2026-12-23",
+     "patch": "1.0.x",
+     "kind": "author_guide",
+     "reread": false
+    },
+    {
+     "url": "https://gall.dcinside.com/mgallery/board/view/?id=poe2&no=497360",
+     "origin": "dcinside 497360",
+     "date": "2026-12-24",
+     "patch": "1.0.x",
+     "kind": "author_guide",
+     "reread": false
+    },
+    {
+     "url": "https://poe2tools.net/ja/guides/desecration/",
+     "origin": "poe2tools.net",
+     "date": "2026-12-24",
+     "patch": "1.0.x",
+     "kind": "author_guide",
+     "reread": false
+    },
+    {
+     "url": "https://poe2tools.net/guides/desecration/",
+     "origin": "poe2tools.net",
+     "date": "2026-12-25",
+     "patch": "1.0.x",
+     "kind": "author_guide",
+     "reread": false
+    }
+   ],
+   "independent_sources_1_0": 6,
+   "real_craft_1_0": 1,
+   "first_seen": "2026-12-22",
+   "last_seen": "2026-12-25",
+   "uses_1_0_season_material": true
+  },
+  {
+   "id": "magic_loop",
+   "name_ko": "마법 단계에서 소멸 ↔ 확장 반복",
+   "status": "improved",
+   "scope": "gear",
+   "templates": [
+    "T01_magic_two_mods"
+   ],
+   "note": "한 번 굴리고 끝나던 단계를 반복으로 바꿨어요.",
+   "had_cases_before": [],
+   "check_in_game": null,
+   "sources": [
+    {
+     "url": "https://poexile.com/crafting/methods/energy-shield-boots-with-horror/",
+     "origin": "Rogue Monk",
+     "date": "2026-12-22",
+     "patch": "1.0.x",
+     "kind": "real_craft",
+     "reread": true
+    },
+    {
+     "url": "https://poeshop.ru/blog/kraft-natelnoj-broni-path-of-exile-2",
+     "origin": "poeshop.ru",
+     "date": "2026-12-23",
+     "patch": "1.0.x",
+     "kind": "author_guide",
+     "reread": true
+    },
+    {
+     "url": "https://games.gg/fr/path-of-exile-2/guides/path-of-exile-2-%C3%A9tapes-de-craft-du-chasseur-de-sorci%C3%A8res-pf-fr/",
+     "origin": "games.gg",
+     "date": "2026-12-23",
+     "patch": "1.0.x",
+     "kind": "author_guide",
+     "reread": true
+    },
+    {
+     "url": "https://guides-factory.com/guides/poe2-gloves-crafting-guide",
+     "origin": "Unstoppablebtw",
+     "date": "2026-12-26",
+     "patch": "1.0.x",
+     "kind": "author_guide",
+     "reread": true
+    },
+    {
+     "url": "https://note.com/ichiha3k/n/n71afa73e4c1d",
+     "origin": "ichiha",
+     "date": "2026-11-23",
+     "patch": "0.5.5",
+     "kind": "author_guide",
+     "reread": false
+    }
+   ],
+   "independent_sources_1_0": 4,
+   "real_craft_1_0": 1,
+   "first_seen": "2026-12-22",
+   "last_seen": "2026-12-26",
+   "uses_1_0_season_material": false
+  },
+  {
+   "id": "filler_before_essence",
+   "name_ko": "버릴 줄을 먼저 채우고 특수 에센스",
+   "status": "improved",
+   "scope": "gear",
+   "templates": [
+    "T06_crafted_finish"
+   ],
+   "note": "좋은 줄 하나뿐일 때 먼저 채우는 단계를 더했어요.",
+   "had_cases_before": [],
+   "check_in_game": null,
+   "sources": [
+    {
+     "url": "https://poexile.com/crafting/methods/armour-boots-with-hysteria/",
+     "origin": "Arkk",
+     "date": "2026-12-14",
+     "patch": "1.0.x",
+     "kind": "real_craft",
+     "reread": false
+    },
+    {
+     "url": "https://poexile.com/crafting/methods/energy-shield-boots-with-horror/",
+     "origin": "Rogue Monk",
+     "date": "2026-12-22",
+     "patch": "1.0.x",
+     "kind": "real_craft",
+     "reread": true
+    },
+    {
+     "url": "https://poexile.com/news/2026-12-22-caimogu-crafted-slots/",
+     "origin": "Caimogu",
+     "date": "2026-12-22",
+     "patch": "1.0.x",
+     "kind": "author_guide",
+     "reread": false
+    }
+   ],
+   "independent_sources_1_0": 3,
+   "real_craft_1_0": 2,
+   "first_seen": "2026-12-14",
+   "last_seen": "2026-12-22",
+   "uses_1_0_season_material": false
+  },
+  {
+   "id": "block_and_reveal_before_reforge",
+   "name_ko": "재련 전에 훼손 공개 + 흔한 꽝은 남기기",
+   "status": "improved",
+   "scope": "gear",
+   "templates": [
+    "T10_forgemark_repair"
+   ],
+   "note": "순서 확인 두 가지를 더했어요.",
+   "had_cases_before": [],
+   "check_in_game": null,
+   "sources": [
+    {
+     "url": "https://gall.dcinside.com/mgallery/board/view/?id=pathofexile&no=1341314",
+     "origin": "CaptainLance9",
+     "date": "2026-12-18",
+     "patch": "1.0.x",
+     "kind": "real_craft",
+     "reread": true
+    },
+    {
+     "url": "https://gall.dcinside.com/mgallery/board/view/?id=pathofexile&no=1342561",
+     "origin": "CaptainLance9",
+     "date": "2026-12-20",
+     "patch": "1.0.x",
+     "kind": "author_guide",
+     "reread": true
+    },
+    {
+     "url": "https://gall.dcinside.com/mgallery/board/view/?id=pathofexile&no=1344456",
+     "origin": "Farmer",
+     "date": "2026-12-23",
+     "patch": "1.0.x",
+     "kind": "real_craft",
+     "reread": true
+    },
+    {
+     "url": "https://poexile.com/news/2026-12-24-ragna-seven-tips/",
+     "origin": "Ragna",
+     "date": "2026-12-24",
+     "patch": "1.0.x",
+     "kind": "real_craft",
+     "reread": true
+    }
+   ],
+   "independent_sources_1_0": 3,
+   "real_craft_1_0": 3,
+   "first_seen": "2026-12-18",
+   "last_seen": "2026-12-24",
+   "uses_1_0_season_material": true
+  },
+  {
+   "id": "putrefaction_batch",
+   "name_ko": "부패의 징조 대량 도박",
+   "status": "improved",
+   "scope": "gear",
+   "templates": [
+    "T16_putrefaction"
+   ],
+   "note": "품질·소켓을 먼저 끝내는 순서를 더했어요.",
+   "had_cases_before": [],
+   "check_in_game": null,
+   "sources": [
+    {
+     "url": "https://poexile.com/crafting/methods/boots-with-putrefaction/",
+     "origin": "P4wnyhof",
+     "date": "2026-12-09",
+     "patch": "1.0.x",
+     "kind": "real_craft",
+     "reread": false
+    },
+    {
+     "url": "https://poeshop.ru/blog/kraft-na-prodazhu-path-of-exile-2",
+     "origin": "poeshop.ru",
+     "date": "2026-12-20",
+     "patch": "1.0.x",
+     "kind": "author_guide",
+     "reread": false
+    },
+    {
+     "url": "https://note.com/genial_cougar734/n/n397a69562b89",
+     "origin": "hamu",
+     "date": "2026-12-21",
+     "patch": "1.0.x",
+     "kind": "author_guide",
+     "reread": true
+    },
+    {
+     "url": "https://poeshop.ru/blog/kraft-v-ssf-path-of-exile-2",
+     "origin": "poeshop.ru",
+     "date": "2026-12-23",
+     "patch": "1.0.x",
+     "kind": "author_guide",
+     "reread": false
+    },
+    {
+     "url": "https://note.com/genial_cougar734/n/n4c91b1e6bda6",
+     "origin": "hamu",
+     "date": "2026-11-30",
+     "patch": "출시 전 글",
+     "kind": "theory",
+     "reread": false
+    }
+   ],
+   "independent_sources_1_0": 3,
+   "real_craft_1_0": 1,
+   "first_seen": "2026-12-09",
+   "last_seen": "2026-12-23",
+   "uses_1_0_season_material": false
+  },
+  {
+   "id": "masterwork_rune",
+   "name_ko": "일품 룬으로 완벽한 룬 만들기",
+   "status": "improved",
+   "scope": "gear",
+   "templates": [
+    "T17_quality_sockets"
+   ],
+   "note": "",
+   "had_cases_before": [],
+   "check_in_game": null,
+   "sources": [
+    {
+     "url": "https://news.17173.com/content/12232026/110311255.shtml",
+     "origin": "Rogue Monk",
+     "date": "2026-12-23",
+     "patch": "1.0.x",
+     "kind": "real_craft",
+     "reread": true
+    },
+    {
+     "url": "https://games.gg/fr/path-of-exile-2/guides/path-of-exile-2-%C3%A9tapes-de-craft-du-chasseur-de-sorci%C3%A8res-pf-fr/",
+     "origin": "games.gg",
+     "date": "2026-12-23",
+     "patch": "1.0.x",
+     "kind": "author_guide",
+     "reread": true
+    },
+    {
+     "url": "https://news.17173.com/content/12262026/070045770.shtml",
+     "origin": "news.17173.com",
+     "date": "2026-12-26",
+     "patch": "1.0.x",
+     "kind": "author_guide",
+     "reread": true
+    },
+    {
+     "url": "https://poexile.com/crafting/corrupted/",
+     "origin": "poexile.com",
+     "date": null,
+     "patch": "1.0.x",
+     "kind": "author_guide",
+     "reread": true
+    },
+    {
+     "url": "https://www.mmogah.com/news/path-of-exile-2/poe-2-05-tips-that-can-save-you-currency",
+     "origin": "mmogah.com",
+     "date": "2026-06-24",
+     "patch": "0.5",
+     "kind": "author_guide",
+     "reread": false
+    }
+   ],
+   "independent_sources_1_0": 4,
+   "real_craft_1_0": 1,
+   "first_seen": "2026-12-23",
+   "last_seen": "2026-12-26",
+   "uses_1_0_season_material": false
+  },
+  {
+   "id": "infuser",
+   "name_ko": "바알 주입기로 품질 한도 넘기기",
+   "status": "improved",
+   "scope": "gear",
+   "templates": [
+    "T17_quality_sockets"
+   ],
+   "note": "",
+   "had_cases_before": [],
+   "check_in_game": null,
+   "sources": [
+    {
+     "url": "https://www.vhpg.com/poe-2-vaal-blacksmith-s-infuser/",
+     "origin": "vhpg.com",
+     "date": "2026-12-19",
+     "patch": "1.0.x",
+     "kind": "author_guide",
+     "reread": true
+    },
+    {
+     "url": "https://www.vhpg.com/poe-2-vaal-catalysing-infuser/",
+     "origin": "vhpg.com",
+     "date": null,
+     "patch": "0.5.0+",
+     "kind": "author_guide",
+     "reread": false
+    }
+   ],
+   "independent_sources_1_0": 1,
+   "real_craft_1_0": 0,
+   "first_seen": "2026-12-19",
+   "last_seen": "2026-12-19",
+   "uses_1_0_season_material": false
+  },
+  {
+   "id": "serle_suffix",
+   "name_ko": "세를의 승리로 접미 한도 +1",
+   "status": "improved",
+   "scope": "gear",
+   "templates": [
+    "T25_rune_first"
+   ],
+   "note": "",
+   "had_cases_before": [],
+   "check_in_game": null,
+   "sources": [
+    {
+     "url": "https://guides-factory.com/guides/poe2-gloves-crafting-guide",
+     "origin": "Unstoppablebtw",
+     "date": "2026-12-26",
+     "patch": "1.0.x",
+     "kind": "author_guide",
+     "reread": true
+    }
+   ],
+   "independent_sources_1_0": 1,
+   "real_craft_1_0": 0,
+   "first_seen": "2026-12-26",
+   "last_seen": "2026-12-26",
+   "uses_1_0_season_material": false
+  },
+  {
+   "id": "emotion_batch",
+   "name_ko": "싼 주얼 5개 + 감정 + 두개골",
+   "status": "improved",
+   "scope": "gear",
+   "templates": [
+    "T21_jewel"
+   ],
+   "note": "",
+   "had_cases_before": [],
+   "check_in_game": null,
+   "sources": [
+    {
+     "url": "https://poexile.com/news/2026-12-25-sihan-cheap-jewel/",
+     "origin": "Sihan",
+     "date": "2026-12-25",
+     "patch": "1.0.x",
+     "kind": "real_craft",
+     "reread": true
+    }
+   ],
+   "independent_sources_1_0": 1,
+   "real_craft_1_0": 1,
+   "first_seen": "2026-12-25",
+   "last_seen": "2026-12-25",
+   "uses_1_0_season_material": false
+  },
+  {
+   "id": "low_level_gloves",
+   "name_ko": "아이템 레벨 35 이하 장갑에 업그레이드 징표",
+   "status": "improved",
+   "scope": "gear",
+   "templates": [
+    "T12_upgrade_mark_campaign"
+   ],
+   "note": "캠페인용으로만 적어 둔 것을 고쳤어요.",
+   "had_cases_before": [],
+   "check_in_game": null,
+   "sources": [
+    {
+     "url": "https://gall.dcinside.com/mgallery/board/view/?id=pathofexile&no=1339354",
+     "origin": "dcinside 1339354",
+     "date": "2026-12-15",
+     "patch": "1.0.x",
+     "kind": "real_craft",
+     "reread": false
+    },
+    {
+     "url": "https://gall.dcinside.com/mgallery/board/view/?id=poe2&no=500042",
+     "origin": "dcinside 500042",
+     "date": "2026-12-25",
+     "patch": "1.0.x",
+     "kind": "author_guide",
+     "reread": true
+    }
+   ],
+   "independent_sources_1_0": 2,
+   "real_craft_1_0": 1,
+   "first_seen": "2026-12-15",
+   "last_seen": "2026-12-25",
+   "uses_1_0_season_material": true
+  },
+  {
+   "id": "sell_half",
+   "name_ko": "중간 단계에서 팔기",
+   "status": "improved",
+   "scope": "gear",
+   "templates": [
+    "T24_buy_semi_finished"
+   ],
+   "note": "",
+   "had_cases_before": [],
+   "check_in_game": null,
+   "sources": [
+    {
+     "url": "https://poeshop.ru/blog/kraft-na-prodazhu-path-of-exile-2",
+     "origin": "poeshop.ru",
+     "date": "2026-12-20",
+     "patch": "1.0.x",
+     "kind": "author_guide",
+     "reread": false
+    },
+    {
+     "url": "https://www.caimogu.cc/post/2194013.html",
+     "origin": "caimogu.cc",
+     "date": "2025-12-20",
+     "patch": "2025 post, patch not named",
+     "kind": "author_guide",
+     "reread": false
+    },
+    {
+     "url": "https://gall.dcinside.com/mgallery/board/view/?id=poe2&no=439265",
+     "origin": "dcinside 439265",
+     "date": "2026-09-28",
+     "patch": "0.5.5",
+     "kind": "author_guide",
+     "reread": false
+    },
+    {
+     "url": "https://gall.dcinside.com/mgallery/board/view/?id=poe2&no=439214",
+     "origin": "dcinside 439214",
+     "date": "2026-09-28",
+     "patch": "0.5.5",
+     "kind": "author_guide",
+     "reread": false
+    }
+   ],
+   "independent_sources_1_0": 1,
+   "real_craft_1_0": 0,
+   "first_seen": "2026-12-20",
+   "last_seen": "2026-12-20",
+   "uses_1_0_season_material": false
+  },
+  {
+   "id": "forgemark_repair",
+   "name_ko": "꽝 줄 전부 표시하고 재련 한 번",
+   "status": "had",
+   "scope": "gear",
+   "templates": [
+    "T10_forgemark_repair"
+   ],
+   "note": "",
+   "had_cases_before": [],
+   "check_in_game": null,
+   "sources": [
+    {
+     "url": "https://www.exiledbench.com/blog/poe2-1-0-crafting-changes",
+     "origin": "exiledbench.com",
+     "date": "2026-12-11",
+     "patch": "1.0.x",
+     "kind": "theory",
+     "reread": false
+    },
+    {
+     "url": "https://conquestcapped.com/guides/path-of-exile-2/crafting/",
+     "origin": "conquestcapped.com",
+     "date": "2026-12-13",
+     "patch": "1.0.x",
+     "kind": "author_guide",
+     "reread": false
+    },
+    {
+     "url": "https://poexile.com/crafting/methods/armour-boots-with-hysteria/",
+     "origin": "Arkk",
+     "date": "2026-12-14",
+     "patch": "1.0.x",
+     "kind": "real_craft",
+     "reread": false
+    },
+    {
+     "url": "https://note.com/aida8/n/n4c4e5815d2ff?hl=en",
+     "origin": "note.com/aida8",
+     "date": "2026-12-17",
+     "patch": "1.0.x",
+     "kind": "author_guide",
+     "reread": false
+    },
+    {
+     "url": "https://www.9game.cn/lfzl2/12290955.html",
+     "origin": "9game.cn",
+     "date": "2026-12-17",
+     "patch": "1.0.x",
+     "kind": "discussion",
+     "reread": false
+    },
+    {
+     "url": "https://luggnagg.jp/path-of-exile-2/367307/",
+     "origin": "luggnagg.jp",
+     "date": "2026-12-19",
+     "patch": "1.0.x",
+     "kind": "author_guide",
+     "reread": false
+    },
+    {
+     "url": "https://poeshop.ru/blog/kraft-na-prodazhu-path-of-exile-2",
+     "origin": "poeshop.ru",
+     "date": "2026-12-20",
+     "patch": "1.0.x",
+     "kind": "author_guide",
+     "reread": false
+    },
+    {
+     "url": "https://poexile.com/news/2026-12-22-kingpinuwu-double-desecrate/",
+     "origin": "KingPinUwU",
+     "date": "2026-12-22",
+     "patch": "1.0.x",
+     "kind": "real_craft",
+     "reread": true
+    },
+    {
+     "url": "https://poeshop.ru/blog/perekovka-i-bagrovaya-ruda-path-of-exile-2",
+     "origin": "poeshop.ru",
+     "date": "2026-12-23",
+     "patch": "1.0.x",
+     "kind": "author_guide",
+     "reread": false
+    },
+    {
+     "url": "https://poexile.com/news/2026-12-24-ragna-seven-tips/",
+     "origin": "Ragna",
+     "date": "2026-12-24",
+     "patch": "1.0.x",
+     "kind": "real_craft",
+     "reread": true
+    },
+    {
+     "url": "https://gameplus.com.tr/blog/poe-2-craft-rehberi-esya-yapimi",
+     "origin": "gameplus.com.tr",
+     "date": "2026-12-24",
+     "patch": "1.0.x",
+     "kind": "author_guide",
+     "reread": false
+    },
+    {
+     "url": "https://www.solojugadores.com/path-of-exile-2-como-craftear-objetos-de-alto-nivel/",
+     "origin": "solojugadores.com",
+     "date": "2026-12-24",
+     "patch": "1.0.x",
+     "kind": "author_guide",
+     "reread": false
+    },
+    {
+     "url": "https://leprestore.com/guides/poe-2/poe-2-weapon-crafting/",
+     "origin": "leprestore.com",
+     "date": "2026-12-26",
+     "patch": "1.0.x",
+     "kind": "theory",
+     "reread": false
+    },
+    {
+     "url": "https://note.com/koni_pu3/n/n1fa2426862b1",
+     "origin": "note.com/koni_pu3",
+     "date": "2026-11-07",
+     "patch": "출시 전 글",
+     "kind": "theory",
+     "reread": false
+    },
+    {
+     "url": "https://gall.dcinside.com/mgallery/board/view/?id=pathofexile&no=1340825",
+     "origin": "레딧 글 번역(dcinside 1340825)",
+     "date": "2026-12-17",
+     "patch": "1.0.x",
+     "kind": "author_guide",
+     "reread": true
+    },
+    {
+     "url": "https://poe2tools.net/guides/forgemarks/",
+     "origin": "poe2tools.net",
+     "date": "2026-12-25",
+     "patch": "1.0.x",
+     "kind": "author_guide",
+     "reread": true
+    }
+   ],
+   "independent_sources_1_0": 14,
+   "real_craft_1_0": 3,
+   "first_seen": "2026-12-11",
+   "last_seen": "2026-12-26",
+   "uses_1_0_season_material": true
+  },
+  {
+   "id": "light_redo",
+   "name_ko": "빛의 징조로 훼손만 다시",
+   "status": "had",
+   "scope": "gear",
+   "templates": [
+    "T05R_abyss_retry"
+   ],
+   "note": "",
+   "had_cases_before": [],
+   "check_in_game": null,
+   "sources": [
+    {
+     "url": "https://news.17173.com/content/12232026/110311255.shtml",
+     "origin": "Rogue Monk",
+     "date": "2026-12-23",
+     "patch": "1.0.x",
+     "kind": "real_craft",
+     "reread": true
+    },
+    {
+     "url": "https://news.17173.com/content/12232026/140315423.shtml",
+     "origin": "news.17173.com",
+     "date": "2026-12-23",
+     "patch": "1.0.x",
+     "kind": "author_guide",
+     "reread": false
+    },
+    {
+     "url": "https://poeshop.ru/blog/predznamenovaniya-path-of-exile-2",
+     "origin": "poeshop.ru",
+     "date": "2026-12-23",
+     "patch": "1.0.x",
+     "kind": "author_guide",
+     "reread": false
+    },
+    {
+     "url": "https://games.gg/fr/path-of-exile-2/guides/path-of-exile-2-%C3%A9tapes-de-craft-du-chasseur-de-sorci%C3%A8res-pf-fr/",
+     "origin": "games.gg",
+     "date": "2026-12-23",
+     "patch": "1.0.x",
+     "kind": "author_guide",
+     "reread": true
+    },
+    {
+     "url": "https://www.ateliergaming.fr/path-of-exile-2-craft-avance-presages/",
+     "origin": "ateliergaming.fr",
+     "date": "2026-12-24",
+     "patch": "1.0.x",
+     "kind": "author_guide",
+     "reread": false
+    },
+    {
+     "url": "https://www.solojugadores.com/path-of-exile-2-como-craftear-objetos-de-alto-nivel/",
+     "origin": "solojugadores.com",
+     "date": "2026-12-24",
+     "patch": "1.0.x",
+     "kind": "author_guide",
+     "reread": false
+    },
+    {
+     "url": "https://poe2tools.net/ja/guides/desecration/",
+     "origin": "poe2tools.net",
+     "date": "2026-12-24",
+     "patch": "1.0.x",
+     "kind": "author_guide",
+     "reread": false
+    }
+   ],
+   "independent_sources_1_0": 7,
+   "real_craft_1_0": 1,
+   "first_seen": "2026-12-23",
+   "last_seen": "2026-12-24",
+   "uses_1_0_season_material": false
+  },
+  {
+   "id": "crystallise",
+   "name_ko": "결정화 징조 + 완벽한·특수 에센스",
+   "status": "had",
+   "scope": "gear",
+   "templates": [
+    "T06_crafted_finish"
+   ],
+   "note": "",
+   "had_cases_before": [],
+   "check_in_game": null,
+   "sources": [
+    {
+     "url": "https://conquestcapped.com/guides/path-of-exile-2/crafting/",
+     "origin": "conquestcapped.com",
+     "date": "2026-12-13",
+     "patch": "1.0.x",
+     "kind": "author_guide",
+     "reread": false
+    },
+    {
+     "url": "https://news.17173.com/content/12232026/140315423.shtml",
+     "origin": "news.17173.com",
+     "date": "2026-12-23",
+     "patch": "1.0.x",
+     "kind": "author_guide",
+     "reread": false
+    },
+    {
+     "url": "https://news.17173.com/content/12232026/110311255.shtml",
+     "origin": "Rogue Monk",
+     "date": "2026-12-23",
+     "patch": "1.0.x",
+     "kind": "real_craft",
+     "reread": true
+    },
+    {
+     "url": "https://poeshop.ru/blog/kraft-obuvi-perchatok-i-shlema-path-of-exile-2",
+     "origin": "poeshop.ru",
+     "date": "2026-12-23",
+     "patch": "1.0.x",
+     "kind": "author_guide",
+     "reread": false
+    },
+    {
+     "url": "https://poeshop.ru/blog/predznamenovaniya-path-of-exile-2",
+     "origin": "poeshop.ru",
+     "date": "2026-12-23",
+     "patch": "1.0.x",
+     "kind": "author_guide",
+     "reread": false
+    },
+    {
+     "url": "https://www.ateliergaming.fr/path-of-exile-2-craft-avance-presages/",
+     "origin": "ateliergaming.fr",
+     "date": "2026-12-24",
+     "patch": "1.0.x",
+     "kind": "author_guide",
+     "reread": false
+    },
+    {
+     "url": "https://www.solojugadores.com/path-of-exile-2-como-craftear-objetos-de-alto-nivel/",
+     "origin": "solojugadores.com",
+     "date": "2026-12-24",
+     "patch": "1.0.x",
+     "kind": "author_guide",
+     "reread": false
+    },
+    {
+     "url": "https://games.gg/path-of-exile-2/guides/path-of-exile-2-bloodbound-essence-and-essence-of-the-sanguar/",
+     "origin": "games.gg",
+     "date": null,
+     "patch": "1.0.x",
+     "kind": "author_guide",
+     "reread": false
+    },
+    {
+     "url": "https://monmon-games.com/poe2-crafting-guide/",
+     "origin": "monmon-games.com",
+     "date": "2026-08-13",
+     "patch": "not stated (0.5 era)",
+     "kind": "author_guide",
+     "reread": false
+    }
+   ],
+   "independent_sources_1_0": 7,
+   "real_craft_1_0": 1,
+   "first_seen": "2026-12-13",
+   "last_seen": "2026-12-24",
+   "uses_1_0_season_material": false
+  },
+  {
+   "id": "basic_chain",
+   "name_ko": "진화 → 확장 → 제왕 → 엑잘 기본 순서",
+   "status": "had",
+   "scope": "gear",
+   "templates": [
+    "T01_magic_two_mods",
+    "T03_regal_to_rare",
+    "T04_exalt_fill_reserve"
+   ],
+   "note": "",
+   "had_cases_before": [],
+   "check_in_game": null,
+   "sources": [
+    {
+     "url": "https://forevermmo.ru/poe2/kraft-oruzhiya-poe-2/",
+     "origin": "forevermmo.ru",
+     "date": "2026-12-09",
+     "patch": "1.0.x",
+     "kind": "author_guide",
+     "reread": false
+    },
+    {
+     "url": "https://conquestcapped.com/guides/path-of-exile-2/crafting/",
+     "origin": "conquestcapped.com",
+     "date": "2026-12-13",
+     "patch": "1.0.x",
+     "kind": "author_guide",
+     "reread": false
+    },
+    {
+     "url": "https://flamelitt.com/poe2/first-craft/",
+     "origin": "flamelitt.com",
+     "date": "2026-12-16",
+     "patch": "1.0.x",
+     "kind": "author_guide",
+     "reread": false
+    },
+    {
+     "url": "https://poeshop.ru/blog/kraft-v-ssf-path-of-exile-2",
+     "origin": "poeshop.ru",
+     "date": "2026-12-23",
+     "patch": "1.0.x",
+     "kind": "author_guide",
+     "reread": false
+    },
+    {
+     "url": "https://www.solojugadores.com/path-of-exile-2-como-craftear-objetos-de-alto-nivel/",
+     "origin": "solojugadores.com",
+     "date": "2026-12-24",
+     "patch": "1.0.x",
+     "kind": "author_guide",
+     "reread": false
+    },
+    {
+     "url": "https://gameplus.com.tr/blog/poe-2-craft-rehberi-esya-yapimi",
+     "origin": "gameplus.com.tr",
+     "date": "2026-12-24",
+     "patch": "1.0.x",
+     "kind": "author_guide",
+     "reread": false
+    },
+    {
+     "url": "https://gall.dcinside.com/mgallery/board/view/?id=poe2&no=505998",
+     "origin": "dcinside 505998",
+     "date": "2026-12-28",
+     "patch": "1.0.x",
+     "kind": "real_craft",
+     "reread": true
+    },
+    {
+     "url": "https://devilcatpoe.com/crafting/crafting-flowchart",
+     "origin": "devilcatpoe.com",
+     "date": "2026-11-21",
+     "patch": "0.5",
+     "kind": "author_guide",
+     "reread": false
+    },
+    {
+     "url": "https://begchi.com/37416",
+     "origin": "begchi.com",
+     "date": "2026-12-19",
+     "patch": "1.0.x",
+     "kind": "author_guide",
+     "reread": true
+    }
+   ],
+   "independent_sources_1_0": 8,
+   "real_craft_1_0": 1,
+   "first_seen": "2026-12-09",
+   "last_seen": "2026-12-28",
+   "uses_1_0_season_material": false
+  },
+  {
+   "id": "essence_bone_exalt",
+   "name_ko": "상위 에센스 + 훼손 + 상위 찬미",
+   "status": "had",
+   "scope": "gear",
+   "templates": [
+    "T02_essence_to_rare",
+    "T05_desecrate_finish",
+    "T04_exalt_fill_reserve"
+   ],
+   "note": "미공개 훼손으로 칸을 먼저 막는 변형은 출처 1곳이라 미확인으로 적었어요.",
+   "had_cases_before": [],
+   "check_in_game": null,
+   "sources": [
+    {
+     "url": "https://poeshop.ru/blog/kraft-na-prodazhu-path-of-exile-2",
+     "origin": "poeshop.ru",
+     "date": "2026-12-20",
+     "patch": "1.0.x",
+     "kind": "author_guide",
+     "reread": false
+    },
+    {
+     "url": "https://gall.dcinside.com/mgallery/board/view/?id=poe2&no=492725",
+     "origin": "dcinside 492725",
+     "date": "2026-12-22",
+     "patch": "1.0.x",
+     "kind": "author_guide",
+     "reread": false
+    },
+    {
+     "url": "https://poeshop.ru/blog/kraft-v-ssf-path-of-exile-2",
+     "origin": "poeshop.ru",
+     "date": "2026-12-23",
+     "patch": "1.0.x",
+     "kind": "author_guide",
+     "reread": false
+    },
+    {
+     "url": "https://poeshop.ru/blog/kraft-obuvi-perchatok-i-shlema-path-of-exile-2",
+     "origin": "poeshop.ru",
+     "date": "2026-12-23",
+     "patch": "1.0.x",
+     "kind": "author_guide",
+     "reread": false
+    },
+    {
+     "url": "https://poe2tools.net/ja/guides/desecration/",
+     "origin": "poe2tools.net",
+     "date": "2026-12-24",
+     "patch": "1.0.x",
+     "kind": "author_guide",
+     "reread": false
+    },
+    {
+     "url": "https://gameplus.com.tr/blog/poe-2-craft-rehberi-esya-yapimi",
+     "origin": "gameplus.com.tr",
+     "date": "2026-12-24",
+     "patch": "1.0.x",
+     "kind": "author_guide",
+     "reread": false
+    },
+    {
+     "url": "https://poe2tools.net/guides/desecration/",
+     "origin": "poe2tools.net",
+     "date": "2026-12-25",
+     "patch": "1.0.x",
+     "kind": "author_guide",
+     "reread": false
+    },
+    {
+     "url": "https://www.caimogu.cc/post/2173696.html",
+     "origin": "caimogu.cc",
+     "date": "2025-09-08",
+     "patch": "0.3",
+     "kind": "author_guide",
+     "reread": false
+    },
+    {
+     "url": "https://devilcatpoe.com/crafting/universal-craft",
+     "origin": "devilcatpoe.com",
+     "date": "2026-12-02",
+     "patch": "0.5",
+     "kind": "author_guide",
+     "reread": true
+    }
+   ],
+   "independent_sources_1_0": 4,
+   "real_craft_1_0": 0,
+   "first_seen": "2026-12-20",
+   "last_seen": "2026-12-25",
+   "uses_1_0_season_material": false
+  },
+  {
+   "id": "fracture_chaos",
+   "name_ko": "핵심 분열 → 소멸 → 카오스",
+   "status": "had",
+   "scope": "gear",
+   "templates": [
+    "T09_fracture_lock",
+    "T07_chaos_loop"
+   ],
+   "note": "",
+   "had_cases_before": [],
+   "check_in_game": null,
+   "sources": [
+    {
+     "url": "https://www.exiledbench.com/blog/poe2-1-0-crafting-changes",
+     "origin": "exiledbench.com",
+     "date": "2026-12-11",
+     "patch": "1.0.x",
+     "kind": "author_guide",
+     "reread": false
+    },
+    {
+     "url": "https://mobalytics.gg/poe-2/profile/animeprincess/guides/2-projectile-gloves-crafting-guide-spark-ice-shot-and-lightning-arrow-poe-2-1-0",
+     "origin": "animeprincess",
+     "date": "2026-12-21",
+     "patch": "1.0.x",
+     "kind": "author_guide",
+     "reread": false
+    },
+    {
+     "url": "https://poeshop.ru/blog/kraft-natelnoj-broni-path-of-exile-2",
+     "origin": "poeshop.ru",
+     "date": "2026-12-23",
+     "patch": "1.0.x",
+     "kind": "author_guide",
+     "reread": true
+    },
+    {
+     "url": "https://games.gg/fr/path-of-exile-2/guides/path-of-exile-2-%C3%A9tapes-de-craft-du-chasseur-de-sorci%C3%A8res-pf-fr/",
+     "origin": "games.gg",
+     "date": "2026-12-23",
+     "patch": "1.0.x",
+     "kind": "author_guide",
+     "reread": true
+    },
+    {
+     "url": "https://buildexile.ru/en/poe2/guides/spells-spirit-amulet-crafting/",
+     "origin": "animeprincess",
+     "date": "2026-12-24",
+     "patch": "1.0.x",
+     "kind": "author_guide",
+     "reread": false
+    },
+    {
+     "url": "https://gameplus.com.tr/blog/poe-2-craft-rehberi-esya-yapimi",
+     "origin": "gameplus.com.tr",
+     "date": "2026-12-24",
+     "patch": "1.0.x",
+     "kind": "author_guide",
+     "reread": false
+    },
+    {
+     "url": "https://www.ateliergaming.fr/path-of-exile-2-craft-avance-presages/",
+     "origin": "ateliergaming.fr",
+     "date": "2026-12-24",
+     "patch": "1.0.x",
+     "kind": "author_guide",
+     "reread": false
+    },
+    {
+     "url": "https://guides-factory.com/guides/poe2-gloves-crafting-guide",
+     "origin": "Unstoppablebtw",
+     "date": "2026-12-26",
+     "patch": "1.0.x",
+     "kind": "author_guide",
+     "reread": true
+    },
+    {
+     "url": "https://leprestore.com/guides/poe-2/poe-2-weapon-crafting/",
+     "origin": "leprestore.com",
+     "date": "2026-12-26",
+     "patch": "1.0.x",
+     "kind": "theory",
+     "reread": false
+    },
+    {
+     "url": "https://monmon-games.com/poe2-crafting-guide/",
+     "origin": "monmon-games.com",
+     "date": "2026-08-13",
+     "patch": "not stated (0.5 era)",
+     "kind": "author_guide",
+     "reread": false
+    },
+    {
+     "url": "https://devilcatpoe.com/en/crafting/spirit-amulet",
+     "origin": "devilcatpoe.com",
+     "date": "2026-11-21",
+     "patch": "written for 0.5",
+     "kind": "author_guide",
+     "reread": false
+    },
+    {
+     "url": "https://devilcatpoe.com/en/crafting/fubgun-archer-gloves",
+     "origin": "devilcatpoe.com",
+     "date": "2026-11-21",
+     "patch": "written for 0.5",
+     "kind": "author_guide",
+     "reread": false
+    },
+    {
+     "url": "https://begchi.com/37416",
+     "origin": "begchi.com",
+     "date": "2026-12-19",
+     "patch": "1.0.x",
+     "kind": "author_guide",
+     "reread": true
+    }
+   ],
+   "independent_sources_1_0": 9,
+   "real_craft_1_0": 0,
+   "first_seen": "2026-12-11",
+   "last_seen": "2026-12-26",
+   "uses_1_0_season_material": false
+  },
+  {
+   "id": "catalyst_exalt",
+   "name_ko": "균열의 에센스·기폭제 + 촉진 찬미",
+   "status": "had",
+   "scope": "gear",
+   "templates": [
+    "T14_breach_quality"
+   ],
+   "note": "마지막 기폭제 순서를 더 분명히 적었어요.",
+   "had_cases_before": [],
+   "check_in_game": null,
+   "sources": [
+    {
+     "url": "https://conquestcapped.com/guides/path-of-exile-2/crafting/",
+     "origin": "conquestcapped.com",
+     "date": "2026-12-13",
+     "patch": "1.0.x",
+     "kind": "author_guide",
+     "reread": false
+    },
+    {
+     "url": "https://dving.net/guides/poe-2-catalysts-guide",
+     "origin": "dving.net",
+     "date": "2026-12-16",
+     "patch": "1.0.x",
+     "kind": "author_guide",
+     "reread": false
+    },
+    {
+     "url": "https://poeshop.ru/blog/predznamenovaniya-path-of-exile-2",
+     "origin": "poeshop.ru",
+     "date": "2026-12-23",
+     "patch": "1.0.x",
+     "kind": "author_guide",
+     "reread": false
+    },
+    {
+     "url": "https://games.gg/fr/path-of-exile-2/guides/path-of-exile-2-%C3%A9tapes-de-craft-du-chasseur-de-sorci%C3%A8res-pf-fr/",
+     "origin": "games.gg",
+     "date": "2026-12-23",
+     "patch": "1.0.x",
+     "kind": "author_guide",
+     "reread": true
+    },
+    {
+     "url": "https://gameplus.com.tr/blog/poe-2-craft-rehberi-esya-yapimi",
+     "origin": "gameplus.com.tr",
+     "date": "2026-12-24",
+     "patch": "1.0.x",
+     "kind": "author_guide",
+     "reread": false
+    },
+    {
+     "url": "https://buildexile.ru/en/poe2/guides/spells-spirit-amulet-crafting/",
+     "origin": "animeprincess",
+     "date": "2026-12-24",
+     "patch": "1.0.x",
+     "kind": "author_guide",
+     "reread": false
+    },
+    {
+     "url": "https://devilcatpoe.com/en/crafting/spirit-amulet",
+     "origin": "devilcatpoe.com",
+     "date": "2026-11-21",
+     "patch": "written for 0.5",
+     "kind": "author_guide",
+     "reread": false
+    }
+   ],
+   "independent_sources_1_0": 6,
+   "real_craft_1_0": 0,
+   "first_seen": "2026-12-13",
+   "last_seen": "2026-12-24",
+   "uses_1_0_season_material": false
+  },
+  {
+   "id": "phys_weapon",
+   "name_ko": "물리 무기: 상위 마모 → 찬미 → 턱뼈 → 아스트리드",
+   "status": "had",
+   "scope": "gear",
+   "templates": [
+    "T24_buy_semi_finished",
+    "T02_essence_to_rare",
+    "T05_desecrate_finish",
+    "T23_astrid_double_crafted"
+   ],
+   "note": "",
+   "had_cases_before": [],
+   "check_in_game": null,
+   "sources": [
+    {
+     "url": "https://gall.dcinside.com/mgallery/board/view/?id=pathofexile&no=1343392",
+     "origin": "dcinside 1343392",
+     "date": "2026-12-21",
+     "patch": "1.0.x",
+     "kind": "discussion",
+     "reread": false
+    },
+    {
+     "url": "https://gall.dcinside.com/mgallery/board/view/?id=pathofexile&no=1344078",
+     "origin": "dcinside 1344078",
+     "date": "2026-12-22",
+     "patch": "1.0.x",
+     "kind": "author_guide",
+     "reread": false
+    },
+    {
+     "url": "https://poexile.com/news/2026-12-22-caimogu-crafted-slots/",
+     "origin": "Caimogu",
+     "date": "2026-12-22",
+     "patch": "1.0.x",
+     "kind": "author_guide",
+     "reread": false
+    },
+    {
+     "url": "https://poexile.com/news/2026-12-22-kingpinuwu-double-desecrate/",
+     "origin": "KingPinUwU",
+     "date": "2026-12-22",
+     "patch": "1.0.x",
+     "kind": "real_craft",
+     "reread": true
+    },
+    {
+     "url": "https://gall.dcinside.com/mgallery/board/view/?id=pathofexile&no=1346207",
+     "origin": "dcinside 1346207",
+     "date": "2026-12-25",
+     "patch": "1.0.x",
+     "kind": "discussion",
+     "reread": false
+    }
+   ],
+   "independent_sources_1_0": 5,
+   "real_craft_1_0": 1,
+   "first_seen": "2026-12-21",
+   "last_seen": "2026-12-25",
+   "uses_1_0_season_material": false
+  },
+  {
+   "id": "alloy_loop",
+   "name_ko": "합금(또는 완벽한 에센스) ↔ 훼손 반복",
+   "status": "had",
+   "scope": "gear",
+   "templates": [
+    "T15_alloy_desecrate_loop"
+   ],
+   "note": "",
+   "had_cases_before": [],
+   "check_in_game": null,
+   "sources": [
+    {
+     "url": "https://note.com/genial_cougar734/n/n397a69562b89",
+     "origin": "hamu",
+     "date": "2026-12-21",
+     "patch": "1.0.x",
+     "kind": "author_guide",
+     "reread": true
+    },
+    {
+     "url": "https://gall.dcinside.com/mgallery/board/view/?id=pathofexile&no=1344456",
+     "origin": "Farmer",
+     "date": "2026-12-23",
+     "patch": "1.0.x",
+     "kind": "real_craft",
+     "reread": true
+    },
+    {
+     "url": "https://gall.dcinside.com/mgallery/board/view/?id=pathofexile&no=1346555",
+     "origin": "dcinside 1346555",
+     "date": "2026-12-26",
+     "patch": "1.0.x",
+     "kind": "author_guide",
+     "reread": true
+    },
+    {
+     "url": "https://devilcatpoe.com/en/crafting/spirit-amulet",
+     "origin": "devilcatpoe.com",
+     "date": "2026-11-21",
+     "patch": "written for 0.5",
+     "kind": "author_guide",
+     "reread": false
+    },
+    {
+     "url": "https://note.com/ichiha3k/n/n71afa73e4c1d",
+     "origin": "ichiha",
+     "date": "2026-11-23",
+     "patch": "0.5.5",
+     "kind": "author_guide",
+     "reread": false
+    }
+   ],
+   "independent_sources_1_0": 3,
+   "real_craft_1_0": 1,
+   "first_seen": "2026-12-21",
+   "last_seen": "2026-12-26",
+   "uses_1_0_season_material": false
+  },
+  {
+   "id": "sanctify_vaal",
+   "name_ko": "신성한 오브 → 축성 또는 바알",
+   "status": "had",
+   "scope": "gear",
+   "templates": [
+    "T18_divine_sanctify",
+    "T20_vaal"
+   ],
+   "note": "",
+   "had_cases_before": [],
+   "check_in_game": null,
+   "sources": [
+    {
+     "url": "https://poeshop.ru/blog/predznamenovaniya-path-of-exile-2",
+     "origin": "poeshop.ru",
+     "date": "2026-12-23",
+     "patch": "1.0.x",
+     "kind": "author_guide",
+     "reread": false
+    },
+    {
+     "url": "https://poeshop.ru/blog/perekovka-i-bagrovaya-ruda-path-of-exile-2",
+     "origin": "poeshop.ru",
+     "date": "2026-12-23",
+     "patch": "1.0.x",
+     "kind": "author_guide",
+     "reread": false
+    },
+    {
+     "url": "https://www.ateliergaming.fr/path-of-exile-2-craft-avance-presages/",
+     "origin": "ateliergaming.fr",
+     "date": "2026-12-24",
+     "patch": "1.0.x",
+     "kind": "author_guide",
+     "reread": false
+    },
+    {
+     "url": "https://www.solojugadores.com/path-of-exile-2-como-craftear-objetos-de-alto-nivel/",
+     "origin": "solojugadores.com",
+     "date": "2026-12-24",
+     "patch": "1.0.x",
+     "kind": "author_guide",
+     "reread": false
+    },
+    {
+     "url": "https://gameplus.com.tr/blog/poe-2-craft-rehberi-esya-yapimi",
+     "origin": "gameplus.com.tr",
+     "date": "2026-12-24",
+     "patch": "1.0.x",
+     "kind": "author_guide",
+     "reread": false
+    },
+    {
+     "url": "https://cfnboost.com/blog/path-of-exile-2/guides/poe-2-corruption-guide",
+     "origin": "cfnboost.com",
+     "date": "2026-12-27",
+     "patch": "1.0.x",
+     "kind": "author_guide",
+     "reread": false
+    },
+    {
+     "url": "https://monmon-games.com/poe2-crafting-guide/",
+     "origin": "monmon-games.com",
+     "date": "2026-08-13",
+     "patch": "not stated (0.5 era)",
+     "kind": "author_guide",
+     "reread": false
+    }
+   ],
+   "independent_sources_1_0": 5,
+   "real_craft_1_0": 0,
+   "first_seen": "2026-12-23",
+   "last_seen": "2026-12-27",
+   "uses_1_0_season_material": false
+  },
+  {
+   "id": "gem_corrupt",
+   "name_ko": "스킬 젬 타락으로 21레벨",
+   "status": "outside",
+   "scope": "not_gear",
+   "templates": [],
+   "note": "",
+   "had_cases_before": [],
+   "check_in_game": null,
+   "sources": [
+    {
+     "url": "https://note.com/genial_cougar734/n/n397a69562b89",
+     "origin": "hamu",
+     "date": "2026-12-21",
+     "patch": "1.0.x",
+     "kind": "author_guide",
+     "reread": true
+    },
+    {
+     "url": "https://poexile.com/crafting/methods/level-21-skill-gem/",
+     "origin": "Ragna",
+     "date": "2026-12-24",
+     "patch": "1.0.x",
+     "kind": "real_craft",
+     "reread": false
+    },
+    {
+     "url": "https://poexile.com/news/2026-12-24-ragna-seven-tips/",
+     "origin": "Ragna",
+     "date": "2026-12-24",
+     "patch": "1.0.x",
+     "kind": "real_craft",
+     "reread": true
+    },
+    {
+     "url": "https://news.17173.com/content/12262026/070045770.shtml",
+     "origin": "news.17173.com",
+     "date": "2026-12-26",
+     "patch": "1.0.x",
+     "kind": "author_guide",
+     "reread": true
+    },
+    {
+     "url": "https://note.com/genial_cougar734/n/n3734b03f7901",
+     "origin": "hamu",
+     "date": "2026-12-03",
+     "patch": "출시 전 글",
+     "kind": "theory",
+     "reread": false
+    }
+   ],
+   "independent_sources_1_0": 3,
+   "real_craft_1_0": 1,
+   "first_seen": "2026-12-21",
+   "last_seen": "2026-12-26",
+   "uses_1_0_season_material": false
+  },
+  {
+   "id": "chance_orb",
+   "name_ko": "기회의 오브로 고유 노리기(벨트·서판)",
+   "status": "outside",
+   "scope": "not_gear",
+   "templates": [],
+   "note": "",
+   "had_cases_before": [],
+   "check_in_game": null,
+   "sources": [
+    {
+     "url": "https://overgear.com/guides/poe-2/how-to-use-orb-of-chance/",
+     "origin": "overgear.com",
+     "date": "2026-12-10",
+     "patch": "1.0.x",
+     "kind": "author_guide",
+     "reread": false
+    },
+    {
+     "url": "https://expcarry.com/poe-2-orb-of-chance-best-bases",
+     "origin": "expcarry.com",
+     "date": "2026-12-11",
+     "patch": "1.0.x",
+     "kind": "author_guide",
+     "reread": false
+    },
+    {
+     "url": "https://gameplus.com.tr/blog/poe-2-craft-rehberi-esya-yapimi",
+     "origin": "gameplus.com.tr",
+     "date": "2026-12-24",
+     "patch": "1.0.x",
+     "kind": "author_guide",
+     "reread": false
+    },
+    {
+     "url": "https://poexile.com/news/2026-12-24-ragna-seven-tips/",
+     "origin": "Ragna",
+     "date": "2026-12-24",
+     "patch": "1.0.x",
+     "kind": "real_craft",
+     "reread": true
+    },
+    {
+     "url": "https://www.caimogu.cc/post/2194013.html",
+     "origin": "caimogu.cc",
+     "date": "2025-12-20",
+     "patch": "2025 post, patch not named",
+     "kind": "author_guide",
+     "reread": false
+    }
+   ],
+   "independent_sources_1_0": 4,
+   "real_craft_1_0": 1,
+   "first_seen": "2026-12-10",
+   "last_seen": "2026-12-24",
+   "uses_1_0_season_material": false
+  },
+  {
+   "id": "waystone",
+   "name_ko": "경로석 제작",
+   "status": "outside",
+   "scope": "not_gear",
+   "templates": [],
+   "note": "",
+   "had_cases_before": [],
+   "check_in_game": null,
+   "sources": [
+    {
+     "url": "https://conquestcapped.com/guides/path-of-exile-2/waystone-crafting/",
+     "origin": "conquestcapped.com",
+     "date": "2026-12-12",
+     "patch": "1.0.x",
+     "kind": "author_guide",
+     "reread": false
+    },
+    {
+     "url": "https://mobalytics.gg/poe-2/guides/waystone-abyss-modifier-tier-list",
+     "origin": "mobalytics.gg",
+     "date": "2025-10-29",
+     "patch": "0.3",
+     "kind": "author_guide",
+     "reread": false
+    }
+   ],
+   "independent_sources_1_0": 1,
+   "real_craft_1_0": 0,
+   "first_seen": "2026-12-12",
+   "last_seen": "2026-12-12",
+   "uses_1_0_season_material": false
+  },
+  {
+   "id": "vaal_unique",
+   "name_ko": "바알 고유 배양",
+   "status": "outside",
+   "scope": "not_gear",
+   "templates": [],
+   "note": "옛 패치 글뿐이에요.",
+   "had_cases_before": [],
+   "check_in_game": null,
+   "sources": [
+    {
+     "url": "https://www.elyxir.gg/guide/path-of-exile-2/path-of-exile-2-cowards-legacy-profit-guide-corruptions-cultivation-orbs-and-belt-flipping",
+     "origin": "elyxir.gg",
+     "date": "2026-06-30",
+     "patch": "0.5.4",
+     "kind": "author_guide",
+     "reread": false
+    },
+    {
+     "url": "https://www.mmoexp.com/News/poe-2-coward-s-legacy-crafting-guide-turning-vendor-trash-into-300-divine-orbs.html",
+     "origin": "mmoexp.com",
+     "date": "2026-07-04",
+     "patch": "0.5.4",
+     "kind": "author_guide",
+     "reread": false
+    },
+    {
+     "url": "https://timesaver.gg/blog/poe2-vaal-cultivation-orb-guide",
+     "origin": "timesaver.gg",
+     "date": "2026-08-15",
+     "patch": "0.5.4f",
+     "kind": "author_guide",
+     "reread": false
+    }
+   ],
+   "independent_sources_1_0": 0,
+   "real_craft_1_0": 0,
+   "first_seen": null,
+   "last_seen": null,
+   "uses_1_0_season_material": false
+  },
+  {
+   "id": "siphoner",
+   "name_ko": "바알 흡수기(타락 장신구)",
+   "status": "outside",
+   "scope": "not_gear",
+   "templates": [],
+   "note": "지금 얻을 수 있는지 확인 못 했어요.",
+   "had_cases_before": [],
+   "check_in_game": null,
+   "sources": [
+    {
+     "url": "https://expcarry.com/poe-2-vaal-orb-corruption-guide",
+     "origin": "expcarry.com",
+     "date": "2026-12-23",
+     "patch": "1.0.x",
+     "kind": "author_guide",
+     "reread": true
+    },
+    {
+     "url": "https://www.u4n.com/news/poe-2-vaal-siphoner-currency-explained-crafting-power-through-sacrifice.html",
+     "origin": "u4n.com",
+     "date": "2025-12-10",
+     "patch": "0.4",
+     "kind": "author_guide",
+     "reread": false
+    },
+    {
+     "url": "https://mobalytics.gg/poe-2/guides/vaal-currency",
+     "origin": "mobalytics.gg",
+     "date": "2026-07-21",
+     "patch": "0.5.x",
+     "kind": "author_guide",
+     "reread": false
+    }
+   ],
+   "independent_sources_1_0": 1,
+   "real_craft_1_0": 0,
+   "first_seen": "2026-12-23",
+   "last_seen": "2026-12-23",
+   "uses_1_0_season_material": false
+  }
+ ],
+ "no_longer_works": [
+  {
+   "what": "훼손 옵션을 네 번째 줄로 두고 분열 확률 올리기",
+   "why": "1.0부터 훼손 옵션은 분열 대상도 아니고 4줄에도 안 들어가요."
+  },
+  {
+   "what": "유동체 하나로 저항 여러 줄 한꺼번에 바꾸기",
+   "why": "1.0부터 한 줄만 바뀌어요."
+  },
+  {
+   "what": "분열의 오브 뒤에 제련의 징표를 찍어 이중 분열",
+   "why": "분열된 아이템에는 징표를 못 찍어요. 두 줄 분열은 재련 한 번에 두 줄을 표시해서만 돼요."
+  },
+  {
+   "what": "액체 경멸로 다섯 줄 주얼 만들기",
+   "why": "1.0부터 한도 +1 줄이 분열 옵션이라 지울 수 없어요."
+  },
+  {
+   "what": "동질화·연금 방향·타락의 징조를 쓰는 순서",
+   "why": "1.0에서는 그 징조를 얻을 수 없어요."
+  },
+  {
+   "what": "무술 무기에 천상 합금으로 공격 속도",
+   "why": "1.0에서 결과가 치명타로 바뀌었어요."
+  },
+  {
+   "what": "재조합기",
+   "why": "사라졌어요."
+  }
+ ],
+ "not_seen": [
+  {
+   "where": "유튜브·빌리빌리 영상",
+   "why": "영상과 자막을 못 읽어서 제목만 남겼어요. 국내외 새 제작법은 영상으로 먼저 나오는 게 많아서 가장 큰 빈틈이에요."
+  },
+  {
+   "where": "레딧, maxroll, poe2wiki, game8, X, 바하무트",
+   "why": "열리지 않아서 우회하지 않았어요."
+  },
+  {
+   "where": "인벤, 아카라이브, 에펨코리아, 네이버 카페·블로그, 티스토리",
+   "why": "인벤에서 작업대 설명 글 하나만 찾았고, 나머지는 검색에 안 걸리거나 안 열렸어요. 1.0 제작 순서를 다룬 글이 없다는 뜻은 아니에요."
+  },
+  {
+   "where": "디시인사이드",
+   "why": "본문은 읽었지만 댓글과 사진은 못 읽었어요."
+  },
+  {
+   "where": "NGA, 티에바, PTT, 5ch, dtf, VK",
+   "why": "열어 볼 수 있는 1.0 제작 글을 못 찾았어요."
+  }
+ ]
+}

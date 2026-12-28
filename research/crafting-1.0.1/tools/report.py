@@ -61,6 +61,8 @@ for s in cov['slots']:
             c = r['cost']
             md += ['', '순서: ' + ' → '.join(T[x] for x in r['route']), '',
                    f'재료 1회분: 약 {c["one_pass_divine"]} 디바인' + (f' (시세 못 읽은 재료 {len(c["unpriced"])}종 제외)' if c.get('unpriced') else '') + f' · 멈춤: {r["stop_rule"]}', '']
+            if r.get('alternative_routes'):
+                md += ['다른 길:'] + [f'- {x["when"]}: ' + ' → '.join(T[y] for y in x['route']) for x in r['alternative_routes']] + ['']
             ids = [i for k in ('real_craft', 'author_guide', 'simulation', 'theory') for i in r.get('evidence', {}).get(k, [])]
             md += ['근거: ' + r['evidence_note']]
             for i in ids[:6]:
