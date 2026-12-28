@@ -1130,6 +1130,7 @@ def _exalt_compare(state: State, options):
       grade whatever the weights are (same wanted weight, smaller total): the lower grade is pushed below it;
     - a free slot that must stay open for a must-have lord (desecration-only) mod is not spent by an exalt."""
     missing = [t for t in state.missing() if not t.group.startswith('훼손:')]
+    gone = []
     by = {}
     for o in options:
         head = o.key.split('+')[0]
@@ -1168,6 +1169,13 @@ def _exalt_compare(state: State, options):
             room = sum(state.free(sd) for sd in lands)
             held = [sd for sd in lands if state.lord_reserved(sd) and
                     (state.free(sd) <= state.lord_reserved(sd) or room - n_add < state.lord_reserved(sd))]
+            reserved = sum(state.lord_reserved(sd) for sd in lands)
+            certain = reserved and (room - n_add < reserved or
+                                    (len(lands) == 1 and state.free(lands[0]) - n_add < state.lord_reserved(lands[0])))
+            if certain:
+                # every outcome takes the slot a must-have lord mod needs (review 0fe6db7): never offered
+                gone.append(o)
+                continue
             if held:
                 lords = ', '.join(t.label or t.group for t in state.missing_required()
                                   if t.group.startswith('훼손:') and t.side in held)
@@ -1179,6 +1187,9 @@ def _exalt_compare(state: State, options):
             if not side and len(lands) == 1 and other:
                 o.note = (o.note + ' · ' if o.note else '') + (
                     f'{_side_ko(other[0])}가 꽉 차서 징조 없이도 {_side_ko(lands[0])}에만 붙어요 (좌측·우측 찬미의 징조 필요 없음)')
+    for o in gone:
+        if o in options:
+            options.remove(o)
 
 
 def lord_omen_fits(base_type) -> bool:

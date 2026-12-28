@@ -86,8 +86,8 @@ class PearlRing(unittest.TestCase):
         self.assertIn('원하는 속성 보장', p.best.note)
         self.assertIn('심연의 메아리', p.best.on_fail)
         self.assertIn('빛의 징조', p.best.on_fail)
-        ex = next(o for o in p.options if o.key == 'greater_exalt')
-        self.assertIn('훼손 목표', ex.note)                                     # exalt would eat the Kurgal slot
+        # the last prefix is Kurgal's: any exalt would surely take it, so none is offered (review 0fe6db7)
+        self.assertFalse([o for o in p.options if o.key.split('+')[0] in coach.EXALTS])
         rec = ' '.join(p.recovery)
         self.assertIn('1/5', rec)                                              # plain annul
         self.assertIn('1/2', rec)                                              # prefix-only annul
@@ -218,12 +218,13 @@ class CopyGuards(unittest.TestCase):
 
 
 class GreaterExaltationKeepsLordSlot(unittest.TestCase):
-    def test_two_mod_omen_pushed_down_when_it_would_fill_the_kurgal_slot(self):
+    def test_two_mod_omen_dropped_when_it_must_fill_the_kurgal_slot(self):
+        # 1P/3S, rarity (optional) + Kurgal (must) both prefix: two adds always take Kurgal's slot -> never offered,
+        # a single exalt still is (review 0fe6db7 A2)
         st, p = plan(START)
-        o = next(o for o in p.options if o.key == 'perfect_exalt+greater_exaltation')
-        self.assertIn('남겨요', o.note)
         keys = [x.key for x in p.options]
-        self.assertLess(keys.index('perfect_exalt'), keys.index('perfect_exalt+greater_exaltation'))
+        self.assertFalse([k for k in keys if 'greater_exaltation' in k])
+        self.assertIn('perfect_exalt', keys)
 
 
 class RouteTableMinLevel(unittest.TestCase):
