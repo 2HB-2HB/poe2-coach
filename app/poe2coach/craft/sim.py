@@ -75,11 +75,15 @@ def currency_ko(what: str) -> str:
 
 
 def essence_ko(e: dict) -> str:
-    return datastore.ko_name(e.get('name', '')) or e.get('name', '에센스')
+    return e.get('ko') or datastore.ko_name(e.get('name', '')) or e.get('name', '에센스')
 
 
 def is_perfect(e: dict) -> bool:
+    if e.get('alloy'):
+        return True                                 # alloys act like perfect essences
     return e.get('name', '').startswith('Perfect')
+
+
 CLASS_NAME = {'Bow': 'Bows', 'Crossbow': 'Crossbows', 'Wand': 'Wands', 'Staff': 'Staves', 'Sceptre': 'Sceptres',
               'One Hand Mace': 'One Hand Maces', 'Two Hand Mace': 'Two Hand Maces', 'Spear': 'Spears',
               'Flail': 'Flails', 'Dagger': 'Daggers', 'Claw': 'Claws', 'One Hand Sword': 'One Hand Swords',

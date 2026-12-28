@@ -343,10 +343,18 @@ def _unique_lines() -> dict:
     global _UNIQUE
     if _UNIQUE is None:
         try:
-            _UNIQUE = datastore.load('unique_lines_ko.json')
+            raw = datastore.load('unique_lines_ko.json')
         except (OSError, ValueError):
-            _UNIQUE = {}
+            raw = {}
+        # poe2db Korean text keeps keyword markup ([Resistance|저항]) and once a broken half ("Block막아낼]"):
+        # show only the Korean word (price tab scan 2026-12-28)
+        _UNIQUE = {k: _ko_markup_off(v) if isinstance(v, str) else v for k, v in raw.items()}
     return _UNIQUE
+
+
+def _ko_markup_off(text: str) -> str:
+    text = re.sub(r'\[[^\]|]*\|([^\]]*)\]', r'\1', text)
+    return re.sub(r'(?<![\[A-Za-z])[A-Za-z]+([가-힣][^\]\s]*)\]', r'\1', text)
 
 
 def plain(line: str) -> str:
@@ -407,7 +415,7 @@ def match_detail(base_name: str, line: str, side: str | None = None, affix_name:
     t = template(line).casefold()
     vals = [float(x) for x in NUMBER_RE.findall(line)]
     candidates = []
-    for m in list(pool(b)) + list(desecrated_pool(base_name)):
+    for m in list(pool(b)) + list(desecrated_pool(base_name)) + [m for _a, m in alloys_for(b)]:
         if side and m.side != side:
             continue
         for ml in m.lines:
@@ -432,6 +440,24 @@ def match_detail(base_name: str, line: str, side: str | None = None, affix_name:
     return None, False, False
 
 
+def alloys_for(b: BaseDef):
+    """Verisium alloys usable on this base: [(alloy dict, ModDef)] (data/alloys.json from poe2db). An alloy works
+    like a perfect essence: rare only, removes a random modifier, adds its guaranteed one (crystallisation omens pick
+    the side to remove from)."""
+    try:
+        data = datastore.load('alloys.json').get('alloys', {})
+    except Exception:                               # noqa: BLE001
+        return []
+    out = []
+    for name, a in data.items():
+        mod_id = (a.get('by_type') or {}).get(b.type)
+        m = mod_by_id(mod_id) if mod_id else None
+        if m:
+            out.append(({'name': name, 'ko': a.get('ko') or name, 'id': 'alloy:' + name, 'alloy': True,
+                         'level': m.level}, m))
+    return out
+
+
 def essences_for(b: BaseDef):
     """Essences that can be used on this base: [(essence dict, ModDef)]."""
     key = b.essence_key
@@ -442,7 +468,7 @@ def essences_for(b: BaseDef):
                 m = mod_by_id(mod_id)
                 if m:
                     out.append((e, m))
-    return out
+    return out + alloys_for(b)
 
 
 # ---------------------------------------------------------------- desecrated (훼손) mods

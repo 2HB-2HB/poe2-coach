@@ -8,6 +8,7 @@ item per hour / per day, saved locally), the 1-week line from poe.ninja's 7-day 
 Not affiliated with or endorsed by Grinding Gear Games. Network only: nothing here reads the screen or the game."""
 from __future__ import annotations
 
+import re
 import json
 import time
 import urllib.parse
@@ -581,6 +582,22 @@ def tip(en: str) -> dict:
     return _tips.get(en) or {}
 
 
+_STAT_ID = re.compile(r'^[a-z][a-z0-9 _+%/-]*\[[-\d., ]+\]$')
+
+
+def _no_stat_ids(lines) -> list:
+    """poe2db's Korean text leaves some internal stat ids untranslated ('wall maximum length +% [65]'): those are
+    no game text in any language, so the card drops them (price tab scan 2026-12-28)."""
+    out = []
+    for ln in lines:
+        ln = re.sub(r'\[[^\]|]*\|([^\]]*)\]', r'\1', str(ln))                     # [Crush|타쇄] -> 타쇄
+        ln = re.sub(r',\s*[a-z][a-z0-9 _+%/-]*\[[-\d., ]+\]', '', ln)                 # ', local maximum mods allowed + [1]'
+        keep = '\n'.join(x for x in ln.split('\n') if not _STAT_ID.match(x.strip()))
+        if keep.strip():
+            out.append(keep)
+    return out
+
+
 def card(row: dict) -> dict:
     """What the hover card shows for one row (pure, testable)."""
     from ..craft import moddb
@@ -590,7 +607,7 @@ def card(row: dict) -> dict:
     lines = {'name': row.get('ko') or t.get('ko') or row['en'], 'en': row['en'],
              'kind': t.get('kind') or CAT_KO.get(row['cat'], ''), 'ex': a, 'dv': b,
              'stock': (f'{row.get("stock_kind", "거래량")} {st:,}' if isinstance(st, int) else ''),
-             'effect': list(t.get('effect') or []), 'use': t.get('use') or '', 'image': row.get('image', '')}
+             'effect': _no_stat_ids(t.get('effect') or []), 'use': t.get('use') or '', 'image': row.get('image', '')}
     if row['cat'] == 'unique':
         base = row.get('base') or ''
         lines['kind'] = (datastore.ko_name(base) if base else '') or '고유 아이템'

@@ -120,10 +120,17 @@ def en_to_ko_names():
     out = dict(gem_names_now())            # gems: the game's own 1.0 names first
     for group in ('bases', 'classes', 'uniques', 'gems'):
         for ko, en in names[group].items():
-            out.setdefault(en, ko)
+            if ko != en:                   # old data has a few untranslated English -> English rows
+                out.setdefault(en, ko)
     out_bases = poe2db_bases()
     for en, ko in out_bases.items():
         out.setdefault(en, ko)
+    try:                                   # names checked one by one on poe2db.tw/kr (price tab scan 2026-12-28)
+        for en, ko in load('ko_names_poe2db.json').items():
+            if not en.startswith('_'):
+                out.setdefault(en, ko)
+    except (OSError, ValueError):
+        pass
     try:                                   # official Korean item names (Exiled-Exchange-2 data, MIT): currency,
         for en, ko in load('ko_ee2_names.json')['names'].items():   # omens, runes, uniques the old data lacks
             out.setdefault(en, ko)

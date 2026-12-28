@@ -1,0 +1,195 @@
+{
+ "source": "poe2db.tw us/kr alloy pages",
+ "alloys": {
+  "Adaptive Alloy": {
+   "ko": "적응형 합금",
+   "by_type": {
+    "Staff": "AlloyDamageAsExtraFireTwoHandWhileMissingRunicWard1",
+    "Wand": "AlloyDamageAsExtraFireTwoHandWhileMissingRunicWard1",
+    "Gloves": "AlloyAttackSpeedIfMissingWardRecently1"
+   }
+  },
+  "Celestial Alloy": {
+   "ko": "천공의 합금",
+   "by_type": {
+    "Staff": "AlloySpellLevelManaHybrid1",
+    "Wand": "AlloySpellLevelManaHybrid1",
+    "One Hand Sword": "AlloyAccuracyCritChanceHybrid1",
+    "One Hand Axe": "AlloyAccuracyCritChanceHybrid1",
+    "One Hand Mace": "AlloyAccuracyCritChanceHybrid1",
+    "Two Hand Sword": "AlloyAccuracyCritChanceHybrid1",
+    "Two Hand Axe": "AlloyAccuracyCritChanceHybrid1",
+    "Two Hand Mace": "AlloyAccuracyCritChanceHybrid1",
+    "Spear": "AlloyAccuracyCritChanceHybrid1",
+    "Bow": "AlloyAccuracyCritChanceHybrid1",
+    "Dagger": "AlloyAccuracyCritChanceHybrid1",
+    "Crossbow": "AlloyAccuracyCritChanceHybrid1",
+    "Flail": "AlloyAccuracyCritChanceHybrid1",
+    "Talisman": "AlloyAccuracyCritChanceHybrid1",
+    "Trap": "AlloyAccuracyCritChanceHybrid1"
+   }
+  },
+  "Cyclonic Alloy": {
+   "ko": "회오리바람 합금",
+   "by_type": {
+    "Body Armour": "AlloyReducedSlowPotency1",
+    "Boots": "AlloySkillEffectDuration1",
+    "Gloves": "AlloyDamagingAilmentDuration1",
+    "Helmet": "AlloyArchonDuration1"
+   }
+  },
+  "Expansive Alloy": {
+   "ko": "팽창하는 합금",
+   "by_type": {
+    "Gloves": "AlloyRemnantPickupRange1",
+    "Body Armour": "AlloyPresenceAreaOfEffect1",
+    "Helmet": "AlloyManaCostEfficiency1",
+    "Boots": "AlloyTemporaryMinionSkillLimit1"
+   }
+  },
+  "Mystic Alloy": {
+   "ko": "신비한 합금",
+   "by_type": {
+    "Helmet": "AlloySpellAreaOfEffect1",
+    "Gloves": "AlloyAttackAreaOfEffect1",
+    "Boots": "AlloySpiritOnBoots1",
+    "Quiver": "AlloyChanceToChain1",
+    "Staff": "AlloyMaximumElementalInfusions1",
+    "Wand": "AlloyMaximumElementalInfusions1",
+    "Sceptre": "AlloyMaximumElementalInfusions1"
+   }
+  },
+  "Prismatic Alloy": {
+   "ko": "분광 합금",
+   "by_type": {
+    "Gloves": "AlloyElementalPenetration1",
+    "One Hand Sword": "AlloyAilmentMagnitude1",
+    "One Hand Axe": "AlloyAilmentMagnitude1",
+    "One Hand Mace": "AlloyAilmentMagnitude1",
+    "Two Hand Sword": "AlloyAilmentMagnitude1",
+    "Two Hand Axe": "AlloyAilmentMagnitude1",
+    "Two Hand Mace": "AlloyAilmentMagnitude1",
+    "Spear": "AlloyAilmentMagnitude1",
+    "Bow": "AlloyAilmentMagnitude1",
+    "Dagger": "AlloyAilmentMagnitude1",
+    "Crossbow": "AlloyAilmentMagnitude1",
+    "Flail": "AlloyAilmentMagnitude1",
+    "Talisman": "AlloyAilmentMagnitude1",
+    "Trap": "AlloyAilmentMagnitude1",
+    "Staff": "AlloyExposureEffect1",
+    "Wand": "AlloyExposureEffect1",
+    "Focus": "AlloyExposureEffect1",
+    "Sceptre": "AlloyMinionDamagingAilmentMagnitude1"
+   }
+  },
+  "Protective Alloy": {
+   "ko": "보호의 합금",
+   "by_type": {
+    "Belt": "AlloyRecoverRunicWardOnCharmUse1",
+    "One Hand Sword": "AlloyMaximumRunicWardWeapon1",
+    "One Hand Axe": "AlloyMaximumRunicWardWeapon1",
+    "One Hand Mace": "AlloyMaximumRunicWardWeapon1",
+    "Two Hand Sword": "AlloyMaximumRunicWardWeapon1",
+    "Two Hand Axe": "AlloyMaximumRunicWardWeapon1",
+    "Two Hand Mace": "AlloyMaximumRunicWardWeapon1",
+    "Spear": "AlloyMaximumRunicWardWeapon1",
+    "Bow": "AlloyMaximumRunicWardWeapon1",
+    "Dagger": "AlloyMaximumRunicWardWeapon1",
+    "Crossbow": "AlloyMaximumRunicWardWeapon1",
+    "Flail": "AlloyMaximumRunicWardWeapon1",
+    "Talisman": "AlloyMaximumRunicWardWeapon1",
+    "Sceptre": "AlloyMaximumRunicWardWeapon1",
+    "Staff": "AlloyMaximumRunicWardWeapon1",
+    "Wand": "AlloyMaximumRunicWardWeapon1",
+    "Trap": "AlloyMaximumRunicWardWeapon1",
+    "Shield": "AlloyRunicWardOnBlock1"
+   }
+  },
+  "Runic Alloy": {
+   "ko": "룬 합금",
+   "by_type": {
+    "Ring": "AlloyMaximumRunicWard1",
+    "Amulet": "AlloyMaximumRunicWardPercent1",
+    "Belt": "AlloyRunicWardRechargeRate1"
+   }
+  },
+  "Sovereign Alloy": {
+   "ko": "군왕의 합금",
+   "by_type": {
+    "One Hand Sword": "AlloyEffectOfSocketedAugments1",
+    "One Hand Axe": "AlloyEffectOfSocketedAugments1",
+    "One Hand Mace": "AlloyEffectOfSocketedAugments1",
+    "Two Hand Sword": "AlloyEffectOfSocketedAugments1",
+    "Two Hand Axe": "AlloyEffectOfSocketedAugments1",
+    "Two Hand Mace": "AlloyEffectOfSocketedAugments1",
+    "Spear": "AlloyEffectOfSocketedAugments1",
+    "Bow": "AlloyEffectOfSocketedAugments1",
+    "Dagger": "AlloyEffectOfSocketedAugments1",
+    "Crossbow": "AlloyEffectOfSocketedAugments1",
+    "Flail": "AlloyEffectOfSocketedAugments1",
+    "Talisman": "AlloyEffectOfSocketedAugments1",
+    "Sceptre": "AlloyEffectOfSocketedAugments1",
+    "Staff": "AlloyEffectOfSocketedAugments1",
+    "Wand": "AlloyEffectOfSocketedAugments1",
+    "Trap": "AlloyEffectOfSocketedAugments1",
+    "Helmet": "AlloyLocalWardIncreasePercent1",
+    "Body Armour": "AlloyLocalWardIncreasePercent1",
+    "Gloves": "AlloyLocalWardIncreasePercent1",
+    "Boots": "AlloyLocalWardIncreasePercent1",
+    "Shield": "AlloyLocalWardIncreasePercent1",
+    "Focus": "AlloyLocalWardIncreasePercent1",
+    "Ring": "AlloyEffectOfResistanceMods1",
+    "Amulet": "AlloyEffectOfResistanceMods1",
+    "Belt": "AlloyEffectOfResistanceMods1"
+   }
+  },
+  "Swift Alloy": {
+   "ko": "재빠른 합금",
+   "by_type": {
+    "Gloves": "AlloyCastSpeedGloves1",
+    "Ring": "AlloyAttackSpeedRing1",
+    "Shield": "AlloyTotemPlacementSpeed1",
+    "Focus": "AlloyTotemPlacementSpeed1"
+   }
+  },
+  "The Runebinder's Alloy": {
+   "ko": "룬 결속사의 합금",
+   "by_type": {
+    "Staff": "AlloyNaturesArchon1",
+    "Wand": "AlloyElementalSkillLimit1",
+    "Crossbow": "AlloyBallistaLimit1",
+    "Bow": "AlloyMarkEffect"
+   }
+  },
+  "The Runefather's Alloy": {
+   "ko": "룬 아버지의 합금",
+   "by_type": {
+    "One Hand Mace": "AlloyRetainGlory1",
+    "Two Hand Mace": "AlloyRetainGlory1",
+    "Spear": "AlloyMeleeStrikeRange1",
+    "Talisman": "AlloyLightningDamageIgnites1"
+   }
+  },
+  "Transcendent Alloy": {
+   "ko": "초월의 합금",
+   "by_type": {
+    "Staff": "AlloyCastSpeedDamageAsExtraColdHybrid1",
+    "Focus": "AlloyCastSpeedDamageAsExtraColdHybrid1",
+    "Wand": "AlloyCastSpeedDamageAsExtraColdHybrid1",
+    "One Hand Sword": "AlloyAttributeIncreasedLocalPhysicalDamageHybrid1",
+    "One Hand Axe": "AlloyAttributeIncreasedLocalPhysicalDamageHybrid1",
+    "One Hand Mace": "AlloyAttributeIncreasedLocalPhysicalDamageHybrid1",
+    "Two Hand Sword": "AlloyAttributeIncreasedLocalPhysicalDamageHybrid1",
+    "Two Hand Axe": "AlloyAttributeIncreasedLocalPhysicalDamageHybrid1",
+    "Two Hand Mace": "AlloyAttributeIncreasedLocalPhysicalDamageHybrid1",
+    "Spear": "AlloyAttributeIncreasedLocalPhysicalDamageHybrid1",
+    "Bow": "AlloyAttributeIncreasedLocalPhysicalDamageHybrid1",
+    "Dagger": "AlloyAttributeIncreasedLocalPhysicalDamageHybrid1",
+    "Crossbow": "AlloyAttributeIncreasedLocalPhysicalDamageHybrid1",
+    "Flail": "AlloyAttributeIncreasedLocalPhysicalDamageHybrid1",
+    "Talisman": "AlloyAttributeIncreasedLocalPhysicalDamageHybrid1",
+    "Trap": "AlloyAttributeIncreasedLocalPhysicalDamageHybrid1"
+   }
+  }
+ }
+}

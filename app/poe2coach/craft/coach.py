@@ -296,6 +296,14 @@ def possible_targets(base_name: str, ilvl: int | None = None):
         usable = ilvl is None or m.level <= ilvl
         if key not in lords or (usable and m.level > lords[key][0].level):
             lords[key] = (m, usable)
+    b = moddb.base(base_name)
+    have = {(r['group'], r['side']) for r in rows}
+    for a, m in (moddb.alloys_for(b) if b else []):
+        if (m.group, m.side) in have:
+            continue
+        have.add((m.group, m.side))
+        rows.append({'group': m.group, 'side': m.side, 'tiers': 1, 'best': m, 'top': m, 'best_tier': 1,
+                     'text': f'[합금 전용·{a["ko"]}] ' + moddb.ko_mod_text(m)})
     for (group, side), (m, usable) in sorted(lords.items(), key=lambda kv: (kv[0][1], kv[0][0])):
         rows.append({'group': group, 'side': side, 'tiers': 1, 'best': m if usable else None, 'top': m,
                      'best_tier': 1 if usable else None,
@@ -552,6 +560,10 @@ def plan(state: State) -> Plan:
     p.stage, p.route = stages.route(state, complete)
     if complete:
         p.finish = list(stages.FINISH)
+        if state.rarity == 'Rare' and 'Sanctified' not in state.item.flags:
+            p.finish.append('(선택, 되돌릴 수 없음) 축성의 징조 + 신성한 오브 = 축성: 모든 수치가 78~122% 범위로 다시 굴러가요 '
+                            '(예: 젬 레벨 +4가 +5가 될 수도, 다른 줄은 떨어질 수도). 축성 후엔 제작·복제가 안 돼요. '
+                            '범위는 커뮤니티 자료 기준 (미확인)')
     if state.base and p.verdict not in ('중단', '베이스 교체'):
         lines = removal_lines(state)
         rest = stages.recovery(state)
@@ -582,7 +594,8 @@ def removal_lines(state: State) -> list:
         lost = ', '.join(_line_ko(s) for s in keep) or '없음'
         side_keep = [s for s in keep if s.side == b.side]
         omen = '좌측' if b.side == 'prefix' else '우측'
-        part = [f'"{name}" 지우기 비교 · 소멸의 오브: 이 줄 1/{n}, 지킬 줄을 잃을 확률 {n - 1}/{n} (잃을 수 있는 줄: {lost})']
+        part = [f'"{name}" 지우기 비교 · 소멸의 오브: ' + (f'이 줄 1/{n}, 지킬 줄을 잃을 확률 {n - 1}/{n} (잃을 수 있는 줄: {lost})'
+                                                       if n > 1 else '이 줄만 지워져요 (확정)')]
         part.append(f'{omen} 소멸의 징조 + 소멸: 이 줄 1/{side_n}' + (
             f', 지킬 줄 잃을 확률 {side_n - 1}/{side_n} ({", ".join(_line_ko(s) for s in side_keep)})' if side_keep else ' (확정)'))
         known = all(s.mod is not None and s.level_sure for s in pool)
@@ -652,6 +665,8 @@ def _plan(state: State) -> Plan:
                 impossible.append(f'"{t.label or t.group}"는 아이템 레벨 {min(m.level for m in lord)} 이상이 필요해요 '
                                   f'(지금 {state.ilvl}).')
             continue
+        if any(m.group == t.group and m.side == t.side for _a, m in moddb.alloys_for(state.base)):
+            continue                                    # alloy-only mod: always the same one, no tiers
         lst = moddb.tiers(base_name).get((t.group, t.side), [])
         need = lst[(t.min_tier or len(lst)) - 1] if lst and (t.min_tier or len(lst)) <= len(lst) else None
         if not lst:
@@ -749,6 +764,14 @@ def _plan(state: State) -> Plan:
                        [c['ko']], c['verified'], '원하는 옵션 추가 성공. 남은 목표가 있으면 같은 방식으로.',
                        '쓸모없는 옵션이 칸을 차지했어요. 칸이 남았으면 계속, 꽉 찼으면 카오스/소멸 검토.',
                        min_level=c.get('min_mod_level', 0), single_add=True)
+            if state.free('prefix') + state.free('suffix') >= 2:
+                go = _omen('greater_exaltation')
+                add_option(key + '+greater_exaltation', f'{go["ko"]} 켜고 {c["ko"]} 사용',
+                           '징조를 켜면 이번 엑잘이 옵션을 2개 붙여요 (둘 다 무작위).',
+                           lambda s, g, c=c: _add(state, s, g, 2, None, c.get('min_mod_level', 0)),
+                           [go['ko'], c['ko']], c['verified'] and go['verified'], '원하는 옵션이 붙었어요.',
+                           '빈 칸 2개가 한 번에 차요. 쓸모없는 게 붙으면 지우는 데 더 들어요.',
+                           min_level=c.get('min_mod_level', 0), keys=(key, 'greater_exaltation'))
             # omen-restricted versions when only one side is wanted and it has room
             if len(need_side) == 1:
                 side = next(iter(need_side))
@@ -777,11 +800,15 @@ def _plan(state: State) -> Plan:
             for side in sides_unwanted:
                 okey = 'sinistral_erasure' if side == 'prefix' else 'dextral_erasure'
                 o = _omen(okey)
-                add_option('chaos+' + okey, f'{o["ko"]} 켜고 {c["ko"]} 사용',
-                           f'{"접두" if side == "prefix" else "접미"} 옵션만 지우고 새 옵션을 붙여요.',
-                           lambda s, g, side=side: _remove(s, g, side) and _add(state, s, g, 1),
-                           [o['ko'], c['ko']], o['verified'], '지울 쪽만 골라 굴렸어요.', '원하는 옵션이 지워질 수 있어요.',
-                           keys=('chaos', okey))
+                for ck in ('chaos', 'perfect_chaos'):
+                    cc = _cur(ck)
+                    ml = cc.get('min_mod_level', 0)
+                    add_option(f'{ck}+' + okey, f'{o["ko"]} 켜고 {cc["ko"]} 사용',
+                               f'{"접두" if side == "prefix" else "접미"} 옵션만 지우고 새 옵션을 붙여요.'
+                               + (f' 새 옵션은 레벨 {ml} 이상만.' if ml else ''),
+                               lambda s, g, side=side, ml=ml: _remove(s, g, side) and _add(state, s, g, 1, None, ml),
+                               [o['ko'], cc['ko']], o['verified'], '지울 쪽만 골라 굴렸어요.',
+                               '원하는 옵션이 지워질 수 있어요.', keys=(ck, okey))
             w = _omen('whittling')
             # only when the lowest mod level is known for every line and no wanted line shares it (review a10fd94):
             # whittling hits the lowest level, not the lowest tier number or roll
@@ -792,11 +819,16 @@ def _plan(state: State) -> Plan:
             safe_whittle = known and low is not None and not any(
                 id(s) in wanted_ids and s.mod.level == low for s in pool)
         if removable and safe_whittle:
-            add_option('chaos+whittling', f'{w["ko"]} 켜고 {c["ko"]} 사용',
-                       '옵션 레벨이 가장 낮은 옵션(대개 제일 약한 옵션)을 지우고 새 옵션을 붙여요.',
-                       lambda s, g: _remove(s, g, None, True) and _add(state, s, g, 1),
-                       [w['ko'], c['ko']], w['verified'], '약한 옵션이 바뀌었어요.', '가장 낮은 레벨 옵션이 목표였다면 잃어요.',
-                       keys=('chaos', 'whittling'))
+            for ck in ('chaos', 'perfect_chaos'):        # the omen changes any Chaos Orb; perfect = new mod level 50+
+                cc = _cur(ck)
+                ml = cc.get('min_mod_level', 0)
+                add_option(f'{ck}+whittling', f'{w["ko"]} 켜고 {cc["ko"]} 사용',
+                           '옵션 레벨이 가장 낮은 옵션(대개 제일 약한 옵션)을 지우고 새 옵션을 붙여요.'
+                           + (f' 새 옵션은 레벨 {ml} 이상만.' if ml else ''),
+                           lambda s, g, ml=ml: _remove(s, g, None, True) and _add(state, s, g, 1, None, ml),
+                           [w['ko'], cc['ko']], w['verified'], '약한 옵션이 바뀌었어요.',
+                           '새로 붙은 옵션이 다음엔 가장 낮은 레벨일 수 있어요. 매번 옵션 레벨을 다시 확인하세요.',
+                           keys=(ck, 'whittling'))
         if removable:
             if blocked:
                 a = _cur('annul')
@@ -829,11 +861,11 @@ def _plan(state: State) -> Plan:
             hit = [t for t in missing if t.met_by(base_name, m)]
             if not hit:
                 continue
-            perfect = e['name'].startswith('Perfect')
+            perfect = e['name'].startswith('Perfect') or bool(e.get('alloy'))
             rule = er['perfect' if perfect else 'normal']
             if r not in rule['from']:
                 continue
-            ko_name = datastore.ko_name(e['name'])
+            ko_name = e.get('ko') or datastore.ko_name(e['name'])
             if perfect:
                 def apply(slots, g, m=m, side=None):
                     if not _remove(slots, g, side):
@@ -859,6 +891,8 @@ def _plan(state: State) -> Plan:
                        keys=('essence',))
             for o in options[n_before:]:
                 o.group, o.level = f'{"P" if perfect else "N"}:{hit[0].group}', int(e.get('level') or 0)
+                if e.get('alloy'):
+                    o.note = alloy_note(state, m)
             if perfect:
                 for side in {x.side for x in state.unwanted() if not x.fractured and x.side}:
                     o = _omen('sinistral_crystallisation' if side == 'prefix' else 'dextral_crystallisation')
@@ -867,7 +901,8 @@ def _plan(state: State) -> Plan:
                                f'(확정 옵션: {moddb.ko_mod_text(m)})',
                                lambda s, g, apply=apply, side=side: apply(s, g, side=side),
                                [o['ko'], ko_name], o['verified'], '원하는 옵션이 확정으로 붙었어요.',
-                               '지워진 옵션이 목표였는지 확인하세요.', note='제작 옵션 1개 제한에 걸리는지 확인',
+                               '지워진 옵션이 목표였는지 확인하세요.',
+                               note=alloy_note(state, m, side) if e.get('alloy') else '제작 옵션 1개 제한에 걸리는지 확인',
                                keys=('essence', 'sinistral_crystallisation' if side == 'prefix'
                                      else 'dextral_crystallisation'))
     if r == 'Rare' and state.base:
@@ -896,7 +931,10 @@ def _plan(state: State) -> Plan:
         o.score -= o.penalty
         o.rare = rare_reason(o.keys)
         if o.rare and not (state.owned and set(o.keys) & set(state.owned)):
-            o.score -= 1.0                                # common currency first; rare ones listed apart
+            # common currency first; rare ones listed apart. But a pricey way that risks nothing beats a common
+            # way that throws away kept lines (staff check 2026-12-28: necromancy bone on a full side, 34% loss)
+            safe_vs_risky = o.p_loss == 0 and any(x.p_loss >= 0.2 for x in options if x is not o)
+            o.score -= 0.3 if safe_vs_risky else 1.0
         if o.missing_items:
             o.score -= 0.03
             o.note = (o.note + ' · ' if o.note else '') + '없는 것: ' + ', '.join(o.missing_items) + ' (사야 해요)'
@@ -913,6 +951,11 @@ def _plan(state: State) -> Plan:
         kept.append(o)
     options = kept
     best = options[0]
+    common = [o for o in options if not o.rare]
+    if best.rare and best.p_loss == 0 and common and common[0].p_loss >= 0.2:
+        head = (f'지금 할 일: 💎 {best.title}. 지킬 줄을 잃지 않는 방법이에요 ({best.rare}). '
+                f'일반 재화로는 {common[0].title}인데 지킬 줄을 잃을 위험이 약 {common[0].p_loss * 100:.0f}%예요.')
+        return Plan(state, '진행', head, options, stop_rules, list(rules().get('tips', [])))
     if best.rare and not (state.owned and set(best.keys) & set(state.owned)):
         # only rare ways left and we don't know the user has them: never "use it now"
         return Plan(state, '희귀 재화 필요', '일반 재화로 갈 방법이 안 보여요. 아래 "💎 희귀 재화가 있으면"에 있는 재화를 '
@@ -938,6 +981,25 @@ def _plan(state: State) -> Plan:
 
 
 # ------------------------------------------------------------------ 1.0 steps: desecration, forgemark, fracture
+
+def alloy_note(state: State, m, side=None) -> str:
+    """What an alloy really risks on this item (staff guides 2026-12-28): it removes a RANDOM modifier first
+    (poe2db: "Removes a random modifier and augments a Rare item with a new guaranteed modifier"), so without a
+    crystallisation omen kept prefixes can go too; and a line with the same stat may block it (guides say so; our
+    data has no mod-family field, so this is a warning, not a rule)."""
+    pool = [s for s in state.slots if not s.fractured and (side is None or s.side == side)]
+    keep = [s for s in pool if s not in state.unwanted()]
+    out = []
+    if pool:
+        out.append(f'지워질 수 있는 줄 {len(pool)}개 중 지킬 줄 {len(keep)}개'
+                   + ('' if side else ' (결정화 징조 없이는 반대쪽 줄도 지워질 수 있어요)'))
+    same = [s for s in state.slots if s.mod and set(s.mod.hashes) & set(m.hashes)]
+    if same:
+        out.append('같은 능력치 줄(' + ', '.join(_line_ko(s) for s in same) + ')이 있어서 합금이 안 붙을 수 있어요 '
+                   '(가이드 주장, 데이터로 확인 안 됨)')
+    out.append('합금 = 완벽한 에센스처럼 동작 (지우는 범위는 결정화 징조로만 고정)')
+    return ' · '.join(out)
+
 
 EXALTS = ('exalt', 'greater_exalt', 'perfect_exalt')
 
@@ -993,7 +1055,7 @@ def _exalt_compare(state: State, options):
             other = [sd for sd in ('prefix', 'suffix') if state.free(sd) == 0]
             if not side and len(lands) == 1 and other:
                 o.note = (o.note + ' · ' if o.note else '') + (
-                    f'{_side_ko(other[0])}가 꽉 차서 징조 없이도 {_side_ko(lands[0])}에만 붙어요 (찬미의 징조 필요 없음)')
+                    f'{_side_ko(other[0])}가 꽉 차서 징조 없이도 {_side_ko(lands[0])}에만 붙어요 (좌측·우측 찬미의 징조 필요 없음)')
 
 
 def _side_ko(side):
@@ -1168,7 +1230,10 @@ def _fracture_option(state: State, options):
                '비싼 1등급 속성을 지키고 나머지를 마음 놓고 굴리고 싶을 때 써요. 훼손된 속성은 고정 안 되고 개수에도 안 들어가요.',
                p, 0.0, 0.0, c.get('verified', True), '원하는 속성이 고정됐어요. 이제 소멸·카오스로 나머지를 정리해도 안전해요.',
                '쓸모없는 속성이 고정되면 그 아이템은 팔거나 재료로. 분열된 아이템엔 제련의 징표도 못 써요.', [c['ko']],
-               note=f'성공 = 원하는 속성({len(wanted)}개 중 하나)이 고정될 확률. 목표 개수는 그대로',
+               note=f'성공 = 원하는 속성({len(wanted)}개 중 하나)이 고정될 확률. 목표 개수는 그대로'
+                    + ' · 분열되면 수치도 그대로 굳어요: 고정할 줄은 먼저 신성한 오브로 수치를 올려 두세요'
+                    + (f' · 줄이 {len(can)}개라 확률이 1/{len(can)}이에요. 소멸·엑잘로 4개로 맞추면 1/4'
+                       if len(can) > 4 else ''),
                counts=None, keys=('fracture',), missing_items=tuple(need), penalty=1.0)
     options.append(o)
 
