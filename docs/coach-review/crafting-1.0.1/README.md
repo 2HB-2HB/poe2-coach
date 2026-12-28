@@ -196,11 +196,10 @@
 | ID | 역할 | 기본 단계 | 목표 | 방식 | 근거 |
 |---|---|---|---|---|---|
 | W21 | 양손 물리검 | endgame | flat·hybrid 물리; 스킬; 공격속도 | M1, M5, M6, M8, M9 | creator_route_summary |
+| W22 | 양손 원소검 | endgame | flat 원소; 공격속도; 관통 | M1, M5, M8 | creator_route_summary |
 
 ### one_hand_sword
-| ID | 역할 | 기본 단계 | 목표 | 방식 | 근거 |
-|---|---|---|---|---|---|
-| W22 | 양손 원소검 | endgame | flat 원소; 공격속도; 관통 | M1, M5, M8 | creator_route_summary |
+별도 한손검 제작 후보는 [05차 베이스·자본별 인덱스](base-mod-index-05.json)의 05-10 (Messer) 및 05-11 (Molten Shortsword) 참고. W22는 양손검 경로로 이동.
 
 ### mace
 | ID | 역할 | 기본 단계 | 목표 | 방식 | 근거 |
