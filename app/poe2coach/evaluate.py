@@ -40,6 +40,7 @@ class Evaluation:
     compare: dict | None = None
     compare_error: str = ''
     verdict: str = ''
+    jewel: bool = False                               # a jewel: registered into a passive-tree socket (2.7.3)
     value: dict | None = None                         # market.value_mods.check: money mods for this slot
 
 
@@ -50,7 +51,7 @@ def slots_for(item: Item) -> list:
     if b.type in SLOTS_BY_TYPE:
         return SLOTS_BY_TYPE[b.type]
     if b.type == 'Jewel':
-        return []
+        return []                            # a passive-tree socket instead: ev.jewel (picked when registering)
     return ['Weapon 1'] if b.type in TWO_HAND else ['Weapon 1', 'Weapon 2']
 
 
@@ -63,6 +64,8 @@ def read(text: str) -> Evaluation:
                          f'게임 티어 {m.tier}' if m.tier else ''))
     ev.unknown = list(getattr(item, 'unknown_lines', []) or (tr.unknown_lines if tr else []))
     ev.slots = slots_for(item)
+    jb = moddb.base(item.base) if item.base else None
+    ev.jewel = bool(jb and jb.type == 'Jewel')
     b = moddb.base(item.base) if item.base else None
     if not b:
         ev.base_note = '베이스를 알아보지 못했어요 (미확인). 게임에서 Ctrl+Alt+C로 다시 복사해 보세요.'

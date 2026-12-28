@@ -150,7 +150,10 @@ class ItemTip:
         box = tk.Frame(w, bg='#10141b', padx=10, pady=8)
         box.pack(padx=1, pady=1)
         tk.Label(box, text=name, bg='#10141b', fg=col, font=(FONT[0], 11, 'bold'), justify='center').pack(fill='x')
-        tk.Label(box, text=SHORT.get(slot, slot), bg='#10141b', fg=COLORS['dim'], font=(FONT[0], 9)).pack(fill='x')
+        sub = SHORT.get(slot, slot)
+        if str(slot).startswith('Jewel '):
+            sub = '쥬얼 · 트리 소켓에 들어감' if str(slot)[6:].isdigit() else '쥬얼 · 트리 소켓 없음'
+        tk.Label(box, text=sub, bg='#10141b', fg=COLORS['dim'], font=(FONT[0], 9)).pack(fill='x')
         tk.Frame(box, bg='#2a2f38', height=1).pack(fill='x', pady=4)
         if notes:                                   # tier gap: what one more mod here would give (a what-if)
             tk.Label(box, text='이 칸에 옵션 하나 붙이면 (가상)', bg='#10141b', fg=COLORS['gold'],
@@ -179,7 +182,8 @@ class ItemTip:
         if left_out:
             tk.Label(box, text=f'주황 {left_out}줄: 코치가 번역 못 해서 계산(PoB2)에 안 들어가요', bg='#10141b',
                      fg='#f0954a', font=(FONT[0], 8), wraplength=px(360)).pack(fill='x', pady=(6, 0))
-        tk.Label(box, text='오른쪽 클릭: 이 칸 빼고 계산', bg='#10141b', fg=COLORS['dim'],
+        tk.Label(box, text='오른쪽 클릭: 이 쥬얼 등록 빼기' if str(slot).startswith('Jewel ') else '오른쪽 클릭: 이 칸 빼고 계산',
+                 bg='#10141b', fg=COLORS['dim'],
                  font=(FONT[0], 8)).pack(fill='x', pady=(6, 0))
         self.win, self.key = w, slot
         self._place(x, y)
@@ -425,3 +429,72 @@ class Paperdoll(tk.Canvas):
             self._draw_marks(*args)
             self._draw_steps(*args)
         self._caption()
+
+
+class JewelStrip(tk.Canvas):
+    """Registered jewels as a row of gems under the equipment window (2.7.3): colour = rarity, hollow = no tree
+    socket yet (kept, not in the calculation). Hover = the same card as the gear slots, right click = remove."""
+    R = 15
+
+    def __init__(self, parent, on_remove=None, **kw):
+        super().__init__(parent, height=px(62), bg=COLORS.get('bg', '#0b0e13'), highlightthickness=0, **kw)
+        self.on_remove = on_remove
+        self.rows = []                      # [(slot, item with .text, placed)]
+        self.tip = ItemTip(self)
+        self.bind('<Motion>', self._motion)
+        self.bind('<Leave>', lambda _e: self.tip.hide())
+        self.bind('<Button-3>', self._menu)
+
+    def set(self, rows):
+        self.rows = list(rows)
+        self.draw()
+
+    def _spot(self, i):
+        r = px(self.R)
+        return px(12) + r + i * (2 * r + px(30)), px(6) + r
+
+    def draw(self):
+        self.delete('all')
+        if not self.rows:
+            self.create_text(px(8), px(20), anchor='w', text='💎 쥬얼: 등록한 쥬얼 없음 (내 장비 등록 켜고 쥬얼에 F7)',
+                             fill=COLORS['dim'], font=(FONT[0], 9))
+            return
+        r = px(self.R)
+        for i, (slot, it, placed) in enumerate(self.rows):
+            x, y = self._spot(i)
+            rarity, name = item_name(it.text)
+            if rarity == 'RARE':                                # its own name, not the base (Ruby, Emerald...)
+                own = [ln.strip() for ln in it.text.splitlines() if ln.strip() and not ln.startswith(('Rarity', 'Item Class'))]
+                name = own[0] if own else name
+            col = RARITY_COL.get(rarity, RARITY_COL['NORMAL'])
+            pts = [x, y - r, x + r, y, x, y + r, x - r, y]
+            self.create_polygon(pts, fill=col if placed else '', outline=col, width=2)
+            self.create_text(x, y + r + px(9), text=(name[:7] + '…') if len(name) > 8 else name,
+                             fill=COLORS['dim'] if placed else '#f0954a', font=(FONT[0], 8))
+        self.configure(width=max(px(200), self._spot(len(self.rows))[0]))
+
+    def _at(self, e):
+        r = px(self.R)
+        for i, row in enumerate(self.rows):
+            x, y = self._spot(i)
+            if abs(e.x - x) <= r + 4 and abs(e.y - y) <= r + 4:
+                return row
+        return None
+
+    def _motion(self, e):
+        row = self._at(e)
+        if row is None:
+            self.tip.hide()
+            return
+        slot, it, placed = row
+        notes = None if placed else [('트리 소켓이 없어 계산엔 아직 안 들어가요', 'warn')]
+        self.tip.show(slot, it, e.x_root, e.y_root, notes=notes)
+
+    def _menu(self, e):
+        row = self._at(e)
+        if row is None or not self.on_remove:
+            return
+        self.tip.hide()
+        m = tk.Menu(self, tearoff=0)
+        m.add_command(label='이 쥬얼 등록 빼기', command=lambda s=row[0]: self.on_remove(s))
+        m.tk_popup(e.x_root, e.y_root)

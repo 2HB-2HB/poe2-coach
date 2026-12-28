@@ -1077,10 +1077,10 @@ class App:
         if name == 'item':
             page = self.show('아이템 평가', text)
             ev = page.ev
-            if page.registering.get() and ev and ev.slots and ctx and self.state.settings.advice_card:
+            if page.registering.get() and ev and (ev.slots or ev.jewel) and ctx and self.state.settings.advice_card:
                 slot, count = getattr(page, 'last_registered', (None, 0))
-                from ..build import pob_code
-                self.card.show(ctx, [(f'내 장비 저장: {pob_code.SLOT_KO.get(slot, slot)}', 'title'),
+                from .page_item import slot_ko
+                self.card.show(ctx, [(f'내 장비 저장: {slot_ko(slot)}', 'title'),
                                      (ev.item.name or ev.item.base or '', 'gold'),
                                      (f'지금까지 {count}칸 · 다 했으면 앱에서 "내 장비를 빌드에 적용"', 'dim')], 4)
                 return

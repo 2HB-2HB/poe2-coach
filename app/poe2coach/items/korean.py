@@ -41,7 +41,7 @@ FLAGS = {'타락': 'Corrupted', '타락됨': 'Corrupted', '복제': 'Mirrored', 
          '신성화': 'Sanctified', '신성화됨': 'Sanctified', '이중 타락': 'Twice Corrupted',
          '미확인': 'Unidentified', '미확인 상태': 'Unidentified', '감정되지 않음': 'Unidentified',
          '수정 불가': 'Unmodifiable'}
-IGNORED = re.compile(r'^(활 장착 시에만 장착할 수 있습니다\.?|.*우클릭.*|.*클릭하여.*|.*장착 시 사용.*)$')
+IGNORED = re.compile(r'^(활 장착 시에만 장착할 수 있습니다\.?|.*우클릭.*|.*클릭하여.*|.*장착 시 사용.*|.*소켓에 장착.*)$')
 AFFIX = re.compile(
     r'^\{\s*(?:(?P<plain>고정|타락 고정|룬|인챈트|분열|제작|훼손|훼손된|모독|모독된|고유) 속성 부여'
     r'|(?P<des>(?:훼손|모독)(?:된|됨)?\s*)?(?P<side>접두(?:어|사)|접미(?:어|사)) 속성 부여(?:\s*"(?P<name>[^"{}]*)")?(?:\s*\((?:등급|티어): (?P<tier>\d+)\))?)'

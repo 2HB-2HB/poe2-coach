@@ -5,6 +5,7 @@ gear.json = {"<PoB slot>": {"text": copied item text, "name": short Korean name,
 from __future__ import annotations
 
 import json
+import re
 import time
 
 from . import paths
@@ -207,16 +208,72 @@ def clear():
     _save({})
 
 
+JEWEL = re.compile(r'^Jewel (\d+)$')          # a registered jewel in passive-tree socket <node id>
+JEWEL_LOOSE = re.compile(r'^Jewel \?(\d+)$')   # registered, no socket in the tree yet (kept, not calculated)
+
+
+def is_jewel_slot(slot) -> bool:
+    return bool(JEWEL.match(slot or '') or JEWEL_LOOSE.match(slot or ''))
+
+
+def jewel_slot(sockets, text, this_round, build_names=None) -> str:
+    """Where a copied jewel goes: the socket where the build has a jewel of the same name (unique / radius jewels
+    keep their spot), else the first socket without a registered jewel (not filled this round), else a loose
+    'Jewel ?n' kept for later. sockets = [node id] in tree order, build_names = {node id: jewel name}."""
+    from .items import reader
+    d = load()
+    name = ''
+    try:
+        it = reader.read(text)
+        name = (it.name or '').strip()
+    except Exception:
+        pass
+    for nid, bname in (build_names or {}).items():
+        if name and bname and bname == name and str(nid) in [str(x) for x in sockets]:
+            return f'Jewel {nid}'
+    for nid in sockets:
+        key = f'Jewel {nid}'
+        if key not in this_round and key not in d:
+            return key
+    for nid in sockets:
+        key = f'Jewel {nid}'
+        if key not in this_round:
+            return key
+    n = 1
+    while f'Jewel ?{n}' in d or f'Jewel ?{n}' in this_round:
+        n += 1
+    return f'Jewel ?{n}'
+
+
 def apply(xml: bytes):
-    """The build with my registered gear in its slots. Returns (xml, slots put, slots that could not be read)."""
+    """The build with my registered gear in its slots. Returns (xml, slots put, slots that could not be read).
+    Jewels go into their tree sockets (only sockets the build has taken; a loose jewel is kept, not calculated)."""
     from .build import pob_code
     from .items import reader
-    put, bad = {}, []
+    put, jewels, bad = {}, {}, []
+    taken = set()
+    try:
+        taken = set(pob_code.summary(xml).nodes)
+    except Exception:
+        pass
     for slot, v in load().items():
         try:
-            put[slot] = reader.english_for_pob(reader.read(v['text']))
+            text = reader.english_for_pob(reader.read(v['text']))
         except Exception:
             bad.append(slot)
-    if not put:
+            continue
+        m = JEWEL.match(slot)
+        if m:
+            if m.group(1) in taken:
+                jewels[m.group(1)] = text
+            continue
+        if JEWEL_LOOSE.match(slot):
+            continue
+        put[slot] = text
+    if not put and not jewels:
         return xml, [], bad
-    return pob_code.with_items(xml, put), list(put), bad
+    if put:
+        xml = pob_code.with_items(xml, put)
+    if jewels:
+        xml = pob_code.with_jewels(xml, jewels)
+    return xml, list(put) + [f'Jewel {n}' for n in jewels], bad

@@ -9,7 +9,7 @@ from .. import evaluate, gear_store
 from ..build import pob_code
 from .common import px, COLORS, FONT_B, TextBox, button, run_bg, fmt, FlowFrame
 from .game_icons import Icons
-from .paperdoll import Paperdoll
+from .paperdoll import Paperdoll, JewelStrip
 from .result_cards import ResultCards
 from .item_view import ItemView
 
@@ -86,6 +86,21 @@ def tidy_window(window: dict, recent: list):
     return keep, rec[:RECENT_MAX], len(moved)
 
 
+
+def slot_ko(slot: str) -> str:
+    """Korean slot name, jewels included ('Jewel 12345' = tree socket, 'Jewel ?1' = no socket yet)."""
+    m = gear_store.JEWEL.match(slot or '')
+    if m:
+        return '쥬얼 (트리 소켓)'
+    if gear_store.JEWEL_LOOSE.match(slot or ''):
+        return '쥬얼 (소켓 없음)'
+    return pob_code.SLOT_KO.get(slot, slot)
+
+class _Text:
+    def __init__(self, text):
+        self.text = text
+
+
 class _DollItem:
     """What the equipment picture needs: PoB-like text (English base, so the art is found for Korean copies)."""
 
@@ -132,6 +147,8 @@ class ItemPage(ttk.Frame):
         self.doll = Paperdoll(left, on_pick=self._picked, on_remove=self._emptied, remove_text='{slot} 칸 비우기',
                               hover_tip=False, width=380, height=380)
         self.doll.pack(anchor='w', pady=(2, 0))
+        self.jewels = JewelStrip(left, on_remove=self._jewel_removed)
+        self.jewels.pack(anchor='w', fill='x', pady=(4, 0))
         self.window = _load_window()                            # slot -> copied text (registered gear only)
         self.recent = _load_recent()                            # evaluated items, newest first (never in a slot)
         self._from_window = None
@@ -325,6 +342,33 @@ class ItemPage(ttk.Frame):
         self.doll.owner = {slot: (True if (g.get(slot) or {}).get('text') == self.window.get(slot) else None)
                            for slot in items}
         self.doll.set(items)
+        self._fill_jewels(g)
+
+    def _fill_jewels(self, g=None):
+        from ..items import reader
+        if g is None:
+            try:
+                g = gear_store.load()
+            except Exception:                               # noqa: BLE001
+                g = {}
+        taken = set(getattr(self.state.build, 'nodes', []) or []) if self.state.build is not None else set()
+        rows = []
+        for slot, v in g.items():
+            if not gear_store.is_jewel_slot(slot):
+                continue
+            try:
+                text = reader.english_for_pob(reader.read(v['text']))
+            except Exception:                               # noqa: BLE001
+                continue
+            m = gear_store.JEWEL.match(slot)
+            rows.append((slot, _Text(text), bool(m and m.group(1) in taken)))
+        if hasattr(self, 'jewels'):
+            self.jewels.set(rows)
+
+    def _jewel_removed(self, slot):
+        gear_store.remove(slot)
+        self._gear_summary()
+        self._fill_jewels()
 
     def _picked(self, slot):
         """A slot clicked in the item window: show and evaluate what is in it (not stored again)."""
@@ -367,18 +411,43 @@ class ItemPage(ttk.Frame):
         self.round = set()
         self._gear_summary()
 
+    def jewel_sockets(self):
+        """(socket node ids the build has taken, in tree order; {node id: name of the build's jewel there})."""
+        b = self.state.build
+        if b is None:
+            return [], {}
+        names = {}
+        for nid, ei in (getattr(b, 'jewels', None) or {}).items():
+            from .paperdoll import item_name
+            lines = [ln.strip() for ln in (ei.text or '').splitlines() if ln.strip() and not ln.startswith('Rarity')]
+            names[str(nid)] = lines[0] if lines else ''
+        socks = []
+        try:
+            t = self.state.get_tree()
+            socks = [n for n in b.nodes if n in t.nodes and t.nodes[n].socket]
+        except Exception:                                   # noqa: BLE001 (no tree data: the build's own jewels only)
+            socks = []
+        for nid in names:
+            if nid not in socks:
+                socks.append(nid)
+        socks.sort(key=lambda n: (n not in names, int(n) if n.isdigit() else 0))   # the build's jewel spots first
+        return socks, names
+
     def _gear_summary(self):
         g = gear_store.load()
         if not g:
             self.gear_var.set('등록된 장비 없음')
             return
-        names = [f'{pob_code.SLOT_KO.get(s, s)}' for s in g]
+        names = [slot_ko(s) for s in g]
         self.gear_var.set(f'등록된 장비 {len(g)}칸: ' + ', '.join(names))
 
     def register(self, text, slot=None):
         """Save the copied item as the one I wear in its slot (the item-window slot it went to, if given).
         Returns (slot, count) or None."""
-        if slot not in (self.ev.slots or []):
+        if getattr(self.ev, 'jewel', False):
+            sockets, names = self.jewel_sockets()
+            slot = gear_store.jewel_slot(sockets, text, self.round, names)
+        elif slot not in (self.ev.slots or []):
             slot = gear_store.pick_slot(self.ev.slots, self.round)
         if not slot:
             return None
@@ -388,7 +457,10 @@ class ItemPage(ttk.Frame):
         self._gear_summary()
         self._fill_doll()
         b = self.out.card('saved', '내 장비 등록', COLORS['good'])
-        self.out.line(b, f'내 장비로 저장: {pob_code.SLOT_KO.get(slot, slot)} ← {it.name or it.base}', 'good')
+        self.out.line(b, f'내 장비로 저장: {slot_ko(slot)} ← {it.name or it.base}', 'good')
+        if gear_store.JEWEL_LOOSE.match(slot):
+            self.out.line(b, '빌드 트리에 빈 쥬얼 소켓이 없어서 소켓 없이 저장했어요 (계산엔 아직 안 들어가요). '
+                             '트리에 쥬얼 소켓을 찍은 빌드를 불러오면 다시 등록해 주세요.', 'warn')
         self.last_registered = (slot, len(g))
         return self.last_registered
 
@@ -483,9 +555,9 @@ class ItemPage(ttk.Frame):
         from_window = self._from_window
         from_recent = self._from_recent
         self._from_window, self._from_recent = None, False
-        registering = self.registering.get() and not from_window and not from_recent and bool(ev.slots)
+        registering = self.registering.get() and not from_window and not from_recent and bool(ev.slots or ev.jewel)
         # only an item registered as mine goes into a slot; evaluating alone never fills one (home 2026-12-24)
-        slot_in = from_window or (self._store(text, ev) if registering else None)
+        slot_in = from_window or (self._store(text, ev) if registering and ev.slots else None)
         if not from_window and not registering:
             self._remember(text)
         if registering:
@@ -525,7 +597,9 @@ class ItemPage(ttk.Frame):
         o.line(b, ev.verdict, 'bold', big=True)
         if ev.craft_note:                  # the sale verdict is the 판매 line of the card below (no repeat)
             o.line(b, ev.craft_note, 'dim')
-        if not ev.slots:
+        if getattr(ev, 'jewel', False):
+            o.line(b, '쥬얼: "내 장비 등록"을 켜고 복사하면 빌드 트리의 쥬얼 소켓에 넣어 계산해요 (아래 💎 줄).', 'dim')
+        elif not ev.slots:
             o.line(b, '장비 칸에 끼는 아이템이 아니에요 (평가만 해요).', 'dim')
         self._uses_card(ev, None, bool(ev.slots))
         if it.flags:

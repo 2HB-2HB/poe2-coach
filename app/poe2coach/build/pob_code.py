@@ -399,6 +399,35 @@ def with_items(xml: bytes, slot_items: dict) -> bytes:
     return ET.tostring(root, encoding='utf-8')
 
 
+def with_jewels(xml: bytes, socket_items: dict) -> bytes:
+    """Put jewels (PoB item text) into passive-tree jewel sockets of the active spec: {node id: text}.
+    A socket the build already fills gets my jewel instead (2.7.3, user "쥬얼도 등록하게끔")."""
+    if not socket_items:
+        return xml
+    root = ET.fromstring(xml)
+    spec = _active_spec(root.find('Tree'))
+    if spec is None:
+        return xml
+    items = root.find('Items')
+    if items is None:
+        items = ET.SubElement(root, 'Items', {'activeItemSet': '1', 'useSecondWeaponSet': 'false'})
+    socks = spec.find('Sockets')
+    if socks is None:
+        socks = ET.SubElement(spec, 'Sockets')
+    ids = [_int(it.get('id')) for it in items.findall('Item')]
+    nxt = max(ids or [0]) + 1
+    for nid, text in socket_items.items():
+        el = ET.Element('Item', {'id': str(nxt)})
+        el.text = '\n' + text.strip() + '\n'
+        items.insert(len(items.findall('Item')), el)
+        found = next((so for so in socks.findall('Socket') if so.get('nodeId') == str(nid)), None)
+        if found is None:
+            found = ET.SubElement(socks, 'Socket', {'nodeId': str(nid)})
+        found.set('itemId', str(nxt))
+        nxt += 1
+    return ET.tostring(root, encoding='utf-8')
+
+
 POBB = re.compile(r'^https?://pobb\.in/([A-Za-z0-9_\-]{4,40})/?(?:raw)?/?$')
 
 
