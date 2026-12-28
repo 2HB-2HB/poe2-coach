@@ -78,10 +78,17 @@ def essence_ko(e: dict) -> str:
     return e.get('ko') or datastore.ko_name(e.get('name', '')) or e.get('name', '에센스')
 
 
+# poe2db 2026-12-28: these "remove a random modifier and augment a Rare item with a new guaranteed modifier",
+# exactly like perfect essences (Breach adds a fractured crafted mod; treated the same here)
+RARE_REPLACE_ESSENCES = {'Essence of the Abyss', 'Essence of the Breach', 'Essence of Delirium', 'Essence of Horror',
+                         'Essence of Hysteria', 'Essence of Insanity'}
+
+
 def is_perfect(e: dict) -> bool:
+    """True = used on a Rare item, removes a random mod and adds its own (perfect, special and alloys)."""
     if e.get('alloy'):
         return True                                 # alloys act like perfect essences
-    return e.get('name', '').startswith('Perfect')
+    return e.get('name', '').startswith('Perfect') or e.get('name', '') in RARE_REPLACE_ESSENCES
 
 
 CLASS_NAME = {'Bow': 'Bows', 'Crossbow': 'Crossbows', 'Wand': 'Wands', 'Staff': 'Staves', 'Sceptre': 'Sceptres',

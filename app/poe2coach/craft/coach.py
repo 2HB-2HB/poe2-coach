@@ -940,11 +940,12 @@ def _plan(state: State) -> Plan:
     # essences
     if state.base:
         er = rules()['essence_rules']
+        from .sim import is_perfect as _rare_replace          # perfect + special essences + alloys (one rule)
         for e, m in moddb.essences_for(state.base):
             hit = [t for t in missing if t.met_by(base_name, m)]
             if not hit:
                 continue
-            perfect = e['name'].startswith('Perfect') or bool(e.get('alloy'))
+            perfect = _rare_replace(e)
             rule = er['perfect' if perfect else 'normal']
             if r not in rule['from']:
                 continue

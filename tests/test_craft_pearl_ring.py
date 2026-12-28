@@ -288,3 +288,25 @@ class Preflight(unittest.TestCase):
         st = coach.analyze(reader.read(text(START, ilvl=38)), targets())
         keys = [o.key for o in coach.plan(st).options]
         self.assertFalse(any(k.startswith('bone_ancient') for k in keys))
+
+
+class SpecialEssences(unittest.TestCase):
+    """Coordinator check 2026-12-28 (poe2db): Hysteria/Insanity/Delirium/Horror/Abyss/Breach replace a mod on a
+    RARE item like perfect essences; normal/greater ones upgrade a magic item."""
+
+    def test_special_on_rare_normal_on_magic(self):
+        b = moddb.base('Pearl Ring')
+        ess = moddb.essences_for(b)
+        for e, _m in ess:
+            if e['name'] in sim.RARE_REPLACE_ESSENCES:
+                self.assertTrue(sim.is_perfect(e))
+        normal = next(x for x in ess if x[0]['name'].startswith('Greater'))
+        self.assertFalse(sim.is_perfect(normal[0]))
+        item = sim.from_copy(text(START))
+        with self.assertRaises(sim.SimError):
+            sim.use(item, 'essence', random.Random(1), essence=normal)
+        perf = next((x for x in ess if x[0]['name'].startswith('Perfect')
+                     and not any(r.mod.group == x[1].group for r in item.mods)), None)
+        if perf:
+            sim.use(item, 'essence', random.Random(1), essence=perf)
+            self.assertEqual(len(item.mods), 4)
