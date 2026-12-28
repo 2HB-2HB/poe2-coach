@@ -337,7 +337,7 @@ class SettingsPage(ttk.Frame):
         self.clog_path = tk.StringVar(value=s.client_log_path)
         self.clog_name = tk.StringVar(value=s.client_log_name)
         toggle(lg, self.clog, '게임 로그 읽기',
-               '켜면 게임이 남기는 Client.txt의 새 줄만 읽어요 (게임에 아무것도 안 보내요). 지역이 바뀌면 레벨 가이드 '
+               '켜면 게임이 남기는 Client.txt의 새 줄만 읽어요 (게임에 아무것도 안 보내요). 지역이 바뀌면 팁 탭 지도 '
                '갱신, 레벨업 자동 인식, 맵 시간·사망 기록. 게임 설정 파일(언어·해상도·창 모드)도 읽어서 글자 인식 언어를 맞춰요')
         toggle(lg, self.clog_maps, '맵 기록 자동 시작·끝', '새 맵에 들어가면 시작, 다른 맵이나 맵 밖 지역으로 가면 끝 '
                '(은신처·마을 왕복은 같은 맵)')

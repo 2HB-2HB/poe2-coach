@@ -99,7 +99,8 @@ def restore(app):
     """Called once the pages exist."""
     st = getattr(app.state.settings, 'ui_state', None) or {}
     page = st.get('page')
-    if page in app.pages:
+    hidden = {c.title for c in getattr(__import__('poe2coach.ui.app', fromlist=['HIDDEN']), 'HIDDEN', [])}
+    if page in app.pages and page not in hidden:
         try:
             app.show(page)
         except Exception:                            # noqa: BLE001

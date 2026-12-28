@@ -70,6 +70,7 @@ class NoteLine(tk.Label):
 
 class BuildPage(ttk.Frame):
     title = '빌드'
+    tab = '내 빌드'          # menu name (user 2026-12-28); title stays the page key
     icon = 'build'
 
     def __init__(self, parent, state):

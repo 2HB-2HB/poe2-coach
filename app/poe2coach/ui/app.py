@@ -49,10 +49,13 @@ _SHOT_KEEP = 3                  # a few recent pictures: overlapping presses eac
 
 PAGES = [BuildPage, GuidePage, ItemPage, CraftPage, GemPage, PassivePage, AtlasPage, WaystonePage, TemplePage, MarketPage, PatchPage, TipsPage, DesignPage, SettingsPage]
 # few top tabs, the pages as small tabs inside them (11 tabs in a row did not fit a small window)
-GROUPS = [('빌드', 'build', [BuildPage, GuidePage, TipsPage, GemPage, DesignPage]),
+GROUPS = [('빌드', 'build', [BuildPage, TipsPage, GemPage, DesignPage]),
           ('아이템·제작', 'craft', [ItemPage, CraftPage, MarketPage]),
           ('트리', 'tree', [PassivePage, AtlasPage, WaystonePage, TemplePage]),
           ('설정·기타', 'settings', [SettingsPage, PatchPage])]
+# made but not in the menu (user 2026-12-28 "레벨가이드는 없애자"): its saved ticks / private guide file stay, and
+# the level/zone hooks still feed it, so bringing it back is one line here
+HIDDEN = [GuidePage]
 
 
 def dark_title_bar(root):
@@ -388,6 +391,8 @@ class App:
         for _name, _icon, classes in GROUPS:
             for cls in classes:
                 self.pages[cls.title] = cls(self.content, self.state)
+        for cls in HIDDEN:
+            self.pages[cls.title] = cls(self.content, self.state)
         self.show(self.nav.order()[0])
         from . import ui_state
         self.root.after(150, lambda: ui_state.restore(self))      # back to how it was left
@@ -870,7 +875,7 @@ class App:
         rs = campaign.key_rewards(z)
         if rs:
             self.state.status(f'{z["kr"]}: 꼭 챙기기 — ' + ', '.join(campaign.reward_line(r) for r in rs) +
-                              ' (레벨 가이드 탭)')
+                              ' (팁 탭)')
         else:
             self.state.status(f'지금 지역: {z["kr"]} ({campaign.act_label(z)})')
 
