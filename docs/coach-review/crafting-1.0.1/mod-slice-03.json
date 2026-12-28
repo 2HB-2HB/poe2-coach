@@ -1,0 +1,2346 @@
+{
+  "schema": "independent_mod_slice_v1",
+  "as_of_kst": "2026-12-28 11:04",
+  "patch": "1.0.1",
+  "source": {
+    "repo": "PathOfBuildingCommunity/PathOfBuilding-PoE2",
+    "ref": "cce19dded62c037ef570ebbcb7080dc18adb83cb",
+    "files": [
+      "src/Data/ModItem.lua",
+      "src/Data/ModBloodmarked.lua",
+      "src/Data/Bases/body.lua",
+      "src/Data/Bases/amulet.lua",
+      "src/Data/Bases/ring.lua",
+      "src/Data/Bases/boots.lua",
+      "src/Data/Essence.lua"
+    ],
+    "note": "Latest published release v0.28.0, dev commit after 0.28.1 version bump. Public release tag v0.28.1 not found. Eligibility 1/0 only; no probability."
+  },
+  "scope": "Selected role-target groups, not exhaustive pools. Ordinary ring excludes contextual genesis tags. Exact IDs/tier levels/stat lines retrieved from upstream.",
+  "ordinary": {
+    "body": [
+      {
+        "id": "IncreasedLife1",
+        "group": "IncreasedLife",
+        "side": "Prefix",
+        "ilvl": 1,
+        "range": "\"+(10-19) to maximum Life\"",
+        "tags": [
+          "resource",
+          "life"
+        ]
+      },
+      {
+        "id": "IncreasedLife2",
+        "group": "IncreasedLife",
+        "side": "Prefix",
+        "ilvl": 6,
+        "range": "\"+(20-29) to maximum Life\"",
+        "tags": [
+          "resource",
+          "life"
+        ]
+      },
+      {
+        "id": "IncreasedLife3",
+        "group": "IncreasedLife",
+        "side": "Prefix",
+        "ilvl": 16,
+        "range": "\"+(30-39) to maximum Life\"",
+        "tags": [
+          "resource",
+          "life"
+        ]
+      },
+      {
+        "id": "IncreasedLife4",
+        "group": "IncreasedLife",
+        "side": "Prefix",
+        "ilvl": 24,
+        "range": "\"+(40-59) to maximum Life\"",
+        "tags": [
+          "resource",
+          "life"
+        ]
+      },
+      {
+        "id": "IncreasedLife5",
+        "group": "IncreasedLife",
+        "side": "Prefix",
+        "ilvl": 33,
+        "range": "\"+(60-79) to maximum Life\"",
+        "tags": [
+          "resource",
+          "life"
+        ]
+      },
+      {
+        "id": "IncreasedLife6",
+        "group": "IncreasedLife",
+        "side": "Prefix",
+        "ilvl": 38,
+        "range": "\"+(80-99) to maximum Life\"",
+        "tags": [
+          "resource",
+          "life"
+        ]
+      },
+      {
+        "id": "IncreasedLife7",
+        "group": "IncreasedLife",
+        "side": "Prefix",
+        "ilvl": 46,
+        "range": "\"+(100-119) to maximum Life\"",
+        "tags": [
+          "resource",
+          "life"
+        ]
+      },
+      {
+        "id": "IncreasedLife8",
+        "group": "IncreasedLife",
+        "side": "Prefix",
+        "ilvl": 54,
+        "range": "\"+(120-139) to maximum Life\"",
+        "tags": [
+          "resource",
+          "life"
+        ]
+      },
+      {
+        "id": "IncreasedLife9",
+        "group": "IncreasedLife",
+        "side": "Prefix",
+        "ilvl": 60,
+        "range": "\"+(140-159) to maximum Life\"",
+        "tags": [
+          "resource",
+          "life"
+        ]
+      },
+      {
+        "id": "IncreasedLife10",
+        "group": "IncreasedLife",
+        "side": "Prefix",
+        "ilvl": 65,
+        "range": "\"+(160-179) to maximum Life\"",
+        "tags": [
+          "resource",
+          "life"
+        ]
+      },
+      {
+        "id": "IncreasedLife11",
+        "group": "IncreasedLife",
+        "side": "Prefix",
+        "ilvl": 70,
+        "range": "\"+(180-199) to maximum Life\"",
+        "tags": [
+          "resource",
+          "life"
+        ]
+      },
+      {
+        "id": "IncreasedLife12",
+        "group": "IncreasedLife",
+        "side": "Prefix",
+        "ilvl": 75,
+        "range": "\"+(200-224) to maximum Life\"",
+        "tags": [
+          "resource",
+          "life"
+        ]
+      },
+      {
+        "id": "IncreasedLife13",
+        "group": "IncreasedLife",
+        "side": "Prefix",
+        "ilvl": 80,
+        "range": "\"+(225-250) to maximum Life\"",
+        "tags": [
+          "resource",
+          "life"
+        ]
+      },
+      {
+        "id": "LocalIncreasedEnergyShield1",
+        "group": "LocalEnergyShield",
+        "side": "Prefix",
+        "ilvl": 1,
+        "range": "\"+(10-17) to maximum Energy Shield\"",
+        "tags": [
+          "defences",
+          "energy_shield"
+        ]
+      },
+      {
+        "id": "LocalIncreasedEnergyShield2",
+        "group": "LocalEnergyShield",
+        "side": "Prefix",
+        "ilvl": 8,
+        "range": "\"+(18-24) to maximum Energy Shield\"",
+        "tags": [
+          "defences",
+          "energy_shield"
+        ]
+      },
+      {
+        "id": "LocalIncreasedEnergyShield3",
+        "group": "LocalEnergyShield",
+        "side": "Prefix",
+        "ilvl": 16,
+        "range": "\"+(25-30) to maximum Energy Shield\"",
+        "tags": [
+          "defences",
+          "energy_shield"
+        ]
+      },
+      {
+        "id": "LocalIncreasedEnergyShield4",
+        "group": "LocalEnergyShield",
+        "side": "Prefix",
+        "ilvl": 25,
+        "range": "\"+(31-35) to maximum Energy Shield\"",
+        "tags": [
+          "defences",
+          "energy_shield"
+        ]
+      },
+      {
+        "id": "LocalIncreasedEnergyShield5",
+        "group": "LocalEnergyShield",
+        "side": "Prefix",
+        "ilvl": 33,
+        "range": "\"+(36-41) to maximum Energy Shield\"",
+        "tags": [
+          "defences",
+          "energy_shield"
+        ]
+      },
+      {
+        "id": "LocalIncreasedEnergyShield6",
+        "group": "LocalEnergyShield",
+        "side": "Prefix",
+        "ilvl": 46,
+        "range": "\"+(42-47) to maximum Energy Shield\"",
+        "tags": [
+          "defences",
+          "energy_shield"
+        ]
+      },
+      {
+        "id": "LocalIncreasedEnergyShield7",
+        "group": "LocalEnergyShield",
+        "side": "Prefix",
+        "ilvl": 54,
+        "range": "\"+(48-60) to maximum Energy Shield\"",
+        "tags": [
+          "defences",
+          "energy_shield"
+        ]
+      },
+      {
+        "id": "LocalIncreasedEnergyShield8",
+        "group": "LocalEnergyShield",
+        "side": "Prefix",
+        "ilvl": 60,
+        "range": "\"+(61-73) to maximum Energy Shield\"",
+        "tags": [
+          "defences",
+          "energy_shield"
+        ]
+      },
+      {
+        "id": "LocalIncreasedEnergyShield9",
+        "group": "LocalEnergyShield",
+        "side": "Prefix",
+        "ilvl": 65,
+        "range": "\"+(74-80) to maximum Energy Shield\"",
+        "tags": [
+          "defences",
+          "energy_shield"
+        ]
+      },
+      {
+        "id": "LocalIncreasedEnergyShield10",
+        "group": "LocalEnergyShield",
+        "side": "Prefix",
+        "ilvl": 70,
+        "range": "\"+(81-90) to maximum Energy Shield\"",
+        "tags": [
+          "defences",
+          "energy_shield"
+        ]
+      },
+      {
+        "id": "LocalIncreasedEnergyShield11",
+        "group": "LocalEnergyShield",
+        "side": "Prefix",
+        "ilvl": 79,
+        "range": "\"+(91-96) to maximum Energy Shield\"",
+        "tags": [
+          "defences",
+          "energy_shield"
+        ]
+      },
+      {
+        "id": "LocalIncreasedEnergyShieldPercent1",
+        "group": "LocalEnergyShieldPercent",
+        "side": "Prefix",
+        "ilvl": 2,
+        "range": "\"(15-26)% increased Energy Shield\"",
+        "tags": [
+          "defences",
+          "energy_shield"
+        ]
+      },
+      {
+        "id": "LocalIncreasedEnergyShieldPercent2",
+        "group": "LocalEnergyShieldPercent",
+        "side": "Prefix",
+        "ilvl": 16,
+        "range": "\"(27-42)% increased Energy Shield\"",
+        "tags": [
+          "defences",
+          "energy_shield"
+        ]
+      },
+      {
+        "id": "LocalIncreasedEnergyShieldPercent3",
+        "group": "LocalEnergyShieldPercent",
+        "side": "Prefix",
+        "ilvl": 33,
+        "range": "\"(43-55)% increased Energy Shield\"",
+        "tags": [
+          "defences",
+          "energy_shield"
+        ]
+      },
+      {
+        "id": "LocalIncreasedEnergyShieldPercent4",
+        "group": "LocalEnergyShieldPercent",
+        "side": "Prefix",
+        "ilvl": 46,
+        "range": "\"(56-67)% increased Energy Shield\"",
+        "tags": [
+          "defences",
+          "energy_shield"
+        ]
+      },
+      {
+        "id": "LocalIncreasedEnergyShieldPercent5",
+        "group": "LocalEnergyShieldPercent",
+        "side": "Prefix",
+        "ilvl": 54,
+        "range": "\"(68-79)% increased Energy Shield\"",
+        "tags": [
+          "defences",
+          "energy_shield"
+        ]
+      },
+      {
+        "id": "LocalIncreasedEnergyShieldPercent6",
+        "group": "LocalEnergyShieldPercent",
+        "side": "Prefix",
+        "ilvl": 60,
+        "range": "\"(80-91)% increased Energy Shield\"",
+        "tags": [
+          "defences",
+          "energy_shield"
+        ]
+      },
+      {
+        "id": "LocalIncreasedEnergyShieldPercent7_",
+        "group": "LocalEnergyShieldPercent",
+        "side": "Prefix",
+        "ilvl": 65,
+        "range": "\"(92-100)% increased Energy Shield\"",
+        "tags": [
+          "defences",
+          "energy_shield"
+        ]
+      },
+      {
+        "id": "LocalIncreasedEnergyShieldPercent8",
+        "group": "LocalEnergyShieldPercent",
+        "side": "Prefix",
+        "ilvl": 75,
+        "range": "\"(101-110)% increased Energy Shield\"",
+        "tags": [
+          "defences",
+          "energy_shield"
+        ]
+      },
+      {
+        "id": "LocalIncreasedEnergyShieldAndBase1",
+        "group": "LocalIncreasedEnergyShieldAndBase",
+        "side": "Prefix",
+        "ilvl": 8,
+        "range": "\"+(4-7) to maximum Energy Shield\", \"(6-13)% increased Energy Shield\"",
+        "tags": [
+          "defences",
+          "energy_shield"
+        ]
+      },
+      {
+        "id": "LocalIncreasedEnergyShieldAndBase2",
+        "group": "LocalIncreasedEnergyShieldAndBase",
+        "side": "Prefix",
+        "ilvl": 16,
+        "range": "\"+(8-13) to maximum Energy Shield\", \"(14-20)% increased Energy Shield\"",
+        "tags": [
+          "defences",
+          "energy_shield"
+        ]
+      },
+      {
+        "id": "LocalIncreasedEnergyShieldAndBase3",
+        "group": "LocalIncreasedEnergyShieldAndBase",
+        "side": "Prefix",
+        "ilvl": 33,
+        "range": "\"+(14-16) to maximum Energy Shield\", \"(21-26)% increased Energy Shield\"",
+        "tags": [
+          "defences",
+          "energy_shield"
+        ]
+      },
+      {
+        "id": "LocalIncreasedEnergyShieldAndBase4",
+        "group": "LocalIncreasedEnergyShieldAndBase",
+        "side": "Prefix",
+        "ilvl": 46,
+        "range": "\"+(17-20) to maximum Energy Shield\", \"(27-32)% increased Energy Shield\"",
+        "tags": [
+          "defences",
+          "energy_shield"
+        ]
+      },
+      {
+        "id": "LocalIncreasedEnergyShieldAndBase5",
+        "group": "LocalIncreasedEnergyShieldAndBase",
+        "side": "Prefix",
+        "ilvl": 60,
+        "range": "\"+(21-25) to maximum Energy Shield\", \"(33-38)% increased Energy Shield\"",
+        "tags": [
+          "defences",
+          "energy_shield"
+        ]
+      },
+      {
+        "id": "LocalIncreasedEnergyShieldAndBase6",
+        "group": "LocalIncreasedEnergyShieldAndBase",
+        "side": "Prefix",
+        "ilvl": 78,
+        "range": "\"+(26-30) to maximum Energy Shield\", \"(39-42)% increased Energy Shield\"",
+        "tags": [
+          "defences",
+          "energy_shield"
+        ]
+      },
+      {
+        "id": "IncreasedSpirit1",
+        "group": "BaseSpirit",
+        "side": "Prefix",
+        "ilvl": 16,
+        "range": "\"+(30-33) to Spirit\"",
+        "tags": []
+      },
+      {
+        "id": "IncreasedSpirit2",
+        "group": "BaseSpirit",
+        "side": "Prefix",
+        "ilvl": 25,
+        "range": "\"+(34-37) to Spirit\"",
+        "tags": []
+      },
+      {
+        "id": "IncreasedSpirit3",
+        "group": "BaseSpirit",
+        "side": "Prefix",
+        "ilvl": 33,
+        "range": "\"+(38-42) to Spirit\"",
+        "tags": []
+      },
+      {
+        "id": "IncreasedSpirit4",
+        "group": "BaseSpirit",
+        "side": "Prefix",
+        "ilvl": 46,
+        "range": "\"+(43-46) to Spirit\"",
+        "tags": []
+      },
+      {
+        "id": "IncreasedSpirit5",
+        "group": "BaseSpirit",
+        "side": "Prefix",
+        "ilvl": 54,
+        "range": "\"+(47-50) to Spirit\"",
+        "tags": []
+      },
+      {
+        "id": "IncreasedSpirit6",
+        "group": "BaseSpirit",
+        "side": "Prefix",
+        "ilvl": 60,
+        "range": "\"+(51-53) to Spirit\"",
+        "tags": []
+      },
+      {
+        "id": "IncreasedSpirit7",
+        "group": "BaseSpirit",
+        "side": "Prefix",
+        "ilvl": 65,
+        "range": "\"+(54-56) to Spirit\"",
+        "tags": []
+      },
+      {
+        "id": "IncreasedSpirit8",
+        "group": "BaseSpirit",
+        "side": "Prefix",
+        "ilvl": 78,
+        "range": "\"+(57-61) to Spirit\"",
+        "tags": []
+      }
+    ],
+    "amulet": [
+      {
+        "id": "IncreasedEnergyShield1",
+        "group": "EnergyShield",
+        "side": "Prefix",
+        "ilvl": 1,
+        "range": "\"+(8-14) to maximum Energy Shield\"",
+        "tags": [
+          "defences",
+          "energy_shield"
+        ]
+      },
+      {
+        "id": "IncreasedEnergyShield2",
+        "group": "EnergyShield",
+        "side": "Prefix",
+        "ilvl": 11,
+        "range": "\"+(15-20) to maximum Energy Shield\"",
+        "tags": [
+          "defences",
+          "energy_shield"
+        ]
+      },
+      {
+        "id": "IncreasedEnergyShield3",
+        "group": "EnergyShield",
+        "side": "Prefix",
+        "ilvl": 16,
+        "range": "\"+(21-24) to maximum Energy Shield\"",
+        "tags": [
+          "defences",
+          "energy_shield"
+        ]
+      },
+      {
+        "id": "IncreasedEnergyShield4",
+        "group": "EnergyShield",
+        "side": "Prefix",
+        "ilvl": 25,
+        "range": "\"+(25-33) to maximum Energy Shield\"",
+        "tags": [
+          "defences",
+          "energy_shield"
+        ]
+      },
+      {
+        "id": "IncreasedEnergyShield5",
+        "group": "EnergyShield",
+        "side": "Prefix",
+        "ilvl": 33,
+        "range": "\"+(34-41) to maximum Energy Shield\"",
+        "tags": [
+          "defences",
+          "energy_shield"
+        ]
+      },
+      {
+        "id": "IncreasedEnergyShield6",
+        "group": "EnergyShield",
+        "side": "Prefix",
+        "ilvl": 46,
+        "range": "\"+(42-51) to maximum Energy Shield\"",
+        "tags": [
+          "defences",
+          "energy_shield"
+        ]
+      },
+      {
+        "id": "IncreasedEnergyShield7",
+        "group": "EnergyShield",
+        "side": "Prefix",
+        "ilvl": 54,
+        "range": "\"+(52-61) to maximum Energy Shield\"",
+        "tags": [
+          "defences",
+          "energy_shield"
+        ]
+      },
+      {
+        "id": "IncreasedEnergyShield8",
+        "group": "EnergyShield",
+        "side": "Prefix",
+        "ilvl": 65,
+        "range": "\"+(62-70) to maximum Energy Shield\"",
+        "tags": [
+          "defences",
+          "energy_shield"
+        ]
+      },
+      {
+        "id": "IncreasedEnergyShield9",
+        "group": "EnergyShield",
+        "side": "Prefix",
+        "ilvl": 70,
+        "range": "\"+(71-79) to maximum Energy Shield\"",
+        "tags": [
+          "defences",
+          "energy_shield"
+        ]
+      },
+      {
+        "id": "IncreasedEnergyShield10",
+        "group": "EnergyShield",
+        "side": "Prefix",
+        "ilvl": 80,
+        "range": "\"+(80-89) to maximum Energy Shield\"",
+        "tags": [
+          "defences",
+          "energy_shield"
+        ]
+      },
+      {
+        "id": "IncreasedEnergyShieldPercent1",
+        "group": "GlobalEnergyShieldPercent",
+        "side": "Prefix",
+        "ilvl": 2,
+        "range": "\"(10-14)% increased maximum Energy Shield\"",
+        "tags": [
+          "defences",
+          "energy_shield"
+        ]
+      },
+      {
+        "id": "IncreasedEnergyShieldPercent2",
+        "group": "GlobalEnergyShieldPercent",
+        "side": "Prefix",
+        "ilvl": 16,
+        "range": "\"(15-20)% increased maximum Energy Shield\"",
+        "tags": [
+          "defences",
+          "energy_shield"
+        ]
+      },
+      {
+        "id": "IncreasedEnergyShieldPercent3",
+        "group": "GlobalEnergyShieldPercent",
+        "side": "Prefix",
+        "ilvl": 33,
+        "range": "\"(21-26)% increased maximum Energy Shield\"",
+        "tags": [
+          "defences",
+          "energy_shield"
+        ]
+      },
+      {
+        "id": "IncreasedEnergyShieldPercent4",
+        "group": "GlobalEnergyShieldPercent",
+        "side": "Prefix",
+        "ilvl": 46,
+        "range": "\"(27-32)% increased maximum Energy Shield\"",
+        "tags": [
+          "defences",
+          "energy_shield"
+        ]
+      },
+      {
+        "id": "IncreasedEnergyShieldPercent5",
+        "group": "GlobalEnergyShieldPercent",
+        "side": "Prefix",
+        "ilvl": 54,
+        "range": "\"(33-38)% increased maximum Energy Shield\"",
+        "tags": [
+          "defences",
+          "energy_shield"
+        ]
+      },
+      {
+        "id": "IncreasedEnergyShieldPercent6",
+        "group": "GlobalEnergyShieldPercent",
+        "side": "Prefix",
+        "ilvl": 65,
+        "range": "\"(39-44)% increased maximum Energy Shield\"",
+        "tags": [
+          "defences",
+          "energy_shield"
+        ]
+      },
+      {
+        "id": "IncreasedEnergyShieldPercent7",
+        "group": "GlobalEnergyShieldPercent",
+        "side": "Prefix",
+        "ilvl": 75,
+        "range": "\"(45-50)% increased maximum Energy Shield\"",
+        "tags": [
+          "defences",
+          "energy_shield"
+        ]
+      },
+      {
+        "id": "GlobalSpellGemsLevel1",
+        "group": "GlobalIncreaseSpellSkillGemLevel",
+        "side": "Suffix",
+        "ilvl": 10,
+        "range": "\"+1 to Level of all Spell Skills\"",
+        "tags": [
+          "caster",
+          "gem"
+        ]
+      },
+      {
+        "id": "GlobalSpellGemsLevel2",
+        "group": "GlobalIncreaseSpellSkillGemLevel",
+        "side": "Suffix",
+        "ilvl": 41,
+        "range": "\"+2 to Level of all Spell Skills\"",
+        "tags": [
+          "caster",
+          "gem"
+        ]
+      },
+      {
+        "id": "GlobalSpellGemsLevel3",
+        "group": "GlobalIncreaseSpellSkillGemLevel",
+        "side": "Suffix",
+        "ilvl": 75,
+        "range": "\"+3 to Level of all Spell Skills\"",
+        "tags": [
+          "caster",
+          "gem"
+        ]
+      },
+      {
+        "id": "GlobalMinionSpellSkillGemLevel1",
+        "group": "GlobalIncreaseMinionSpellSkillGemLevel",
+        "side": "Suffix",
+        "ilvl": 5,
+        "range": "\"+1 to Level of all Minion Skills\"",
+        "tags": [
+          "minion",
+          "gem"
+        ]
+      },
+      {
+        "id": "GlobalMinionSpellSkillGemLevel2",
+        "group": "GlobalIncreaseMinionSpellSkillGemLevel",
+        "side": "Suffix",
+        "ilvl": 41,
+        "range": "\"+2 to Level of all Minion Skills\"",
+        "tags": [
+          "minion",
+          "gem"
+        ]
+      },
+      {
+        "id": "GlobalMinionSpellSkillGemLevel3",
+        "group": "GlobalIncreaseMinionSpellSkillGemLevel",
+        "side": "Suffix",
+        "ilvl": 75,
+        "range": "\"+3 to Level of all Minion Skills\"",
+        "tags": [
+          "minion",
+          "gem"
+        ]
+      },
+      {
+        "id": "GlobalTrapSkillGemLevel1",
+        "group": "GlobalIncreaseTrapSkillGemLevel",
+        "side": "Suffix",
+        "ilvl": 5,
+        "range": "\"+1 to Level of all Trap Skills\"",
+        "tags": []
+      },
+      {
+        "id": "GlobalTrapSkillGemLevel2",
+        "group": "GlobalIncreaseTrapSkillGemLevel",
+        "side": "Suffix",
+        "ilvl": 41,
+        "range": "\"+2 to Level of all Trap Skills\"",
+        "tags": []
+      },
+      {
+        "id": "GlobalTrapSkillGemLevel3",
+        "group": "GlobalIncreaseTrapSkillGemLevel",
+        "side": "Suffix",
+        "ilvl": 75,
+        "range": "\"+3 to Level of all Trap Skills\"",
+        "tags": []
+      },
+      {
+        "id": "GlobalMeleeSkillGemLevel1",
+        "group": "GlobalIncreaseMeleeSkillGemLevel",
+        "side": "Suffix",
+        "ilvl": 5,
+        "range": "\"+1 to Level of all Melee Skills\"",
+        "tags": [
+          "attack"
+        ]
+      },
+      {
+        "id": "GlobalMeleeSkillGemLevel2",
+        "group": "GlobalIncreaseMeleeSkillGemLevel",
+        "side": "Suffix",
+        "ilvl": 41,
+        "range": "\"+2 to Level of all Melee Skills\"",
+        "tags": [
+          "attack"
+        ]
+      },
+      {
+        "id": "GlobalMeleeSkillGemLevel3",
+        "group": "GlobalIncreaseMeleeSkillGemLevel",
+        "side": "Suffix",
+        "ilvl": 75,
+        "range": "\"+3 to Level of all Melee Skills\"",
+        "tags": [
+          "attack"
+        ]
+      },
+      {
+        "id": "GlobalProjectileSkillGemLevel1",
+        "group": "GlobalIncreaseProjectileSkillGemLevel",
+        "side": "Suffix",
+        "ilvl": 5,
+        "range": "\"+1 to Level of all Projectile Skills\"",
+        "tags": []
+      },
+      {
+        "id": "GlobalProjectileSkillGemLevel2",
+        "group": "GlobalIncreaseProjectileSkillGemLevel",
+        "side": "Suffix",
+        "ilvl": 41,
+        "range": "\"+2 to Level of all Projectile Skills\"",
+        "tags": []
+      },
+      {
+        "id": "GlobalProjectileSkillGemLevel3",
+        "group": "GlobalIncreaseProjectileSkillGemLevel",
+        "side": "Suffix",
+        "ilvl": 75,
+        "range": "\"+3 to Level of all Projectile Skills\"",
+        "tags": []
+      },
+      {
+        "id": "IncreasedSpirit1",
+        "group": "BaseSpirit",
+        "side": "Prefix",
+        "ilvl": 16,
+        "range": "\"+(30-33) to Spirit\"",
+        "tags": []
+      },
+      {
+        "id": "IncreasedSpirit2",
+        "group": "BaseSpirit",
+        "side": "Prefix",
+        "ilvl": 25,
+        "range": "\"+(34-37) to Spirit\"",
+        "tags": []
+      },
+      {
+        "id": "IncreasedSpirit3",
+        "group": "BaseSpirit",
+        "side": "Prefix",
+        "ilvl": 33,
+        "range": "\"+(38-42) to Spirit\"",
+        "tags": []
+      },
+      {
+        "id": "IncreasedSpirit4",
+        "group": "BaseSpirit",
+        "side": "Prefix",
+        "ilvl": 46,
+        "range": "\"+(43-46) to Spirit\"",
+        "tags": []
+      },
+      {
+        "id": "IncreasedSpirit5",
+        "group": "BaseSpirit",
+        "side": "Prefix",
+        "ilvl": 54,
+        "range": "\"+(47-50) to Spirit\"",
+        "tags": []
+      },
+      {
+        "id": "SpellDamage1",
+        "group": "SpellDamage",
+        "side": "Prefix",
+        "ilvl": 1,
+        "range": "\"(14-18)% increased Spell Damage\"",
+        "tags": [
+          "caster_damage",
+          "damage",
+          "caster"
+        ]
+      },
+      {
+        "id": "SpellDamage2",
+        "group": "SpellDamage",
+        "side": "Prefix",
+        "ilvl": 16,
+        "range": "\"(19-23)% increased Spell Damage\"",
+        "tags": [
+          "caster_damage",
+          "damage",
+          "caster"
+        ]
+      },
+      {
+        "id": "SpellDamage3",
+        "group": "SpellDamage",
+        "side": "Prefix",
+        "ilvl": 33,
+        "range": "\"(24-28)% increased Spell Damage\"",
+        "tags": [
+          "caster_damage",
+          "damage",
+          "caster"
+        ]
+      },
+      {
+        "id": "SpellDamage4",
+        "group": "SpellDamage",
+        "side": "Prefix",
+        "ilvl": 46,
+        "range": "\"(29-34)% increased Spell Damage\"",
+        "tags": [
+          "caster_damage",
+          "damage",
+          "caster"
+        ]
+      },
+      {
+        "id": "SpellDamage5",
+        "group": "SpellDamage",
+        "side": "Prefix",
+        "ilvl": 60,
+        "range": "\"(35-41)% increased Spell Damage\"",
+        "tags": [
+          "caster_damage",
+          "damage",
+          "caster"
+        ]
+      },
+      {
+        "id": "SpellDamage6",
+        "group": "SpellDamage",
+        "side": "Prefix",
+        "ilvl": 75,
+        "range": "\"(42-48)% increased Spell Damage\"",
+        "tags": [
+          "caster_damage",
+          "damage",
+          "caster"
+        ]
+      },
+      {
+        "id": "CastSpeedJewellery1",
+        "group": "IncreasedCastSpeed",
+        "side": "Suffix",
+        "ilvl": 1,
+        "range": "\"(9-12)% increased Cast Speed\"",
+        "tags": [
+          "caster_speed",
+          "caster",
+          "speed"
+        ]
+      },
+      {
+        "id": "CastSpeedJewellery2",
+        "group": "IncreasedCastSpeed",
+        "side": "Suffix",
+        "ilvl": 18,
+        "range": "\"(13-14)% increased Cast Speed\"",
+        "tags": [
+          "caster_speed",
+          "caster",
+          "speed"
+        ]
+      },
+      {
+        "id": "CastSpeedJewellery3",
+        "group": "IncreasedCastSpeed",
+        "side": "Suffix",
+        "ilvl": 35,
+        "range": "\"(15-16)% increased Cast Speed\"",
+        "tags": [
+          "caster_speed",
+          "caster",
+          "speed"
+        ]
+      },
+      {
+        "id": "CastSpeedJewellery4",
+        "group": "IncreasedCastSpeed",
+        "side": "Suffix",
+        "ilvl": 51,
+        "range": "\"(17-18)% increased Cast Speed\"",
+        "tags": [
+          "caster_speed",
+          "caster",
+          "speed"
+        ]
+      },
+      {
+        "id": "CastSpeedJewellery5",
+        "group": "IncreasedCastSpeed",
+        "side": "Suffix",
+        "ilvl": 60,
+        "range": "\"(19-20)% increased Cast Speed\"",
+        "tags": [
+          "caster_speed",
+          "caster",
+          "speed"
+        ]
+      },
+      {
+        "id": "CastSpeedJewellery6",
+        "group": "IncreasedCastSpeed",
+        "side": "Suffix",
+        "ilvl": 66,
+        "range": "\"(21-24)% increased Cast Speed\"",
+        "tags": [
+          "caster_speed",
+          "caster",
+          "speed"
+        ]
+      }
+    ],
+    "ring": [
+      {
+        "id": "AddedPhysicalDamage1",
+        "group": "PhysicalDamage",
+        "side": "Prefix",
+        "ilvl": 1,
+        "range": "\"Adds (1-2) to 3 Physical Damage to Attacks\"",
+        "tags": [
+          "physical_damage",
+          "damage",
+          "physical",
+          "attack"
+        ]
+      },
+      {
+        "id": "AddedPhysicalDamage2",
+        "group": "PhysicalDamage",
+        "side": "Prefix",
+        "ilvl": 8,
+        "range": "\"Adds (2-3) to (4-6) Physical Damage to Attacks\"",
+        "tags": [
+          "physical_damage",
+          "damage",
+          "physical",
+          "attack"
+        ]
+      },
+      {
+        "id": "AddedPhysicalDamage3",
+        "group": "PhysicalDamage",
+        "side": "Prefix",
+        "ilvl": 16,
+        "range": "\"Adds (2-4) to (5-8) Physical Damage to Attacks\"",
+        "tags": [
+          "physical_damage",
+          "damage",
+          "physical",
+          "attack"
+        ]
+      },
+      {
+        "id": "AddedPhysicalDamage4",
+        "group": "PhysicalDamage",
+        "side": "Prefix",
+        "ilvl": 33,
+        "range": "\"Adds (4-6) to (8-11) Physical Damage to Attacks\"",
+        "tags": [
+          "physical_damage",
+          "damage",
+          "physical",
+          "attack"
+        ]
+      },
+      {
+        "id": "AddedPhysicalDamage5",
+        "group": "PhysicalDamage",
+        "side": "Prefix",
+        "ilvl": 46,
+        "range": "\"Adds (5-7) to (9-13) Physical Damage to Attacks\"",
+        "tags": [
+          "physical_damage",
+          "damage",
+          "physical",
+          "attack"
+        ]
+      },
+      {
+        "id": "AddedPhysicalDamage6",
+        "group": "PhysicalDamage",
+        "side": "Prefix",
+        "ilvl": 54,
+        "range": "\"Adds (6-10) to (12-17) Physical Damage to Attacks\"",
+        "tags": [
+          "physical_damage",
+          "damage",
+          "physical",
+          "attack"
+        ]
+      },
+      {
+        "id": "AddedPhysicalDamage7",
+        "group": "PhysicalDamage",
+        "side": "Prefix",
+        "ilvl": 60,
+        "range": "\"Adds (7-11) to (14-20) Physical Damage to Attacks\"",
+        "tags": [
+          "physical_damage",
+          "damage",
+          "physical",
+          "attack"
+        ]
+      },
+      {
+        "id": "AddedPhysicalDamage8",
+        "group": "PhysicalDamage",
+        "side": "Prefix",
+        "ilvl": 65,
+        "range": "\"Adds (10-15) to (18-26) Physical Damage to Attacks\"",
+        "tags": [
+          "physical_damage",
+          "damage",
+          "physical",
+          "attack"
+        ]
+      },
+      {
+        "id": "AddedPhysicalDamage9",
+        "group": "PhysicalDamage",
+        "side": "Prefix",
+        "ilvl": 75,
+        "range": "\"Adds (12-19) to (22-32) Physical Damage to Attacks\"",
+        "tags": [
+          "physical_damage",
+          "damage",
+          "physical",
+          "attack"
+        ]
+      },
+      {
+        "id": "AddedFireDamage1",
+        "group": "FireDamage",
+        "side": "Prefix",
+        "ilvl": 1,
+        "range": "\"Adds (1-2) to 3 Fire damage to Attacks\"",
+        "tags": [
+          "elemental_damage",
+          "damage",
+          "elemental",
+          "fire",
+          "attack"
+        ]
+      },
+      {
+        "id": "AddedFireDamage2",
+        "group": "FireDamage",
+        "side": "Prefix",
+        "ilvl": 8,
+        "range": "\"Adds (3-5) to (6-9) Fire damage to Attacks\"",
+        "tags": [
+          "elemental_damage",
+          "damage",
+          "elemental",
+          "fire",
+          "attack"
+        ]
+      },
+      {
+        "id": "AddedFireDamage3",
+        "group": "FireDamage",
+        "side": "Prefix",
+        "ilvl": 16,
+        "range": "\"Adds (6-8) to (10-13) Fire damage to Attacks\"",
+        "tags": [
+          "elemental_damage",
+          "damage",
+          "elemental",
+          "fire",
+          "attack"
+        ]
+      },
+      {
+        "id": "AddedFireDamage4",
+        "group": "FireDamage",
+        "side": "Prefix",
+        "ilvl": 33,
+        "range": "\"Adds (9-11) to (14-17) Fire damage to Attacks\"",
+        "tags": [
+          "elemental_damage",
+          "damage",
+          "elemental",
+          "fire",
+          "attack"
+        ]
+      },
+      {
+        "id": "AddedFireDamage5",
+        "group": "FireDamage",
+        "side": "Prefix",
+        "ilvl": 46,
+        "range": "\"Adds (12-13) to (18-20) Fire damage to Attacks\"",
+        "tags": [
+          "elemental_damage",
+          "damage",
+          "elemental",
+          "fire",
+          "attack"
+        ]
+      },
+      {
+        "id": "AddedFireDamage6",
+        "group": "FireDamage",
+        "side": "Prefix",
+        "ilvl": 54,
+        "range": "\"Adds (11-16) to (21-26) Fire damage to Attacks\"",
+        "tags": [
+          "elemental_damage",
+          "damage",
+          "elemental",
+          "fire",
+          "attack"
+        ]
+      },
+      {
+        "id": "AddedFireDamage7",
+        "group": "FireDamage",
+        "side": "Prefix",
+        "ilvl": 60,
+        "range": "\"Adds (13-19) to (27-32) Fire damage to Attacks\"",
+        "tags": [
+          "elemental_damage",
+          "damage",
+          "elemental",
+          "fire",
+          "attack"
+        ]
+      },
+      {
+        "id": "AddedFireDamage8",
+        "group": "FireDamage",
+        "side": "Prefix",
+        "ilvl": 65,
+        "range": "\"Adds (20-24) to (33-36) Fire damage to Attacks\"",
+        "tags": [
+          "elemental_damage",
+          "damage",
+          "elemental",
+          "fire",
+          "attack"
+        ]
+      },
+      {
+        "id": "AddedFireDamage9",
+        "group": "FireDamage",
+        "side": "Prefix",
+        "ilvl": 75,
+        "range": "\"Adds (25-29) to (37-45) Fire damage to Attacks\"",
+        "tags": [
+          "elemental_damage",
+          "damage",
+          "elemental",
+          "fire",
+          "attack"
+        ]
+      },
+      {
+        "id": "AddedColdDamage1",
+        "group": "ColdDamage",
+        "side": "Prefix",
+        "ilvl": 1,
+        "range": "\"Adds 1 to (2-3) Cold damage to Attacks\"",
+        "tags": [
+          "elemental_damage",
+          "damage",
+          "elemental",
+          "cold",
+          "attack"
+        ]
+      },
+      {
+        "id": "AddedColdDamage2",
+        "group": "ColdDamage",
+        "side": "Prefix",
+        "ilvl": 8,
+        "range": "\"Adds (3-4) to (5-8) Cold damage to Attacks\"",
+        "tags": [
+          "elemental_damage",
+          "damage",
+          "elemental",
+          "cold",
+          "attack"
+        ]
+      },
+      {
+        "id": "AddedColdDamage3",
+        "group": "ColdDamage",
+        "side": "Prefix",
+        "ilvl": 16,
+        "range": "\"Adds (5-6) to (9-11) Cold damage to Attacks\"",
+        "tags": [
+          "elemental_damage",
+          "damage",
+          "elemental",
+          "cold",
+          "attack"
+        ]
+      },
+      {
+        "id": "AddedColdDamage4",
+        "group": "ColdDamage",
+        "side": "Prefix",
+        "ilvl": 33,
+        "range": "\"Adds (7-8) to (12-14) Cold damage to Attacks\"",
+        "tags": [
+          "elemental_damage",
+          "damage",
+          "elemental",
+          "cold",
+          "attack"
+        ]
+      },
+      {
+        "id": "AddedColdDamage5",
+        "group": "ColdDamage",
+        "side": "Prefix",
+        "ilvl": 46,
+        "range": "\"Adds (9-10) to (15-17) Cold damage to Attacks\"",
+        "tags": [
+          "elemental_damage",
+          "damage",
+          "elemental",
+          "cold",
+          "attack"
+        ]
+      },
+      {
+        "id": "AddedColdDamage6",
+        "group": "ColdDamage",
+        "side": "Prefix",
+        "ilvl": 54,
+        "range": "\"Adds (11-13) to (18-21) Cold damage to Attacks\"",
+        "tags": [
+          "elemental_damage",
+          "damage",
+          "elemental",
+          "cold",
+          "attack"
+        ]
+      },
+      {
+        "id": "AddedColdDamage7",
+        "group": "ColdDamage",
+        "side": "Prefix",
+        "ilvl": 60,
+        "range": "\"Adds (14-15) to (22-24) Cold damage to Attacks\"",
+        "tags": [
+          "elemental_damage",
+          "damage",
+          "elemental",
+          "cold",
+          "attack"
+        ]
+      },
+      {
+        "id": "AddedColdDamage8",
+        "group": "ColdDamage",
+        "side": "Prefix",
+        "ilvl": 65,
+        "range": "\"Adds (16-20) to (25-31) Cold damage to Attacks\"",
+        "tags": [
+          "elemental_damage",
+          "damage",
+          "elemental",
+          "cold",
+          "attack"
+        ]
+      },
+      {
+        "id": "AddedColdDamage9",
+        "group": "ColdDamage",
+        "side": "Prefix",
+        "ilvl": 75,
+        "range": "\"Adds (21-24) to (32-37) Cold damage to Attacks\"",
+        "tags": [
+          "elemental_damage",
+          "damage",
+          "elemental",
+          "cold",
+          "attack"
+        ]
+      },
+      {
+        "id": "AddedLightningDamage1",
+        "group": "LightningDamage",
+        "side": "Prefix",
+        "ilvl": 1,
+        "range": "\"Adds 1 to (4-6) Lightning damage to Attacks\"",
+        "tags": [
+          "elemental_damage",
+          "damage",
+          "elemental",
+          "lightning",
+          "attack"
+        ]
+      },
+      {
+        "id": "AddedLightningDamage2",
+        "group": "LightningDamage",
+        "side": "Prefix",
+        "ilvl": 8,
+        "range": "\"Adds 1 to (10-15) Lightning damage to Attacks\"",
+        "tags": [
+          "elemental_damage",
+          "damage",
+          "elemental",
+          "lightning",
+          "attack"
+        ]
+      },
+      {
+        "id": "AddedLightningDamage3",
+        "group": "LightningDamage",
+        "side": "Prefix",
+        "ilvl": 16,
+        "range": "\"Adds 1 to (16-22) Lightning damage to Attacks\"",
+        "tags": [
+          "elemental_damage",
+          "damage",
+          "elemental",
+          "lightning",
+          "attack"
+        ]
+      },
+      {
+        "id": "AddedLightningDamage4",
+        "group": "LightningDamage",
+        "side": "Prefix",
+        "ilvl": 33,
+        "range": "\"Adds 1 to (23-27) Lightning damage to Attacks\"",
+        "tags": [
+          "elemental_damage",
+          "damage",
+          "elemental",
+          "lightning",
+          "attack"
+        ]
+      },
+      {
+        "id": "AddedLightningDamage5",
+        "group": "LightningDamage",
+        "side": "Prefix",
+        "ilvl": 46,
+        "range": "\"Adds 1 to (28-32) Lightning damage to Attacks\"",
+        "tags": [
+          "elemental_damage",
+          "damage",
+          "elemental",
+          "lightning",
+          "attack"
+        ]
+      },
+      {
+        "id": "AddedLightningDamage6",
+        "group": "LightningDamage",
+        "side": "Prefix",
+        "ilvl": 54,
+        "range": "\"Adds (1-2) to (33-40) Lightning damage to Attacks\"",
+        "tags": [
+          "elemental_damage",
+          "damage",
+          "elemental",
+          "lightning",
+          "attack"
+        ]
+      },
+      {
+        "id": "AddedLightningDamage7",
+        "group": "LightningDamage",
+        "side": "Prefix",
+        "ilvl": 60,
+        "range": "\"Adds (1-2) to (41-47) Lightning damage to Attacks\"",
+        "tags": [
+          "elemental_damage",
+          "damage",
+          "elemental",
+          "lightning",
+          "attack"
+        ]
+      },
+      {
+        "id": "AddedLightningDamage8",
+        "group": "LightningDamage",
+        "side": "Prefix",
+        "ilvl": 65,
+        "range": "\"Adds (1-3) to (48-59) Lightning damage to Attacks\"",
+        "tags": [
+          "elemental_damage",
+          "damage",
+          "elemental",
+          "lightning",
+          "attack"
+        ]
+      },
+      {
+        "id": "AddedLightningDamage9",
+        "group": "LightningDamage",
+        "side": "Prefix",
+        "ilvl": 75,
+        "range": "\"Adds (1-4) to (60-71) Lightning damage to Attacks\"",
+        "tags": [
+          "elemental_damage",
+          "damage",
+          "elemental",
+          "lightning",
+          "attack"
+        ]
+      },
+      {
+        "id": "ItemFoundRarityIncrease1",
+        "group": "ItemFoundRarityIncrease",
+        "side": "Suffix",
+        "ilvl": 3,
+        "range": "\"(6-10)% increased Rarity of Items found\"",
+        "tags": [
+          "drop"
+        ]
+      },
+      {
+        "id": "ItemFoundRarityIncrease2",
+        "group": "ItemFoundRarityIncrease",
+        "side": "Suffix",
+        "ilvl": 24,
+        "range": "\"(11-14)% increased Rarity of Items found\"",
+        "tags": [
+          "drop"
+        ]
+      },
+      {
+        "id": "ItemFoundRarityIncrease3",
+        "group": "ItemFoundRarityIncrease",
+        "side": "Suffix",
+        "ilvl": 40,
+        "range": "\"(15-18)% increased Rarity of Items found\"",
+        "tags": [
+          "drop"
+        ]
+      },
+      {
+        "id": "ItemFoundRarityIncreasePrefix1",
+        "group": "ItemFoundRarityIncreasePrefix",
+        "side": "Prefix",
+        "ilvl": 10,
+        "range": "\"(8-11)% increased Rarity of Items found\"",
+        "tags": [
+          "drop"
+        ]
+      },
+      {
+        "id": "ItemFoundRarityIncreasePrefix2",
+        "group": "ItemFoundRarityIncreasePrefix",
+        "side": "Prefix",
+        "ilvl": 29,
+        "range": "\"(12-15)% increased Rarity of Items found\"",
+        "tags": [
+          "drop"
+        ]
+      },
+      {
+        "id": "ItemFoundRarityIncreasePrefix3",
+        "group": "ItemFoundRarityIncreasePrefix",
+        "side": "Prefix",
+        "ilvl": 47,
+        "range": "\"(16-19)% increased Rarity of Items found\"",
+        "tags": [
+          "drop"
+        ]
+      },
+      {
+        "id": "FireDamagePercent1",
+        "group": "FireDamagePercentage",
+        "side": "Prefix",
+        "ilvl": 8,
+        "range": "\"(12-14)% increased Fire Damage\"",
+        "tags": [
+          "elemental_damage",
+          "damage",
+          "elemental",
+          "fire"
+        ]
+      },
+      {
+        "id": "FireDamagePercent2",
+        "group": "FireDamagePercentage",
+        "side": "Prefix",
+        "ilvl": 16,
+        "range": "\"(15-18)% increased Fire Damage\"",
+        "tags": [
+          "elemental_damage",
+          "damage",
+          "elemental",
+          "fire"
+        ]
+      },
+      {
+        "id": "FireDamagePercent3",
+        "group": "FireDamagePercentage",
+        "side": "Prefix",
+        "ilvl": 33,
+        "range": "\"(19-23)% increased Fire Damage\"",
+        "tags": [
+          "elemental_damage",
+          "damage",
+          "elemental",
+          "fire"
+        ]
+      },
+      {
+        "id": "FireDamagePercent4",
+        "group": "FireDamagePercentage",
+        "side": "Prefix",
+        "ilvl": 46,
+        "range": "\"(24-28)% increased Fire Damage\"",
+        "tags": [
+          "elemental_damage",
+          "damage",
+          "elemental",
+          "fire"
+        ]
+      },
+      {
+        "id": "FireDamagePercent5",
+        "group": "FireDamagePercentage",
+        "side": "Prefix",
+        "ilvl": 65,
+        "range": "\"(29-34)% increased Fire Damage\"",
+        "tags": [
+          "elemental_damage",
+          "damage",
+          "elemental",
+          "fire"
+        ]
+      },
+      {
+        "id": "FireDamagePercent6",
+        "group": "FireDamagePercentage",
+        "side": "Prefix",
+        "ilvl": 75,
+        "range": "\"(35-40)% increased Fire Damage\"",
+        "tags": [
+          "elemental_damage",
+          "damage",
+          "elemental",
+          "fire"
+        ]
+      },
+      {
+        "id": "ColdDamagePercent1",
+        "group": "ColdDamagePercentage",
+        "side": "Prefix",
+        "ilvl": 8,
+        "range": "\"(12-14)% increased Cold Damage\"",
+        "tags": [
+          "elemental_damage",
+          "damage",
+          "elemental",
+          "cold"
+        ]
+      },
+      {
+        "id": "ColdDamagePercent2",
+        "group": "ColdDamagePercentage",
+        "side": "Prefix",
+        "ilvl": 16,
+        "range": "\"(15-18)% increased Cold Damage\"",
+        "tags": [
+          "elemental_damage",
+          "damage",
+          "elemental",
+          "cold"
+        ]
+      },
+      {
+        "id": "ColdDamagePercent3",
+        "group": "ColdDamagePercentage",
+        "side": "Prefix",
+        "ilvl": 33,
+        "range": "\"(19-23)% increased Cold Damage\"",
+        "tags": [
+          "elemental_damage",
+          "damage",
+          "elemental",
+          "cold"
+        ]
+      },
+      {
+        "id": "ColdDamagePercent4",
+        "group": "ColdDamagePercentage",
+        "side": "Prefix",
+        "ilvl": 46,
+        "range": "\"(24-28)% increased Cold Damage\"",
+        "tags": [
+          "elemental_damage",
+          "damage",
+          "elemental",
+          "cold"
+        ]
+      },
+      {
+        "id": "ColdDamagePercent5",
+        "group": "ColdDamagePercentage",
+        "side": "Prefix",
+        "ilvl": 65,
+        "range": "\"(29-34)% increased Cold Damage\"",
+        "tags": [
+          "elemental_damage",
+          "damage",
+          "elemental",
+          "cold"
+        ]
+      },
+      {
+        "id": "ColdDamagePercent6",
+        "group": "ColdDamagePercentage",
+        "side": "Prefix",
+        "ilvl": 75,
+        "range": "\"(35-40)% increased Cold Damage\"",
+        "tags": [
+          "elemental_damage",
+          "damage",
+          "elemental",
+          "cold"
+        ]
+      },
+      {
+        "id": "LightningDamagePercent1",
+        "group": "LightningDamagePercentage",
+        "side": "Prefix",
+        "ilvl": 8,
+        "range": "\"(12-14)% increased Lightning Damage\"",
+        "tags": [
+          "elemental_damage",
+          "damage",
+          "elemental",
+          "lightning"
+        ]
+      },
+      {
+        "id": "LightningDamagePercent2",
+        "group": "LightningDamagePercentage",
+        "side": "Prefix",
+        "ilvl": 16,
+        "range": "\"(15-18)% increased Lightning Damage\"",
+        "tags": [
+          "elemental_damage",
+          "damage",
+          "elemental",
+          "lightning"
+        ]
+      },
+      {
+        "id": "LightningDamagePercent3",
+        "group": "LightningDamagePercentage",
+        "side": "Prefix",
+        "ilvl": 33,
+        "range": "\"(19-23)% increased Lightning Damage\"",
+        "tags": [
+          "elemental_damage",
+          "damage",
+          "elemental",
+          "lightning"
+        ]
+      },
+      {
+        "id": "LightningDamagePercent4",
+        "group": "LightningDamagePercentage",
+        "side": "Prefix",
+        "ilvl": 46,
+        "range": "\"(24-28)% increased Lightning Damage\"",
+        "tags": [
+          "elemental_damage",
+          "damage",
+          "elemental",
+          "lightning"
+        ]
+      },
+      {
+        "id": "LightningDamagePercent5",
+        "group": "LightningDamagePercentage",
+        "side": "Prefix",
+        "ilvl": 65,
+        "range": "\"(29-34)% increased Lightning Damage\"",
+        "tags": [
+          "elemental_damage",
+          "damage",
+          "elemental",
+          "lightning"
+        ]
+      },
+      {
+        "id": "LightningDamagePercent6",
+        "group": "LightningDamagePercentage",
+        "side": "Prefix",
+        "ilvl": 75,
+        "range": "\"(35-40)% increased Lightning Damage\"",
+        "tags": [
+          "elemental_damage",
+          "damage",
+          "elemental",
+          "lightning"
+        ]
+      },
+      {
+        "id": "ChaosDamagePercent1",
+        "group": "IncreasedChaosDamage",
+        "side": "Prefix",
+        "ilvl": 8,
+        "range": "\"(12-14)% increased Chaos Damage\"",
+        "tags": [
+          "chaos_damage",
+          "damage",
+          "chaos"
+        ]
+      },
+      {
+        "id": "ChaosDamagePercent2",
+        "group": "IncreasedChaosDamage",
+        "side": "Prefix",
+        "ilvl": 16,
+        "range": "\"(15-18)% increased Chaos Damage\"",
+        "tags": [
+          "chaos_damage",
+          "damage",
+          "chaos"
+        ]
+      },
+      {
+        "id": "ChaosDamagePercent3",
+        "group": "IncreasedChaosDamage",
+        "side": "Prefix",
+        "ilvl": 33,
+        "range": "\"(19-23)% increased Chaos Damage\"",
+        "tags": [
+          "chaos_damage",
+          "damage",
+          "chaos"
+        ]
+      },
+      {
+        "id": "ChaosDamagePercent4",
+        "group": "IncreasedChaosDamage",
+        "side": "Prefix",
+        "ilvl": 46,
+        "range": "\"(24-28)% increased Chaos Damage\"",
+        "tags": [
+          "chaos_damage",
+          "damage",
+          "chaos"
+        ]
+      },
+      {
+        "id": "ChaosDamagePercent5",
+        "group": "IncreasedChaosDamage",
+        "side": "Prefix",
+        "ilvl": 65,
+        "range": "\"(29-34)% increased Chaos Damage\"",
+        "tags": [
+          "chaos_damage",
+          "damage",
+          "chaos"
+        ]
+      },
+      {
+        "id": "ChaosDamagePercent6",
+        "group": "IncreasedChaosDamage",
+        "side": "Prefix",
+        "ilvl": 75,
+        "range": "\"(35-40)% increased Chaos Damage\"",
+        "tags": [
+          "chaos_damage",
+          "damage",
+          "chaos"
+        ]
+      },
+      {
+        "id": "CastSpeedJewellery1",
+        "group": "IncreasedCastSpeed",
+        "side": "Suffix",
+        "ilvl": 1,
+        "range": "\"(9-12)% increased Cast Speed\"",
+        "tags": [
+          "caster_speed",
+          "caster",
+          "speed"
+        ]
+      },
+      {
+        "id": "CastSpeedJewellery2",
+        "group": "IncreasedCastSpeed",
+        "side": "Suffix",
+        "ilvl": 18,
+        "range": "\"(13-14)% increased Cast Speed\"",
+        "tags": [
+          "caster_speed",
+          "caster",
+          "speed"
+        ]
+      },
+      {
+        "id": "CastSpeedJewellery3",
+        "group": "IncreasedCastSpeed",
+        "side": "Suffix",
+        "ilvl": 35,
+        "range": "\"(15-16)% increased Cast Speed\"",
+        "tags": [
+          "caster_speed",
+          "caster",
+          "speed"
+        ]
+      },
+      {
+        "id": "CastSpeedJewellery4",
+        "group": "IncreasedCastSpeed",
+        "side": "Suffix",
+        "ilvl": 51,
+        "range": "\"(17-18)% increased Cast Speed\"",
+        "tags": [
+          "caster_speed",
+          "caster",
+          "speed"
+        ]
+      },
+      {
+        "id": "CastSpeedJewellery5",
+        "group": "IncreasedCastSpeed",
+        "side": "Suffix",
+        "ilvl": 60,
+        "range": "\"(19-20)% increased Cast Speed\"",
+        "tags": [
+          "caster_speed",
+          "caster",
+          "speed"
+        ]
+      }
+    ],
+    "boots": [
+      {
+        "id": "IncreasedLife1",
+        "group": "IncreasedLife",
+        "side": "Prefix",
+        "ilvl": 1,
+        "range": "\"+(10-19) to maximum Life\"",
+        "tags": [
+          "resource",
+          "life"
+        ]
+      },
+      {
+        "id": "IncreasedLife2",
+        "group": "IncreasedLife",
+        "side": "Prefix",
+        "ilvl": 6,
+        "range": "\"+(20-29) to maximum Life\"",
+        "tags": [
+          "resource",
+          "life"
+        ]
+      },
+      {
+        "id": "IncreasedLife3",
+        "group": "IncreasedLife",
+        "side": "Prefix",
+        "ilvl": 16,
+        "range": "\"+(30-39) to maximum Life\"",
+        "tags": [
+          "resource",
+          "life"
+        ]
+      },
+      {
+        "id": "IncreasedLife4",
+        "group": "IncreasedLife",
+        "side": "Prefix",
+        "ilvl": 24,
+        "range": "\"+(40-59) to maximum Life\"",
+        "tags": [
+          "resource",
+          "life"
+        ]
+      },
+      {
+        "id": "IncreasedLife5",
+        "group": "IncreasedLife",
+        "side": "Prefix",
+        "ilvl": 33,
+        "range": "\"+(60-79) to maximum Life\"",
+        "tags": [
+          "resource",
+          "life"
+        ]
+      },
+      {
+        "id": "IncreasedLife6",
+        "group": "IncreasedLife",
+        "side": "Prefix",
+        "ilvl": 38,
+        "range": "\"+(80-99) to maximum Life\"",
+        "tags": [
+          "resource",
+          "life"
+        ]
+      },
+      {
+        "id": "IncreasedLife7",
+        "group": "IncreasedLife",
+        "side": "Prefix",
+        "ilvl": 46,
+        "range": "\"+(100-119) to maximum Life\"",
+        "tags": [
+          "resource",
+          "life"
+        ]
+      },
+      {
+        "id": "IncreasedLife8",
+        "group": "IncreasedLife",
+        "side": "Prefix",
+        "ilvl": 54,
+        "range": "\"+(120-139) to maximum Life\"",
+        "tags": [
+          "resource",
+          "life"
+        ]
+      },
+      {
+        "id": "IncreasedLife9",
+        "group": "IncreasedLife",
+        "side": "Prefix",
+        "ilvl": 60,
+        "range": "\"+(140-159) to maximum Life\"",
+        "tags": [
+          "resource",
+          "life"
+        ]
+      },
+      {
+        "id": "LocalIncreasedEnergyShield1",
+        "group": "LocalEnergyShield",
+        "side": "Prefix",
+        "ilvl": 1,
+        "range": "\"+(10-17) to maximum Energy Shield\"",
+        "tags": [
+          "defences",
+          "energy_shield"
+        ]
+      },
+      {
+        "id": "LocalIncreasedEnergyShield2",
+        "group": "LocalEnergyShield",
+        "side": "Prefix",
+        "ilvl": 8,
+        "range": "\"+(18-24) to maximum Energy Shield\"",
+        "tags": [
+          "defences",
+          "energy_shield"
+        ]
+      },
+      {
+        "id": "LocalIncreasedEnergyShield3",
+        "group": "LocalEnergyShield",
+        "side": "Prefix",
+        "ilvl": 16,
+        "range": "\"+(25-30) to maximum Energy Shield\"",
+        "tags": [
+          "defences",
+          "energy_shield"
+        ]
+      },
+      {
+        "id": "LocalIncreasedEnergyShield4",
+        "group": "LocalEnergyShield",
+        "side": "Prefix",
+        "ilvl": 25,
+        "range": "\"+(31-35) to maximum Energy Shield\"",
+        "tags": [
+          "defences",
+          "energy_shield"
+        ]
+      },
+      {
+        "id": "LocalIncreasedEnergyShield5",
+        "group": "LocalEnergyShield",
+        "side": "Prefix",
+        "ilvl": 33,
+        "range": "\"+(36-41) to maximum Energy Shield\"",
+        "tags": [
+          "defences",
+          "energy_shield"
+        ]
+      },
+      {
+        "id": "LocalIncreasedEnergyShield6",
+        "group": "LocalEnergyShield",
+        "side": "Prefix",
+        "ilvl": 46,
+        "range": "\"+(42-47) to maximum Energy Shield\"",
+        "tags": [
+          "defences",
+          "energy_shield"
+        ]
+      },
+      {
+        "id": "LocalIncreasedEnergyShield7",
+        "group": "LocalEnergyShield",
+        "side": "Prefix",
+        "ilvl": 54,
+        "range": "\"+(48-60) to maximum Energy Shield\"",
+        "tags": [
+          "defences",
+          "energy_shield"
+        ]
+      },
+      {
+        "id": "LocalIncreasedEnergyShieldPercent1",
+        "group": "LocalEnergyShieldPercent",
+        "side": "Prefix",
+        "ilvl": 2,
+        "range": "\"(15-26)% increased Energy Shield\"",
+        "tags": [
+          "defences",
+          "energy_shield"
+        ]
+      },
+      {
+        "id": "LocalIncreasedEnergyShieldPercent2",
+        "group": "LocalEnergyShieldPercent",
+        "side": "Prefix",
+        "ilvl": 16,
+        "range": "\"(27-42)% increased Energy Shield\"",
+        "tags": [
+          "defences",
+          "energy_shield"
+        ]
+      },
+      {
+        "id": "LocalIncreasedEnergyShieldPercent3",
+        "group": "LocalEnergyShieldPercent",
+        "side": "Prefix",
+        "ilvl": 33,
+        "range": "\"(43-55)% increased Energy Shield\"",
+        "tags": [
+          "defences",
+          "energy_shield"
+        ]
+      },
+      {
+        "id": "LocalIncreasedEnergyShieldPercent4",
+        "group": "LocalEnergyShieldPercent",
+        "side": "Prefix",
+        "ilvl": 46,
+        "range": "\"(56-67)% increased Energy Shield\"",
+        "tags": [
+          "defences",
+          "energy_shield"
+        ]
+      },
+      {
+        "id": "LocalIncreasedEnergyShieldPercent5",
+        "group": "LocalEnergyShieldPercent",
+        "side": "Prefix",
+        "ilvl": 54,
+        "range": "\"(68-79)% increased Energy Shield\"",
+        "tags": [
+          "defences",
+          "energy_shield"
+        ]
+      },
+      {
+        "id": "LocalIncreasedEnergyShieldPercent6",
+        "group": "LocalEnergyShieldPercent",
+        "side": "Prefix",
+        "ilvl": 60,
+        "range": "\"(80-91)% increased Energy Shield\"",
+        "tags": [
+          "defences",
+          "energy_shield"
+        ]
+      },
+      {
+        "id": "LocalIncreasedEnergyShieldPercent7_",
+        "group": "LocalEnergyShieldPercent",
+        "side": "Prefix",
+        "ilvl": 65,
+        "range": "\"(92-100)% increased Energy Shield\"",
+        "tags": [
+          "defences",
+          "energy_shield"
+        ]
+      },
+      {
+        "id": "LocalEnergyShieldAndStunThreshold1",
+        "group": "LocalEnergyShieldAndStunThreshold",
+        "side": "Prefix",
+        "ilvl": 10,
+        "range": "\"(6-13)% increased Energy Shield\", \"+(8-13) to Stun Threshold\"",
+        "tags": []
+      },
+      {
+        "id": "LocalEnergyShieldAndStunThreshold2",
+        "group": "LocalEnergyShieldAndStunThreshold",
+        "side": "Prefix",
+        "ilvl": 19,
+        "range": "\"(14-20)% increased Energy Shield\", \"+(14-24) to Stun Threshold\"",
+        "tags": []
+      },
+      {
+        "id": "LocalEnergyShieldAndStunThreshold3",
+        "group": "LocalEnergyShieldAndStunThreshold",
+        "side": "Prefix",
+        "ilvl": 38,
+        "range": "\"(21-26)% increased Energy Shield\", \"+(25-40) to Stun Threshold\"",
+        "tags": []
+      },
+      {
+        "id": "LocalEnergyShieldAndStunThreshold4",
+        "group": "LocalEnergyShieldAndStunThreshold",
+        "side": "Prefix",
+        "ilvl": 48,
+        "range": "\"(27-32)% increased Energy Shield\", \"+(41-63) to Stun Threshold\"",
+        "tags": []
+      },
+      {
+        "id": "LocalEnergyShieldAndStunThreshold5",
+        "group": "LocalEnergyShieldAndStunThreshold",
+        "side": "Prefix",
+        "ilvl": 63,
+        "range": "\"(33-38)% increased Energy Shield\", \"+(64-94) to Stun Threshold\"",
+        "tags": []
+      },
+      {
+        "id": "LocalEnergyShieldAndStunThreshold6",
+        "group": "LocalEnergyShieldAndStunThreshold",
+        "side": "Prefix",
+        "ilvl": 74,
+        "range": "\"(39-42)% increased Energy Shield\", \"+(95-136) to Stun Threshold\"",
+        "tags": []
+      },
+      {
+        "id": "MovementVelocity1",
+        "group": "MovementVelocity",
+        "side": "Prefix",
+        "ilvl": 1,
+        "range": "\"10% increased Movement Speed\"",
+        "tags": [
+          "speed"
+        ]
+      },
+      {
+        "id": "MovementVelocity2",
+        "group": "MovementVelocity",
+        "side": "Prefix",
+        "ilvl": 16,
+        "range": "\"15% increased Movement Speed\"",
+        "tags": [
+          "speed"
+        ]
+      },
+      {
+        "id": "MovementVelocity3",
+        "group": "MovementVelocity",
+        "side": "Prefix",
+        "ilvl": 33,
+        "range": "\"20% increased Movement Speed\"",
+        "tags": [
+          "speed"
+        ]
+      },
+      {
+        "id": "MovementVelocity4",
+        "group": "MovementVelocity",
+        "side": "Prefix",
+        "ilvl": 46,
+        "range": "\"25% increased Movement Speed\"",
+        "tags": [
+          "speed"
+        ]
+      },
+      {
+        "id": "MovementVelocity5",
+        "group": "MovementVelocity",
+        "side": "Prefix",
+        "ilvl": 65,
+        "range": "\"30% increased Movement Speed\"",
+        "tags": [
+          "speed"
+        ]
+      },
+      {
+        "id": "MovementVelocity6",
+        "group": "MovementVelocity",
+        "side": "Prefix",
+        "ilvl": 82,
+        "range": "\"35% increased Movement Speed\"",
+        "tags": [
+          "speed"
+        ]
+      }
+    ]
+  },
+  "eldra_vile_robe": [
+    {
+      "id": "ConquerorsBodyArmourWitheringPresence1",
+      "group": "ConquerorsWitheringPresence",
+      "level": 65,
+      "desc": "\"Grants Skill: Withering Presence\""
+    },
+    {
+      "id": "ConquerorsBodyArmourHeartOfIce1",
+      "group": "ConquerorsHeartOfIce",
+      "level": 65,
+      "desc": "\"Grants Skill: Heart of Ice\""
+    },
+    {
+      "id": "ConquerorsBodyArmourImmuneToCorruptedBlood1",
+      "group": "CorruptedBloodImmunity",
+      "level": 65,
+      "desc": "\"Corrupted Blood cannot be inflicted on you\""
+    },
+    {
+      "id": "ConquerorsBodyArmourManaRecoupFromEle1",
+      "group": "ElementalDamageRecoupedAsMana",
+      "level": 65,
+      "desc": "\"(15-20)% of Elemental Damage taken Recouped as Life\""
+    },
+    {
+      "id": "ConquerorsBodyArmourGainLifeAsEnergyShield1",
+      "group": "MaximumEnergyShieldAsPercentageOfLife",
+      "level": 65,
+      "desc": "\"Gain (5-10)% of maximum Life as Extra maximum Energy Shield\""
+    }
+  ],
+  "notes": [
+    "ring normal pool no attack speed; special/unique/other crafting channels separate",
+    "Bloodmarked internal name ElementalDamageRecoupedAsMana differs from displayed Life; actual PoE2DB also Life; do not infer resource from group name",
+    "3 spell skill + 40% caster quality is guide-backed, not independently replayed"
+  ]
+}
