@@ -1,0 +1,3229 @@
+{
+ "schema": "special_base_source_candidates_v1",
+ "patch": "1.0.1",
+ "source": "PoB2 pinned cce19dded62c037ef570ebbcb7080dc18adb83cb, ModVeiled/ModBloodmarked/ModCorrupted + prior source tags",
+ "note": "Candidate ID only, first base tag weight >0 before group/ilvl/rarity, family/faction operation constraints, further live verification required. Profile IDs include variants/repeated names, not unique slot counts. Source-level assertions below are JS data checks, NOT simulated crafting or actual in-game tests.",
+ "profiles": [
+  {
+   "name": "Withered Wand",
+   "id": "Metadata/Items/Weapons/OneHandWeapons/Wands/FourWand1",
+   "tags": [
+    "chaos_implicit_skill",
+    "default",
+    "no_cold_spell_mods",
+    "no_fire_spell_mods",
+    "no_lightning_spell_mods",
+    "no_physical_spell_mods",
+    "onehand",
+    "wand"
+   ],
+   "availability": "representative_source_base",
+   "veiled_candidates_by_lord": {
+    "kurgal_mod": {
+     "Prefix": [
+      "AbyssModWandKurgalPrefixInvocatedMoreSpellDamage"
+     ],
+     "Suffix": [
+      "AbyssModStaffKurgalSuffixCastSpeedWhileFullMana",
+      "AbyssModWandKurgalSuffixCastSpeedPerDifferentSpellCastRecently",
+      "AbyssModWandKurgalSuffixHinderedEnemiesTakeIncreasedChaos"
+     ]
+    },
+    "amanamu_mod": {
+     "Prefix": [
+      "AbyssModWandAmanamuPrefixIncreasedElementalDamage",
+      "AbyssModWandAmanamuPrefixHybridMoreSpellAndIncreasedMinionDamage",
+      "AbyssModWandAmanamuPrefixMoreSpellDamageWithSpellsThatCostLife"
+     ],
+     "Suffix": [
+      "AbyssModWandAmanamuSuffixSpellAreaOfEffect",
+      "AbyssModWandAmanamuSuffixSpellManaCostConvertedToLifeSkillEfficiency",
+      "AbyssModWandAmanamuSuffixHinderedEnemiesTakeIncreasedElemental"
+     ]
+    },
+    "ulaman_mod": {
+     "Prefix": [
+      "AbyssModWandUlamanPrefixDamageAsExtraPhysical",
+      "AbyssModWandUlamanPrefixBleedMagnitude"
+     ],
+     "Suffix": [
+      "AbyssModWandUlamanSuffixArmourBreakAmount",
+      "AbyssModWandUlamanSuffixBreakArmourSpellCrits",
+      "AbyssModWandUlamanSuffixHinderedEnemiesTakeIncreasedPhysical"
+     ]
+    }
+   },
+   "bloodmark_candidates": [
+    "ConquerorsCasterPhysicalSpellsInflictBleed1",
+    "ConquerorsGrantsTriggerElementalDischargeOnConsumeIgnite1",
+    "ConquerorsGrantsTriggerAcceleratedGrowthOnDrench1"
+   ],
+   "corruption_candidates": [
+    "CorruptionReducedLocalAttributeRequirements1",
+    "CorruptionGlobalFireSpellGemsLevel1",
+    "CorruptionGlobalColdSpellGemsLevel1",
+    "CorruptionGlobalLightningSpellGemsLevel1",
+    "CorruptionGlobalChaosSpellGemsLevel1",
+    "CorruptionGlobalPhysicalSpellGemsLevel1",
+    "CorruptionSpellDamageOnWeapon1",
+    "CorruptionIgniteChanceIncrease1",
+    "CorruptionFreezeDamageIncrease1",
+    "CorruptionShockChanceIncrease1",
+    "CorruptionSpellCriticalStrikeChance1",
+    "CorruptionLifeGainedFromEnemyDeath1",
+    "CorruptionManaGainedFromEnemyDeath1",
+    "CorruptionIncreasedCastSpeed1"
+   ]
+  },
+  {
+   "name": "Attuned Wand",
+   "id": "Metadata/Items/Weapons/OneHandWeapons/Wands/FourWand3",
+   "tags": [
+    "default",
+    "onehand",
+    "wand"
+   ],
+   "availability": "representative_source_base",
+   "veiled_candidates_by_lord": {
+    "kurgal_mod": {
+     "Prefix": [
+      "AbyssModWandKurgalPrefixInvocatedMoreSpellDamage"
+     ],
+     "Suffix": [
+      "AbyssModStaffKurgalSuffixCastSpeedWhileFullMana",
+      "AbyssModWandKurgalSuffixCastSpeedPerDifferentSpellCastRecently",
+      "AbyssModWandKurgalSuffixHinderedEnemiesTakeIncreasedChaos"
+     ]
+    },
+    "amanamu_mod": {
+     "Prefix": [
+      "AbyssModWandAmanamuPrefixIncreasedElementalDamage",
+      "AbyssModWandAmanamuPrefixHybridMoreSpellAndIncreasedMinionDamage",
+      "AbyssModWandAmanamuPrefixMoreSpellDamageWithSpellsThatCostLife"
+     ],
+     "Suffix": [
+      "AbyssModWandAmanamuSuffixSpellAreaOfEffect",
+      "AbyssModWandAmanamuSuffixSpellManaCostConvertedToLifeSkillEfficiency",
+      "AbyssModWandAmanamuSuffixHinderedEnemiesTakeIncreasedElemental"
+     ]
+    },
+    "ulaman_mod": {
+     "Prefix": [
+      "AbyssModWandUlamanPrefixDamageAsExtraPhysical",
+      "AbyssModWandUlamanPrefixBleedMagnitude"
+     ],
+     "Suffix": [
+      "AbyssModWandUlamanSuffixArmourBreakAmount",
+      "AbyssModWandUlamanSuffixBreakArmourSpellCrits",
+      "AbyssModWandUlamanSuffixHinderedEnemiesTakeIncreasedPhysical"
+     ]
+    }
+   },
+   "bloodmark_candidates": [
+    "ConquerorsCasterPhysicalSpellsInflictBleed1",
+    "ConquerorsGrantsTriggerElementalDischargeOnConsumeIgnite1",
+    "ConquerorsGrantsTriggerAcceleratedGrowthOnDrench1"
+   ],
+   "corruption_candidates": [
+    "CorruptionReducedLocalAttributeRequirements1",
+    "CorruptionGlobalFireSpellGemsLevel1",
+    "CorruptionGlobalColdSpellGemsLevel1",
+    "CorruptionGlobalLightningSpellGemsLevel1",
+    "CorruptionGlobalChaosSpellGemsLevel1",
+    "CorruptionGlobalPhysicalSpellGemsLevel1",
+    "CorruptionSpellDamageOnWeapon1",
+    "CorruptionIgniteChanceIncrease1",
+    "CorruptionFreezeDamageIncrease1",
+    "CorruptionShockChanceIncrease1",
+    "CorruptionSpellCriticalStrikeChance1",
+    "CorruptionLifeGainedFromEnemyDeath1",
+    "CorruptionManaGainedFromEnemyDeath1",
+    "CorruptionIncreasedCastSpeed1"
+   ]
+  },
+  {
+   "name": "Gelid Staff",
+   "id": "Metadata/Items/Weapons/TwoHandWeapons/Staves/FourStaff2",
+   "tags": [
+    "cold_implicit_skill",
+    "default",
+    "no_chaos_spell_mods",
+    "no_fire_spell_mods",
+    "no_lightning_spell_mods",
+    "no_physical_spell_mods",
+    "staff",
+    "twohand"
+   ],
+   "availability": "representative_source_base",
+   "veiled_candidates_by_lord": {
+    "kurgal_mod": {
+     "Prefix": [
+      "AbyssModStaffKurgalPrefixSpellDamagePer100MaximumMana",
+      "AbyssModStaffKurgalPrefixMaximumInfusions"
+     ],
+     "Suffix": [
+      "AbyssModStaffKurgalSuffixArchonCooldownRecovery",
+      "AbyssModStaffKurgalSuffixPuppetMasterStacks"
+     ]
+    },
+    "amanamu_mod": {
+     "Prefix": [
+      "AbyssModStaffAmanamuPrefixMoreSpellDamageWithSpellsThatCostLife",
+      "AbyssModStaffAmanamuPrefixFlatSpirit",
+      "AbyssModStaffAmanamuPrefixDamageAsChaos"
+     ],
+     "Suffix": [
+      "AbyssModStaffAmanamuSuffixSpellManaCostConvertedToLifeCost",
+      "AbyssModStaffAmanamuSuffixArchonDuration",
+      "AbyssModStaffAmanamuSuffixBlockChance"
+     ]
+    },
+    "ulaman_mod": {
+     "Prefix": [
+      "AbyssModStaffUlamanPrefixSpellDamagePer100MaximumLife",
+      "AbyssModStaffUlamanPrefixMagnitudeOfDamagingAilments"
+     ],
+     "Suffix": [
+      "AbyssModStaffUlamanSuffixCastSpeedWhileLowLife",
+      "AbyssModStaffUlamanSuffixChanceForSpellsToFireTwoAdditionalProjectiles"
+     ]
+    }
+   },
+   "bloodmark_candidates": [
+    "ConquerorsCasterPhysicalSpellsInflictBleed1",
+    "ConquerorsGrantsTriggerElementalDischargeOnConsumeIgnite1",
+    "ConquerorsGrantsTriggerAcceleratedGrowthOnDrench1"
+   ],
+   "corruption_candidates": [
+    "CorruptionReducedLocalAttributeRequirements1",
+    "CorruptionGlobalFireSpellGemsLevel1",
+    "CorruptionGlobalColdSpellGemsLevel1",
+    "CorruptionGlobalLightningSpellGemsLevel1",
+    "CorruptionGlobalChaosSpellGemsLevel1",
+    "CorruptionGlobalPhysicalSpellGemsLevel1",
+    "CorruptionSpellDamageOnTwoHandWeapon1",
+    "CorruptionIgniteChanceIncrease1",
+    "CorruptionFreezeDamageIncrease1",
+    "CorruptionShockChanceIncrease1",
+    "CorruptionSpellCriticalStrikeChance1",
+    "CorruptionLifeGainedFromEnemyDeath1",
+    "CorruptionManaGainedFromEnemyDeath1",
+    "CorruptionIncreasedCastSpeed1"
+   ]
+  },
+  {
+   "name": "Chiming Staff",
+   "id": "Metadata/Items/Weapons/TwoHandWeapons/Staves/FourStaff6",
+   "tags": [
+    "default",
+    "staff",
+    "twohand"
+   ],
+   "availability": "representative_source_base",
+   "veiled_candidates_by_lord": {
+    "kurgal_mod": {
+     "Prefix": [
+      "AbyssModStaffKurgalPrefixSpellDamagePer100MaximumMana",
+      "AbyssModStaffKurgalPrefixMaximumInfusions"
+     ],
+     "Suffix": [
+      "AbyssModStaffKurgalSuffixArchonCooldownRecovery",
+      "AbyssModStaffKurgalSuffixPuppetMasterStacks"
+     ]
+    },
+    "amanamu_mod": {
+     "Prefix": [
+      "AbyssModStaffAmanamuPrefixMoreSpellDamageWithSpellsThatCostLife",
+      "AbyssModStaffAmanamuPrefixFlatSpirit",
+      "AbyssModStaffAmanamuPrefixDamageAsChaos"
+     ],
+     "Suffix": [
+      "AbyssModStaffAmanamuSuffixSpellManaCostConvertedToLifeCost",
+      "AbyssModStaffAmanamuSuffixArchonDuration",
+      "AbyssModStaffAmanamuSuffixBlockChance"
+     ]
+    },
+    "ulaman_mod": {
+     "Prefix": [
+      "AbyssModStaffUlamanPrefixSpellDamagePer100MaximumLife",
+      "AbyssModStaffUlamanPrefixMagnitudeOfDamagingAilments"
+     ],
+     "Suffix": [
+      "AbyssModStaffUlamanSuffixCastSpeedWhileLowLife",
+      "AbyssModStaffUlamanSuffixChanceForSpellsToFireTwoAdditionalProjectiles"
+     ]
+    }
+   },
+   "bloodmark_candidates": [
+    "ConquerorsCasterPhysicalSpellsInflictBleed1",
+    "ConquerorsGrantsTriggerElementalDischargeOnConsumeIgnite1",
+    "ConquerorsGrantsTriggerAcceleratedGrowthOnDrench1"
+   ],
+   "corruption_candidates": [
+    "CorruptionReducedLocalAttributeRequirements1",
+    "CorruptionGlobalFireSpellGemsLevel1",
+    "CorruptionGlobalColdSpellGemsLevel1",
+    "CorruptionGlobalLightningSpellGemsLevel1",
+    "CorruptionGlobalChaosSpellGemsLevel1",
+    "CorruptionGlobalPhysicalSpellGemsLevel1",
+    "CorruptionSpellDamageOnTwoHandWeapon1",
+    "CorruptionIgniteChanceIncrease1",
+    "CorruptionFreezeDamageIncrease1",
+    "CorruptionShockChanceIncrease1",
+    "CorruptionSpellCriticalStrikeChance1",
+    "CorruptionLifeGainedFromEnemyDeath1",
+    "CorruptionManaGainedFromEnemyDeath1",
+    "CorruptionIncreasedCastSpeed1"
+   ]
+  },
+  {
+   "name": "Plate Piercer",
+   "id": "Metadata/Items/Weapons/OneHandWeapons/Daggers/FourDagger9Endgame",
+   "tags": [
+    "dagger",
+    "default",
+    "karui_basetype",
+    "one_hand_weapon",
+    "onehand",
+    "weapon"
+   ],
+   "availability": "representative_source_base",
+   "veiled_candidates_by_lord": {
+    "kurgal_mod": {
+     "Prefix": [
+      "AbyssModGenWeaponKurgalPrefixColdPenetration",
+      "AbyssModDaggerKurgalPrefixDamageWithShades",
+      "AbyssModDaggerKurgalPrefixShadeLife"
+     ],
+     "Suffix": [
+      "AbyssModGenWeaponKurgalSuffixAttackCostEfficiency",
+      "AbyssModDaggerKurgalSuffixShadeDuration",
+      "AbyssModDaggerKurgalSuffixShadeLimit"
+     ]
+    },
+    "amanamu_mod": {
+     "Prefix": [
+      "AbyssModGenWeaponAmanamuPrefixFirePenetration",
+      "AbyssModDaggerAmanamuPrefixImpaleEffect",
+      "AbyssModDaggerAmanamuPrefixRemnantEffect"
+     ],
+     "Suffix": [
+      "AbyssModGenWeaponAmanamuSuffixSpiritReservationEfficiency",
+      "AbyssModDaggerAmanamuSuffixMaximumImpales",
+      "AbyssModDaggerAmanamuSuffixAdditionalRemnantChance"
+     ]
+    },
+    "ulaman_mod": {
+     "Prefix": [
+      "AbyssModGenWeaponUlamanPrefixLightningPenetration",
+      "AbyssModDaggerUlamanPrefixAmbushingSkillDamage",
+      "AbyssModDaggerUlamanPrefixDaggerChanceToDoubleProjectiles"
+     ],
+     "Suffix": [
+      "AbyssModGenWeaponUlamanSuffixSkillCostConvertedToLife",
+      "AbyssModDaggerUlamanSuffixDaggerMeleeStrikeRange",
+      "AbyssModDaggerUlamanSuffixMaximumDarkness"
+     ]
+    }
+   },
+   "bloodmark_candidates": [
+    "ConquerorsDaggerEngulfInDarknessChaosSkills1",
+    "ConquerorsDaggerAmbushingCorruptedBlood1",
+    "ConquerorsGrantsTriggerToxicPustuleOnPoison1",
+    "ConquerorsGrantsTriggerImpalingBladeOnHeavyStun1"
+   ],
+   "corruption_candidates": [
+    "CorruptionReducedLocalAttributeRequirements1",
+    "CorruptionLocalIncreasedPhysicalDamagePercent1",
+    "CorruptionLocalAddedFireDamage1",
+    "CorruptionLocalAddedColdDamage1",
+    "CorruptionLocalAddedLightningDamage1",
+    "CorruptionLocalAddedChaosDamage1",
+    "CorruptionLocalIncreasedAttackSpeed1",
+    "CorruptionLocalCriticalStrikeMultiplier1",
+    "CorruptionLocalStunDamageIncrease1",
+    "CorruptionLocalWeaponRangeIncrease1",
+    "CorruptionLocalRageOnHit1",
+    "CorruptionWeaponElementalDamage1"
+   ]
+  },
+  {
+   "name": "Akoyan Spear",
+   "id": "Metadata/Items/Weapons/OneHandWeapons/OneHandSpears/FourSpear10Endgame",
+   "tags": [
+    "default",
+    "karui_basetype",
+    "one_hand_weapon",
+    "onehand",
+    "spear",
+    "weapon"
+   ],
+   "availability": "representative_source_base",
+   "veiled_candidates_by_lord": {
+    "kurgal_mod": {
+     "Prefix": [
+      "AbyssModGenWeaponKurgalPrefixColdPenetration",
+      "AbyssModBowSpearKurgalPrefixChanceChainFromTerrain",
+      "AbyssModSpearKurgalPrefixMeleeDamageIfProjectileAttackHitEightSeconds"
+     ],
+     "Suffix": [
+      "AbyssModGenWeaponKurgalSuffixAttackCostEfficiency",
+      "AbyssModBowSpearKurgalSuffixProjectileCriticalHitChanceFar",
+      "AbyssModBowSpearKurgalSuffixImmobilisationBuildup"
+     ]
+    },
+    "amanamu_mod": {
+     "Prefix": [
+      "AbyssModGenWeaponAmanamuPrefixFirePenetration",
+      "AbyssModBowSpearAmanamuPrefixCompanionDamageAndDamageWithCompanion",
+      "AbyssModBowSpearAmanamuPrefixAttackSkillAreaOfEffect"
+     ],
+     "Suffix": [
+      "AbyssModGenWeaponAmanamuSuffixSpiritReservationEfficiency",
+      "AbyssModBowSpearAmanamuSuffixCompanionAndLocalAttackSpeed",
+      "AbyssModBowSpearAmanamuSuffixChancePierceAdditionalTime"
+     ]
+    },
+    "ulaman_mod": {
+     "Prefix": [
+      "AbyssModGenWeaponUlamanPrefixLightningPenetration",
+      "AbyssModBowSpearUlamanPrefixProjectileDamageFar"
+     ],
+     "Suffix": [
+      "AbyssModGenWeaponUlamanSuffixSkillCostConvertedToLife",
+      "AbyssModBowSpearUlamanSuffixChanceForExtraProjectilesWhileMoving",
+      "AbyssModBowSpearUlamanSuffixAttackSpeedLocalAndWithCompanion"
+     ]
+    }
+   },
+   "bloodmark_candidates": [
+    "ConquerorsSpearCorruptedBlood1",
+    "ConquerorsMeleeStrikesSplash1",
+    "ConquerorsGrantsTriggerIceFragmentsOnHitVsFrozenEnemy1",
+    "ConquerorsGrantsSpendPowerChargeToTriggerMoonbeamOnHit1"
+   ],
+   "corruption_candidates": [
+    "CorruptionReducedLocalAttributeRequirements1",
+    "CorruptionLocalIncreasedPhysicalDamagePercent1",
+    "CorruptionLocalAddedFireDamage1",
+    "CorruptionLocalAddedColdDamage1",
+    "CorruptionLocalAddedLightningDamage1",
+    "CorruptionLocalAddedChaosDamage1",
+    "CorruptionLocalIncreasedAttackSpeed1",
+    "CorruptionLocalCriticalStrikeMultiplier1",
+    "CorruptionLocalStunDamageIncrease1",
+    "CorruptionLocalWeaponRangeIncrease1",
+    "CorruptionLocalRageOnHit1",
+    "CorruptionWeaponElementalDamage1"
+   ]
+  },
+  {
+   "name": "Elegant Crossbow",
+   "id": "Metadata/Items/Weapons/TwoHandWeapons/Crossbows/FourCrossbow10Endgame",
+   "tags": [
+    "crossbow",
+    "default",
+    "karui_basetype",
+    "ranged",
+    "two_hand_weapon",
+    "twohand",
+    "weapon"
+   ],
+   "availability": "representative_source_base",
+   "veiled_candidates_by_lord": {
+    "kurgal_mod": {
+     "Prefix": [
+      "AbyssModGenWeaponKurgalPrefixColdPenetration",
+      "AbyssModCrossbowKurgalPrefixProjectileDamageCloseRange"
+     ],
+     "Suffix": [
+      "AbyssModGenWeaponKurgalSuffixAttackCostEfficiency",
+      "AbyssModCrossbowKurgalSuffixReloadSpeed",
+      "AbyssModCrossbowKurgalSuffixChanceForInstantReload"
+     ]
+    },
+    "amanamu_mod": {
+     "Prefix": [
+      "AbyssModGenWeaponAmanamuPrefixFirePenetration",
+      "AbyssModCrossbowAmanamuPrefixGrenadeAdditionalCooldown",
+      "AbyssModCrossbowAmanamuPrefixGrenadeDamageAndDuration"
+     ],
+     "Suffix": [
+      "AbyssModGenWeaponAmanamuSuffixSpiritReservationEfficiency",
+      "AbyssModCrossbowAmanamuSuffixAdditionalGrenadeTriggerChance"
+     ]
+    },
+    "ulaman_mod": {
+     "Prefix": [
+      "AbyssModGenWeaponUlamanPrefixLightningPenetration",
+      "AbyssModCrossbowUlamanPrefixMaximumRangedAttackTotems"
+     ],
+     "Suffix": [
+      "AbyssModGenWeaponUlamanSuffixSkillCostConvertedToLife",
+      "AbyssModCrossbowUlamanSuffixAttacksChainAdditionalTime",
+      "AbyssModCrossbowUlamanSuffixProjectileCriticalHitDamageCloseRange"
+     ]
+    }
+   },
+   "bloodmark_candidates": [
+    "ConquerorsCrossbowMergingProjectiles1",
+    "ConquerorsCrossbowLastBoltBleeds1",
+    "ConquerorsGrantsTriggerIceFragmentsOnHitVsFrozenEnemy1"
+   ],
+   "corruption_candidates": [
+    "CorruptionReducedLocalAttributeRequirements1",
+    "CorruptionLocalIncreasedPhysicalDamagePercent1",
+    "CorruptionLocalAddedFireDamageTwoHand1",
+    "CorruptionLocalAddedColdDamageTwoHand1",
+    "CorruptionLocalAddedLightningDamageTwoHand1",
+    "CorruptionLocalAddedChaosDamageTwoHand1",
+    "CorruptionLocalIncreasedAttackSpeed1",
+    "CorruptionLocalCriticalStrikeMultiplier1",
+    "CorruptionLocalChanceToMaim1",
+    "CorruptionWeaponElementalDamageTwoHand1",
+    "CorruptionAdditionalAmmo1"
+   ]
+  },
+  {
+   "name": "Massive Greathammer",
+   "id": "Metadata/Items/Weapons/TwoHandWeapons/TwoHandMaces/FourTwoHandMace7Endgame",
+   "tags": [
+    "default",
+    "mace",
+    "two_hand_weapon",
+    "twohand",
+    "weapon"
+   ],
+   "availability": "representative_source_base",
+   "veiled_candidates_by_lord": {
+    "kurgal_mod": {
+     "Prefix": [
+      "AbyssModGenWeaponKurgalPrefixColdPenetration",
+      "AbyssModAllMacesKurgalPrefixIncreasedPhysicalDamageReducedAttackSpeed",
+      "AbyssMod2HMaceKurgalPrefixEmpoweredAttackDamage"
+     ],
+     "Suffix": [
+      "AbyssModGenWeaponKurgalSuffixAttackCostEfficiency",
+      "AbyssModAllMacesKurgalSuffixCostEfficiencyOfAttackSkills",
+      "AbyssMod2HMaceKurgalSuffixWarcryCooldownRecoveryRate"
+     ]
+    },
+    "amanamu_mod": {
+     "Prefix": [
+      "AbyssModGenWeaponAmanamuPrefixFirePenetration",
+      "AbyssMod2HMaceAmanamuPrefixDamageAgainstFullyArmourBrokenEnemies"
+     ],
+     "Suffix": [
+      "AbyssModGenWeaponAmanamuSuffixSpiritReservationEfficiency",
+      "AbyssMod2HMaceAmanamuSuffixBreakPercentArmourPhysicalDamage",
+      "AbyssMod2HMaceAmanamuSuffixAdditionalFissureChance",
+      "AbyssMod2HMaceAmanamuSuffixChanceSlamSkillsCauseAftershocks"
+     ]
+    },
+    "ulaman_mod": {
+     "Prefix": [
+      "AbyssModGenWeaponUlamanPrefixLightningPenetration",
+      "AbyssModAllMacesUlamanPrefixMaximumMeleeAttackTotems",
+      "AbyssMod2HMaceUlamanPrefixDamageWhileActiveTotem"
+     ],
+     "Suffix": [
+      "AbyssModGenWeaponUlamanSuffixSkillCostConvertedToLife",
+      "AbyssMod2HMaceUlamanSuffixTotemPlacementSpeed"
+     ]
+    }
+   },
+   "bloodmark_candidates": [
+    "ConquerorsMeleeStrikesSplash1",
+    "ConquerorsMaceSlamsInflictImpales1",
+    "ConquerorsGrantsSpendEnduranceChargeToTriggerCraterOnSlamLanding1",
+    "ConquerorsGrantsTriggerSkitteringStoneOnSlam1"
+   ],
+   "corruption_candidates": [
+    "CorruptionReducedLocalAttributeRequirements1",
+    "CorruptionLocalIncreasedPhysicalDamagePercent1",
+    "CorruptionLocalAddedFireDamageTwoHand1",
+    "CorruptionLocalAddedColdDamageTwoHand1",
+    "CorruptionLocalAddedLightningDamageTwoHand1",
+    "CorruptionLocalAddedChaosDamageTwoHand1",
+    "CorruptionLocalIncreasedAttackSpeed1",
+    "CorruptionLocalCriticalStrikeMultiplier1",
+    "CorruptionLocalStunDamageIncrease1",
+    "CorruptionLocalWeaponRangeIncrease1",
+    "CorruptionLocalRageOnHit1",
+    "CorruptionWeaponElementalDamageTwoHand1"
+   ]
+  },
+  {
+   "name": "Crystal Focus",
+   "id": "Metadata/Items/Armours/Focii/FourFocus6",
+   "tags": [
+    "armour",
+    "default",
+    "focus",
+    "int_armour",
+    "maraketh_basetype"
+   ],
+   "availability": "representative_source_base",
+   "veiled_candidates_by_lord": {
+    "kurgal_mod": {
+     "Prefix": [
+      "AbyssModFocusKurgalPrefixInvocationMoreSpellDamage",
+      "AbyssModFocusKurgalPrefixSpellAreaOfEffect"
+     ],
+     "Suffix": [
+      "AbyssModArmourJewelleryKurgalSuffixColdChaosResistance",
+      "AbyssModArmourJewelleryKurgalSuffixDexterityAndIntelligence",
+      "AbyssModFourCatKurgalSuffixManaCostEfficiency",
+      "AbyssModFocusKurgalSuffixChanceForAdditionalInfusion"
+     ]
+    },
+    "amanamu_mod": {
+     "Prefix": [
+      "AbyssModFocusAmanamuPrefixCurseMagnitude",
+      "AbyssModFocusAmanamuPrefixOfferingBuffEffect",
+      "AbyssModFocusAmanamuPrefixGlobalMinionSkillLevels"
+     ],
+     "Suffix": [
+      "AbyssModArmourJewelleryAmanamuSuffixFireChaosResistance",
+      "AbyssModArmourJewelleryAmanamuSuffixStrengthAndIntelligence",
+      "AbyssModFocusAmanamuSuffixFasterCurseActivation"
+     ]
+    },
+    "ulaman_mod": {
+     "Prefix": [
+      "AbyssModFocusUlamanPrefixMaximumSpellTotems",
+      "AbyssModFocusUlamanPrefixMoreSpellDamageWhileWieldingMeleeWeapon"
+     ],
+     "Suffix": [
+      "AbyssModArmourJewelleryUlamanSuffixLightningChaosResistance",
+      "AbyssModArmourJewelleryUlamanSuffixStrengthAndDexterity",
+      "AbyssModFocusUlamanSuffixSpellManaCostConvertedToLifeCost",
+      "AbyssModFocusUlamanSuffixChanceForTwoAdditionalSpellProjectiles"
+     ]
+    }
+   },
+   "bloodmark_candidates": [
+    "ConquerorsShieldFociAdditionalTotem1",
+    "ConquerorsShieldFociCooldownRecovery1",
+    "ConquerorsShieldFociReducedCritDamageTaken1"
+   ],
+   "corruption_candidates": [
+    "CorruptionLocalIncreasedEnergyShieldPercent1",
+    "CorruptionReducedLocalAttributeRequirements1",
+    "CorruptionIncreasedMana1",
+    "CorruptionSpellDamageOnWeapon1"
+   ]
+  },
+  {
+   "name": "Visceral Quiver",
+   "id": "Metadata/Items/Quivers/FourQuiver11",
+   "tags": [
+    "default",
+    "quiver"
+   ],
+   "availability": "representative_source_base",
+   "veiled_candidates_by_lord": {
+    "kurgal_mod": {
+     "Prefix": [
+      "AbyssModQuiverKurgalPrefixProjectileDamageFar"
+     ],
+     "Suffix": [
+      "AbyssModFourCatKurgalSuffixManaCostEfficiency",
+      "AbyssModQuiverKurgalSuffixProjectileCriticalHitChanceFar"
+     ]
+    },
+    "amanamu_mod": {
+     "Prefix": [
+      "AbyssModQuiverAmanamuPrefixProjectileDamageCloseRange"
+     ],
+     "Suffix": [
+      "AbyssModQuiverAmanamuSuffixProjectileCriticalHitDamageCloseRange"
+     ]
+    },
+    "ulaman_mod": {
+     "Prefix": [
+      "AbyssModQuiverUlamanPrefixIncreasesToProjectileSpeedApplyToDamage"
+     ],
+     "Suffix": [
+      "AbyssModQuiverUlamanSuffixChanceForExtraProjectilesWhileMoving",
+      "AbyssModQuiverUlamanSuffixAttackCostConvertedToLifeCost"
+     ]
+    }
+   },
+   "bloodmark_candidates": [],
+   "corruption_candidates": [
+    "CorruptionIncreasedMana1",
+    "CorruptionIncreasedAccuracy1",
+    "CorruptionAllDamage1",
+    "CorruptionIncreasedSkillSpeed1",
+    "CorruptionCriticalStrikeMultiplier1",
+    "CorruptionLifeGainedFromEnemyDeath1",
+    "CorruptionManaGainedFromEnemyDeath1",
+    "CorruptionChanceToPierce1",
+    "CorruptionChainFromTerrain1"
+   ]
+  },
+  {
+   "name": "Ancestral Tiara",
+   "id": "Metadata/Items/Armours/Helmets/FourHelmetInt8Endgame",
+   "tags": [
+    "armour",
+    "default",
+    "helmet",
+    "int_armour",
+    "karui_basetype"
+   ],
+   "availability": "representative_source_base",
+   "veiled_candidates_by_lord": {
+    "kurgal_mod": {
+     "Prefix": [],
+     "Suffix": [
+      "AbyssModArmourJewelleryKurgalSuffixColdChaosResistance",
+      "AbyssModArmourJewelleryKurgalSuffixDexterityAndIntelligence",
+      "AbyssModFourCatKurgalSuffixManaCostEfficiency",
+      "AbyssModHelmKurgalSuffixArcaneSurgeEffect",
+      "AbyssModBodyShieldKurgalSuffixElementalEnergyShieldRecoup"
+     ]
+    },
+    "amanamu_mod": {
+     "Prefix": [],
+     "Suffix": [
+      "AbyssModArmourJewelleryAmanamuSuffixFireChaosResistance",
+      "AbyssModArmourJewelleryAmanamuSuffixStrengthAndIntelligence",
+      "AbyssModHelmAmanamuSuffixSpiritReservationEfficiency",
+      "AbyssModHelmAmanamuSuffixPresenceAreaOfEffect"
+     ]
+    },
+    "ulaman_mod": {
+     "Prefix": [],
+     "Suffix": [
+      "AbyssModArmourJewelleryUlamanSuffixLightningChaosResistance",
+      "AbyssModArmourJewelleryUlamanSuffixStrengthAndDexterity",
+      "AbyssModHelmUlamanSuffixLifeCostEfficiency"
+     ]
+    }
+   },
+   "bloodmark_candidates": [
+    "ConquerorsHelmetVampireShrines1",
+    "ConquerorsHelmetReducedCurseDuration1",
+    "ConquerorsHelmetGainGloryOnWarcry1"
+   ],
+   "corruption_candidates": [
+    "CorruptionLocalIncreasedEnergyShieldPercent1",
+    "CorruptionReducedLocalAttributeRequirements1",
+    "CorruptionMaximumColdResistance1",
+    "CorruptionIncreasedSpirit1",
+    "CorruptionMaximumPowerCharges1",
+    "CorruptionIncreasedAccuracy1",
+    "CorruptionLifeRegenerationRate1",
+    "CorruptionManaRegeneration1",
+    "CorruptionGlobalMinionSkillGemsLevel1"
+   ]
+  },
+  {
+   "name": "Secured Wraps",
+   "id": "Metadata/Items/Armours/Gloves/FourGlovesDexInt4Endgame",
+   "tags": [
+    "armour",
+    "default",
+    "dex_int_armour",
+    "gloves",
+    "karui_basetype"
+   ],
+   "availability": "representative_source_base",
+   "veiled_candidates_by_lord": {
+    "kurgal_mod": {
+     "Prefix": [],
+     "Suffix": [
+      "AbyssModArmourJewelleryKurgalSuffixColdChaosResistance",
+      "AbyssModArmourJewelleryKurgalSuffixDexterityAndIntelligence",
+      "AbyssModFourCatKurgalSuffixManaCostEfficiency",
+      "AbyssModGlovesKurgalSuffixArcaneSurgeOnCriticalHit",
+      "AbyssModGlovesKurgalSuffixCastSpeedWhileOnFullMana"
+     ]
+    },
+    "amanamu_mod": {
+     "Prefix": [],
+     "Suffix": [
+      "AbyssModArmourJewelleryAmanamuSuffixFireChaosResistance",
+      "AbyssModArmourJewelleryAmanamuSuffixStrengthAndIntelligence",
+      "AbyssModGlovesAmanamuSuffixCurseAreaOfEffect",
+      "AbyssModGlovesAmanamuSuffixImmobilisationBuildUp"
+     ]
+    },
+    "ulaman_mod": {
+     "Prefix": [],
+     "Suffix": [
+      "AbyssModArmourJewelleryUlamanSuffixLightningChaosResistance",
+      "AbyssModArmourJewelleryUlamanSuffixStrengthAndDexterity",
+      "AbyssModGlovesUlamanSuffixAilmentMagnitude",
+      "AbyssModGlovesUlamanSuffixFrenzyChargeConsumedSkillSpeed"
+     ]
+    }
+   },
+   "bloodmark_candidates": [
+    "ConquerorsGlovesPinConsumption1",
+    "ConquerorsGlovesCriticalCullingStrike1",
+    "ConquerorsGlovesApplyHauntedOnBlind1",
+    "ConquerorsGlovesBlindEffect1"
+   ],
+   "corruption_candidates": [
+    "CorruptionLocalIncreasedEvasionAndEnergyShield1",
+    "CorruptionReducedLocalAttributeRequirements1",
+    "CorruptionFirePenetration1",
+    "CorruptionColdPenetration1",
+    "CorruptionLightningPenetration1",
+    "CorruptionArmourBreak1",
+    "CorruptionGoldFoundIncrease1",
+    "CorruptionMaximumFrenzyCharges1",
+    "CorruptionGlobalMeleeSkillGemsLevel1"
+   ]
+  },
+  {
+   "name": "Fine Belt",
+   "id": "Metadata/Items/Belts/FourBelt11",
+   "tags": [
+    "belt",
+    "default"
+   ],
+   "availability": "representative_source_base",
+   "veiled_candidates_by_lord": {
+    "kurgal_mod": {
+     "Prefix": [
+      "AbyssModBeltKurgalPrefixManaFlasksGainChargesPerSecond",
+      "AbyssModBeltKurgalPrefixGainArmourPercentOfMana",
+      "AbyssModBeltKurgalPrefixChanceToNotConsumeFlaskConsumeCharges"
+     ],
+     "Suffix": [
+      "AbyssModArmourJewelleryKurgalSuffixColdChaosResistance",
+      "AbyssModArmourJewelleryKurgalSuffixDexterityAndIntelligence",
+      "AbyssModBootsAndBeltKurgalSuffixReducedBleedDurationSelf",
+      "AbyssModBeltKurgalSuffixManaRegenerationRate"
+     ]
+    },
+    "amanamu_mod": {
+     "Prefix": [
+      "AbyssModBeltAmanamuPrefixCharmsGainChargesPerSecond",
+      "AbyssModBeltAmanamuPrefixGainFireThornsPer100MaximumLife",
+      "AbyssModBeltAmanamuPrefixChanceToNotConsumeCharmCharges"
+     ],
+     "Suffix": [
+      "AbyssModArmourJewelleryAmanamuSuffixFireChaosResistance",
+      "AbyssModArmourJewelleryAmanamuSuffixStrengthAndIntelligence",
+      "AbyssModBootsAndBeltAmanamuSuffixReducedIgniteDuration",
+      "AbyssModBeltAmanamuSuffixThornsBaseCriticalStrikeChance"
+     ]
+    },
+    "ulaman_mod": {
+     "Prefix": [
+      "AbyssModBeltUlamanPrefixLifeFlasksGainChargesPerSecond",
+      "AbyssModBeltUlamanPrefixChanceToNotConsumeFlaskConsumeCharges",
+      "AbyssModBeltUlamanPrefixLifeRegenRateDuringLifeFlaskEffect"
+     ],
+     "Suffix": [
+      "AbyssModArmourJewelleryUlamanSuffixLightningChaosResistance",
+      "AbyssModArmourJewelleryUlamanSuffixStrengthAndDexterity",
+      "AbyssModBootsAndBeltUlamanSuffixReducedPoisonDurationSelf",
+      "AbyssModBeltUlamanSuffixReducedSlowPotencySelfIfCharmedRecently"
+     ]
+    }
+   },
+   "bloodmark_candidates": [
+    "ConquerorsBeltPurityOfFire1",
+    "ConquerorsBeltPurityOfIce1",
+    "ConquerorsBeltPurityOfLightning1",
+    "ConquerorsBeltLeftRingEffect1",
+    "ConquerorsBeltRightRingEffect1",
+    "ConquerorsBeltMagebloodLegacy1",
+    "ConquerorsBeltGrantsTriggerBloodNovaOnUsingLifeFlask1",
+    "ConquerorsBeltAdditionalCharmSlot1"
+   ],
+   "corruption_candidates": [
+    "CorruptionIncreasedLife1",
+    "CorruptionIncreasedPhysicalDamageReductionRatingPercent1",
+    "CorruptionIncreasedEvasionRatingPercent1",
+    "CorruptionIncreasedEnergyShieldPercent1",
+    "CorruptionFireResistance1",
+    "CorruptionColdResistance1",
+    "CorruptionLightningResistance1",
+    "CorruptionMaximumFireResistance1",
+    "CorruptionMaximumEnduranceCharges1",
+    "CorruptionStrength1",
+    "CorruptionDexterity1",
+    "CorruptionIntelligence1"
+   ]
+  },
+  {
+   "name": "Rattling Sceptre",
+   "id": "Metadata/Items/Weapons/OneHandWeapons/Sceptres/FourSceptre1",
+   "tags": [
+    "default",
+    "onehand",
+    "physical_implicit_skill",
+    "sceptre"
+   ],
+   "availability": "representative_source_base",
+   "veiled_candidates_by_lord": {
+    "kurgal_mod": {
+     "Prefix": [],
+     "Suffix": []
+    },
+    "amanamu_mod": {
+     "Prefix": [],
+     "Suffix": []
+    },
+    "ulaman_mod": {
+     "Prefix": [],
+     "Suffix": []
+    }
+   },
+   "bloodmark_candidates": [
+    "ConquerorsSceptrePuppetMasterEffect1",
+    "ConquerorsSceptreAlliesGainRage1"
+   ],
+   "corruption_candidates": [
+    "CorruptionReducedLocalAttributeRequirements1",
+    "CorruptionLocalIncreasedSpiritPercent1",
+    "CorruptionAlliesInPresenceAllDamage1",
+    "CorruptionAlliesInPresenceIncreasedAttackSpeed1",
+    "CorruptionAlliesInPresenceIncreasedCastSpeed1",
+    "CorruptionAlliesInPresenceCriticalStrikeMultiplier1"
+   ]
+  },
+  {
+   "name": "Aegis Buckler",
+   "id": "Metadata/Items/Armours/Shields/FourShieldDex13",
+   "tags": [
+    "armour",
+    "buckler",
+    "default",
+    "dex_armour",
+    "dex_shield",
+    "shield",
+    "thebeast_basetype"
+   ],
+   "availability": "representative_source_base",
+   "veiled_candidates_by_lord": {
+    "kurgal_mod": {
+     "Prefix": [],
+     "Suffix": [
+      "AbyssModArmourJewelleryKurgalSuffixColdChaosResistance",
+      "AbyssModArmourJewelleryKurgalSuffixDexterityAndIntelligence",
+      "AbyssModBodyShieldKurgalSuffixManaRecoup",
+      "AbyssModShieldKurgalSuffixFlatManaGainedOnBlock"
+     ]
+    },
+    "amanamu_mod": {
+     "Prefix": [],
+     "Suffix": [
+      "AbyssModArmourJewelleryAmanamuSuffixFireChaosResistance",
+      "AbyssModArmourJewelleryAmanamuSuffixStrengthAndIntelligence",
+      "AbyssModBodyShieldAmanamuSuffixReducedCursedEffectSelf",
+      "AbyssModShieldAmanamuSuffixAllMaximumResistances"
+     ]
+    },
+    "ulaman_mod": {
+     "Prefix": [],
+     "Suffix": [
+      "AbyssModArmourJewelleryUlamanSuffixLightningChaosResistance",
+      "AbyssModArmourJewelleryUlamanSuffixStrengthAndDexterity",
+      "AbyssModBodyShieldUlamanSuffixHitsAgainstYouReducedCriticalDamage",
+      "AbyssModShieldUlamanSuffixMaximumBlockChance",
+      "AbyssModShieldUlamanSuffixParryDebuffMagnitude",
+      "AbyssModShieldUlamanSuffixParryDebuffDuration"
+     ]
+    }
+   },
+   "bloodmark_candidates": [
+    "ConquerorsShieldFociAdditionalTotem1",
+    "ConquerorsShieldFociCooldownRecovery1",
+    "ConquerorsShieldMaxBlock1",
+    "ConquerorsShieldFociReducedCritDamageTaken1"
+   ],
+   "corruption_candidates": [
+    "CorruptionLocalIncreasedEvasionRatingPercent1",
+    "CorruptionReducedLocalAttributeRequirements1",
+    "CorruptionThornsDamageIncrease1",
+    "CorruptionLocalBlockChance1",
+    "CorruptionMaximumBlockChance1",
+    "CorruptionGainLifeOnBlock1",
+    "CorruptionGainManaOnBlock1"
+   ]
+  },
+  {
+   "name": "Grand Targe",
+   "id": "Metadata/Items/Armours/Shields/FourShieldStrDex11",
+   "tags": [
+    "armour",
+    "default",
+    "shield",
+    "str_dex_armour",
+    "str_dex_shield",
+    "targe",
+    "thebeast_basetype"
+   ],
+   "availability": "representative_source_base",
+   "veiled_candidates_by_lord": {
+    "kurgal_mod": {
+     "Prefix": [],
+     "Suffix": [
+      "AbyssModArmourJewelleryKurgalSuffixColdChaosResistance",
+      "AbyssModArmourJewelleryKurgalSuffixDexterityAndIntelligence",
+      "AbyssModBodyShieldKurgalSuffixManaRecoup",
+      "AbyssModBodyShieldKurgalSuffixArmourAppliesToChaosDamage",
+      "AbyssModShieldKurgalSuffixFlatManaGainedOnBlock"
+     ]
+    },
+    "amanamu_mod": {
+     "Prefix": [],
+     "Suffix": [
+      "AbyssModArmourJewelleryAmanamuSuffixFireChaosResistance",
+      "AbyssModArmourJewelleryAmanamuSuffixStrengthAndIntelligence",
+      "AbyssModBodyShieldAmanamuSuffixLifeRecoup",
+      "AbyssModBodyShieldAmanamuSuffixReducedCursedEffectSelf",
+      "AbyssModShieldAmanamuSuffixShieldSkillsFullyBreakArmourOnHeavyStun",
+      "AbyssModShieldAmanamuSuffixHeavyStunDecaySelf",
+      "AbyssModShieldAmanamuSuffixAllMaximumResistances"
+     ]
+    },
+    "ulaman_mod": {
+     "Prefix": [],
+     "Suffix": [
+      "AbyssModArmourJewelleryUlamanSuffixLightningChaosResistance",
+      "AbyssModArmourJewelleryUlamanSuffixStrengthAndDexterity",
+      "AbyssModBodyShieldUlamanSuffixHitsAgainstYouReducedCriticalDamage",
+      "AbyssModShieldUlamanSuffixMaximumBlockChance",
+      "AbyssModShieldUlamanSuffixParryDebuffMagnitude",
+      "AbyssModShieldUlamanSuffixParryDebuffDuration",
+      "AbyssModShieldUlamanSuffixLightningTakenAsPhysAndGlancingWhileActiveBlocking"
+     ]
+    }
+   },
+   "bloodmark_candidates": [
+    "ConquerorsShieldFociAdditionalTotem1",
+    "ConquerorsShieldFociCooldownRecovery1",
+    "ConquerorsShieldMaxBlock1",
+    "ConquerorsShieldFociReducedCritDamageTaken1"
+   ],
+   "corruption_candidates": [
+    "CorruptionLocalIncreasedArmourAndEvasion1",
+    "CorruptionReducedLocalAttributeRequirements1",
+    "CorruptionThornsDamageIncrease1",
+    "CorruptionLocalBlockChance1",
+    "CorruptionMaximumBlockChance1",
+    "CorruptionGainLifeOnBlock1",
+    "CorruptionGainManaOnBlock1"
+   ]
+  },
+  {
+   "name": "Ruby",
+   "id": "Metadata/Items/Jewels/JewelStr",
+   "tags": [
+    "default",
+    "jewel",
+    "strjewel"
+   ],
+   "availability": "representative_source_base",
+   "veiled_candidates_by_lord": {
+    "kurgal_mod": {
+     "Prefix": [],
+     "Suffix": []
+    },
+    "amanamu_mod": {
+     "Prefix": [],
+     "Suffix": []
+    },
+    "ulaman_mod": {
+     "Prefix": [],
+     "Suffix": []
+    }
+   },
+   "bloodmark_candidates": [],
+   "corruption_candidates": [
+    "CorruptionJewelStrength1",
+    "CorruptionJewelDexterity1",
+    "CorruptionJewelIntelligence1",
+    "CorruptionJewelFireResist1",
+    "CorruptionJewelColdResist1",
+    "CorruptionJewelLightningResist1",
+    "CorruptionJewelChaosResist1",
+    "CorruptionJewelMaimImmunity1",
+    "CorruptionJewelHinderImmunity1",
+    "CorruptionJewelCorruptedBloodImmunity1",
+    "CorruptionJewelBlindImmunity1"
+   ]
+  },
+  {
+   "name": "Emerald",
+   "id": "Metadata/Items/Jewels/JewelDex",
+   "tags": [
+    "default",
+    "dexjewel",
+    "jewel"
+   ],
+   "availability": "representative_source_base",
+   "veiled_candidates_by_lord": {
+    "kurgal_mod": {
+     "Prefix": [],
+     "Suffix": []
+    },
+    "amanamu_mod": {
+     "Prefix": [],
+     "Suffix": []
+    },
+    "ulaman_mod": {
+     "Prefix": [],
+     "Suffix": []
+    }
+   },
+   "bloodmark_candidates": [],
+   "corruption_candidates": [
+    "CorruptionJewelStrength1",
+    "CorruptionJewelDexterity1",
+    "CorruptionJewelIntelligence1",
+    "CorruptionJewelFireResist1",
+    "CorruptionJewelColdResist1",
+    "CorruptionJewelLightningResist1",
+    "CorruptionJewelChaosResist1",
+    "CorruptionJewelMaimImmunity1",
+    "CorruptionJewelHinderImmunity1",
+    "CorruptionJewelCorruptedBloodImmunity1",
+    "CorruptionJewelBlindImmunity1"
+   ]
+  },
+  {
+   "name": "Sapphire",
+   "id": "Metadata/Items/Jewels/JewelInt",
+   "tags": [
+    "default",
+    "intjewel",
+    "jewel"
+   ],
+   "availability": "representative_source_base",
+   "veiled_candidates_by_lord": {
+    "kurgal_mod": {
+     "Prefix": [],
+     "Suffix": []
+    },
+    "amanamu_mod": {
+     "Prefix": [],
+     "Suffix": []
+    },
+    "ulaman_mod": {
+     "Prefix": [],
+     "Suffix": []
+    }
+   },
+   "bloodmark_candidates": [],
+   "corruption_candidates": [
+    "CorruptionJewelStrength1",
+    "CorruptionJewelDexterity1",
+    "CorruptionJewelIntelligence1",
+    "CorruptionJewelFireResist1",
+    "CorruptionJewelColdResist1",
+    "CorruptionJewelLightningResist1",
+    "CorruptionJewelChaosResist1",
+    "CorruptionJewelMaimImmunity1",
+    "CorruptionJewelHinderImmunity1",
+    "CorruptionJewelCorruptedBloodImmunity1",
+    "CorruptionJewelBlindImmunity1"
+   ]
+  },
+  {
+   "name": "Ultimate Life Flask",
+   "id": "Metadata/Items/Flasks/FourFlaskLife9",
+   "tags": [
+    "default",
+    "flask",
+    "life_flask"
+   ],
+   "availability": "representative_source_base",
+   "veiled_candidates_by_lord": {
+    "kurgal_mod": {
+     "Prefix": [],
+     "Suffix": []
+    },
+    "amanamu_mod": {
+     "Prefix": [],
+     "Suffix": []
+    },
+    "ulaman_mod": {
+     "Prefix": [],
+     "Suffix": []
+    }
+   },
+   "bloodmark_candidates": [],
+   "corruption_candidates": []
+  },
+  {
+   "name": "Ultimate Mana Flask",
+   "id": "Metadata/Items/Flasks/FourFlaskMana9",
+   "tags": [
+    "default",
+    "flask",
+    "mana_flask"
+   ],
+   "availability": "representative_source_base",
+   "veiled_candidates_by_lord": {
+    "kurgal_mod": {
+     "Prefix": [],
+     "Suffix": []
+    },
+    "amanamu_mod": {
+     "Prefix": [],
+     "Suffix": []
+    },
+    "ulaman_mod": {
+     "Prefix": [],
+     "Suffix": []
+    }
+   },
+   "bloodmark_candidates": [],
+   "corruption_candidates": []
+  },
+  {
+   "name": "Thawing Charm",
+   "id": "Metadata/Items/Flasks/FourCharm1",
+   "tags": [
+    "default",
+    "flask",
+    "utility_flask"
+   ],
+   "availability": "representative_source_base",
+   "veiled_candidates_by_lord": {
+    "kurgal_mod": {
+     "Prefix": [],
+     "Suffix": []
+    },
+    "amanamu_mod": {
+     "Prefix": [],
+     "Suffix": []
+    },
+    "ulaman_mod": {
+     "Prefix": [],
+     "Suffix": []
+    }
+   },
+   "bloodmark_candidates": [],
+   "corruption_candidates": []
+  },
+  {
+   "name": "Masterwork Trap",
+   "id": "Metadata/Items/Weapons/TwoHandWeapons/Traps/FourTrap13Endgame",
+   "tags": [
+    "default",
+    "ranged",
+    "thebeast_basetype",
+    "trap",
+    "two_hand_weapon",
+    "twohand",
+    "weapon"
+   ],
+   "availability": "source_base_confirmed_not_trade_checked",
+   "veiled_candidates_by_lord": {
+    "kurgal_mod": {
+     "Prefix": [
+      "AbyssModGenWeaponKurgalPrefixColdPenetration",
+      "AbyssModTrapKurgalPrefixAdditionalTrapCooldown",
+      "AbyssModTrapKurgalPrefixHazardAreaOfEffect"
+     ],
+     "Suffix": [
+      "AbyssModGenWeaponKurgalSuffixAttackCostEfficiency",
+      "AbyssModTrapKurgalSuffixHazardImmobilisationBuildup",
+      "AbyssModTrapKurgalSuffixTrapCooldownRecoveryRate"
+     ]
+    },
+    "amanamu_mod": {
+     "Prefix": [
+      "AbyssModGenWeaponAmanamuPrefixFirePenetration",
+      "AbyssModTrapAmanamuPrefixImpaleEffect",
+      "AbyssModTrapAmanamuPrefixAdditionalImpaleExtractionSurpassingChance"
+     ],
+     "Suffix": [
+      "AbyssModGenWeaponAmanamuSuffixSpiritReservationEfficiency",
+      "AbyssModTrapAmanamuSuffixMaximumImpales",
+      "AbyssModTrapAmanamuSuffixAmbushingSkillImmobilisationBuildup"
+     ]
+    },
+    "ulaman_mod": {
+     "Prefix": [
+      "AbyssModGenWeaponUlamanPrefixLightningPenetration",
+      "AbyssModTrapUlamanPrefixTrapSurpassingRearmChance",
+      "AbyssModTrapUlamanPrefixDamagingAilmentMagnitude"
+     ],
+     "Suffix": [
+      "AbyssModGenWeaponUlamanSuffixSkillCostConvertedToLife",
+      "AbyssModTrapUlamanSuffixTrapLimit",
+      "AbyssModTrapUlamanSuffixAmbushingSkillCriticalHitChance"
+     ]
+    }
+   },
+   "bloodmark_candidates": [
+    "ConquerorsTrapExtractAdditionalImpale1",
+    "ConquerorsQuarterstaffFreezeConsumption1"
+   ],
+   "corruption_candidates": [
+    "CorruptionReducedLocalAttributeRequirements1",
+    "CorruptionLocalIncreasedPhysicalDamagePercent1",
+    "CorruptionLocalAddedFireDamageTwoHand1",
+    "CorruptionLocalAddedColdDamageTwoHand1",
+    "CorruptionLocalAddedLightningDamageTwoHand1",
+    "CorruptionLocalAddedChaosDamageTwoHand1",
+    "CorruptionLocalIncreasedAttackSpeed1",
+    "CorruptionLocalCriticalStrikeMultiplier1",
+    "CorruptionWeaponElementalDamageTwoHand1"
+   ]
+  },
+  {
+   "name": "Mechanised Trap",
+   "id": "Metadata/Items/Weapons/TwoHandWeapons/Traps/FourTrap12Endgame",
+   "tags": [
+    "default",
+    "oriath_basetype",
+    "ranged",
+    "trap",
+    "two_hand_weapon",
+    "twohand",
+    "weapon"
+   ],
+   "availability": "source_base_confirmed_not_trade_checked",
+   "veiled_candidates_by_lord": {
+    "kurgal_mod": {
+     "Prefix": [
+      "AbyssModGenWeaponKurgalPrefixColdPenetration",
+      "AbyssModTrapKurgalPrefixAdditionalTrapCooldown",
+      "AbyssModTrapKurgalPrefixHazardAreaOfEffect"
+     ],
+     "Suffix": [
+      "AbyssModGenWeaponKurgalSuffixAttackCostEfficiency",
+      "AbyssModTrapKurgalSuffixHazardImmobilisationBuildup",
+      "AbyssModTrapKurgalSuffixTrapCooldownRecoveryRate"
+     ]
+    },
+    "amanamu_mod": {
+     "Prefix": [
+      "AbyssModGenWeaponAmanamuPrefixFirePenetration",
+      "AbyssModTrapAmanamuPrefixImpaleEffect",
+      "AbyssModTrapAmanamuPrefixAdditionalImpaleExtractionSurpassingChance"
+     ],
+     "Suffix": [
+      "AbyssModGenWeaponAmanamuSuffixSpiritReservationEfficiency",
+      "AbyssModTrapAmanamuSuffixMaximumImpales",
+      "AbyssModTrapAmanamuSuffixAmbushingSkillImmobilisationBuildup"
+     ]
+    },
+    "ulaman_mod": {
+     "Prefix": [
+      "AbyssModGenWeaponUlamanPrefixLightningPenetration",
+      "AbyssModTrapUlamanPrefixTrapSurpassingRearmChance",
+      "AbyssModTrapUlamanPrefixDamagingAilmentMagnitude"
+     ],
+     "Suffix": [
+      "AbyssModGenWeaponUlamanSuffixSkillCostConvertedToLife",
+      "AbyssModTrapUlamanSuffixTrapLimit",
+      "AbyssModTrapUlamanSuffixAmbushingSkillCriticalHitChance"
+     ]
+    }
+   },
+   "bloodmark_candidates": [
+    "ConquerorsTrapExtractAdditionalImpale1",
+    "ConquerorsQuarterstaffFreezeConsumption1"
+   ],
+   "corruption_candidates": [
+    "CorruptionReducedLocalAttributeRequirements1",
+    "CorruptionLocalIncreasedPhysicalDamagePercent1",
+    "CorruptionLocalAddedFireDamageTwoHand1",
+    "CorruptionLocalAddedColdDamageTwoHand1",
+    "CorruptionLocalAddedLightningDamageTwoHand1",
+    "CorruptionLocalAddedChaosDamageTwoHand1",
+    "CorruptionLocalIncreasedAttackSpeed1",
+    "CorruptionLocalCriticalStrikeMultiplier1",
+    "CorruptionWeaponElementalDamageTwoHand1"
+   ]
+  },
+  {
+   "name": "Lethal Trap",
+   "id": "Metadata/Items/Weapons/TwoHandWeapons/Traps/FourTrap6Endgame",
+   "tags": [
+    "default",
+    "maraketh_basetype",
+    "ranged",
+    "trap",
+    "two_hand_weapon",
+    "twohand",
+    "weapon"
+   ],
+   "availability": "source_base_confirmed_not_trade_checked",
+   "veiled_candidates_by_lord": {
+    "kurgal_mod": {
+     "Prefix": [
+      "AbyssModGenWeaponKurgalPrefixColdPenetration",
+      "AbyssModTrapKurgalPrefixAdditionalTrapCooldown",
+      "AbyssModTrapKurgalPrefixHazardAreaOfEffect"
+     ],
+     "Suffix": [
+      "AbyssModGenWeaponKurgalSuffixAttackCostEfficiency",
+      "AbyssModTrapKurgalSuffixHazardImmobilisationBuildup",
+      "AbyssModTrapKurgalSuffixTrapCooldownRecoveryRate"
+     ]
+    },
+    "amanamu_mod": {
+     "Prefix": [
+      "AbyssModGenWeaponAmanamuPrefixFirePenetration",
+      "AbyssModTrapAmanamuPrefixImpaleEffect",
+      "AbyssModTrapAmanamuPrefixAdditionalImpaleExtractionSurpassingChance"
+     ],
+     "Suffix": [
+      "AbyssModGenWeaponAmanamuSuffixSpiritReservationEfficiency",
+      "AbyssModTrapAmanamuSuffixMaximumImpales",
+      "AbyssModTrapAmanamuSuffixAmbushingSkillImmobilisationBuildup"
+     ]
+    },
+    "ulaman_mod": {
+     "Prefix": [
+      "AbyssModGenWeaponUlamanPrefixLightningPenetration",
+      "AbyssModTrapUlamanPrefixTrapSurpassingRearmChance",
+      "AbyssModTrapUlamanPrefixDamagingAilmentMagnitude"
+     ],
+     "Suffix": [
+      "AbyssModGenWeaponUlamanSuffixSkillCostConvertedToLife",
+      "AbyssModTrapUlamanSuffixTrapLimit",
+      "AbyssModTrapUlamanSuffixAmbushingSkillCriticalHitChance"
+     ]
+    }
+   },
+   "bloodmark_candidates": [
+    "ConquerorsTrapExtractAdditionalImpale1",
+    "ConquerorsQuarterstaffFreezeConsumption1"
+   ],
+   "corruption_candidates": [
+    "CorruptionReducedLocalAttributeRequirements1",
+    "CorruptionLocalIncreasedPhysicalDamagePercent1",
+    "CorruptionLocalAddedFireDamageTwoHand1",
+    "CorruptionLocalAddedColdDamageTwoHand1",
+    "CorruptionLocalAddedLightningDamageTwoHand1",
+    "CorruptionLocalAddedChaosDamageTwoHand1",
+    "CorruptionLocalIncreasedAttackSpeed1",
+    "CorruptionLocalCriticalStrikeMultiplier1",
+    "CorruptionWeaponElementalDamageTwoHand1"
+   ]
+  },
+  {
+   "name": "Heavy Trap",
+   "id": "Metadata/Items/Weapons/TwoHandWeapons/Traps/FourTrap10Endgame",
+   "tags": [
+    "default",
+    "karui_basetype",
+    "ranged",
+    "trap",
+    "two_hand_weapon",
+    "twohand",
+    "weapon"
+   ],
+   "availability": "source_base_confirmed_not_trade_checked",
+   "veiled_candidates_by_lord": {
+    "kurgal_mod": {
+     "Prefix": [
+      "AbyssModGenWeaponKurgalPrefixColdPenetration",
+      "AbyssModTrapKurgalPrefixAdditionalTrapCooldown",
+      "AbyssModTrapKurgalPrefixHazardAreaOfEffect"
+     ],
+     "Suffix": [
+      "AbyssModGenWeaponKurgalSuffixAttackCostEfficiency",
+      "AbyssModTrapKurgalSuffixHazardImmobilisationBuildup",
+      "AbyssModTrapKurgalSuffixTrapCooldownRecoveryRate"
+     ]
+    },
+    "amanamu_mod": {
+     "Prefix": [
+      "AbyssModGenWeaponAmanamuPrefixFirePenetration",
+      "AbyssModTrapAmanamuPrefixImpaleEffect",
+      "AbyssModTrapAmanamuPrefixAdditionalImpaleExtractionSurpassingChance"
+     ],
+     "Suffix": [
+      "AbyssModGenWeaponAmanamuSuffixSpiritReservationEfficiency",
+      "AbyssModTrapAmanamuSuffixMaximumImpales",
+      "AbyssModTrapAmanamuSuffixAmbushingSkillImmobilisationBuildup"
+     ]
+    },
+    "ulaman_mod": {
+     "Prefix": [
+      "AbyssModGenWeaponUlamanPrefixLightningPenetration",
+      "AbyssModTrapUlamanPrefixTrapSurpassingRearmChance",
+      "AbyssModTrapUlamanPrefixDamagingAilmentMagnitude"
+     ],
+     "Suffix": [
+      "AbyssModGenWeaponUlamanSuffixSkillCostConvertedToLife",
+      "AbyssModTrapUlamanSuffixTrapLimit",
+      "AbyssModTrapUlamanSuffixAmbushingSkillCriticalHitChance"
+     ]
+    }
+   },
+   "bloodmark_candidates": [
+    "ConquerorsTrapExtractAdditionalImpale1",
+    "ConquerorsQuarterstaffFreezeConsumption1"
+   ],
+   "corruption_candidates": [
+    "CorruptionReducedLocalAttributeRequirements1",
+    "CorruptionLocalIncreasedPhysicalDamagePercent1",
+    "CorruptionLocalAddedFireDamageTwoHand1",
+    "CorruptionLocalAddedColdDamageTwoHand1",
+    "CorruptionLocalAddedLightningDamageTwoHand1",
+    "CorruptionLocalAddedChaosDamageTwoHand1",
+    "CorruptionLocalIncreasedAttackSpeed1",
+    "CorruptionLocalCriticalStrikeMultiplier1",
+    "CorruptionWeaponElementalDamageTwoHand1"
+   ]
+  },
+  {
+   "name": "Sinister Quarterstaff",
+   "id": "Metadata/Items/Weapons/TwoHandWeapons/Staves/FourQuarterstaff3Endgame",
+   "tags": [
+    "default",
+    "two_hand_weapon",
+    "twohand",
+    "warstaff",
+    "weapon"
+   ],
+   "availability": "source_base_confirmed_not_trade_checked",
+   "veiled_candidates_by_lord": {
+    "kurgal_mod": {
+     "Prefix": [
+      "AbyssModGenWeaponKurgalPrefixColdPenetration",
+      "AbyssModQuarterstaffKurgalPrefixColdDamageFreezeBuildup"
+     ],
+     "Suffix": [
+      "AbyssModGenWeaponKurgalSuffixAttackCostEfficiency",
+      "AbyssModQuarterstaffKurgalSuffixRecoverManaWhenExpendingTenCombo"
+     ]
+    },
+    "amanamu_mod": {
+     "Prefix": [
+      "AbyssModGenWeaponAmanamuPrefixFirePenetration",
+      "AbyssModQuarterstaffAmanamuPrefixFireDamageIgniteMagnitude"
+     ],
+     "Suffix": [
+      "AbyssModGenWeaponAmanamuSuffixSpiritReservationEfficiency",
+      "AbyssModQuarterstaffAmanamuSuffixChanceToGenerateAdditionalCombo"
+     ]
+    },
+    "ulaman_mod": {
+     "Prefix": [
+      "AbyssModGenWeaponUlamanPrefixLightningPenetration",
+      "AbyssModQuarterstaffUlamanPrefixLightningDamageShockMagnitude"
+     ],
+     "Suffix": [
+      "AbyssModGenWeaponUlamanSuffixSkillCostConvertedToLife",
+      "AbyssModQuarterstaffUlamanSuffixRecoverLifeWhenExpendingTenCombo"
+     ]
+    }
+   },
+   "bloodmark_candidates": [
+    "ConquerorsMeleeStrikesSplash1",
+    "ConquerorsQuarterstaffFreezeConsumption1",
+    "ConquerorsQuarterstaffDazeOnHitChance1",
+    "ConquerorsGrantsTriggerIceFragmentsOnHitVsFrozenEnemy1",
+    "ConquerorsGrantsSpendPowerChargeToTriggerMoonbeamOnHit1",
+    "ConquerorsGrantsTriggerSkitteringStoneOnSlam1"
+   ],
+   "corruption_candidates": [
+    "CorruptionReducedLocalAttributeRequirements1",
+    "CorruptionLocalIncreasedPhysicalDamagePercent1",
+    "CorruptionLocalAddedFireDamageTwoHand1",
+    "CorruptionLocalAddedColdDamageTwoHand1",
+    "CorruptionLocalAddedLightningDamageTwoHand1",
+    "CorruptionLocalAddedChaosDamageTwoHand1",
+    "CorruptionLocalIncreasedAttackSpeed1",
+    "CorruptionLocalCriticalStrikeMultiplier1",
+    "CorruptionLocalStunDamageIncrease1",
+    "CorruptionLocalWeaponRangeIncrease1",
+    "CorruptionLocalRageOnHit1",
+    "CorruptionWeaponElementalDamageTwoHand1"
+   ]
+  },
+  {
+   "name": "Dreaming Quarterstaff",
+   "id": "Metadata/Items/Weapons/TwoHandWeapons/Staves/FourQuarterstaff10Endgame",
+   "tags": [
+    "default",
+    "karui_basetype",
+    "two_hand_weapon",
+    "twohand",
+    "warstaff",
+    "weapon"
+   ],
+   "availability": "source_base_confirmed_not_trade_checked",
+   "veiled_candidates_by_lord": {
+    "kurgal_mod": {
+     "Prefix": [
+      "AbyssModGenWeaponKurgalPrefixColdPenetration",
+      "AbyssModQuarterstaffKurgalPrefixColdDamageFreezeBuildup"
+     ],
+     "Suffix": [
+      "AbyssModGenWeaponKurgalSuffixAttackCostEfficiency",
+      "AbyssModQuarterstaffKurgalSuffixRecoverManaWhenExpendingTenCombo"
+     ]
+    },
+    "amanamu_mod": {
+     "Prefix": [
+      "AbyssModGenWeaponAmanamuPrefixFirePenetration",
+      "AbyssModQuarterstaffAmanamuPrefixFireDamageIgniteMagnitude"
+     ],
+     "Suffix": [
+      "AbyssModGenWeaponAmanamuSuffixSpiritReservationEfficiency",
+      "AbyssModQuarterstaffAmanamuSuffixChanceToGenerateAdditionalCombo"
+     ]
+    },
+    "ulaman_mod": {
+     "Prefix": [
+      "AbyssModGenWeaponUlamanPrefixLightningPenetration",
+      "AbyssModQuarterstaffUlamanPrefixLightningDamageShockMagnitude"
+     ],
+     "Suffix": [
+      "AbyssModGenWeaponUlamanSuffixSkillCostConvertedToLife",
+      "AbyssModQuarterstaffUlamanSuffixRecoverLifeWhenExpendingTenCombo"
+     ]
+    }
+   },
+   "bloodmark_candidates": [
+    "ConquerorsMeleeStrikesSplash1",
+    "ConquerorsQuarterstaffFreezeConsumption1",
+    "ConquerorsQuarterstaffDazeOnHitChance1",
+    "ConquerorsGrantsTriggerIceFragmentsOnHitVsFrozenEnemy1",
+    "ConquerorsGrantsSpendPowerChargeToTriggerMoonbeamOnHit1",
+    "ConquerorsGrantsTriggerSkitteringStoneOnSlam1"
+   ],
+   "corruption_candidates": [
+    "CorruptionReducedLocalAttributeRequirements1",
+    "CorruptionLocalIncreasedPhysicalDamagePercent1",
+    "CorruptionLocalAddedFireDamageTwoHand1",
+    "CorruptionLocalAddedColdDamageTwoHand1",
+    "CorruptionLocalAddedLightningDamageTwoHand1",
+    "CorruptionLocalAddedChaosDamageTwoHand1",
+    "CorruptionLocalIncreasedAttackSpeed1",
+    "CorruptionLocalCriticalStrikeMultiplier1",
+    "CorruptionLocalStunDamageIncrease1",
+    "CorruptionLocalWeaponRangeIncrease1",
+    "CorruptionLocalRageOnHit1",
+    "CorruptionWeaponElementalDamageTwoHand1"
+   ]
+  },
+  {
+   "name": "Bolting Quarterstaff",
+   "id": "Metadata/Items/Weapons/TwoHandWeapons/Staves/FourQuarterstaff4Endgame",
+   "tags": [
+    "default",
+    "two_hand_weapon",
+    "twohand",
+    "warstaff",
+    "weapon"
+   ],
+   "availability": "source_base_confirmed_not_trade_checked",
+   "veiled_candidates_by_lord": {
+    "kurgal_mod": {
+     "Prefix": [
+      "AbyssModGenWeaponKurgalPrefixColdPenetration",
+      "AbyssModQuarterstaffKurgalPrefixColdDamageFreezeBuildup"
+     ],
+     "Suffix": [
+      "AbyssModGenWeaponKurgalSuffixAttackCostEfficiency",
+      "AbyssModQuarterstaffKurgalSuffixRecoverManaWhenExpendingTenCombo"
+     ]
+    },
+    "amanamu_mod": {
+     "Prefix": [
+      "AbyssModGenWeaponAmanamuPrefixFirePenetration",
+      "AbyssModQuarterstaffAmanamuPrefixFireDamageIgniteMagnitude"
+     ],
+     "Suffix": [
+      "AbyssModGenWeaponAmanamuSuffixSpiritReservationEfficiency",
+      "AbyssModQuarterstaffAmanamuSuffixChanceToGenerateAdditionalCombo"
+     ]
+    },
+    "ulaman_mod": {
+     "Prefix": [
+      "AbyssModGenWeaponUlamanPrefixLightningPenetration",
+      "AbyssModQuarterstaffUlamanPrefixLightningDamageShockMagnitude"
+     ],
+     "Suffix": [
+      "AbyssModGenWeaponUlamanSuffixSkillCostConvertedToLife",
+      "AbyssModQuarterstaffUlamanSuffixRecoverLifeWhenExpendingTenCombo"
+     ]
+    }
+   },
+   "bloodmark_candidates": [
+    "ConquerorsMeleeStrikesSplash1",
+    "ConquerorsQuarterstaffFreezeConsumption1",
+    "ConquerorsQuarterstaffDazeOnHitChance1",
+    "ConquerorsGrantsTriggerIceFragmentsOnHitVsFrozenEnemy1",
+    "ConquerorsGrantsSpendPowerChargeToTriggerMoonbeamOnHit1",
+    "ConquerorsGrantsTriggerSkitteringStoneOnSlam1"
+   ],
+   "corruption_candidates": [
+    "CorruptionReducedLocalAttributeRequirements1",
+    "CorruptionLocalIncreasedPhysicalDamagePercent1",
+    "CorruptionLocalAddedFireDamageTwoHand1",
+    "CorruptionLocalAddedColdDamageTwoHand1",
+    "CorruptionLocalAddedLightningDamageTwoHand1",
+    "CorruptionLocalAddedChaosDamageTwoHand1",
+    "CorruptionLocalIncreasedAttackSpeed1",
+    "CorruptionLocalCriticalStrikeMultiplier1",
+    "CorruptionLocalStunDamageIncrease1",
+    "CorruptionLocalWeaponRangeIncrease1",
+    "CorruptionLocalRageOnHit1",
+    "CorruptionWeaponElementalDamageTwoHand1"
+   ]
+  },
+  {
+   "name": "Jade Talisman",
+   "id": "Metadata/Items/Weapons/TwoHandWeapons/Talismans/Talisman10Endgame",
+   "tags": [
+    "default",
+    "karui_basetype",
+    "talisman",
+    "two_hand_weapon",
+    "twohand",
+    "weapon"
+   ],
+   "availability": "source_base_confirmed_not_trade_checked",
+   "veiled_candidates_by_lord": {
+    "kurgal_mod": {
+     "Prefix": [
+      "AbyssModGenWeaponKurgalPrefixColdPenetration",
+      "AbyssMod2HMaceKurgalPrefixEmpoweredAttackDamage",
+      "AbyssModTalismanKurgalPrefixWarcriesEmpowerXAdditionalAttacks"
+     ],
+     "Suffix": [
+      "AbyssModGenWeaponKurgalSuffixAttackCostEfficiency",
+      "AbyssMod2HMaceKurgalSuffixWarcryCooldownRecoveryRate",
+      "AbyssModTalismanUlamanSuffixGainXRageOnMeleeHit",
+      "AbyssModTalismanKurgalSuffixCriticalHitChanceAgainstMarkedTargets"
+     ]
+    },
+    "amanamu_mod": {
+     "Prefix": [
+      "AbyssModGenWeaponAmanamuPrefixFirePenetration",
+      "AbyssModBowSpearAmanamuPrefixCompanionDamageAndDamageWithCompanion",
+      "AbyssModTalismanAmanamuPrefixMinionsDealIncreasedDamageIfYouHitRecently"
+     ],
+     "Suffix": [
+      "AbyssModGenWeaponAmanamuSuffixSpiritReservationEfficiency",
+      "AbyssMod2HMaceAmanamuSuffixAdditionalFissureChance",
+      "AbyssModBowSpearAmanamuSuffixCompanionAndLocalAttackSpeed"
+     ]
+    },
+    "ulaman_mod": {
+     "Prefix": [
+      "AbyssModGenWeaponUlamanPrefixLightningPenetration",
+      "AbyssModAllMacesUlamanPrefixMaximumMeleeAttackTotems",
+      "AbyssMod2HMaceUlamanPrefixDamageWhileActiveTotem"
+     ],
+     "Suffix": [
+      "AbyssModGenWeaponUlamanSuffixSkillCostConvertedToLife",
+      "AbyssMod2HMaceUlamanSuffixTotemPlacementSpeed"
+     ]
+    }
+   },
+   "bloodmark_candidates": [
+    "ConquerorsTalismanAllFormsLunarBlessing1",
+    "ConquerorsTalismanAllFormsWalkingCalamity1",
+    "ConquerorsMeleeStrikesSplash1",
+    "ConquerorsGrantsTriggerFleshChunksOnKill1",
+    "ConquerorsGrantsSpendPowerChargeToTriggerMoonbeamOnHit1",
+    "ConquerorsGrantsSpendEnduranceChargeToTriggerCraterOnSlamLanding1",
+    "ConquerorsGrantsTriggerSkitteringStoneOnSlam1"
+   ],
+   "corruption_candidates": [
+    "CorruptionReducedLocalAttributeRequirements1",
+    "CorruptionLocalIncreasedPhysicalDamagePercent1",
+    "CorruptionLocalAddedFireDamageTwoHand1",
+    "CorruptionLocalAddedColdDamageTwoHand1",
+    "CorruptionLocalAddedLightningDamageTwoHand1",
+    "CorruptionLocalAddedChaosDamageTwoHand1",
+    "CorruptionLocalIncreasedAttackSpeed1",
+    "CorruptionLocalCriticalStrikeMultiplier1",
+    "CorruptionWeaponElementalDamageTwoHand1"
+   ]
+  },
+  {
+   "name": "Thunder Talisman",
+   "id": "Metadata/Items/Weapons/TwoHandWeapons/Talismans/Talisman9Endgame",
+   "tags": [
+    "default",
+    "karui_basetype",
+    "talisman",
+    "two_hand_weapon",
+    "twohand",
+    "weapon"
+   ],
+   "availability": "source_base_confirmed_not_trade_checked",
+   "veiled_candidates_by_lord": {
+    "kurgal_mod": {
+     "Prefix": [
+      "AbyssModGenWeaponKurgalPrefixColdPenetration",
+      "AbyssMod2HMaceKurgalPrefixEmpoweredAttackDamage",
+      "AbyssModTalismanKurgalPrefixWarcriesEmpowerXAdditionalAttacks"
+     ],
+     "Suffix": [
+      "AbyssModGenWeaponKurgalSuffixAttackCostEfficiency",
+      "AbyssMod2HMaceKurgalSuffixWarcryCooldownRecoveryRate",
+      "AbyssModTalismanUlamanSuffixGainXRageOnMeleeHit",
+      "AbyssModTalismanKurgalSuffixCriticalHitChanceAgainstMarkedTargets"
+     ]
+    },
+    "amanamu_mod": {
+     "Prefix": [
+      "AbyssModGenWeaponAmanamuPrefixFirePenetration",
+      "AbyssModBowSpearAmanamuPrefixCompanionDamageAndDamageWithCompanion",
+      "AbyssModTalismanAmanamuPrefixMinionsDealIncreasedDamageIfYouHitRecently"
+     ],
+     "Suffix": [
+      "AbyssModGenWeaponAmanamuSuffixSpiritReservationEfficiency",
+      "AbyssMod2HMaceAmanamuSuffixAdditionalFissureChance",
+      "AbyssModBowSpearAmanamuSuffixCompanionAndLocalAttackSpeed"
+     ]
+    },
+    "ulaman_mod": {
+     "Prefix": [
+      "AbyssModGenWeaponUlamanPrefixLightningPenetration",
+      "AbyssModAllMacesUlamanPrefixMaximumMeleeAttackTotems",
+      "AbyssMod2HMaceUlamanPrefixDamageWhileActiveTotem"
+     ],
+     "Suffix": [
+      "AbyssModGenWeaponUlamanSuffixSkillCostConvertedToLife",
+      "AbyssMod2HMaceUlamanSuffixTotemPlacementSpeed"
+     ]
+    }
+   },
+   "bloodmark_candidates": [
+    "ConquerorsTalismanAllFormsLunarBlessing1",
+    "ConquerorsTalismanAllFormsWalkingCalamity1",
+    "ConquerorsMeleeStrikesSplash1",
+    "ConquerorsGrantsTriggerFleshChunksOnKill1",
+    "ConquerorsGrantsSpendPowerChargeToTriggerMoonbeamOnHit1",
+    "ConquerorsGrantsSpendEnduranceChargeToTriggerCraterOnSlamLanding1",
+    "ConquerorsGrantsTriggerSkitteringStoneOnSlam1"
+   ],
+   "corruption_candidates": [
+    "CorruptionReducedLocalAttributeRequirements1",
+    "CorruptionLocalIncreasedPhysicalDamagePercent1",
+    "CorruptionLocalAddedFireDamageTwoHand1",
+    "CorruptionLocalAddedColdDamageTwoHand1",
+    "CorruptionLocalAddedLightningDamageTwoHand1",
+    "CorruptionLocalAddedChaosDamageTwoHand1",
+    "CorruptionLocalIncreasedAttackSpeed1",
+    "CorruptionLocalCriticalStrikeMultiplier1",
+    "CorruptionWeaponElementalDamageTwoHand1"
+   ]
+  },
+  {
+   "name": "Fang Talisman",
+   "id": "Metadata/Items/Weapons/TwoHandWeapons/Talismans/Talisman4Endgame",
+   "tags": [
+    "default",
+    "maraketh_basetype",
+    "talisman",
+    "two_hand_weapon",
+    "twohand",
+    "weapon"
+   ],
+   "availability": "source_base_confirmed_not_trade_checked",
+   "veiled_candidates_by_lord": {
+    "kurgal_mod": {
+     "Prefix": [
+      "AbyssModGenWeaponKurgalPrefixColdPenetration",
+      "AbyssMod2HMaceKurgalPrefixEmpoweredAttackDamage",
+      "AbyssModTalismanKurgalPrefixWarcriesEmpowerXAdditionalAttacks"
+     ],
+     "Suffix": [
+      "AbyssModGenWeaponKurgalSuffixAttackCostEfficiency",
+      "AbyssMod2HMaceKurgalSuffixWarcryCooldownRecoveryRate",
+      "AbyssModTalismanUlamanSuffixGainXRageOnMeleeHit",
+      "AbyssModTalismanKurgalSuffixCriticalHitChanceAgainstMarkedTargets"
+     ]
+    },
+    "amanamu_mod": {
+     "Prefix": [
+      "AbyssModGenWeaponAmanamuPrefixFirePenetration",
+      "AbyssModBowSpearAmanamuPrefixCompanionDamageAndDamageWithCompanion",
+      "AbyssModTalismanAmanamuPrefixMinionsDealIncreasedDamageIfYouHitRecently"
+     ],
+     "Suffix": [
+      "AbyssModGenWeaponAmanamuSuffixSpiritReservationEfficiency",
+      "AbyssMod2HMaceAmanamuSuffixAdditionalFissureChance",
+      "AbyssModBowSpearAmanamuSuffixCompanionAndLocalAttackSpeed"
+     ]
+    },
+    "ulaman_mod": {
+     "Prefix": [
+      "AbyssModGenWeaponUlamanPrefixLightningPenetration",
+      "AbyssModAllMacesUlamanPrefixMaximumMeleeAttackTotems",
+      "AbyssMod2HMaceUlamanPrefixDamageWhileActiveTotem"
+     ],
+     "Suffix": [
+      "AbyssModGenWeaponUlamanSuffixSkillCostConvertedToLife",
+      "AbyssMod2HMaceUlamanSuffixTotemPlacementSpeed"
+     ]
+    }
+   },
+   "bloodmark_candidates": [
+    "ConquerorsTalismanAllFormsLunarBlessing1",
+    "ConquerorsTalismanAllFormsWalkingCalamity1",
+    "ConquerorsMeleeStrikesSplash1",
+    "ConquerorsGrantsTriggerFleshChunksOnKill1",
+    "ConquerorsGrantsSpendPowerChargeToTriggerMoonbeamOnHit1",
+    "ConquerorsGrantsSpendEnduranceChargeToTriggerCraterOnSlamLanding1",
+    "ConquerorsGrantsTriggerSkitteringStoneOnSlam1"
+   ],
+   "corruption_candidates": [
+    "CorruptionReducedLocalAttributeRequirements1",
+    "CorruptionLocalIncreasedPhysicalDamagePercent1",
+    "CorruptionLocalAddedFireDamageTwoHand1",
+    "CorruptionLocalAddedColdDamageTwoHand1",
+    "CorruptionLocalAddedLightningDamageTwoHand1",
+    "CorruptionLocalAddedChaosDamageTwoHand1",
+    "CorruptionLocalIncreasedAttackSpeed1",
+    "CorruptionLocalCriticalStrikeMultiplier1",
+    "CorruptionWeaponElementalDamageTwoHand1"
+   ]
+  },
+  {
+   "name": "Messer",
+   "id": "Metadata/Items/Weapons/OneHandWeapons/OneHandSwords/FourOneHandSword9Endgame",
+   "tags": [
+    "default",
+    "one_hand_weapon",
+    "onehand",
+    "sword",
+    "weapon"
+   ],
+   "availability": "source_base_confirmed_not_trade_checked",
+   "veiled_candidates_by_lord": {
+    "kurgal_mod": {
+     "Prefix": [
+      "AbyssModGenWeaponKurgalPrefixColdPenetration",
+      "AbyssMod1HSwordKurgalPrefixChannelingSkillDamage",
+      "AbyssMod1HSwordKurgalPrefixDamageWhile5BuriedBladesInPresence"
+     ],
+     "Suffix": [
+      "AbyssModGenWeaponKurgalSuffixAttackCostEfficiency",
+      "AbyssMod1HSwordKurgalSuffixChannelingSkillManaCostEfficiency",
+      "AbyssMod1HSwordKurgalSuffixBuriedBladeLimit"
+     ]
+    },
+    "amanamu_mod": {
+     "Prefix": [
+      "AbyssModGenWeaponAmanamuPrefixFirePenetration",
+      "AbyssMod1HSwordAmanamuPrefixAttackDamageWhileSurrounded",
+      "AbyssMod1HSwordAmanamuPrefixSkillFromReadyStanceAreaOfEffect"
+     ],
+     "Suffix": [
+      "AbyssModGenWeaponAmanamuSuffixSpiritReservationEfficiency",
+      "AbyssMod1HSwordAmanamuSuffixSkillFromReadyStanceEchoChance",
+      "AbyssMod1HSwordAmanamuSuffixSurroundedAreaOfEffect"
+     ]
+    },
+    "ulaman_mod": {
+     "Prefix": [
+      "AbyssModGenWeaponUlamanPrefixLightningPenetration",
+      "AbyssMod1HSwordUlamanPrefixSkillFromReadyStanceDamage",
+      "AbyssMod1HSwordUlamanPrefixDamagingAilmentMagnitude"
+     ],
+     "Suffix": [
+      "AbyssModGenWeaponUlamanSuffixSkillCostConvertedToLife",
+      "AbyssMod1HSwordUlamanSuffixDamagingAilmentDuration",
+      "AbyssMod1HSwordUlamanSuffixReadyStanceMovementPenaltyReduction"
+     ]
+    }
+   },
+   "bloodmark_candidates": [
+    "ConquerorsMeleeStrikesSplash1",
+    "ConquerorsGrantsTriggerFleshChunksOnKill1",
+    "ConquerorsGrantsTriggerImpalingBladeOnHeavyStun1"
+   ],
+   "corruption_candidates": [
+    "CorruptionReducedLocalAttributeRequirements1",
+    "CorruptionLocalIncreasedPhysicalDamagePercent1",
+    "CorruptionLocalAddedFireDamage1",
+    "CorruptionLocalAddedColdDamage1",
+    "CorruptionLocalAddedLightningDamage1",
+    "CorruptionLocalAddedChaosDamage1",
+    "CorruptionLocalIncreasedAttackSpeed1",
+    "CorruptionLocalCriticalStrikeMultiplier1",
+    "CorruptionLocalStunDamageIncrease1",
+    "CorruptionLocalWeaponRangeIncrease1",
+    "CorruptionLocalRageOnHit1",
+    "CorruptionWeaponElementalDamage1"
+   ]
+  },
+  {
+   "name": "Molten Shortsword",
+   "id": "Metadata/Items/Weapons/OneHandWeapons/OneHandSwords/FourOneHandSword5Endgame",
+   "tags": [
+    "default",
+    "one_hand_weapon",
+    "onehand",
+    "sword",
+    "weapon"
+   ],
+   "availability": "source_base_confirmed_not_trade_checked",
+   "veiled_candidates_by_lord": {
+    "kurgal_mod": {
+     "Prefix": [
+      "AbyssModGenWeaponKurgalPrefixColdPenetration",
+      "AbyssMod1HSwordKurgalPrefixChannelingSkillDamage",
+      "AbyssMod1HSwordKurgalPrefixDamageWhile5BuriedBladesInPresence"
+     ],
+     "Suffix": [
+      "AbyssModGenWeaponKurgalSuffixAttackCostEfficiency",
+      "AbyssMod1HSwordKurgalSuffixChannelingSkillManaCostEfficiency",
+      "AbyssMod1HSwordKurgalSuffixBuriedBladeLimit"
+     ]
+    },
+    "amanamu_mod": {
+     "Prefix": [
+      "AbyssModGenWeaponAmanamuPrefixFirePenetration",
+      "AbyssMod1HSwordAmanamuPrefixAttackDamageWhileSurrounded",
+      "AbyssMod1HSwordAmanamuPrefixSkillFromReadyStanceAreaOfEffect"
+     ],
+     "Suffix": [
+      "AbyssModGenWeaponAmanamuSuffixSpiritReservationEfficiency",
+      "AbyssMod1HSwordAmanamuSuffixSkillFromReadyStanceEchoChance",
+      "AbyssMod1HSwordAmanamuSuffixSurroundedAreaOfEffect"
+     ]
+    },
+    "ulaman_mod": {
+     "Prefix": [
+      "AbyssModGenWeaponUlamanPrefixLightningPenetration",
+      "AbyssMod1HSwordUlamanPrefixSkillFromReadyStanceDamage",
+      "AbyssMod1HSwordUlamanPrefixDamagingAilmentMagnitude"
+     ],
+     "Suffix": [
+      "AbyssModGenWeaponUlamanSuffixSkillCostConvertedToLife",
+      "AbyssMod1HSwordUlamanSuffixDamagingAilmentDuration",
+      "AbyssMod1HSwordUlamanSuffixReadyStanceMovementPenaltyReduction"
+     ]
+    }
+   },
+   "bloodmark_candidates": [
+    "ConquerorsMeleeStrikesSplash1",
+    "ConquerorsGrantsTriggerFleshChunksOnKill1",
+    "ConquerorsGrantsTriggerImpalingBladeOnHeavyStun1"
+   ],
+   "corruption_candidates": [
+    "CorruptionReducedLocalAttributeRequirements1",
+    "CorruptionLocalIncreasedPhysicalDamagePercent1",
+    "CorruptionLocalAddedFireDamage1",
+    "CorruptionLocalAddedColdDamage1",
+    "CorruptionLocalAddedLightningDamage1",
+    "CorruptionLocalAddedChaosDamage1",
+    "CorruptionLocalIncreasedAttackSpeed1",
+    "CorruptionLocalCriticalStrikeMultiplier1",
+    "CorruptionLocalStunDamageIncrease1",
+    "CorruptionLocalWeaponRangeIncrease1",
+    "CorruptionLocalRageOnHit1",
+    "CorruptionWeaponElementalDamage1"
+   ]
+  },
+  {
+   "name": "Greatsword",
+   "id": "Metadata/Items/Weapons/TwoHandWeapons/TwoHandSwords/FourTwoHandSword16",
+   "tags": [
+    "default",
+    "sword",
+    "thebeast_basetype",
+    "two_hand_weapon",
+    "twohand",
+    "weapon"
+   ],
+   "availability": "source_base_confirmed_not_trade_checked",
+   "veiled_candidates_by_lord": {
+    "kurgal_mod": {
+     "Prefix": [
+      "AbyssModGenWeaponKurgalPrefixColdPenetration",
+      "AbyssMod2HSwordKurgalPrefixChannelingSkillDamage",
+      "AbyssMod2HSwordKurgalPrefixDamageWhile5BuriedBladesInPresence"
+     ],
+     "Suffix": [
+      "AbyssModGenWeaponKurgalSuffixAttackCostEfficiency",
+      "AbyssMod2HSwordKurgalSuffixChannelingSkillManaCostEfficiency",
+      "AbyssMod2HSwordKurgalSuffixBuriedBladeLimit"
+     ]
+    },
+    "amanamu_mod": {
+     "Prefix": [
+      "AbyssModGenWeaponAmanamuPrefixFirePenetration",
+      "AbyssMod2HSwordAmanamuPrefixAttackDamageWhileSurrounded",
+      "AbyssMod2HSwordAmanamuPrefixSkillFromReadyStanceAreaOfEffect"
+     ],
+     "Suffix": [
+      "AbyssModGenWeaponAmanamuSuffixSpiritReservationEfficiency",
+      "AbyssMod2HSwordAmanamuSuffixSkillFromReadyStanceEchoChance",
+      "AbyssMod2HSwordAmanamuSuffixSurroundedAreaOfEffect"
+     ]
+    },
+    "ulaman_mod": {
+     "Prefix": [
+      "AbyssModGenWeaponUlamanPrefixLightningPenetration",
+      "AbyssMod2HSwordUlamanPrefixSkillFromReadyStanceDamage",
+      "AbyssMod2HSwordUlamanPrefixDamagingAilmentMagnitude"
+     ],
+     "Suffix": [
+      "AbyssModGenWeaponUlamanSuffixSkillCostConvertedToLife",
+      "AbyssMod2HSwordUlamanSuffixDamagingAilmentDuration",
+      "AbyssMod2HSwordUlamanSuffixReadyStanceMovementPenaltyReduction"
+     ]
+    }
+   },
+   "bloodmark_candidates": [
+    "ConquerorsSwordVampiricSandDisks1",
+    "ConquerorsMeleeStrikesSplash1",
+    "ConquerorsGrantsTriggerFleshChunksOnKill1",
+    "ConquerorsGrantsTriggerImpalingBladeOnHeavyStun1"
+   ],
+   "corruption_candidates": [
+    "CorruptionReducedLocalAttributeRequirements1",
+    "CorruptionLocalIncreasedPhysicalDamagePercent1",
+    "CorruptionLocalAddedFireDamageTwoHand1",
+    "CorruptionLocalAddedColdDamageTwoHand1",
+    "CorruptionLocalAddedLightningDamageTwoHand1",
+    "CorruptionLocalAddedChaosDamageTwoHand1",
+    "CorruptionLocalIncreasedAttackSpeed1",
+    "CorruptionLocalCriticalStrikeMultiplier1",
+    "CorruptionLocalStunDamageIncrease1",
+    "CorruptionLocalWeaponRangeIncrease1",
+    "CorruptionLocalRageOnHit1",
+    "CorruptionWeaponElementalDamageTwoHand1"
+   ]
+  },
+  {
+   "name": "Balanced Longsword",
+   "id": "Metadata/Items/Weapons/TwoHandWeapons/TwoHandSwords/FourTwoHandSword7Endgame",
+   "tags": [
+    "default",
+    "sword",
+    "two_hand_weapon",
+    "twohand",
+    "weapon"
+   ],
+   "availability": "source_base_confirmed_not_trade_checked",
+   "veiled_candidates_by_lord": {
+    "kurgal_mod": {
+     "Prefix": [
+      "AbyssModGenWeaponKurgalPrefixColdPenetration",
+      "AbyssMod2HSwordKurgalPrefixChannelingSkillDamage",
+      "AbyssMod2HSwordKurgalPrefixDamageWhile5BuriedBladesInPresence"
+     ],
+     "Suffix": [
+      "AbyssModGenWeaponKurgalSuffixAttackCostEfficiency",
+      "AbyssMod2HSwordKurgalSuffixChannelingSkillManaCostEfficiency",
+      "AbyssMod2HSwordKurgalSuffixBuriedBladeLimit"
+     ]
+    },
+    "amanamu_mod": {
+     "Prefix": [
+      "AbyssModGenWeaponAmanamuPrefixFirePenetration",
+      "AbyssMod2HSwordAmanamuPrefixAttackDamageWhileSurrounded",
+      "AbyssMod2HSwordAmanamuPrefixSkillFromReadyStanceAreaOfEffect"
+     ],
+     "Suffix": [
+      "AbyssModGenWeaponAmanamuSuffixSpiritReservationEfficiency",
+      "AbyssMod2HSwordAmanamuSuffixSkillFromReadyStanceEchoChance",
+      "AbyssMod2HSwordAmanamuSuffixSurroundedAreaOfEffect"
+     ]
+    },
+    "ulaman_mod": {
+     "Prefix": [
+      "AbyssModGenWeaponUlamanPrefixLightningPenetration",
+      "AbyssMod2HSwordUlamanPrefixSkillFromReadyStanceDamage",
+      "AbyssMod2HSwordUlamanPrefixDamagingAilmentMagnitude"
+     ],
+     "Suffix": [
+      "AbyssModGenWeaponUlamanSuffixSkillCostConvertedToLife",
+      "AbyssMod2HSwordUlamanSuffixDamagingAilmentDuration",
+      "AbyssMod2HSwordUlamanSuffixReadyStanceMovementPenaltyReduction"
+     ]
+    }
+   },
+   "bloodmark_candidates": [
+    "ConquerorsSwordVampiricSandDisks1",
+    "ConquerorsMeleeStrikesSplash1",
+    "ConquerorsGrantsTriggerFleshChunksOnKill1",
+    "ConquerorsGrantsTriggerImpalingBladeOnHeavyStun1"
+   ],
+   "corruption_candidates": [
+    "CorruptionReducedLocalAttributeRequirements1",
+    "CorruptionLocalIncreasedPhysicalDamagePercent1",
+    "CorruptionLocalAddedFireDamageTwoHand1",
+    "CorruptionLocalAddedColdDamageTwoHand1",
+    "CorruptionLocalAddedLightningDamageTwoHand1",
+    "CorruptionLocalAddedChaosDamageTwoHand1",
+    "CorruptionLocalIncreasedAttackSpeed1",
+    "CorruptionLocalCriticalStrikeMultiplier1",
+    "CorruptionLocalStunDamageIncrease1",
+    "CorruptionLocalWeaponRangeIncrease1",
+    "CorruptionLocalRageOnHit1",
+    "CorruptionWeaponElementalDamageTwoHand1"
+   ]
+  },
+  {
+   "name": "Spiked Spear",
+   "id": "Metadata/Items/Weapons/OneHandWeapons/OneHandSpears/FourSpear7Endgame",
+   "tags": [
+    "default",
+    "one_hand_weapon",
+    "onehand",
+    "spear",
+    "vaal_basetype",
+    "weapon"
+   ],
+   "availability": "source_base_confirmed_not_trade_checked",
+   "veiled_candidates_by_lord": {
+    "kurgal_mod": {
+     "Prefix": [
+      "AbyssModGenWeaponKurgalPrefixColdPenetration",
+      "AbyssModBowSpearKurgalPrefixChanceChainFromTerrain",
+      "AbyssModSpearKurgalPrefixMeleeDamageIfProjectileAttackHitEightSeconds"
+     ],
+     "Suffix": [
+      "AbyssModGenWeaponKurgalSuffixAttackCostEfficiency",
+      "AbyssModBowSpearKurgalSuffixProjectileCriticalHitChanceFar",
+      "AbyssModBowSpearKurgalSuffixImmobilisationBuildup"
+     ]
+    },
+    "amanamu_mod": {
+     "Prefix": [
+      "AbyssModGenWeaponAmanamuPrefixFirePenetration",
+      "AbyssModBowSpearAmanamuPrefixCompanionDamageAndDamageWithCompanion",
+      "AbyssModBowSpearAmanamuPrefixAttackSkillAreaOfEffect"
+     ],
+     "Suffix": [
+      "AbyssModGenWeaponAmanamuSuffixSpiritReservationEfficiency",
+      "AbyssModBowSpearAmanamuSuffixCompanionAndLocalAttackSpeed",
+      "AbyssModBowSpearAmanamuSuffixChancePierceAdditionalTime"
+     ]
+    },
+    "ulaman_mod": {
+     "Prefix": [
+      "AbyssModGenWeaponUlamanPrefixLightningPenetration",
+      "AbyssModBowSpearUlamanPrefixProjectileDamageFar"
+     ],
+     "Suffix": [
+      "AbyssModGenWeaponUlamanSuffixSkillCostConvertedToLife",
+      "AbyssModBowSpearUlamanSuffixChanceForExtraProjectilesWhileMoving",
+      "AbyssModBowSpearUlamanSuffixAttackSpeedLocalAndWithCompanion"
+     ]
+    }
+   },
+   "bloodmark_candidates": [
+    "ConquerorsSpearCorruptedBlood1",
+    "ConquerorsMeleeStrikesSplash1",
+    "ConquerorsGrantsTriggerIceFragmentsOnHitVsFrozenEnemy1",
+    "ConquerorsGrantsSpendPowerChargeToTriggerMoonbeamOnHit1"
+   ],
+   "corruption_candidates": [
+    "CorruptionReducedLocalAttributeRequirements1",
+    "CorruptionLocalIncreasedPhysicalDamagePercent1",
+    "CorruptionLocalAddedFireDamage1",
+    "CorruptionLocalAddedColdDamage1",
+    "CorruptionLocalAddedLightningDamage1",
+    "CorruptionLocalAddedChaosDamage1",
+    "CorruptionLocalIncreasedAttackSpeed1",
+    "CorruptionLocalCriticalStrikeMultiplier1",
+    "CorruptionLocalStunDamageIncrease1",
+    "CorruptionLocalWeaponRangeIncrease1",
+    "CorruptionLocalRageOnHit1",
+    "CorruptionWeaponElementalDamage1"
+   ]
+  },
+  {
+   "name": "Temple Spear",
+   "id": "Metadata/Items/Weapons/OneHandWeapons/OneHandSpears/FourSpear12Endgame",
+   "tags": [
+    "default",
+    "one_hand_weapon",
+    "onehand",
+    "oriath_basetype",
+    "spear",
+    "weapon"
+   ],
+   "availability": "source_base_confirmed_not_trade_checked",
+   "veiled_candidates_by_lord": {
+    "kurgal_mod": {
+     "Prefix": [
+      "AbyssModGenWeaponKurgalPrefixColdPenetration",
+      "AbyssModBowSpearKurgalPrefixChanceChainFromTerrain",
+      "AbyssModSpearKurgalPrefixMeleeDamageIfProjectileAttackHitEightSeconds"
+     ],
+     "Suffix": [
+      "AbyssModGenWeaponKurgalSuffixAttackCostEfficiency",
+      "AbyssModBowSpearKurgalSuffixProjectileCriticalHitChanceFar",
+      "AbyssModBowSpearKurgalSuffixImmobilisationBuildup"
+     ]
+    },
+    "amanamu_mod": {
+     "Prefix": [
+      "AbyssModGenWeaponAmanamuPrefixFirePenetration",
+      "AbyssModBowSpearAmanamuPrefixCompanionDamageAndDamageWithCompanion",
+      "AbyssModBowSpearAmanamuPrefixAttackSkillAreaOfEffect"
+     ],
+     "Suffix": [
+      "AbyssModGenWeaponAmanamuSuffixSpiritReservationEfficiency",
+      "AbyssModBowSpearAmanamuSuffixCompanionAndLocalAttackSpeed",
+      "AbyssModBowSpearAmanamuSuffixChancePierceAdditionalTime"
+     ]
+    },
+    "ulaman_mod": {
+     "Prefix": [
+      "AbyssModGenWeaponUlamanPrefixLightningPenetration",
+      "AbyssModBowSpearUlamanPrefixProjectileDamageFar"
+     ],
+     "Suffix": [
+      "AbyssModGenWeaponUlamanSuffixSkillCostConvertedToLife",
+      "AbyssModBowSpearUlamanSuffixChanceForExtraProjectilesWhileMoving",
+      "AbyssModBowSpearUlamanSuffixAttackSpeedLocalAndWithCompanion"
+     ]
+    }
+   },
+   "bloodmark_candidates": [
+    "ConquerorsSpearCorruptedBlood1",
+    "ConquerorsMeleeStrikesSplash1",
+    "ConquerorsGrantsTriggerIceFragmentsOnHitVsFrozenEnemy1",
+    "ConquerorsGrantsSpendPowerChargeToTriggerMoonbeamOnHit1"
+   ],
+   "corruption_candidates": [
+    "CorruptionReducedLocalAttributeRequirements1",
+    "CorruptionLocalIncreasedPhysicalDamagePercent1",
+    "CorruptionLocalAddedFireDamage1",
+    "CorruptionLocalAddedColdDamage1",
+    "CorruptionLocalAddedLightningDamage1",
+    "CorruptionLocalAddedChaosDamage1",
+    "CorruptionLocalIncreasedAttackSpeed1",
+    "CorruptionLocalCriticalStrikeMultiplier1",
+    "CorruptionLocalStunDamageIncrease1",
+    "CorruptionLocalWeaponRangeIncrease1",
+    "CorruptionLocalRageOnHit1",
+    "CorruptionWeaponElementalDamage1"
+   ]
+  },
+  {
+   "name": "Tawhoan Tower Shield",
+   "id": "Metadata/Items/Armours/Shields/FourShieldStr10Endgame",
+   "tags": [
+    "armour",
+    "default",
+    "karui_basetype",
+    "shield",
+    "str_armour",
+    "str_shield"
+   ],
+   "availability": "source_base_confirmed_not_trade_checked",
+   "veiled_candidates_by_lord": {
+    "kurgal_mod": {
+     "Prefix": [],
+     "Suffix": [
+      "AbyssModArmourJewelleryKurgalSuffixColdChaosResistance",
+      "AbyssModArmourJewelleryKurgalSuffixDexterityAndIntelligence",
+      "AbyssModBodyShieldKurgalSuffixManaRecoup",
+      "AbyssModBodyShieldKurgalSuffixArmourAppliesToChaosDamage",
+      "AbyssModShieldKurgalSuffixFlatManaGainedOnBlock"
+     ]
+    },
+    "amanamu_mod": {
+     "Prefix": [],
+     "Suffix": [
+      "AbyssModArmourJewelleryAmanamuSuffixFireChaosResistance",
+      "AbyssModArmourJewelleryAmanamuSuffixStrengthAndIntelligence",
+      "AbyssModBodyShieldAmanamuSuffixLifeRecoup",
+      "AbyssModBodyShieldAmanamuSuffixReducedCursedEffectSelf",
+      "AbyssModShieldAmanamuSuffixShieldSkillsFullyBreakArmourOnHeavyStun",
+      "AbyssModShieldAmanamuSuffixHeavyStunDecaySelf",
+      "AbyssModShieldAmanamuSuffixAllMaximumResistances"
+     ]
+    },
+    "ulaman_mod": {
+     "Prefix": [],
+     "Suffix": [
+      "AbyssModArmourJewelleryUlamanSuffixLightningChaosResistance",
+      "AbyssModArmourJewelleryUlamanSuffixStrengthAndDexterity",
+      "AbyssModBodyShieldUlamanSuffixHitsAgainstYouReducedCriticalDamage",
+      "AbyssModShieldUlamanSuffixMaximumBlockChance",
+      "AbyssModShieldUlamanSuffixLightningTakenAsPhysAndGlancingWhileActiveBlocking"
+     ]
+    }
+   },
+   "bloodmark_candidates": [
+    "ConquerorsShieldFociAdditionalTotem1",
+    "ConquerorsShieldFociCooldownRecovery1",
+    "ConquerorsShieldMaxBlock1",
+    "ConquerorsShieldFociReducedCritDamageTaken1"
+   ],
+   "corruption_candidates": [
+    "CorruptionLocalIncreasedPhysicalDamageReductionRatingPercent1",
+    "CorruptionReducedLocalAttributeRequirements1",
+    "CorruptionThornsDamageIncrease1",
+    "CorruptionLocalBlockChance1",
+    "CorruptionMaximumBlockChance1",
+    "CorruptionGainLifeOnBlock1",
+    "CorruptionGainManaOnBlock1"
+   ]
+  },
+  {
+   "name": "Blacksteel Crest Shield",
+   "id": "Metadata/Items/Armours/Shields/FourShieldStrInt7Endgame",
+   "tags": [
+    "armour",
+    "crest",
+    "default",
+    "karui_basetype",
+    "shield",
+    "str_int_armour",
+    "str_int_shield"
+   ],
+   "availability": "source_base_confirmed_not_trade_checked",
+   "veiled_candidates_by_lord": {
+    "kurgal_mod": {
+     "Prefix": [],
+     "Suffix": [
+      "AbyssModArmourJewelleryKurgalSuffixColdChaosResistance",
+      "AbyssModArmourJewelleryKurgalSuffixDexterityAndIntelligence",
+      "AbyssModBodyShieldKurgalSuffixManaRecoup",
+      "AbyssModBodyShieldKurgalSuffixElementalEnergyShieldRecoup",
+      "AbyssModBodyShieldKurgalSuffixArmourAppliesToChaosDamage",
+      "AbyssModShieldKurgalSuffixFlatManaGainedOnBlock",
+      "AbyssModShieldKurgalSuffixEnergyShieldRechargeRateBlockedRecently"
+     ]
+    },
+    "amanamu_mod": {
+     "Prefix": [],
+     "Suffix": [
+      "AbyssModArmourJewelleryAmanamuSuffixFireChaosResistance",
+      "AbyssModArmourJewelleryAmanamuSuffixStrengthAndIntelligence",
+      "AbyssModBodyShieldAmanamuSuffixLifeRecoup",
+      "AbyssModBodyShieldAmanamuSuffixReducedCursedEffectSelf",
+      "AbyssModShieldAmanamuSuffixShieldSkillsFullyBreakArmourOnHeavyStun",
+      "AbyssModShieldAmanamuSuffixHeavyStunDecaySelf",
+      "AbyssModShieldAmanamuSuffixAllMaximumResistances"
+     ]
+    },
+    "ulaman_mod": {
+     "Prefix": [],
+     "Suffix": [
+      "AbyssModArmourJewelleryUlamanSuffixLightningChaosResistance",
+      "AbyssModArmourJewelleryUlamanSuffixStrengthAndDexterity",
+      "AbyssModBodyShieldUlamanSuffixHitsAgainstYouReducedCriticalDamage",
+      "AbyssModShieldUlamanSuffixMaximumBlockChance",
+      "AbyssModShieldUlamanSuffixLightningTakenAsPhysAndGlancingWhileActiveBlocking"
+     ]
+    }
+   },
+   "bloodmark_candidates": [
+    "ConquerorsShieldFociAdditionalTotem1",
+    "ConquerorsShieldFociCooldownRecovery1",
+    "ConquerorsShieldMaxBlock1",
+    "ConquerorsShieldFociReducedCritDamageTaken1"
+   ],
+   "corruption_candidates": [
+    "CorruptionLocalIncreasedArmourAndEnergyShield1",
+    "CorruptionReducedLocalAttributeRequirements1",
+    "CorruptionThornsDamageIncrease1",
+    "CorruptionLocalBlockChance1",
+    "CorruptionMaximumBlockChance1",
+    "CorruptionGainLifeOnBlock1",
+    "CorruptionGainManaOnBlock1"
+   ]
+  },
+  {
+   "name": "Deified Crest Shield",
+   "id": "Metadata/Items/Armours/Shields/FourShieldStrInt11",
+   "tags": [
+    "armour",
+    "crest",
+    "default",
+    "shield",
+    "str_int_armour",
+    "str_int_shield",
+    "thebeast_basetype"
+   ],
+   "availability": "source_base_confirmed_not_trade_checked",
+   "veiled_candidates_by_lord": {
+    "kurgal_mod": {
+     "Prefix": [],
+     "Suffix": [
+      "AbyssModArmourJewelleryKurgalSuffixColdChaosResistance",
+      "AbyssModArmourJewelleryKurgalSuffixDexterityAndIntelligence",
+      "AbyssModBodyShieldKurgalSuffixManaRecoup",
+      "AbyssModBodyShieldKurgalSuffixElementalEnergyShieldRecoup",
+      "AbyssModBodyShieldKurgalSuffixArmourAppliesToChaosDamage",
+      "AbyssModShieldKurgalSuffixFlatManaGainedOnBlock",
+      "AbyssModShieldKurgalSuffixEnergyShieldRechargeRateBlockedRecently"
+     ]
+    },
+    "amanamu_mod": {
+     "Prefix": [],
+     "Suffix": [
+      "AbyssModArmourJewelleryAmanamuSuffixFireChaosResistance",
+      "AbyssModArmourJewelleryAmanamuSuffixStrengthAndIntelligence",
+      "AbyssModBodyShieldAmanamuSuffixLifeRecoup",
+      "AbyssModBodyShieldAmanamuSuffixReducedCursedEffectSelf",
+      "AbyssModShieldAmanamuSuffixShieldSkillsFullyBreakArmourOnHeavyStun",
+      "AbyssModShieldAmanamuSuffixHeavyStunDecaySelf",
+      "AbyssModShieldAmanamuSuffixAllMaximumResistances"
+     ]
+    },
+    "ulaman_mod": {
+     "Prefix": [],
+     "Suffix": [
+      "AbyssModArmourJewelleryUlamanSuffixLightningChaosResistance",
+      "AbyssModArmourJewelleryUlamanSuffixStrengthAndDexterity",
+      "AbyssModBodyShieldUlamanSuffixHitsAgainstYouReducedCriticalDamage",
+      "AbyssModShieldUlamanSuffixMaximumBlockChance",
+      "AbyssModShieldUlamanSuffixLightningTakenAsPhysAndGlancingWhileActiveBlocking"
+     ]
+    }
+   },
+   "bloodmark_candidates": [
+    "ConquerorsShieldFociAdditionalTotem1",
+    "ConquerorsShieldFociCooldownRecovery1",
+    "ConquerorsShieldMaxBlock1",
+    "ConquerorsShieldFociReducedCritDamageTaken1"
+   ],
+   "corruption_candidates": [
+    "CorruptionLocalIncreasedArmourAndEnergyShield1",
+    "CorruptionReducedLocalAttributeRequirements1",
+    "CorruptionThornsDamageIncrease1",
+    "CorruptionLocalBlockChance1",
+    "CorruptionMaximumBlockChance1",
+    "CorruptionGainLifeOnBlock1",
+    "CorruptionGainManaOnBlock1"
+   ]
+  },
+  {
+   "name": "Vile Greataxe",
+   "id": "Metadata/Items/Weapons/TwoHandWeapons/TwoHandAxes/FourTwoHandAxe13",
+   "tags": [
+    "axe",
+    "default",
+    "thebeast_basetype",
+    "two_hand_weapon",
+    "twohand",
+    "weapon"
+   ],
+   "availability": "template_only_live_unconfirmed",
+   "veiled_candidates_by_lord": {
+    "kurgal_mod": {
+     "Prefix": [
+      "AbyssModGenWeaponKurgalPrefixColdPenetration"
+     ],
+     "Suffix": [
+      "AbyssModGenWeaponKurgalSuffixAttackCostEfficiency"
+     ]
+    },
+    "amanamu_mod": {
+     "Prefix": [
+      "AbyssModGenWeaponAmanamuPrefixFirePenetration"
+     ],
+     "Suffix": [
+      "AbyssModGenWeaponAmanamuSuffixSpiritReservationEfficiency"
+     ]
+    },
+    "ulaman_mod": {
+     "Prefix": [
+      "AbyssModGenWeaponUlamanPrefixLightningPenetration"
+     ],
+     "Suffix": [
+      "AbyssModGenWeaponUlamanSuffixSkillCostConvertedToLife"
+     ]
+    }
+   },
+   "bloodmark_candidates": [],
+   "corruption_candidates": [
+    "CorruptionReducedLocalAttributeRequirements1",
+    "CorruptionLocalIncreasedPhysicalDamagePercent1",
+    "CorruptionLocalAddedFireDamageTwoHand1",
+    "CorruptionLocalAddedColdDamageTwoHand1",
+    "CorruptionLocalAddedLightningDamageTwoHand1",
+    "CorruptionLocalAddedChaosDamageTwoHand1",
+    "CorruptionLocalIncreasedAttackSpeed1",
+    "CorruptionLocalCriticalStrikeMultiplier1",
+    "CorruptionLocalStunDamageIncrease1",
+    "CorruptionLocalWeaponRangeIncrease1",
+    "CorruptionLocalRageOnHit1",
+    "CorruptionWeaponElementalDamageTwoHand1"
+   ]
+  },
+  {
+   "name": "Abyssal Flail",
+   "id": "Metadata/Items/Weapons/OneHandWeapons/Flails/FourFlail13",
+   "tags": [
+    "default",
+    "flail",
+    "one_hand_weapon",
+    "onehand",
+    "thebeast_basetype",
+    "weapon"
+   ],
+   "availability": "template_only_live_unconfirmed",
+   "veiled_candidates_by_lord": {
+    "kurgal_mod": {
+     "Prefix": [
+      "AbyssModGenWeaponKurgalPrefixColdPenetration"
+     ],
+     "Suffix": [
+      "AbyssModGenWeaponKurgalSuffixAttackCostEfficiency"
+     ]
+    },
+    "amanamu_mod": {
+     "Prefix": [
+      "AbyssModGenWeaponAmanamuPrefixFirePenetration"
+     ],
+     "Suffix": [
+      "AbyssModGenWeaponAmanamuSuffixSpiritReservationEfficiency"
+     ]
+    },
+    "ulaman_mod": {
+     "Prefix": [
+      "AbyssModGenWeaponUlamanPrefixLightningPenetration"
+     ],
+     "Suffix": [
+      "AbyssModGenWeaponUlamanSuffixSkillCostConvertedToLife"
+     ]
+    }
+   },
+   "bloodmark_candidates": [],
+   "corruption_candidates": [
+    "CorruptionReducedLocalAttributeRequirements1",
+    "CorruptionLocalIncreasedPhysicalDamagePercent1",
+    "CorruptionLocalAddedFireDamage1",
+    "CorruptionLocalAddedColdDamage1",
+    "CorruptionLocalAddedLightningDamage1",
+    "CorruptionLocalAddedChaosDamage1",
+    "CorruptionLocalIncreasedAttackSpeed1",
+    "CorruptionLocalCriticalStrikeMultiplier1",
+    "CorruptionLocalStunDamageIncrease1",
+    "CorruptionLocalWeaponRangeIncrease1",
+    "CorruptionLocalRageOnHit1",
+    "CorruptionWeaponElementalDamage1"
+   ]
+  },
+  {
+   "name": "Talon Claw",
+   "id": "Metadata/Items/Weapons/OneHandWeapons/Claws/FourClaw13",
+   "tags": [
+    "claw",
+    "default",
+    "one_hand_weapon",
+    "onehand",
+    "weapon"
+   ],
+   "availability": "template_only_live_unconfirmed",
+   "veiled_candidates_by_lord": {
+    "kurgal_mod": {
+     "Prefix": [
+      "AbyssModGenWeaponKurgalPrefixColdPenetration"
+     ],
+     "Suffix": [
+      "AbyssModGenWeaponKurgalSuffixAttackCostEfficiency"
+     ]
+    },
+    "amanamu_mod": {
+     "Prefix": [
+      "AbyssModGenWeaponAmanamuPrefixFirePenetration"
+     ],
+     "Suffix": [
+      "AbyssModGenWeaponAmanamuSuffixSpiritReservationEfficiency"
+     ]
+    },
+    "ulaman_mod": {
+     "Prefix": [
+      "AbyssModGenWeaponUlamanPrefixLightningPenetration"
+     ],
+     "Suffix": [
+      "AbyssModGenWeaponUlamanSuffixSkillCostConvertedToLife"
+     ]
+    }
+   },
+   "bloodmark_candidates": [],
+   "corruption_candidates": [
+    "CorruptionReducedLocalAttributeRequirements1",
+    "CorruptionLocalIncreasedPhysicalDamagePercent1",
+    "CorruptionLocalAddedFireDamage1",
+    "CorruptionLocalAddedColdDamage1",
+    "CorruptionLocalAddedLightningDamage1",
+    "CorruptionLocalAddedChaosDamage1",
+    "CorruptionLocalIncreasedAttackSpeed1",
+    "CorruptionLocalCriticalStrikeMultiplier1",
+    "CorruptionWeaponElementalDamage1"
+   ]
+  },
+  {
+   "name": "Time-Lost Ruby",
+   "id": "Metadata/Items/Jewels/JewelRadiusStr",
+   "tags": [
+    "default",
+    "jewel",
+    "not_for_sale",
+    "radius_jewel",
+    "str_radius_jewel"
+   ],
+   "availability": "special_jewel_source_required",
+   "veiled_candidates_by_lord": {
+    "kurgal_mod": {
+     "Prefix": [],
+     "Suffix": []
+    },
+    "amanamu_mod": {
+     "Prefix": [],
+     "Suffix": []
+    },
+    "ulaman_mod": {
+     "Prefix": [],
+     "Suffix": []
+    }
+   },
+   "bloodmark_candidates": [],
+   "corruption_candidates": [
+    "CorruptionJewelStrength1",
+    "CorruptionJewelDexterity1",
+    "CorruptionJewelIntelligence1",
+    "CorruptionJewelFireResist1",
+    "CorruptionJewelColdResist1",
+    "CorruptionJewelLightningResist1",
+    "CorruptionJewelChaosResist1",
+    "CorruptionJewelMaimImmunity1",
+    "CorruptionJewelHinderImmunity1",
+    "CorruptionJewelCorruptedBloodImmunity1",
+    "CorruptionJewelBlindImmunity1"
+   ]
+  },
+  {
+   "name": "Time-Lost Emerald",
+   "id": "Metadata/Items/Jewels/JewelRadiusDex",
+   "tags": [
+    "default",
+    "dex_radius_jewel",
+    "jewel",
+    "not_for_sale",
+    "radius_jewel"
+   ],
+   "availability": "special_jewel_source_required",
+   "veiled_candidates_by_lord": {
+    "kurgal_mod": {
+     "Prefix": [],
+     "Suffix": []
+    },
+    "amanamu_mod": {
+     "Prefix": [],
+     "Suffix": []
+    },
+    "ulaman_mod": {
+     "Prefix": [],
+     "Suffix": []
+    }
+   },
+   "bloodmark_candidates": [],
+   "corruption_candidates": [
+    "CorruptionJewelStrength1",
+    "CorruptionJewelDexterity1",
+    "CorruptionJewelIntelligence1",
+    "CorruptionJewelFireResist1",
+    "CorruptionJewelColdResist1",
+    "CorruptionJewelLightningResist1",
+    "CorruptionJewelChaosResist1",
+    "CorruptionJewelMaimImmunity1",
+    "CorruptionJewelHinderImmunity1",
+    "CorruptionJewelCorruptedBloodImmunity1",
+    "CorruptionJewelBlindImmunity1"
+   ]
+  },
+  {
+   "name": "Time-Lost Sapphire",
+   "id": "Metadata/Items/Jewels/JewelRadiusInt",
+   "tags": [
+    "default",
+    "int_radius_jewel",
+    "jewel",
+    "not_for_sale",
+    "radius_jewel"
+   ],
+   "availability": "special_jewel_source_required",
+   "veiled_candidates_by_lord": {
+    "kurgal_mod": {
+     "Prefix": [],
+     "Suffix": []
+    },
+    "amanamu_mod": {
+     "Prefix": [],
+     "Suffix": []
+    },
+    "ulaman_mod": {
+     "Prefix": [],
+     "Suffix": []
+    }
+   },
+   "bloodmark_candidates": [],
+   "corruption_candidates": [
+    "CorruptionJewelStrength1",
+    "CorruptionJewelDexterity1",
+    "CorruptionJewelIntelligence1",
+    "CorruptionJewelFireResist1",
+    "CorruptionJewelColdResist1",
+    "CorruptionJewelLightningResist1",
+    "CorruptionJewelChaosResist1",
+    "CorruptionJewelMaimImmunity1",
+    "CorruptionJewelHinderImmunity1",
+    "CorruptionJewelCorruptedBloodImmunity1",
+    "CorruptionJewelBlindImmunity1"
+   ]
+  },
+  {
+   "name": "Time-Lost Diamond",
+   "id": "Metadata/Items/Jewels/JewelRadiusDiamond",
+   "tags": [
+    "default",
+    "dex_radius_jewel",
+    "int_radius_jewel",
+    "jewel",
+    "not_for_sale",
+    "radius_jewel",
+    "str_radius_jewel"
+   ],
+   "availability": "special_jewel_source_required",
+   "veiled_candidates_by_lord": {
+    "kurgal_mod": {
+     "Prefix": [],
+     "Suffix": []
+    },
+    "amanamu_mod": {
+     "Prefix": [],
+     "Suffix": []
+    },
+    "ulaman_mod": {
+     "Prefix": [],
+     "Suffix": []
+    }
+   },
+   "bloodmark_candidates": [],
+   "corruption_candidates": [
+    "CorruptionJewelStrength1",
+    "CorruptionJewelDexterity1",
+    "CorruptionJewelIntelligence1",
+    "CorruptionJewelFireResist1",
+    "CorruptionJewelColdResist1",
+    "CorruptionJewelLightningResist1",
+    "CorruptionJewelChaosResist1",
+    "CorruptionJewelMaimImmunity1",
+    "CorruptionJewelHinderImmunity1",
+    "CorruptionJewelCorruptedBloodImmunity1",
+    "CorruptionJewelBlindImmunity1"
+   ]
+  },
+  {
+   "name": "Diamond",
+   "id": "Metadata/Items/Jewels/JewelDiamond",
+   "tags": [
+    "default",
+    "dexjewel",
+    "intjewel",
+    "jewel",
+    "not_for_sale",
+    "strjewel"
+   ],
+   "availability": "special_jewel_source_required",
+   "veiled_candidates_by_lord": {
+    "kurgal_mod": {
+     "Prefix": [],
+     "Suffix": []
+    },
+    "amanamu_mod": {
+     "Prefix": [],
+     "Suffix": []
+    },
+    "ulaman_mod": {
+     "Prefix": [],
+     "Suffix": []
+    }
+   },
+   "bloodmark_candidates": [],
+   "corruption_candidates": [
+    "CorruptionJewelStrength1",
+    "CorruptionJewelDexterity1",
+    "CorruptionJewelIntelligence1",
+    "CorruptionJewelFireResist1",
+    "CorruptionJewelColdResist1",
+    "CorruptionJewelLightningResist1",
+    "CorruptionJewelChaosResist1",
+    "CorruptionJewelMaimImmunity1",
+    "CorruptionJewelHinderImmunity1",
+    "CorruptionJewelCorruptedBloodImmunity1",
+    "CorruptionJewelBlindImmunity1"
+   ]
+  },
+  {
+   "name": "Generic Ring",
+   "id": null,
+   "tags": [
+    "ring",
+    "default"
+   ],
+   "availability": "class_fixture",
+   "veiled_candidates_by_lord": {
+    "kurgal_mod": {
+     "Prefix": [
+      "AbyssModRingAmuletKurgalPrefixSpellDamageWhileEnergyShieldFull",
+      "AbyssModRingKurgalPrefixFreezeBuildupIfConsumedPowerCharge"
+     ],
+     "Suffix": [
+      "AbyssModArmourJewelleryKurgalSuffixColdChaosResistance",
+      "AbyssModArmourJewelleryKurgalSuffixDexterityAndIntelligence",
+      "AbyssModRingAmuletKurgalSuffixExposureEffect",
+      "AbyssModRingAmuletKurgalSuffixCooldownRecoveryRate",
+      "AbyssModRingAmuletKurgalSuffixRecoverPercentMaxManaOnKill",
+      "AbyssModRingKurgalSuffixManaLeechAmount"
+     ]
+    },
+    "amanamu_mod": {
+     "Prefix": [
+      "AbyssModRingAmuletAmanamuPrefixRemnantEffect",
+      "AbyssModRingAmuletAmanamuPrefixMinionDamageIfYou'veHitRecently",
+      "AbyssModRingAmanamuPrefixIgniteMagnitudeIfConsumedEnduranceCharge"
+     ],
+     "Suffix": [
+      "AbyssModArmourJewelleryAmanamuSuffixFireChaosResistance",
+      "AbyssModArmourJewelleryAmanamuSuffixStrengthAndIntelligence",
+      "AbyssModRingAmuletAmanamuSuffixSkillEffectDuration",
+      "AbyssModRingAmuletAmanamuSuffixRemnantCollectionRange",
+      "AbyssModRingAmanamuSuffixLifeLeechAmount"
+     ]
+    },
+    "ulaman_mod": {
+     "Prefix": [
+      "AbyssModRingAmuletUlamanPrefixAttackDamageWhileLowLife",
+      "AbyssModRingUlamanPrefixShockMagnitudeIfConsumedFrenzyCharge"
+     ],
+     "Suffix": [
+      "AbyssModArmourJewelleryUlamanSuffixLightningChaosResistance",
+      "AbyssModArmourJewelleryUlamanSuffixStrengthAndDexterity",
+      "AbyssModRingAmuletUlamanSuffixSkillSpeed",
+      "AbyssModRingAmuletUlamanSuffixRecoverPercentMaxLifeOnKill"
+     ]
+    }
+   },
+   "bloodmark_candidates": [
+    "ConquerorsMarakethRingWindSkillLevel1",
+    "ConquerorsMarakethRingEnemyStormElementalResistance1",
+    "ConquerorsMarakethRingSkillSpeedInStorm1",
+    "ConquerorsMarakethRingBreakArmourOnStun1",
+    "ConquerorsMarakethRingReservationEfficiency1"
+   ],
+   "corruption_candidates": [
+    "CorruptionIncreasedMana1",
+    "CorruptionChaosResistance1",
+    "CorruptionLifeRegenerationRate1",
+    "CorruptionManaRegeneration1",
+    "CorruptionAllResistances1",
+    "CorruptionItemFoundRarityIncrease1",
+    "CorruptionAllDamage1",
+    "CorruptionIncreasedSkillSpeed1",
+    "CorruptionCriticalStrikeMultiplier1",
+    "CorruptionStrength1",
+    "CorruptionDexterity1",
+    "CorruptionIntelligence1"
+   ]
+  },
+  {
+   "name": "Generic Amulet",
+   "id": null,
+   "tags": [
+    "amulet",
+    "default"
+   ],
+   "availability": "class_fixture",
+   "veiled_candidates_by_lord": {
+    "kurgal_mod": {
+     "Prefix": [
+      "AbyssModRingAmuletKurgalPrefixSpellDamageWhileEnergyShieldFull",
+      "AbyssModAmuletKurgalPrefixEnergyShieldFromEquippedBody",
+      "AbyssModAmuletKurgalPrefixChanceInvocatedSpellsConsumeHalfEnergy"
+     ],
+     "Suffix": [
+      "AbyssModArmourJewelleryKurgalSuffixColdChaosResistance",
+      "AbyssModArmourJewelleryKurgalSuffixDexterityAndIntelligence",
+      "AbyssModRingAmuletKurgalSuffixExposureEffect",
+      "AbyssModRingAmuletKurgalSuffixCooldownRecoveryRate",
+      "AbyssModRingAmuletKurgalSuffixRecoverPercentMaxManaOnKill",
+      "AbyssModAmuletKurgalSuffixCooldownRecoveryRateCommandSkills",
+      "AbyssModAmuletKurgalSuffixDamageFromManaBeforeLife",
+      "AbyssModAmuletKurgalSuffixQualityofAllSkills"
+     ]
+    },
+    "amanamu_mod": {
+     "Prefix": [
+      "AbyssModRingAmuletAmanamuPrefixRemnantEffect",
+      "AbyssModRingAmuletAmanamuPrefixMinionDamageIfYou'veHitRecently",
+      "AbyssModAmuletAmanamuPrefixArmourFromEquippedBody",
+      "AbyssModAmuletAmanamuPrefixGlobalDefences"
+     ],
+     "Suffix": [
+      "AbyssModArmourJewelleryAmanamuSuffixFireChaosResistance",
+      "AbyssModArmourJewelleryAmanamuSuffixStrengthAndIntelligence",
+      "AbyssModRingAmuletAmanamuSuffixSkillEffectDuration",
+      "AbyssModRingAmuletAmanamuSuffixRemnantCollectionRange",
+      "AbyssModAmuletAmanamuSuffixReducedRequirementEquipmentAndSkill",
+      "AbyssModAmuletAmanamuSuffixAuraMagnitude"
+     ]
+    },
+    "ulaman_mod": {
+     "Prefix": [
+      "AbyssModRingAmuletUlamanPrefixAttackDamageWhileLowLife",
+      "AbyssModAmuletUlamanPrefixEvasionRatingFromEquippedBody",
+      "AbyssModAmuletUlamanPrefixGlobalDeflectionRating",
+      "AbyssModAmuletUlamanPrefixChanceToNotConsumeGlory"
+     ],
+     "Suffix": [
+      "AbyssModArmourJewelleryUlamanSuffixLightningChaosResistance",
+      "AbyssModArmourJewelleryUlamanSuffixStrengthAndDexterity",
+      "AbyssModRingAmuletUlamanSuffixSkillSpeed",
+      "AbyssModRingAmuletUlamanSuffixRecoverPercentMaxLifeOnKill",
+      "AbyssModAmuletUlamanSuffixHeraldReservationEfficiency",
+      "AbyssModAmuletUlamanSuffixGlobalLevelOfSkillGems"
+     ]
+    }
+   },
+   "bloodmark_candidates": [
+    "ConquerorsAmuletUnleash1",
+    "ConquerorsAmuletImpurty1",
+    "ConquerorsAmuletSpellslinger1",
+    "ConquerorsAmuletSigilOfPower1",
+    "ConquerorsAmuletBloodGroundBoost1",
+    "ConquerorsAmuletOpeningStrikeLeech1",
+    "ConquerorsAmuletBlindOnWarcry1",
+    "ConquerorsAmuletGainDarknessChaosSkills1",
+    "ConquerorsAmuletWarcrySkillLevels1"
+   ],
+   "corruption_candidates": [
+    "CorruptionLifeLeech1",
+    "CorruptionManaLeech1",
+    "CorruptionMaximumElementalResistance1",
+    "CorruptionAllResistances1",
+    "CorruptionItemFoundRarityIncrease1",
+    "CorruptionGlobalSkillGemLevel1",
+    "CorruptionStrength1",
+    "CorruptionDexterity1",
+    "CorruptionIntelligence1",
+    "CorruptionLifeFlaskChargeGeneration1",
+    "CorruptionManaFlaskChargeGeneration1",
+    "CorruptionCharmChargeGeneration1"
+   ]
+  },
+  {
+   "name": "Generic ES Body Armour",
+   "id": null,
+   "tags": [
+    "int_armour",
+    "armour",
+    "body_armour",
+    "default"
+   ],
+   "availability": "class_fixture",
+   "veiled_candidates_by_lord": {
+    "kurgal_mod": {
+     "Prefix": [],
+     "Suffix": [
+      "AbyssModArmourJewelleryKurgalSuffixColdChaosResistance",
+      "AbyssModArmourJewelleryKurgalSuffixDexterityAndIntelligence",
+      "AbyssModBodyShieldKurgalSuffixManaRecoup",
+      "AbyssModBodyArmourKurgalSuffixDamageTakenFromManaBeforeLife"
+     ]
+    },
+    "amanamu_mod": {
+     "Prefix": [],
+     "Suffix": [
+      "AbyssModArmourJewelleryAmanamuSuffixFireChaosResistance",
+      "AbyssModArmourJewelleryAmanamuSuffixStrengthAndIntelligence",
+      "AbyssModBodyShieldAmanamuSuffixReducedCursedEffectSelf",
+      "AbyssModBodyArmourAmanamuSuffixSpiritReservationEfficiency"
+     ]
+    },
+    "ulaman_mod": {
+     "Prefix": [],
+     "Suffix": [
+      "AbyssModArmourJewelleryUlamanSuffixLightningChaosResistance",
+      "AbyssModArmourJewelleryUlamanSuffixStrengthAndDexterity",
+      "AbyssModBodyShieldUlamanSuffixHitsAgainstYouReducedCriticalDamage"
+     ]
+    }
+   },
+   "bloodmark_candidates": [
+    "ConquerorsBodyArmourWitheringPresence1",
+    "ConquerorsBodyArmourHeartOfIce1",
+    "ConquerorsBodyArmourImmuneToCorruptedBlood1",
+    "ConquerorsBodyArmourManaRecoupFromEle1",
+    "ConquerorsBodyArmourGainLifeAsEnergyShield1"
+   ],
+   "corruption_candidates": [
+    "CorruptionLocalIncreasedEnergyShieldPercent1",
+    "CorruptionReducedLocalAttributeRequirements1",
+    "CorruptionAdditionalPhysicalDamageReduction1",
+    "CorruptionDamageTakenGainedAsLife1",
+    "CorruptionDamageTakenGainedAsMana1",
+    "CorruptionMaximumElementalResistance1",
+    "CorruptionIncreasedLife1",
+    "CorruptionThornsDamageIncrease1",
+    "CorruptionChaosResistance1"
+   ]
+  },
+  {
+   "name": "Generic ES Boots",
+   "id": null,
+   "tags": [
+    "int_armour",
+    "armour",
+    "boots",
+    "default"
+   ],
+   "availability": "class_fixture",
+   "veiled_candidates_by_lord": {
+    "kurgal_mod": {
+     "Prefix": [],
+     "Suffix": [
+      "AbyssModArmourJewelleryKurgalSuffixColdChaosResistance",
+      "AbyssModArmourJewelleryKurgalSuffixDexterityAndIntelligence",
+      "AbyssModBootsAndBeltKurgalSuffixReducedBleedDurationSelf",
+      "AbyssModBootsKurgalSuffixManaCostEfficiencyDodgeRolledRecently",
+      "AbyssModBootsKurgalSuffixManaRegenerationStationary"
+     ]
+    },
+    "amanamu_mod": {
+     "Prefix": [],
+     "Suffix": [
+      "AbyssModArmourJewelleryAmanamuSuffixFireChaosResistance",
+      "AbyssModArmourJewelleryAmanamuSuffixStrengthAndIntelligence",
+      "AbyssModBootsAndBeltAmanamuSuffixReducedIgniteDuration",
+      "AbyssModBootsAmanamuSuffixReducedPotencyOfSlows",
+      "AbyssModBootsAmanamuSuffixDodgeRollDistance"
+     ]
+    },
+    "ulaman_mod": {
+     "Prefix": [],
+     "Suffix": [
+      "AbyssModArmourJewelleryUlamanSuffixLightningChaosResistance",
+      "AbyssModArmourJewelleryUlamanSuffixStrengthAndDexterity",
+      "AbyssModBootsAndBeltUlamanSuffixReducedPoisonDurationSelf",
+      "AbyssModBootsUlamanSuffixCorruptedBloodImmunity",
+      "AbyssModBootsUlamanSuffixLifeRegenMoving"
+     ]
+    }
+   },
+   "bloodmark_candidates": [
+    "ConquerorsBootsDecompose1",
+    "ConquerorsBootsImmuneToChill1",
+    "ConquerorsBootsImmuneToFreeze1"
+   ],
+   "corruption_candidates": [
+    "CorruptionLocalIncreasedEnergyShieldPercent1",
+    "CorruptionReducedLocalAttributeRequirements1",
+    "CorruptionFireResistance1",
+    "CorruptionColdResistance1",
+    "CorruptionLightningResistance1",
+    "CorruptionMaximumLightningResistance1",
+    "CorruptionMovementVelocity1",
+    "CorruptionIncreasedStunThreshold1",
+    "CorruptionIncreasedFreezeThreshold1",
+    "CorruptionSlowPotency1"
+   ]
+  }
+ ],
+ "assertions": [
+  {
+   "id": "ring_Kurgal_P_candidate_count",
+   "actual": 2,
+   "expected": 2,
+   "pass": true
+  },
+  {
+   "id": "ring_Kurgal_P_fullES_is_present",
+   "actual": true,
+   "expected": true,
+   "pass": true
+  },
+  {
+   "id": "ring_Kurgal_P_contains_no_Amanamu",
+   "actual": false,
+   "expected": false,
+   "pass": true
+  },
+  {
+   "id": "every_candidate_id_in_correct_table",
+   "actual": true,
+   "expected": true,
+   "pass": true
+  },
+  {
+   "id": "bloodmark_allzero_never_in_candidates",
+   "actual": false,
+   "expected": false,
+   "pass": true
+  },
+  {
+   "id": "coin_ordinary_tags_not_queried",
+   "actual": false,
+   "expected": false,
+   "pass": true
+  },
+  {
+   "id": "essence_opulence_target_is_suffix",
+   "actual": "Suffix",
+   "expected": "Suffix",
+   "pass": true
+  },
+  {
+   "id": "prefix_rarity_distinct_group_from_suffix",
+   "actual": true,
+   "expected": true,
+   "pass": true
+  },
+  {
+   "id": "essence_sorcery_has_only_wand_staff",
+   "actual": [
+    "Staff",
+    "Wand"
+   ],
+   "expected": [
+    "Staff",
+    "Wand"
+   ],
+   "pass": true
+  },
+  {
+   "id": "sanguar_target_ordinary_disabled",
+   "actual": true,
+   "expected": true,
+   "pass": true
+  },
+  {
+   "id": "bloodbound_target_ordinary_disabled",
+   "actual": true,
+   "expected": true,
+   "pass": true
+  },
+  {
+   "id": "gem_level_triplet_group_count",
+   "actual": 3,
+   "expected": 3,
+   "pass": true
+  },
+  {
+   "id": "rune_rows_have_bonded_or_base_stats",
+   "actual": true,
+   "expected": true,
+   "pass": true
+  }
+ ],
+ "verification": {
+  "passed": 13,
+  "total": 13,
+  "live_game": 0,
+  "market": 0
+ }
+}
