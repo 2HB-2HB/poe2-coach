@@ -1,0 +1,4159 @@
+{
+  "schema_version": "0.1-research",
+  "as_of": "2026-12-28 KST",
+  "patch": "1.0.1",
+  "status": "initial_research_snapshot; not production recipes, game/simulator replay not yet verified",
+  "scope": "all currently available gear, multiple roles and budget bands; no Chayula-only restriction; missing latest examples marked",
+  "source_count": 91,
+  "template_count": 15,
+  "route_count": 91,
+  "observed_or_creator_route_count": 30,
+  "validation": {
+    "rule_source_ids": [
+      "official_1_0",
+      "official_1_0_1",
+      "db_coronation",
+      "db_desecrate",
+      "db_fracture",
+      "db_floor",
+      "db_essences",
+      "db_forgemark",
+      "db_sanctify"
+    ],
+    "rules": [
+      "현재 1.0.1과 이전 리그 구분. 방향 대관식/연금술, 상위 소멸 등 획득 중단 징조 및 삭제된 합성/재조합 경로 자동 사용 금지.",
+      "접사 최대치, base class, item level, rarity, implicit/crafted/fracture/desecrated/corrupted, prefix/suffix, mod group 및 실제 재료 요구조건 확인.",
+      "미확인 exact odds·옵션명 번역·최신 시세는 null. 스크린샷 요구레벨과 ilvl 구분. weight 증가를 확정으로 표시하지 않음.",
+      "상위/완벽 엑잘·카오스·제왕 minimum modifier level35/50; 등급에 맞는 항목군 예외 확인. 모든 family tiers가 제외되면 최고 가능한 family tier 예외 가능. 태그/가중 계산 시 모델과 DB 교차 검증.",
+      "일반 rare 3P3S, 일반 rare jewel 2P2S, magic flask/charm 1P1S; 특수 베이스 허용 규칙 따로.",
+      "일반 단일 desecrated; 빈자리 추가와 풀 접사 랜덤 삭제 구분. Kurgal 계열 보장은 특정 후보 보장이 아님. Echoes와 Light+Annul은 단계별 유효 조건.",
+      "분열 orb ≥4 분열 가능한 접사, desecrated 제외; ordinary 3+훼손 1 경로 금지. 표식은 정해진 모드를 랜덤 교체하며 결과 fracture가 확정된 목표가 아님; 한 재련 세션.",
+      "합금/에센스 crafted 제한 기본 1, 공인된 Astrid 예외는 정확한 base/socket 및 현재 적용 조건 확인. 희생 옵션이 1개가 아니면 특정 줄 삭제 확정으로 표시 금지.",
+      "축성·타락·재련은 불가역 위험. 분열된 스킬 축성으로 수치 증가 가정 금지. 여분에서 먼저 검증. 품질·소켓·Divine과 순서 및 가능성 확인.",
+      "현재 1.0.1 반지 damage mod occurrence 및 cast/amulet 가중 변경은 확률 상대 변화, 50%p/25%p 아님. 낮은 티어 일부 수치 변경과 T1 구분.",
+      "주얼의 Potent/Ancient Potent Contempt cap 증가 자체 fractured 모드로 일반 5유효줄 가정 금지. Raw Bloodstone Sevira 미출시. Refined catalysts는 jewel, 일반은 jewellery.",
+      "각 목표의 가치=Pob2 skill별 지속 DPS/생존/ES/저항/Spirit/mana/movement 등. 빌드 역할 별 mod relevance; 단순 숫자 합산 금지."
+    ],
+    "cost_model": {
+      "currency_price": "live current league Currency Exchange or trade, timestamped; missing=null, not zero",
+      "p": "conditional outcome from eligible weighted pool incl blocking/floor, or null if not measured",
+      "independent_loop": "if fixed p and independent with identical start after failure: E[tries]=1/p; P(success at least once in n)=1-(1-p)^n; E[cost] = success_path_cost + (1-p)/p * cost_of_failed_cycle; only if conditions met",
+      "branching": "multi-state branches expected cost include base, materials, recovery, resale, probability of terminal loss; if unknown use scenario ranges not invented probability",
+      "stop": "compare expected net cost, tail risk, spare gear and budget versus buy; explicit protect must_keep from optional targets."
+    },
+    "integration": "Existing 43 recipes kept untouched; catalog is research evidence only. Current _pool min floor and exception, desecrate outcome distribution, must_keep vs must/nice, legacy availability, cost timestamp, exact item IDs mandatory. Never automatically use these prose rules on user's live item until verified by independent Claude and simulator."
+  },
+  "budget_policy": {
+    "description": "등급은 가격 고정 구간이 아니라 아이템 목표와 위험 한도. 동일 역할 아래 단계별 옵션 선택식을 별도로 검증한다. 아래는 코치 계산의 기본 정책으로 실제 가격/확률 및 개별 trade는 실시간 샘플 필요.",
+    "stages": [
+      {
+        "id": "low",
+        "label": "저자본",
+        "rule": "필수 1~2옵션 + 유효 보조 1~2줄, 3~4 유효줄 목표. 매물과 제작 1회 비용을 우선 비교. 고가 표식·축성·좋은 줄 삭제 금지.",
+        "steps": [
+          "저가 거래 또는 마법 1P1S 선택",
+          "확정 에센스 지원 여부 확인",
+          "빈자리 엑잘/멈춤"
+        ],
+        "stop": "필수 충족, 실전 T15 진입에 충분하면 유지"
+      },
+      {
+        "id": "mid",
+        "label": "중자본",
+        "rule": "필수 상위 티어 + 보조 2~3줄, 4~5 유효줄. 반제품 및 목표 훼손 하나를 비교. 현재 아이템을 지우지 않는 경로 우선.",
+        "steps": [
+          "단일 필수 고티어/가격 좋은 2~3유효 반제품",
+          "방향 엑잘 또는 안전 훼손",
+          "실패 시 차선품 매각 또는 중단"
+        ],
+        "stop": "추가 제작 기대비용이 동등 완제품 교체가보다 크면 중단"
+      },
+      {
+        "id": "high",
+        "label": "고자본",
+        "rule": "목표 접두/접미까지 5~6 유효줄; 확률·실패 처리와 예산을 명시. 보호 옵션은 분열 등 합법적 고정 활용. 특수 옵션은 실제 빌드에 필요한 경우만.",
+        "steps": [
+          "고레벨 베이스, 분열/비분열 목적 비교",
+          "면 제한 카오스/엑잘 또는 특수 합금·훼손",
+          "저수치/실패 복구 비용 포함, 필요시 재련 여분"
+        ],
+        "stop": "필수 손실 확률 허용 안 되면 현재 완성품 보존"
+      },
+      {
+        "id": "mirror",
+        "label": "미러급 후보",
+        "rule": "해당 빌드 최상위 6유효, 각 수치 및 특수효과·품질·소켓·축성의 실제 영향 검증. 미러 가능 상태와 시장 거래 비교. 미러급 여부는 외부 매물/실제 PoB 계산 전 단정 금지.",
+        "steps": [
+          "동일 base·ilvl·스킬·부위별 완성 목표",
+          "각 RNG 단계의 비용/확률/복구/매각 수익",
+          "최종 PoB DPS, 생존, 자원, 티어 및 거래 매물 비교"
+        ],
+        "stop": "리스크나 기대비용이 한도를 넘거나 실제 개선이 미미하면 완제품 구매/미러 서비스 비교"
+      }
+    ],
+    "role_priorities": {
+      "wand": "P 스킬 레벨>주문 피해 증폭·빌드 피해; S 시전속도>유효 치명/위축/능력치; 차율라만 카오스·위축 특화. 초반 3 유효, 중반 4~5, 고자본 6, 고가 +1 합금/축성 후보.",
+      "staff": "P 스킬/증폭, S cast/crit/빌드별 특수. 피해 분열은 고가, 스킬 비분열 축성 경로와 비용 비교.",
+      "attack_weapon": "실제 스킬 계산 기준 PDPS/EDPS, 스킬레벨, AS, 치명. 저가 높은 base DPS/필수 1~2, 중가 유효 flat+%/속도, 고가 추가 혼합/스킬, 미러는 로컬 수치 및 특수 옵션.",
+      "body": "생존 부족 보완. 생명/ES/회피/방어도/Spirit 중 필수 선택, P3 제한. S 저항/deflect. 저가 방어+2저항, 중가 2방어+저항, 고가 3방어 또는 Spirit 조합, 미러 수치/특수 재련.",
+      "helmet": "빌드 필수 스킬 또는 방어/생명, 저항; 저가 3유효, 중가 4유효, 고가 특수 minion/rarity + 5~6유효, 미러 실제 ES/소환 실효 검증.",
+      "gloves": "공격은 flat/스킬/AS, 주문은 ES/시전/빌드별 규칙; 저가 2~3유효, 중가 3~4, 고가 5~6, 미러 특수 +2와 좋은 flat 보존.",
+      "boots": "이속 최우선; 25~30% 진입, 30%+생존/저항 중급, 35%+5~6유효 고급, 미러는 수치/희귀도/특수·실제 이동속도.",
+      "ring": "피해 유형별 증가 주문 vs flat 공격. 저가 1딜+1~2저항, 중가 딜2+저항2, 고가 딜+또는 생존/희귀도 3P3S, 미러 특수 베이스/촉매/훼손.",
+      "amulet": "스킬/정신력/주 능력치 필수, low +2 또는 필요한 Spirit, mid +3/3~4유효, high +3/5~6유효, mirror 품질/축성 +4/+5는 해당 태그 조건에서만.",
+      "belt": "호신부 슬롯/생명·마나/저항 필수. 저가 3유효, 중가 4~5, high 6 및 충전 특화, 미러 특수 Genesis/혈표식 별도.",
+      "focus": "스킬+1 및 ES/증폭, 저항/시전; 저가 +1+2유효, 중가 +1+3~4, 고가 +1+증폭+ES+3S, 미러 특수와 수치 비교.",
+      "shield": "막기·방어 유형/생명/저항. 3/4/5~6유효 단계, 특수 처리 별도.",
+      "quiver": "활 damage/스킬·flat/AS/치명. 비용 대비 실제 주스킬 DPS; 3~4/4~5/5~6유효 및 최고 수치.",
+      "jewel": "최대 4 일반 모드. low 2~3유효, mid 3유효 고수치, high 4유효, mirror 전용 특수 socket/유효 수치; 일괄 6줄 목표 금지.",
+      "utility": "마법 flask/charm 2개 접사; 등급별 적정 base/수치·품질이며 희귀화나 6줄 가정 금지. Waystone은 수익성 및 위험 필터.",
+      "unique": "고유 매물 및 특수 효과만; 일반 budget 3~6 affix 모델 미적용."
+    }
+  },
+  "sources": [
+    {
+      "id": "official_1_0",
+      "date": "2026-12-11",
+      "evidence": "official",
+      "url": "https://pathofexile2.com/community/post/683/comment/1569",
+      "note": "정식 출시 패치: 주문 레벨, 피해 증폭, 재련, 분열 조건, 품질"
+    },
+    {
+      "id": "official_1_0_1",
+      "date": "2026-12-24 전후",
+      "evidence": "official",
+      "url": "https://pathofexile2.com/community/post/24252",
+      "note": "1.0.1: 반지 피해 가중치·시전속도·낮은 티어 수치 등"
+    },
+    {
+      "id": "db_coronation",
+      "date": "2025-08 (0.3.0)",
+      "evidence": "official_patch_mirror",
+      "url": "https://poe2db.tw/us/Version_0.3.0",
+      "note": "대관식·상위 소멸·연금술 방향 징조 획득 중단"
+    },
+    {
+      "id": "db_omen",
+      "date": "2026-12-28 확인",
+      "evidence": "game_data",
+      "url": "https://poe2db.tw/us/Omen",
+      "note": "징조 실제 효과"
+    },
+    {
+      "id": "db_floor",
+      "date": "2026-12-28 확인",
+      "evidence": "game_data",
+      "url": "https://poe2db.tw/Minimum_Modifier_Level",
+      "note": "최소 속성레벨 예외"
+    },
+    {
+      "id": "db_essences",
+      "date": "2026-12-28 확인",
+      "evidence": "game_data",
+      "url": "https://poe2db.tw/us/Essence",
+      "note": "에센스·합금 적용 유형/효과"
+    },
+    {
+      "id": "db_desecrate",
+      "date": "2026-12-28 확인",
+      "evidence": "game_data",
+      "url": "https://poe2db.tw/us/Desecrated_Modifiers",
+      "note": "뼈·훼손·군주 후보·빛·메아리"
+    },
+    {
+      "id": "db_forgemark",
+      "date": "2026-12-28 확인",
+      "evidence": "game_data",
+      "url": "https://poe2db.tw/us/Forgemarks",
+      "note": "재련 표식·피의 표식·분열 제한"
+    },
+    {
+      "id": "db_sanctify",
+      "date": "2026-12-28 확인",
+      "evidence": "game_data",
+      "url": "https://poe2db.tw/Sanctified_Items",
+      "note": "축성 78~122% 범위 및 완료 제한"
+    },
+    {
+      "id": "db_fracture",
+      "date": "2026-12-28 확인",
+      "evidence": "game_data",
+      "url": "https://poe2db.tw/us/Fractured_Modifiers",
+      "note": "분열/재련"
+    },
+    {
+      "id": "db_ring",
+      "date": "1.0.1 / 12-28 확인",
+      "evidence": "game_data_view",
+      "url": "https://poe2.labutin.gg/mods/rings/",
+      "note": "반지별 옵션 티어·레벨"
+    },
+    {
+      "id": "db_wand",
+      "date": "1.0.1 / 12-28 확인",
+      "evidence": "game_data_view",
+      "url": "https://poe2.labutin.gg/mods/wands/",
+      "note": "마법봉 옵션"
+    },
+    {
+      "id": "db_body",
+      "date": "1.0.1 / 12-28 확인",
+      "evidence": "game_data_view",
+      "url": "https://poe2.labutin.gg/mods/body-armours/",
+      "note": "갑옷 방어 유형별 후보"
+    },
+    {
+      "id": "guide_generic",
+      "date": "2026-12-12",
+      "evidence": "current_guide",
+      "url": "https://brandon-van-zyl.github.io/poe2-crafting-guide/",
+      "note": "1.0 검증 범용 제작 가이드"
+    },
+    {
+      "id": "guide_attack",
+      "date": "2026-12-12",
+      "evidence": "current_guide",
+      "url": "https://brandon-van-zyl.github.io/poe2-crafting-guide/recipes/weapon-attack/",
+      "note": "무기 물리/원소/공속/스킬"
+    },
+    {
+      "id": "guide_caster",
+      "date": "2026-12-12",
+      "evidence": "current_guide",
+      "url": "https://brandon-van-zyl.github.io/poe2-crafting-guide/recipes/weapon-caster/",
+      "note": "자연 스킬 레벨 또는 에센스 시작"
+    },
+    {
+      "id": "guide_armour",
+      "date": "2026-12-12",
+      "evidence": "current_guide",
+      "url": "https://brandon-van-zyl.github.io/poe2-crafting-guide/recipes/armour/",
+      "note": "방어구 공통"
+    },
+    {
+      "id": "guide_jewellery",
+      "date": "2026-12-12",
+      "evidence": "current_guide",
+      "url": "https://brandon-van-zyl.github.io/poe2-crafting-guide/recipes/jewellery/",
+      "note": "장신구 저자본/촉매"
+    },
+    {
+      "id": "beginner_live",
+      "date": "2026-12-27 전후",
+      "evidence": "source_index_only",
+      "url": "https://www.youtube.com/watch?v=OtxgbJ6Mf58",
+      "note": "최근 실연 소개의 색인 확인; 영상 전체 미검증"
+    },
+    {
+      "id": "wand_practice",
+      "date": "2026-12-23",
+      "evidence": "current_simulator_guide",
+      "url": "https://sekhemasandbox.com/guides/chaos-spell-wand/",
+      "note": "+4→축성 +5 연습"
+    },
+    {
+      "id": "staff_mirror",
+      "date": "2026-12-26 전후",
+      "evidence": "creator_report",
+      "url": "https://mobalytics.gg/poe-2/profile/animeprincess/guides/1-0-mirror-tier-caster-staff-crafting-guide-5-all-spells",
+      "note": "미러급 지팡이 실제 제작자: 피해 분열, 스킬, 훼손, 접미"
+    },
+    {
+      "id": "staff_chaos",
+      "date": "2026-12-28 확인 (당일)",
+      "evidence": "creator_report",
+      "url": "https://www.reddit.com/r/pathofexile2crafting/comments/1yuvqv5/end_game_ed_contagion_staff/",
+      "note": "카오스 지팡이 실전, 위축/합금/분열; 150D 본인 보고, 운이 좋았음"
+    },
+    {
+      "id": "wand_campaign",
+      "date": "2026-12-21 전후",
+      "evidence": "creator_report",
+      "url": "https://www.reddit.com/r/pathofexile2crafting/comments/1yo7hcm/started_to_craft_for_the_first_time_in_poe2/",
+      "note": "마법 +3 카오스→상위 마법 에센스→접미 두 줄→접두 훼손"
+    },
+    {
+      "id": "chayula",
+      "date": "2026-12-22",
+      "evidence": "creator_report",
+      "url": "https://gall.dcinside.com/mgallery/board/view/?id=poe2&no=494050&page=1",
+      "note": "절망 차율라 실착용, 제작 절차 전체는 아님"
+    },
+    {
+      "id": "attack_cases",
+      "date": "2026-12-20 게시/12-25 개정",
+      "evidence": "creator_summary",
+      "url": "https://exilesbase.com/blog/poe2-weapon-crafting-1-0",
+      "note": "실제 공격 무기 창작자 사례 모음; 원본/요약/추산 구분"
+    },
+    {
+      "id": "dagger_element",
+      "date": "2026-12-22 원본/12-23 정리",
+      "evidence": "creator_summary",
+      "url": "https://poexile.com/news/2026-12-22-kingpinuwu-double-desecrate/",
+      "note": "KingPinUwU 원소 단검 8회 중 3 유효 보고; 이중 훼손/재련 순서"
+    },
+    {
+      "id": "dagger_video",
+      "date": "2026-12-22",
+      "evidence": "source_index_only",
+      "url": "https://www.youtube.com/watch?v=rA08humMt0Y",
+      "note": "위 단검 원본 영상"
+    },
+    {
+      "id": "dagger_phys",
+      "date": "2026-12-28 확인 (당일)",
+      "evidence": "source_index_only",
+      "url": "https://www.youtube.com/watch?v=nzqnuB6cTZo",
+      "note": "800 pDPS 단검 영상; 전체 단계 미검증"
+    },
+    {
+      "id": "trap_actual",
+      "date": "2026-12-27",
+      "evidence": "creator_report",
+      "url": "https://www.reddit.com/r/PathOfExile2/comments/1yu7urv/genuinely_the_first_good_item_i_created_in_poe_2/",
+      "note": "Amphora +4 덫, %물리, 쿨다운, 훼손; 일부 명칭 미확인"
+    },
+    {
+      "id": "trap_video",
+      "date": "1.0 / 12-28 확인",
+      "evidence": "source_index_only",
+      "url": "https://www.youtube.com/watch?v=bqGpejpYzo0",
+      "note": "덫 물리 제작 영상 색인"
+    },
+    {
+      "id": "weapon_element",
+      "date": "2026-12-20",
+      "evidence": "creator_summary",
+      "url": "https://poexile.com/news/2026-12-20-4easy-elemental-weapon/",
+      "note": "4Easy 원소 무기 가성비 사례"
+    },
+    {
+      "id": "spear",
+      "date": "2026-12-24",
+      "evidence": "creator_summary",
+      "url": "https://exile.codex-wiki.com/learn/early-league-profit-crafting/",
+      "note": "창 저가 제작; 성공률/호가 추산 별도"
+    },
+    {
+      "id": "quarterstaff",
+      "date": "1.0 / 12-28 확인",
+      "evidence": "current_guide",
+      "url": "https://poexile.com/crafting/items/quarterstaves/",
+      "note": "육척봉 범용"
+    },
+    {
+      "id": "quiver",
+      "date": "1.0 / 12-28 확인",
+      "evidence": "current_guide",
+      "url": "https://poexile.com/crafting/items/quivers/",
+      "note": "화살통 데이터 기반 경로"
+    },
+    {
+      "id": "focus",
+      "date": "1.0 / 12-28 확인",
+      "evidence": "current_guide",
+      "url": "https://poexile.com/crafting/items/foci/",
+      "note": "집중구"
+    },
+    {
+      "id": "focus_data",
+      "date": "2026-12-25 / 1.0.1.2.2",
+      "evidence": "game_data_view",
+      "url": "https://ninthskygames.com/en/poe2/items/foci/mod-calculator",
+      "note": "집중구 현재 수치"
+    },
+    {
+      "id": "shield",
+      "date": "1.0 / 12-28 확인",
+      "evidence": "current_guide",
+      "url": "https://poexile.com/crafting/items/shields/",
+      "note": "방패 클래스별"
+    },
+    {
+      "id": "body_evasion",
+      "date": "2026-12-22 전후",
+      "evidence": "creator_summary",
+      "url": "https://poexile.com/crafting/items/body-armour/",
+      "note": "ChibaTTV 회피 3000+ 및 방어도, ES 사례 표기"
+    },
+    {
+      "id": "body_evasion_video",
+      "date": "2026-12-22 전후",
+      "evidence": "source_index_only",
+      "url": "https://www.youtube.com/watch?v=giriVDMU3eY",
+      "note": "ChibaTTV 순수회피 실연"
+    },
+    {
+      "id": "body_es_video",
+      "date": "2026-12-22~23",
+      "evidence": "source_index_only",
+      "url": "https://www.youtube.com/watch?v=WAHMnu37mkg",
+      "note": "ChibaTTV 순수 보호막 실연"
+    },
+    {
+      "id": "body_armour_old",
+      "date": "2026-12-15",
+      "evidence": "creator_summary",
+      "url": "https://poexile.com/crafting/methods/warlord-cuirass-three-resistances/",
+      "note": "Arkk 순수 방어도+원소방어 적용"
+    },
+    {
+      "id": "body_armour_latest",
+      "date": "2026-12-27",
+      "evidence": "source_index_only",
+      "url": "https://www.youtube.com/watch?v=prQjetKypAA",
+      "note": "SaVeQ 방어도 3000+ 최신 색인, 단계 미검증"
+    },
+    {
+      "id": "body_heart",
+      "date": "2026-12-22 개정",
+      "evidence": "creator_guide",
+      "url": "https://mobalytics.gg/poe-2/guides/cold-spellcaster-es-body-armour-heart-of-ice-crafting-guide",
+      "note": "정신력/ES/혈액단조 스킬: 중단/재련 실패 사례"
+    },
+    {
+      "id": "body_high_old",
+      "date": "2026-12-26 개정",
+      "evidence": "older_adapted",
+      "url": "https://guides-factory.com/guides/poe2-body-armour-crafting-guide",
+      "note": "원래 0.5 사례, 1.0 변경 요약; 구 가격 무효"
+    },
+    {
+      "id": "body_data",
+      "date": "1.0 / 12-28 확인",
+      "evidence": "game_data_view",
+      "url": "https://guides.craftman.dev/poe2/1.0/crafting/body-armours/",
+      "note": "방어 유형/기초 아이템"
+    },
+    {
+      "id": "helmet_es",
+      "date": "2026-12-15",
+      "evidence": "creator_summary",
+      "url": "https://poexile.com/crafting/methods/energy-shield-helmets-for-profit/",
+      "note": "Fre drik ES/희귀도/저항"
+    },
+    {
+      "id": "helmet_video",
+      "date": "2026-12-22",
+      "evidence": "source_index_only",
+      "url": "https://www.youtube.com/watch?v=vFxVxARGLug",
+      "note": "482 ES + 이중 희귀도 사례 색인"
+    },
+    {
+      "id": "helmet_minion",
+      "date": "2026-12-23 이후",
+      "evidence": "worked_plan",
+      "url": "https://poe2fun.com/guides/poe2-minion-helmet-crafting-guide",
+      "note": "+2 소환수/ES/점유효율 실제 매물 기반 계획, 실작 미확인"
+    },
+    {
+      "id": "paintmaster",
+      "date": "2026-12-14~20 개정",
+      "evidence": "creator_guide",
+      "url": "https://mobalytics.gg/poe-2/profile/paintmaster/guides/recoup-chronomancer-gear-crafting-guide",
+      "note": "갑옷/투구/장갑/신발/집중구/반지 등 실제 제작자"
+    },
+    {
+      "id": "glove_melee_boot",
+      "date": "2026-12-25 실연/12-26 요약",
+      "evidence": "creator_summary",
+      "url": "https://exilesbase.com/blog/poe2-boots-gloves-crafting-1-0",
+      "note": "+2 근접 장갑/30% 이동 신발 분열·재련"
+    },
+    {
+      "id": "glove_projectile",
+      "date": "2026-12-21",
+      "evidence": "creator_guide",
+      "url": "https://mobalytics.gg/poe-2/profile/animeprincess/guides/2-projectile-gloves-crafting-guide-spark-ice-shot-and-lightning-arrow-poe-2-1-0",
+      "note": "+2 투사체 장갑, Kolr's Hunt"
+    },
+    {
+      "id": "glove_flat",
+      "date": "2026-12-23 이후",
+      "evidence": "worked_plan",
+      "url": "https://poe2fun.com/guides/poe2-attack-gloves-crafting-guide",
+      "note": "공격 피해 장갑, 매물 기반 마지막 빈 슬롯"
+    },
+    {
+      "id": "boots_practice",
+      "date": "2026-12-23",
+      "evidence": "current_simulator_guide",
+      "url": "https://sekhemasandbox.com/guides/movement-speed-boots/",
+      "note": "35% 이속/희귀도"
+    },
+    {
+      "id": "boots_guide",
+      "date": "2026-12-12",
+      "evidence": "current_guide",
+      "url": "https://brandon-van-zyl.github.io/poe2-crafting-guide/recipes/boots/",
+      "note": "이속+저항+생명"
+    },
+    {
+      "id": "boots_gamble",
+      "date": "2026-12-21 전후",
+      "evidence": "source_index_only",
+      "url": "https://www.youtube.com/watch?v=suI64YlQ21g",
+      "note": "부패의 징조 저비용 도박와 고급 루트 색인"
+    },
+    {
+      "id": "ring_rarity",
+      "date": "2026-12-25 영상/12-26 검토",
+      "evidence": "creator_summary",
+      "url": "https://poexile.com/news/2026-12-25-seoks-rarity-ring/",
+      "note": "석쓰 희귀도 금 반지, 물리 촉매·쿠르갈·메아리"
+    },
+    {
+      "id": "ring_rarity_video",
+      "date": "2026-12-25",
+      "evidence": "source_index_only",
+      "url": "https://www.youtube.com/watch?v=iH72wb61BYQ",
+      "note": "한국 제작 원본"
+    },
+    {
+      "id": "ring_attack",
+      "date": "2026-12-14",
+      "evidence": "creator_guide",
+      "url": "https://unstoppablepoe.com/en/guides/craft-rings/",
+      "note": "공격 반지 flat/촉매/재련 실제 창작자"
+    },
+    {
+      "id": "ring_res",
+      "date": "1.0 / 12-28 확인",
+      "evidence": "current_guide",
+      "url": "https://poexile.com/crafting/items/rings/",
+      "note": "마나/생명/저항"
+    },
+    {
+      "id": "ring_mana_latest",
+      "date": "2026-12-27",
+      "evidence": "source_index_only",
+      "url": "https://www.youtube.com/watch?v=cyyPq0E-uFE",
+      "note": "mana stacking, 단계 미검증"
+    },
+    {
+      "id": "ring_ele_latest",
+      "date": "2026-12-25",
+      "evidence": "source_index_only",
+      "url": "https://www.youtube.com/watch?v=irpacXI7A48",
+      "note": "원소 공격 반지, 단계 미검증"
+    },
+    {
+      "id": "genesis",
+      "date": "2026-12-24",
+      "evidence": "current_guide",
+      "url": "https://devilcatpoe.com/en/leagues/breach-genesis-tree",
+      "note": "균열 창세기 나무의 전용 풀"
+    },
+    {
+      "id": "breach_old_invalid",
+      "date": "기존 가이드 / 1.0 무효 경고",
+      "evidence": "older_adapted",
+      "url": "https://mobalytics.gg/poe-2/guides/attack-breach-ring-craft",
+      "note": "동질화·품질 분열 제거 등 구형 단계 금지"
+    },
+    {
+      "id": "amulet_spell",
+      "date": "2026-12-18",
+      "evidence": "creator_guide",
+      "url": "https://mobalytics.gg/poe-2/profile/animeprincess/guides/1-0-endgame-spellcaster-amulet-crafting-guide",
+      "note": "스킬/품질·정신력·촉매 실제 경로"
+    },
+    {
+      "id": "amulet_melee",
+      "date": "2026-12-27 전후",
+      "evidence": "creator_report",
+      "url": "https://www.reddit.com/r/PathOfExile2/comments/1yuv7z6/first_5_melee_skills_amulet_craft_success/",
+      "note": "+5 근접 목걸이 실제 축성"
+    },
+    {
+      "id": "amulet_proj",
+      "date": "2026-12-21~22",
+      "evidence": "creator_summary",
+      "url": "https://exile.codex-wiki.com/guides/poe-2-1-0-insane-amulet-crafting-tech-that-made-me-400/",
+      "note": "SaVeQ 투사체 목걸이 재련"
+    },
+    {
+      "id": "amulet_data",
+      "date": "2026-12-28 확인",
+      "evidence": "game_data",
+      "url": "https://poe2db.tw/us/Amulets",
+      "note": "스킬별 태그·후보; 투사체 태그 별도 검증"
+    },
+    {
+      "id": "belt_res",
+      "date": "2026-12-15",
+      "evidence": "creator_summary",
+      "url": "https://poexile.com/news/2026-12-15-saveq-50d-simple-crafts/",
+      "note": "SaVeQ 저항 벨트"
+    },
+    {
+      "id": "belt_basic",
+      "date": "2026-12-13",
+      "evidence": "creator_guide",
+      "url": "https://unstoppablepoe.com/en/guides/craft-belts/",
+      "note": "저자본 벨트"
+    },
+    {
+      "id": "belt_minion",
+      "date": "2026-12-20~21",
+      "evidence": "creator_summary",
+      "url": "https://exile.codex-wiki.com/guides/poe2-how-i-made-500-divines-crafting-minion-belts-with-new",
+      "note": "Genesis/Splash/Sevira 혈액표식 소환수 벨트"
+    },
+    {
+      "id": "jewel_ex",
+      "date": "2026-12-26 개정",
+      "evidence": "older_adapted",
+      "url": "https://guides-factory.com/guides/poe2-jewel-crafting-guide",
+      "note": "최신 규칙 참고, 과거 매출 실증 아님"
+    },
+    {
+      "id": "jewel_guide",
+      "date": "2026-12-12",
+      "evidence": "current_guide",
+      "url": "https://brandon-van-zyl.github.io/poe2-crafting-guide/recipes/jewels/",
+      "note": "일반 주얼"
+    },
+    {
+      "id": "jewel_data",
+      "date": "2026-12-28 확인",
+      "evidence": "game_data",
+      "url": "https://poe2db.tw/us/Jewels",
+      "note": "주얼 종류·험악 슬롯"
+    },
+    {
+      "id": "jewel_craft",
+      "date": "1.0 / 12-28 확인",
+      "evidence": "current_guide",
+      "url": "https://poexile.com/crafting/items/jewels/",
+      "note": "주얼 조합"
+    },
+    {
+      "id": "utility",
+      "date": "2026-12-12",
+      "evidence": "current_guide",
+      "url": "https://brandon-van-zyl.github.io/poe2-crafting-guide/uniques/other-crafting/",
+      "note": "플라스크·호신부 등"
+    },
+    {
+      "id": "flask",
+      "date": "2026-12-28 확인",
+      "evidence": "game_data",
+      "url": "https://poe2db.tw/us/Flasks",
+      "note": "플라스크 등급/접사"
+    },
+    {
+      "id": "charm",
+      "date": "2026-12-28 확인",
+      "evidence": "game_data",
+      "url": "https://poe2db.tw/us/Charms",
+      "note": "호신부 종류"
+    },
+    {
+      "id": "waystone",
+      "date": "2026-12-12",
+      "evidence": "current_guide",
+      "url": "https://brandon-van-zyl.github.io/poe2-crafting-guide/endgame/waystones/",
+      "note": "경로석 제작과 지도별 위험"
+    },
+    {
+      "id": "vertex",
+      "date": "2026-12-28 확인",
+      "evidence": "game_data",
+      "url": "https://poe2db.tw/kr/The_Vertex",
+      "note": "최정점 변형/바알 함양"
+    },
+    {
+      "id": "doedre",
+      "date": "2026-12-28 확인",
+      "evidence": "game_data",
+      "url": "https://poe2db.tw/kr/Doedres_Tenure",
+      "note": "고유 장갑"
+    },
+    {
+      "id": "windscream",
+      "date": "2026-12-28 확인",
+      "evidence": "game_data",
+      "url": "https://poe2db.tw/kr/Windscream",
+      "note": "고유 신발"
+    },
+    {
+      "id": "forged_catalyst",
+      "date": "2026-12-28 확인",
+      "evidence": "game_data",
+      "url": "https://poe2db.tw/us/Fractured_Modifiers",
+      "note": "균열 에센스 희귀 고정/재련 제한"
+    },
+    {
+      "id": "local_ring",
+      "date": "2026-12-27",
+      "evidence": "user_observed",
+      "url": null,
+      "note": "사용자 제공 스크린샷 4→5→6, 실제 엑잘 종류/비용은 미확인"
+    },
+    {
+      "id": "sihan_jewel",
+      "date": "2026-12-27 (12-25 영상)",
+      "evidence": "creator_summary",
+      "url": "https://poexile.com/news/2026-12-25-sihan-cheap-jewel/",
+      "note": "5개 시도, 필수옵션 보존 실패 포함, 약 3D 보고"
+    },
+    {
+      "id": "sihan_video",
+      "date": "2026-12-25",
+      "evidence": "creator_video",
+      "url": "https://www.youtube.com/watch?v=mjU4sNpqk1E",
+      "note": "저렴한 4유효 주얼 원 사례"
+    },
+    {
+      "id": "potent_contempt_change",
+      "date": "2026-12-08",
+      "evidence": "creator_patch_summary",
+      "url": "https://poexile.com/news/2026-12-08-hexxat-crafting-changes/",
+      "note": "Potent/Ancient Potent Contempt 변경; +1 cap 자체 fractured"
+    },
+    {
+      "id": "bloodstone_sevira",
+      "date": "2026-12-28 확인",
+      "evidence": "current_db",
+      "url": "https://poe2db.tw/us/Bloodstone_of_Sevira",
+      "note": "Not in game"
+    },
+    {
+      "id": "adorned",
+      "date": "2026-12-28 확인",
+      "evidence": "current_db",
+      "url": "https://poe2db.tw/us/The_Adorned",
+      "note": "타락 마법/희귀 주얼 효과, Sinister 제외"
+    },
+    {
+      "id": "cultivation",
+      "date": "2026-12-28 확인",
+      "evidence": "current_db",
+      "url": "https://poe2db.tw/Vaal_Cultivation_Orb",
+      "note": "Vaal unique의 기존 타락 상태 조건"
+    },
+    {
+      "id": "catalysts_current",
+      "date": "2026-12-28 확인",
+      "evidence": "current_db",
+      "url": "https://poe2db.tw/Catalysts",
+      "note": "일반 catalyst jewellery, Refined catalyst jewel"
+    },
+    {
+      "id": "forge_video",
+      "date": "2026-12-28 검색",
+      "evidence": "creator_video",
+      "url": "https://www.youtube.com/watch?v=0PH-XgzJAP4",
+      "note": "재련 표식 시연, 시청 전체 정밀 전사 미검증"
+    }
+  ],
+  "templates": [
+    {
+      "id": "M1",
+      "name": "마법 베이스 + 에센스",
+      "risk": "low until fill",
+      "pre": [
+        "정상/마법, 해당 에센스 적용 가능",
+        "1P1S를 확인, 목표 옵션군 중복 금지",
+        "에센스가 어느 쪽을 추가하는지와 빈자리 확인"
+      ],
+      "steps": [
+        "좋은 필수 한 줄 마법 구매 또는 진화+확장",
+        "상위/일반 에센스로 희귀화하여 지정 옵션 추가",
+        "잘못 붙은 경우 같은 방법 재사용 가능 여부 검토; 희귀화 후 일반 에센스 불가",
+        "방향 엑잘로 필요 면 채움, 훼손용 마지막 자리 예약"
+      ],
+      "fail": "가치 낮은 베이스면 판매/새 베이스; 보호 옵션이 있는 희귀에서는 삭제 무작정 금지",
+      "guarantee": "에센스가 지정한 옵션만; 다른 추후 옵션은 RNG",
+      "sources": [
+        "guide_generic",
+        "db_essences"
+      ]
+    },
+    {
+      "id": "M2",
+      "name": "희귀 반제품 구매 → 추가/마지막 슬롯",
+      "risk": "low if legal free slot",
+      "pre": [
+        "빈 접두/접미 존재",
+        "타락·축성 여부 확인",
+        "기존 보존 옵션 식별"
+      ],
+      "steps": [
+        "반제품 vs 완제품·비용 비교",
+        "목표 면에 일반/상위/완벽 엑잘, 필요시 방향 징조",
+        "마지막 1자리 훼손 또는 합법적인 마무리",
+        "완료 또는 차선 목표면 중단"
+      ],
+      "fail": "풀 접사에서 무작위 재료 사용 금지; M4/M5/M8 조건 검토",
+      "guarantee": "빈자리에 추가하는 경우 기존 접사 유지; 원하는 추가 옵션 RNG",
+      "sources": [
+        "guide_generic",
+        "guide_jewellery",
+        "db_omen"
+      ]
+    },
+    {
+      "id": "M3",
+      "name": "분열 고정 + 반복 카오스",
+      "risk": "high initial, lower for protected affix",
+      "pre": [
+        "희귀, 분열 가능 옵션 4개 이상",
+        "이미 분열/표식 여부 및 허용 상태 확인",
+        "최종 축성할 수치라면 스킬 레벨을 고정하지 않는 선택 고려"
+      ],
+      "steps": [
+        "희귀 4개 분열가능 줄 확보; 원하는 숫자 신성 작업 후 분열",
+        "분열 성공 전 다른 줄 고정되면 해당 계획 중단/판매",
+        "고정 옵션 활용하여 나머지 줄 정리, 카오스 반복",
+        "섞인 면 보호가 중요하면 M4/M5"
+      ],
+      "fail": "분열 실패는 되돌릴 수 없으며 다른 베이스 필요",
+      "guarantee": "선택 분열 아님; 분열된 줄 보존",
+      "sources": [
+        "official_1_0",
+        "db_fracture",
+        "staff_mirror"
+      ]
+    },
+    {
+      "id": "M4",
+      "name": "면 제한 카오스/소멸/엑잘 + 절사",
+      "risk": "depends on actual candidates",
+      "pre": [
+        "제거될 모든 후보의 mod level 및 보호 여부 파악",
+        "방향은 제거/추가 중 정확히 어느 쪽을 제한하는지 별도 적용",
+        "양면 빈자리 여부 확인"
+      ],
+      "steps": [
+        "일반 소멸/카오스와 방향 제약의 제거 후보 비교",
+        "절사는 최저 속성 레벨의 제거 가능 줄 전부 확인; 보호 줄 포함·불명일 땐 추천하지 않음",
+        "공격/방어 등 원하는 추가 면은 빈자리/그룹까지 검사",
+        "실제 결과 재복사 후 다음 행동 계산"
+      ],
+      "fail": "원하는 줄이 제거되면 중단 후 목적 재설정; 삭제 확률과 새 옵션 확률을 분리",
+      "guarantee": "방향/최저 레벨 규칙이지 원하는 옵션 보장 아님",
+      "sources": [
+        "db_omen",
+        "db_floor",
+        "staff_mirror"
+      ]
+    },
+    {
+      "id": "M5",
+      "name": "빈자리 훼손 → 공개 → 재시도",
+      "risk": "low for existing lines only if proper slot open",
+      "pre": [
+        "일반 희귀, 훼손 이미 없음",
+        "종류별 뼈(해당 장착 슬롯)",
+        "원하는 면에 빈 자리, ilvl/군주 후보 확인"
+      ],
+      "steps": [
+        "면을 정해야 하면 좌/우 강령술, 올바른 뼈",
+        "검은 피/군왕/군주 징조는 해당 군주 계열 랜덤 보장, 원하는 줄/세 후보 전부 보장 아님",
+        "영혼의 우물에서 3후보 중 선택, 메아리는 공개 단계 1회 리롤",
+        "실패 확정 후 빛+소멸로 훼손 줄만 지우고 재시도"
+      ],
+      "fail": "훼손/표식 기존 존재·풀 슬롯이면 차단 또는 삭제 위험 따로 표시; 모드가 확정된 후 메아리 적용 금지",
+      "guarantee": "빈 슬롯에서 기존 줄 유지, 공개 선택과 원하는 줄의 등장 분리",
+      "sources": [
+        "db_desecrate",
+        "db_omen",
+        "staff_mirror"
+      ]
+    },
+    {
+      "id": "M6",
+      "name": "합금/완벽·타락 에센스 선택 교체",
+      "risk": "random replacement among eligible",
+      "pre": [
+        "희귀, crafted count 제한; Astrid 추가 crafted는 유효 소켓 필요",
+        "목표 그룹 충돌 없음",
+        "추가될 면에 빈자리 또는 제거될 동일 면 확인"
+      ],
+      "steps": [
+        "보존하고 싶은 면의 반대쪽 제거 방향 징조 활용 검토",
+        "올바른 합금/에센스 지정 옵션을 추가하며 eligible 후보 하나 제거",
+        "가능한 유효 옵션 제거 후보가 여러 개면 전부 표시",
+        "추가 후 모든 조건 재확인"
+      ],
+      "fail": "앞선 좋은 줄을 잃으면 해당 루트에서 멈추거나 복구 비용 재평가",
+      "guarantee": "새 줄 종류 확정, 제거는 무작위; 유효 후보 하나일 때만 특정 제거 확정",
+      "sources": [
+        "db_essences",
+        "db_omen",
+        "official_1_0"
+      ]
+    },
+    {
+      "id": "M7",
+      "name": "촉매 가중 엑잘",
+      "risk": "weighted RNG",
+      "pre": [
+        "장신구 및 촉매 해당 태그·정확한 대상군 검증",
+        "가중 엑잘 조합과 여러 줄 추가 시 실제 빈자리 수",
+        "기존 품질 보유"
+      ],
+      "steps": [
+        "목표에 해당하는 촉매로 품질 설정",
+        "촉진하는 찬미 징조 + 필요한 방향 엑잘",
+        "가중치 소비됨; 재시도 시 다시 품질 필요",
+        "마지막에는 실제 착용용 촉매/품질 재적용"
+      ],
+      "fail": "후보가 많고 수치 낮으면 보호 옵션 유지, 재화/완제품 비교",
+      "guarantee": "태그 가중치 증가이지 flat/% 피해 및 목표 T1 확정 아님",
+      "sources": [
+        "db_omen",
+        "ring_rarity",
+        "ring_attack"
+      ]
+    },
+    {
+      "id": "M8",
+      "name": "신규 재련 표식 선택 교체",
+      "risk": "irreversible locked random outcome",
+      "pre": [
+        "이미 분열 줄 없음, 재련 전",
+        "선택 제거할 줄 확인",
+        "상위/완벽 재료와 item level 제한 및 무기·방어구·장신구 적합"
+      ],
+      "steps": [
+        "나쁜 줄을 직접 선택하여 표식으로 대체",
+        "필요한 모든 표식을 재련 전에 붙임",
+        "재련 벤치에서 무작위 새 분열 접사",
+        "좋은 결과만 계속; 실패하면 재련 재도전은 새 베이스"
+      ],
+      "fail": "좋지 않은 새 줄도 분열 고정될 수 있음; 절대 반복 가능한 소멸로 표현 금지",
+      "guarantee": "고른 줄 제거, 결과 불확정",
+      "sources": [
+        "db_forgemark",
+        "official_1_0"
+      ]
+    },
+    {
+      "id": "M9",
+      "name": "피의 표식 전용 접미",
+      "risk": "irreversible random bloodforge",
+      "pre": [
+        "미분열/재련 전, 유형 맞는 혈액병",
+        "지울 접미 지정, 전용 풀 검증"
+      ],
+      "steps": [
+        "접미 선택하여 피의 표식 부여",
+        "재련 후 전용 Bloodforged 접미 공개",
+        "성공할 경우만 나머지 제작",
+        "이미 분열/재련은 금지"
+      ],
+      "fail": "고정된 잘못된 옵션은 되돌릴 수 없음; 새 베이스",
+      "guarantee": "전용 풀 접근, 특정 옵션 확정 아님",
+      "sources": [
+        "db_forgemark",
+        "body_heart",
+        "belt_minion"
+      ]
+    },
+    {
+      "id": "M10",
+      "name": "품질·소켓·신성·축성/타락 마무리",
+      "risk": "terminal for sanctify/corrupt",
+      "pre": [
+        "베이스 요구치, 품질·소켓·제작 옵션과 착용 시 계산 검증",
+        "분열 값은 미리 맞춤",
+        "최종 변형 전에 모든 작업 완료"
+      ],
+      "steps": [
+        "품질과 적합한 소켓/룬/목걸이 부여",
+        "신성 오브는 허용되는 기존 값 범위 재굴림(전체 변경 주의)",
+        "축성 또는 타락은 선택; 서로 다른 결과·상태 구분",
+        "실패시 같은 아이템 재축성 보장 없음"
+      ],
+      "fail": "완성품 보호가 목표면 종료; 축성/타락 도박은 별도 베이스",
+      "guarantee": "일반 신성/축성/타락 차이; 축성 숫자는 78~122% 변동, 분열 옵션 제외",
+      "sources": [
+        "db_sanctify",
+        "official_1_0",
+        "amulet_melee"
+      ]
+    },
+    {
+      "id": "M11",
+      "name": "저레벨 상승형 재련",
+      "risk": "targeted tier upgrade within allowed item level",
+      "pre": [
+        "아이템레벨 35 이하 등 현재 상승형 재료 제한 확인",
+        "해당 모드 상위 티어와 베이스를 확인",
+        "아직 분열/재련 없음"
+      ],
+      "steps": [
+        "올릴 좋은 줄 선택",
+        "상승형 재련 표식을 여러 개 붙인 뒤 한 번 재련",
+        "실제 상위 티어 분열 결과 확인",
+        "캠페인에서 사용; 종결 ilvl82에는 적용하지 않음"
+      ],
+      "fail": "레벨 높은 베이스에 사용 가능한 것으로 안내 금지",
+      "guarantee": "해당 재료가 허용하는 티어 상승, 일반 무작위 재련과 구분",
+      "sources": [
+        "official_1_0",
+        "db_forgemark"
+      ]
+    },
+    {
+      "id": "M12",
+      "name": "고유 아이템·특수 변형 분리",
+      "risk": "terminal/unique-exception",
+      "pre": [
+        "정확한 고유 베이스 및 변형 구매 가능 여부",
+        "이미 타락/축성인지 확인"
+      ],
+      "steps": [
+        "고유 완제품/소켓/옵션 비교 구매",
+        "품질·소켓·신성은 허용 상태만",
+        "타락/바알 함양 등 실제 고유 전용 규칙만 따로 모델링"
+      ],
+      "fail": "일반 희귀 엑잘/에센스/훼손 경로 적용 금지",
+      "guarantee": "고유 전용 변동값과 옵션군; 특정 함양 옵션 확정 아님",
+      "sources": [
+        "vertex",
+        "doedre",
+        "windscream",
+        "official_1_0"
+      ]
+    },
+    {
+      "id": "M13",
+      "name": "일반 마법 플라스크·호신부",
+      "risk": "low/restart",
+      "pre": [
+        "일반/마법 해당 베이스",
+        "희귀 불가와 등급별 접사 제한"
+      ],
+      "steps": [
+        "진화/확장으로 목적 접두+접미 1/1",
+        "실패 저가면 새 베이스",
+        "품질 허용 플라스크 마무리; 고유 별도"
+      ],
+      "fail": "제왕/엑잘로 희귀화 금지",
+      "guarantee": "추가 RNG",
+      "sources": [
+        "flask",
+        "charm",
+        "utility"
+      ]
+    },
+    {
+      "id": "M14",
+      "name": "일반 주얼 2P2S/액체/훼손",
+      "risk": "variable",
+      "pre": [
+        "정확한 주얼 클래스, 희귀 2P2S",
+        "특수 일시/험악/고유 슬롯 구분"
+      ],
+      "steps": [
+        "마법 2줄 → 제왕 → 엑잘 4줄",
+        "rare 액체 화폐 또는 원시 혈석은 조건별 별도: 지정 추가/무작위 제거 vs 선택 제거/랜덤 분열",
+        "보존된 두개골 훼손 빈자리/메아리/빛",
+        "차선 3~4효율 옵션 종료"
+      ],
+      "fail": "5번째 줄/중복 훼손/고유 장착 오류 금지",
+      "guarantee": "주얼 전용 규칙; 포텐트 액체의 특수 제작을 일반 5줄로 가정하지 않음",
+      "sources": [
+        "jewel_data",
+        "jewel_guide",
+        "jewel_craft",
+        "db_forgemark",
+        "db_desecrate"
+      ]
+    },
+    {
+      "id": "M15",
+      "name": "경로석 지도 목적 제작",
+      "risk": "build-specific",
+      "pre": [
+        "해당 경로석 tier/실제 감당 가능한 옵션 조건",
+        "경로석 전용 고유/접사 한도"
+      ],
+      "steps": [
+        "일반→연금 4줄→엑잘 또는 변환/확장/제왕 후 6줄",
+        "이익/안전/몬스터 강도 등 목적별 필터",
+        "위험 옵션 카오스 한 번/판매/제외",
+        "척추뼈 훼손 또는 바알은 선택"
+      ],
+      "fail": "삭제된 전용 징조 금지, 위험 옵션 조합은 중단",
+      "guarantee": "일반 RNG; 1.0 경로석 전용 제한",
+      "sources": [
+        "waystone",
+        "db_desecrate",
+        "official_1_0"
+      ]
+    }
+  ],
+  "routes": [
+    {
+      "id": "W01",
+      "slot": "wand",
+      "role": "카오스 주문",
+      "grade": "entry",
+      "base": "마법 +4 카오스 또는 저가 희귀 반제품; ilvl 원본 확인",
+      "targets": "스킬 +4; 주문 피해 증폭; 시전속도; 마나",
+      "templates": [
+        "M1",
+        "M2",
+        "M5"
+      ],
+      "steps": [
+        "좋은 스킬 레벨 구매",
+        "비어 있는 접두에 합법적인 에센스 또는 엑잘",
+        "접미 시전속도와 내성/능력치 확인",
+        "남은 자리 훼손"
+      ],
+      "failure": "스킬을 위험에 노출하는 제왕 결과나 소멸은 보류; 완제품 비교",
+      "sources": [
+        "official_1_0",
+        "db_wand",
+        "wand_practice"
+      ],
+      "evidence": "derived_current",
+      "budget_policy": "wand",
+      "verification": {
+        "game_execution": "not_run",
+        "trade_cost": "not_measured",
+        "auto_recommendation": "review_only",
+        "next": "creator source exact step and local mod pool/tag verification; compare each budget route in simulator"
+      }
+    },
+    {
+      "id": "W02",
+      "slot": "wand",
+      "role": "카오스 주문 / 차율라 절망",
+      "grade": "mirror_candidate",
+      "base": "+4 카오스 비분열 베이스; ilvl80+ 피해증폭 목표",
+      "targets": "카오스 +4→축성 +5 가능; +1 모든 주문/마나 합금; 주문 피해 증폭; 시전속도; 위축",
+      "templates": [
+        "M2",
+        "M5",
+        "M6",
+        "M4",
+        "M10"
+      ],
+      "steps": [
+        "희귀 +4 및 접두 2자리와 희생 접미 확보",
+        "Dextral Crystallisation + Celestial Alloy로 희생 접미 삭제하고 +1 주문/마나 접두 생성 조건 검증",
+        "마지막 접두 Sinistral Necromancy + Ancient Jawbone, 목표 피해증폭 공개",
+        "실패는 Light + Annul로 훼손만 삭제 후 재시도",
+        "접두 보호하고 접미 시전속도·위축 목표",
+        "최종 축성은 별도 희생 확률로 비교"
+      ],
+      "failure": "합금/기존 crafted 제한·그룹 충돌·빈자리 필수; +4 분열이면 축성 불가; 높은 가치를 잃을 선택은 중단",
+      "sources": [
+        "db_desecrate",
+        "db_wand",
+        "db_essences",
+        "db_sanctify",
+        "chayula",
+        "wand_practice"
+      ],
+      "evidence": "adapted_from_real_build",
+      "budget_policy": "wand",
+      "verification": {
+        "game_execution": "not_run",
+        "trade_cost": "not_measured",
+        "auto_recommendation": "review_only",
+        "next": "creator source exact step and local mod pool/tag verification; compare each budget route in simulator"
+      }
+    },
+    {
+      "id": "W03",
+      "slot": "wand",
+      "role": "냉기 주문",
+      "grade": "endgame",
+      "base": "냉기 스킬 +4 또는 모든 주문 +3; 목표 ilvl80+",
+      "targets": "냉기 주문/피해 증폭; 시전속도; 마나/치명타",
+      "templates": [
+        "M1",
+        "M2",
+        "M5",
+        "M6"
+      ],
+      "steps": [
+        "스킬 베이스 선택",
+        "에센스 또는 합금의 정확한 태그와 중복 확인",
+        "원하는 접두 완성",
+        "접미 시전속도/치명타",
+        "빈자리 훼손"
+      ],
+      "failure": "카오스 전용 위축 접미를 냉기 빌드에 권하지 않음",
+      "sources": [
+        "db_wand",
+        "db_essences",
+        "official_1_0",
+        "guide_caster"
+      ],
+      "evidence": "derived_current",
+      "budget_policy": "wand",
+      "verification": {
+        "game_execution": "not_run",
+        "trade_cost": "not_measured",
+        "auto_recommendation": "review_only",
+        "next": "creator source exact step and local mod pool/tag verification; compare each budget route in simulator"
+      }
+    },
+    {
+      "id": "W04",
+      "slot": "wand",
+      "role": "화염 주문",
+      "grade": "endgame",
+      "base": "+4 화염; ilvl80+",
+      "targets": "화염 스킬; 주문 피해 증폭; 시전속도; 필요 시 점화",
+      "templates": [
+        "M1",
+        "M2",
+        "M5",
+        "M6"
+      ],
+      "steps": [
+        "스킬 베이스",
+        "주문 피해 증폭 또는 유효 화염 접두",
+        "시전속도/빌드별 접미",
+        "합법 훼손·축성 판단"
+      ],
+      "failure": "일반 화염 증가와 주문 피해 증폭 수치를 PoB로 비교; 확정 아님",
+      "sources": [
+        "db_wand",
+        "guide_caster",
+        "db_essences"
+      ],
+      "evidence": "derived_current",
+      "budget_policy": "wand",
+      "verification": {
+        "game_execution": "not_run",
+        "trade_cost": "not_measured",
+        "auto_recommendation": "review_only",
+        "next": "creator source exact step and local mod pool/tag verification; compare each budget route in simulator"
+      }
+    },
+    {
+      "id": "W05",
+      "slot": "wand",
+      "role": "번개 주문",
+      "grade": "endgame",
+      "base": "+4 번개 / +3 모든 주문; ilvl80+",
+      "targets": "주문 피해 증폭; 시전속도; 치명/마나",
+      "templates": [
+        "M1",
+        "M3",
+        "M4",
+        "M5"
+      ],
+      "steps": [
+        "고레벨 스킬 또는 피해 분열 베이스 구매",
+        "카오스로 빈 목표 접사 반복",
+        "방향으로 접미 보완",
+        "마지막 P/S 훼손"
+      ],
+      "failure": "분열 옵션은 축성 불가; 감전과 치명 옵션 실효 확인",
+      "sources": [
+        "db_wand",
+        "official_1_0",
+        "guide_caster"
+      ],
+      "evidence": "derived_current",
+      "budget_policy": "wand",
+      "verification": {
+        "game_execution": "not_run",
+        "trade_cost": "not_measured",
+        "auto_recommendation": "review_only",
+        "next": "creator source exact step and local mod pool/tag verification; compare each budget route in simulator"
+      }
+    },
+    {
+      "id": "W06",
+      "slot": "wand",
+      "role": "마나·아크메이지 및 범용 주문",
+      "grade": "endgame",
+      "base": "+3 모든 주문 또는 높은 마나·피해; ilvl80+",
+      "targets": "마나; 스킬; 증폭; 시전속도",
+      "templates": [
+        "M1",
+        "M2",
+        "M6",
+        "M5"
+      ],
+      "steps": [
+        "스킬과 마나의 실제 DPS 우선순위 PoB 확인",
+        "마법 베이스/희귀 반제품 비교",
+        "맘에 드는 1~2 접두 보존",
+        "유효 합금·훼손",
+        "접미 완성"
+      ],
+      "failure": "마나 고갈 시 높은 표시 DPS보다 지속딜 우선",
+      "sources": [
+        "db_wand",
+        "guide_caster",
+        "official_1_0"
+      ],
+      "evidence": "derived_current",
+      "budget_policy": "wand",
+      "verification": {
+        "game_execution": "not_run",
+        "trade_cost": "not_measured",
+        "auto_recommendation": "review_only",
+        "next": "creator source exact step and local mod pool/tag verification; compare each budget route in simulator"
+      }
+    },
+    {
+      "id": "W07",
+      "slot": "staff",
+      "role": "모든 주문 미러 후보",
+      "grade": "mirror_candidate",
+      "base": "고레벨 지팡이; 4개 이상 분열 가능 옵션",
+      "targets": "모든 주문 +4→축성 +5 가능; 주문 피해 증폭; cast/crit/mana",
+      "templates": [
+        "M3",
+        "M4",
+        "M5",
+        "M6",
+        "M10"
+      ],
+      "steps": [
+        "고티어 피해 고정 분열 베이스",
+        "카오스로 스킬·추가 좋은 옵션",
+        "보호 면 제한 후 접사 개선",
+        "훼손 희소 옵션 재시도",
+        "축성은 스킬 비분열 조건·손실 검증"
+      ],
+      "failure": "직접 제작자의 숫자는 시장가가 아님; 스킬 분열 시 +5 축성 불가",
+      "sources": [
+        "staff_mirror",
+        "db_fracture",
+        "db_sanctify",
+        "official_1_0"
+      ],
+      "evidence": "creator_route_summary",
+      "budget_policy": "staff",
+      "verification": {
+        "game_execution": "not_run",
+        "trade_cost": "not_measured",
+        "auto_recommendation": "review_only",
+        "next": "creator source exact step and local mod pool/tag verification; compare each budget route in simulator"
+      }
+    },
+    {
+      "id": "W08",
+      "slot": "staff",
+      "role": "카오스 ED/Contagion",
+      "grade": "mirror_candidate",
+      "base": "+5 유형 스킬 또는 피해증폭 분열 고레벨",
+      "targets": "카오스 스킬; 증폭; 위축; 시전속도",
+      "templates": [
+        "M3",
+        "M4",
+        "M5",
+        "M6"
+      ],
+      "steps": [
+        "피해/스킬의 우선 보존 선택",
+        "카오스 반복",
+        "합금·위축 접미 실효 확인",
+        "훼손 실패 독립 비용",
+        "마무리"
+      ],
+      "failure": "제작자 약 150D 보고는 운 좋았다고 밝힘; 보장 예산 아님",
+      "sources": [
+        "staff_chaos",
+        "db_desecrate",
+        "official_1_0"
+      ],
+      "evidence": "creator_route_summary",
+      "budget_policy": "staff",
+      "verification": {
+        "game_execution": "not_run",
+        "trade_cost": "not_measured",
+        "auto_recommendation": "review_only",
+        "next": "creator source exact step and local mod pool/tag verification; compare each budget route in simulator"
+      }
+    },
+    {
+      "id": "W09",
+      "slot": "staff",
+      "role": "냉기/화염/번개 주문",
+      "grade": "endgame",
+      "base": "해당 주문 +5 또는 모든 +4; 고레벨",
+      "targets": "피해증폭; 해당 원소/마나; 시전속도 및 치명",
+      "templates": [
+        "M1",
+        "M3",
+        "M4",
+        "M5"
+      ],
+      "steps": [
+        "마법 스킬 저비용 경로 또는 피해 분열 반복 경로 선택",
+        "원소별 태그에 맞는 접두",
+        "접미",
+        "훼손"
+      ],
+      "failure": "세 원소 파생 경로; 실제 각 원소 미러 완성 영수증 미확인",
+      "sources": [
+        "guide_caster",
+        "staff_mirror",
+        "official_1_0"
+      ],
+      "evidence": "derived_current",
+      "budget_policy": "staff",
+      "verification": {
+        "game_execution": "not_run",
+        "trade_cost": "not_measured",
+        "auto_recommendation": "review_only",
+        "next": "creator source exact step and local mod pool/tag verification; compare each budget route in simulator"
+      }
+    },
+    {
+      "id": "W10",
+      "slot": "bow",
+      "role": "물리 활",
+      "grade": "endgame",
+      "base": "ilvl81+ 고물리 % 마법",
+      "targets": "% 물리; 추가 물리; 혼합 물리; 공격속도; 스킬",
+      "templates": [
+        "M1",
+        "M4",
+        "M5",
+        "M6"
+      ],
+      "steps": [
+        "T2~3 %물리",
+        "Greater Abrasion",
+        "방향 엑잘로 접미 확보",
+        "마지막 P 완벽 엑잘",
+        "조건 맞으면 Astrid+Perfect Battle",
+        "Liege 및 Jawbone 속도 후보"
+      ],
+      "failure": "풀 접미에서 훼손하면 기존 접미 위험, 원하는 공격속도 확정 아님",
+      "sources": [
+        "attack_cases",
+        "db_essences",
+        "db_desecrate"
+      ],
+      "evidence": "creator_route_summary",
+      "budget_policy": "attack_weapon",
+      "verification": {
+        "game_execution": "not_run",
+        "trade_cost": "not_measured",
+        "auto_recommendation": "review_only",
+        "next": "creator source exact step and local mod pool/tag verification; compare each budget route in simulator"
+      }
+    },
+    {
+      "id": "W11",
+      "slot": "bow",
+      "role": "가스화살 / 고물리 미러",
+      "grade": "mirror_candidate",
+      "base": "ilvl82, 소켓 3 조건, T1 flat phys 분열",
+      "targets": "%물리 T1; 혼합 물리/스킬; 공격속도; 필요 투사체",
+      "templates": [
+        "M3",
+        "M4",
+        "M5",
+        "M10"
+      ],
+      "steps": [
+        "T1 flat 고정",
+        "카오스에서 T1 %물리 탐색",
+        "완벽 엑잘과 절사 조건 확인",
+        "훼손 반복",
+        "품질/룬"
+      ],
+      "failure": "제작자 약 4800회 보고는 확률 추정 대신 실사례; 절사 최저 조건 확인",
+      "sources": [
+        "attack_cases",
+        "db_fracture",
+        "db_desecrate"
+      ],
+      "evidence": "creator_route_summary",
+      "budget_policy": "attack_weapon",
+      "verification": {
+        "game_execution": "not_run",
+        "trade_cost": "not_measured",
+        "auto_recommendation": "review_only",
+        "next": "creator source exact step and local mod pool/tag verification; compare each budget route in simulator"
+      }
+    },
+    {
+      "id": "W12",
+      "slot": "bow",
+      "role": "원소 활: 냉기/번개/화염 및 삼원소",
+      "grade": "endgame",
+      "base": "고레벨 한두 flat 원소 옵션",
+      "targets": "원소별 flat/AS/스킬; 필요 냉기·번개 혼합",
+      "templates": [
+        "M1",
+        "M2",
+        "M3",
+        "M5"
+      ],
+      "steps": [
+        "유효 원소 flat 마법 + 해당 Greater essence",
+        "추가 flat 접두 확보",
+        "접미 공격속도·치명/스킬",
+        "훼손 및 마무리"
+      ],
+      "failure": "각 flat과 증가의 그룹·물리 전환/추가를 구별; 세 원소 실증은 별도",
+      "sources": [
+        "attack_cases",
+        "weapon_element",
+        "db_essences"
+      ],
+      "evidence": "derived_current",
+      "budget_policy": "attack_weapon",
+      "verification": {
+        "game_execution": "not_run",
+        "trade_cost": "not_measured",
+        "auto_recommendation": "review_only",
+        "next": "creator source exact step and local mod pool/tag verification; compare each budget route in simulator"
+      }
+    },
+    {
+      "id": "W13",
+      "slot": "crossbow",
+      "role": "석궁 오일/수류탄",
+      "grade": "mirror_candidate",
+      "base": "ilvl81+ Extravagant, 2~3 socket",
+      "targets": "물리%/flat; 화염 flat; 상태이상; 스킬 및 공격 관련",
+      "templates": [
+        "M1",
+        "M6",
+        "M9",
+        "M5"
+      ],
+      "steps": [
+        "Komaki Bloodmark 선행 조건 검증",
+        "%물리·flat 물리·화염 flat 선택 및 합금",
+        "Sovereign Alloy, Astrid+Prismatic 조건 확인",
+        "접사/훼손",
+        "마무리"
+      ],
+      "failure": "Aldur는 기존 냉기/번개에만 해당, 나중 생성 옵션 변환하지 않음; 도구별 삭제 위험",
+      "sources": [
+        "attack_cases",
+        "db_forgemark",
+        "db_essences"
+      ],
+      "evidence": "creator_route_summary",
+      "budget_policy": "attack_weapon",
+      "verification": {
+        "game_execution": "not_run",
+        "trade_cost": "not_measured",
+        "auto_recommendation": "review_only",
+        "next": "creator source exact step and local mod pool/tag verification; compare each budget route in simulator"
+      }
+    },
+    {
+      "id": "W14",
+      "slot": "crossbow",
+      "role": "물리/번개/냉기 공격",
+      "grade": "endgame",
+      "base": "ilvl81+ 해당 기본 DPS 베이스",
+      "targets": "flat·%물리 혹은 원소; 공격속도; 스킬",
+      "templates": [
+        "M1",
+        "M3",
+        "M4",
+        "M5"
+      ],
+      "steps": [
+        "물리 높은 %→Abrasion 또는 원소 flat→다른 원소 에센스",
+        "접미 스킬/공격속도",
+        "빈자리 Jawbone",
+        "고비용 마무리"
+      ],
+      "failure": "무기 종류별 에센스 수치와 접사 그룹 별도 확인",
+      "sources": [
+        "attack_cases",
+        "db_essences"
+      ],
+      "evidence": "derived_current",
+      "budget_policy": "attack_weapon",
+      "verification": {
+        "game_execution": "not_run",
+        "trade_cost": "not_measured",
+        "auto_recommendation": "review_only",
+        "next": "creator source exact step and local mod pool/tag verification; compare each budget route in simulator"
+      }
+    },
+    {
+      "id": "W15",
+      "slot": "dagger",
+      "role": "원소 단검",
+      "grade": "endgame",
+      "base": "Spectral Kris T2+ flat 원소 마법",
+      "targets": "flat 원소; 공격속도; 원소 침투/유효 접사",
+      "templates": [
+        "M1",
+        "M5",
+        "M8"
+      ],
+      "steps": [
+        "마법 원소+좋은 S",
+        "Greater Haste",
+        "Dextral Exalt 접미 확보",
+        "Jawbone P 공개",
+        "실패한 훼손은 아직 1P 비면 Sanguine Iron 표식으로 교체하고 두 번째 Jawbone",
+        "한 번 재련"
+      ],
+      "failure": "표식 필요 조건과 훼손 슬롯을 마친 뒤 재련; 8회 중 3 성공이라는 개인 보고만",
+      "sources": [
+        "dagger_element",
+        "dagger_video",
+        "db_forgemark"
+      ],
+      "evidence": "creator_route_summary",
+      "budget_policy": "attack_weapon",
+      "verification": {
+        "game_execution": "not_run",
+        "trade_cost": "not_measured",
+        "auto_recommendation": "review_only",
+        "next": "creator source exact step and local mod pool/tag verification; compare each budget route in simulator"
+      }
+    },
+    {
+      "id": "W16",
+      "slot": "dagger",
+      "role": "물리 단검/독",
+      "grade": "endgame",
+      "base": "고물리 마법 혹은 flat 분열",
+      "targets": "물리 피해; 공격속도; 치명; 빌드별 독",
+      "templates": [
+        "M1",
+        "M3",
+        "M4",
+        "M5"
+      ],
+      "steps": [
+        "%물리+Greater Abrasion",
+        "접미 방향 보강",
+        "훼손",
+        "대안 flat 분열/카오스 반복"
+      ],
+      "failure": "12/28 800pDPS 제목만 확인; 완성 제작 순서 확인 전 실증으로 표기 안 함",
+      "sources": [
+        "dagger_phys",
+        "guide_attack",
+        "db_essences"
+      ],
+      "evidence": "derived_current",
+      "budget_policy": "attack_weapon",
+      "verification": {
+        "game_execution": "not_run",
+        "trade_cost": "not_measured",
+        "auto_recommendation": "review_only",
+        "next": "creator source exact step and local mod pool/tag verification; compare each budget route in simulator"
+      }
+    },
+    {
+      "id": "W17",
+      "slot": "spear",
+      "role": "물리 창",
+      "grade": "entry",
+      "base": "고%물리 마법/희귀, 접두 여유",
+      "targets": "flat phys; 공격속도; 스킬",
+      "templates": [
+        "M1",
+        "M2",
+        "M5",
+        "M10"
+      ],
+      "steps": [
+        "%물리 매물",
+        "Greater Abrasion",
+        "소켓/iron rune",
+        "엑잘",
+        "빈자리 Jawbone 후보"
+      ],
+      "failure": "기존 높은 옵션을 지우는 무작위 재료 금지",
+      "sources": [
+        "spear",
+        "db_essences"
+      ],
+      "evidence": "creator_route_summary",
+      "budget_policy": "attack_weapon",
+      "verification": {
+        "game_execution": "not_run",
+        "trade_cost": "not_measured",
+        "auto_recommendation": "review_only",
+        "next": "creator source exact step and local mod pool/tag verification; compare each budget route in simulator"
+      }
+    },
+    {
+      "id": "W18",
+      "slot": "spear",
+      "role": "원소/치명 창",
+      "grade": "endgame",
+      "base": "flat 원소/공격속도 유효",
+      "targets": "해당 원소 flat; 치명; 속도; 스킬",
+      "templates": [
+        "M1",
+        "M3",
+        "M5"
+      ],
+      "steps": [
+        "스킬기반/원소기반 PoB 비교",
+        "flat 마법+원소 에센스 또는 분열 반복",
+        "접미",
+        "훼손"
+      ],
+      "failure": "원소 공격과 주문 태그 혼동 금지; 실제 최신 제작 영상 미확인",
+      "sources": [
+        "guide_attack",
+        "db_essences"
+      ],
+      "evidence": "derived_current",
+      "budget_policy": "attack_weapon",
+      "verification": {
+        "game_execution": "not_run",
+        "trade_cost": "not_measured",
+        "auto_recommendation": "review_only",
+        "next": "creator source exact step and local mod pool/tag verification; compare each budget route in simulator"
+      }
+    },
+    {
+      "id": "W19",
+      "slot": "quarterstaff",
+      "role": "물리 근접 / 회전",
+      "grade": "endgame",
+      "base": "ilvl81+ %물리/flat",
+      "targets": "%물리; flat; +근접 스킬; AS",
+      "templates": [
+        "M1",
+        "M3",
+        "M5"
+      ],
+      "steps": [
+        "%물리+Greater Abrasion",
+        "접미 스킬/AS",
+        "마지막 P 훼손; 고비용은 flat 분열 반복"
+      ],
+      "failure": "현행 +5 melee 목표의 실제 태그·무기군 확인",
+      "sources": [
+        "quarterstaff",
+        "db_essences"
+      ],
+      "evidence": "derived_current",
+      "budget_policy": "attack_weapon",
+      "verification": {
+        "game_execution": "not_run",
+        "trade_cost": "not_measured",
+        "auto_recommendation": "review_only",
+        "next": "creator source exact step and local mod pool/tag verification; compare each budget route in simulator"
+      }
+    },
+    {
+      "id": "W20",
+      "slot": "quarterstaff",
+      "role": "원소/하이브리드 몽크",
+      "grade": "endgame",
+      "base": "고레벨 원소 또는 물리 전환 베이스",
+      "targets": "flat 원소; AS; 스킬; 치명",
+      "templates": [
+        "M1",
+        "M2",
+        "M5"
+      ],
+      "steps": [
+        "PoB 전환 기준 확인",
+        "원소 flat 마법 + 유효 에센스",
+        "다른 접두",
+        "공격 접미",
+        "훼손"
+      ],
+      "failure": "기본 주문 피해와 공격 피해를 혼동하지 않음",
+      "sources": [
+        "quarterstaff",
+        "guide_attack",
+        "db_essences"
+      ],
+      "evidence": "derived_current",
+      "budget_policy": "attack_weapon",
+      "verification": {
+        "game_execution": "not_run",
+        "trade_cost": "not_measured",
+        "auto_recommendation": "review_only",
+        "next": "creator source exact step and local mod pool/tag verification; compare each budget route in simulator"
+      }
+    },
+    {
+      "id": "W21",
+      "slot": "two_hand_sword",
+      "role": "양손 물리검",
+      "grade": "endgame",
+      "base": "높은 %물리 마법",
+      "targets": "flat·hybrid 물리; 스킬; 공격속도",
+      "templates": [
+        "M1",
+        "M5",
+        "M6",
+        "M8",
+        "M9"
+      ],
+      "steps": [
+        "%물리 + Greater Abrasion",
+        "Sinistral Necromancy + Jawbone hybrid",
+        "접미 채움",
+        "Astrid+Perfect Battle 조건 검증",
+        "나쁜 접미 Bloodmark/forgemark"
+      ],
+      "failure": "이미 분열된 아이템에 일반 재련 표식 혼합 금지; 재련은 한 번",
+      "sources": [
+        "attack_cases",
+        "db_forgemark"
+      ],
+      "evidence": "creator_route_summary",
+      "budget_policy": "attack_weapon",
+      "verification": {
+        "game_execution": "not_run",
+        "trade_cost": "not_measured",
+        "auto_recommendation": "review_only",
+        "next": "creator source exact step and local mod pool/tag verification; compare each budget route in simulator"
+      }
+    },
+    {
+      "id": "W22",
+      "slot": "one_hand_sword",
+      "role": "원소검",
+      "grade": "endgame",
+      "base": "Khanda/Holy/Lithe 등 실제 유형 확인",
+      "targets": "flat 원소; 공격속도; 관통",
+      "templates": [
+        "M1",
+        "M5",
+        "M8"
+      ],
+      "steps": [
+        "flat 마법",
+        "Greater Haste",
+        "방향 엑잘",
+        "화염 관통 후보 15~25 및 Jawbone",
+        "Sanguine Iron 조건부"
+      ],
+      "failure": "냉기/번개 파생은 태그 확인 후 별도; 제작자 방법 화염 사례",
+      "sources": [
+        "weapon_element",
+        "db_essences"
+      ],
+      "evidence": "creator_route_summary",
+      "budget_policy": "attack_weapon",
+      "verification": {
+        "game_execution": "not_run",
+        "trade_cost": "not_measured",
+        "auto_recommendation": "review_only",
+        "next": "creator source exact step and local mod pool/tag verification; compare each budget route in simulator"
+      }
+    },
+    {
+      "id": "W23",
+      "slot": "mace",
+      "role": "한손/양손 둔기 물리·충격",
+      "grade": "endgame",
+      "base": "실제 베이스별 고물리",
+      "targets": "%물리/flat; 혼합; 스킬; 속도",
+      "templates": [
+        "M1",
+        "M3",
+        "M5"
+      ],
+      "steps": [
+        "%물리+Greater Abrasion",
+        "무기별 스킬 태그",
+        "접미",
+        "빈자리 훼손 또는 고비용 flat 분열 반복"
+      ],
+      "failure": "한손/양손 수치 차이; 현행 샘플 실증 추가 필요",
+      "sources": [
+        "guide_attack",
+        "db_essences"
+      ],
+      "evidence": "derived_current",
+      "budget_policy": "attack_weapon",
+      "verification": {
+        "game_execution": "not_run",
+        "trade_cost": "not_measured",
+        "auto_recommendation": "review_only",
+        "next": "creator source exact step and local mod pool/tag verification; compare each budget route in simulator"
+      }
+    },
+    {
+      "id": "W24",
+      "slot": "talisman",
+      "role": "와이번 타리스만",
+      "grade": "endgame",
+      "base": "ilvl75~82 Spiny/Fungal/Maji/Wildwood",
+      "targets": "%물리; flat; speed/crit",
+      "templates": [
+        "M1",
+        "M5",
+        "M4"
+      ],
+      "steps": [
+        "진화/확장 높은 %물리",
+        "Greater Abrasion",
+        "Dextral Necromancy+Liege 및 적합 bone",
+        "접미 방향 엑잘"
+      ],
+      "failure": "공격속도/치명 그 자체를 보장하지 않음",
+      "sources": [
+        "attack_cases",
+        "db_desecrate"
+      ],
+      "evidence": "creator_route_summary",
+      "budget_policy": "attack_weapon",
+      "verification": {
+        "game_execution": "not_run",
+        "trade_cost": "not_measured",
+        "auto_recommendation": "review_only",
+        "next": "creator source exact step and local mod pool/tag verification; compare each budget route in simulator"
+      }
+    },
+    {
+      "id": "W25",
+      "slot": "trap",
+      "role": "덫 무기/Amphora",
+      "grade": "endgame",
+      "base": "+4 trap 마법 및 고물리",
+      "targets": "덫 레벨; %물리; 재사용대기; 추가 물리",
+      "templates": [
+        "M2",
+        "M5",
+        "M8"
+      ],
+      "steps": [
+        "마법 +4/T1 %물리",
+        "제왕 결과 cooldown 확인",
+        "접미 보강",
+        "Jawbone P",
+        "엑잘 P",
+        "Sanguine 표식 및 재련 조건 확인"
+      ],
+      "failure": "보고된 실제 아이템은 성공 한 건; 제왕 cooldown RNG; 원문 표식 단계 불명확",
+      "sources": [
+        "trap_actual",
+        "trap_video",
+        "db_forgemark"
+      ],
+      "evidence": "creator_route_summary",
+      "budget_policy": "attack_weapon",
+      "verification": {
+        "game_execution": "not_run",
+        "trade_cost": "not_measured",
+        "auto_recommendation": "review_only",
+        "next": "creator source exact step and local mod pool/tag verification; compare each budget route in simulator"
+      }
+    },
+    {
+      "id": "W26",
+      "slot": "weapon_other",
+      "role": "도끼/클로/플레일 기타",
+      "grade": "blocked",
+      "base": "현재 활성 게임 베이스·mod pool 미확인",
+      "targets": "미확정",
+      "templates": [
+        "M12"
+      ],
+      "steps": [
+        "현재 출시된 실제 아이템 클래스 확인",
+        "베이스/태그 존재 시 별도 추가"
+      ],
+      "failure": "실제 데이터 확인 전 자동 추천하지 않음",
+      "sources": [
+        "official_1_0",
+        "guide_attack"
+      ],
+      "evidence": "unverified_scope",
+      "budget_policy": "unique",
+      "verification": {
+        "game_execution": "not_run",
+        "trade_cost": "not_measured",
+        "auto_recommendation": "review_only",
+        "next": "creator source exact step and local mod pool/tag verification; compare each budget route in simulator"
+      }
+    },
+    {
+      "id": "A01",
+      "slot": "body",
+      "role": "순수 회피",
+      "grade": "endgame",
+      "base": "ilvl82 Slipstrike Vest",
+      "targets": "%회피 101~110; flat 회피 262~300; hybrid 또는 생명/정신력; deflect 24~26",
+      "templates": [
+        "M1",
+        "M2",
+        "M5",
+        "M8"
+      ],
+      "steps": [
+        "T1 %회피+저항/튕겨내기 마법",
+        "Perfect Regal",
+        "Sinistral Necromancy+Preserved Rib; 빈 P 확인",
+        "Perfect Exalt",
+        "불필요 옵션 Incurable Hide 재련 조건 확인"
+      ],
+      "failure": "재련 결과 무작위; 3000+ 수치 실제 보고이지 보장 아님",
+      "sources": [
+        "body_evasion",
+        "body_evasion_video",
+        "db_body"
+      ],
+      "evidence": "creator_route_summary",
+      "budget_policy": "body",
+      "verification": {
+        "game_execution": "not_run",
+        "trade_cost": "not_measured",
+        "auto_recommendation": "review_only",
+        "next": "creator source exact step and local mod pool/tag verification; compare each budget route in simulator"
+      }
+    },
+    {
+      "id": "A02",
+      "slot": "body",
+      "role": "순수 방어도",
+      "grade": "endgame",
+      "base": "ilvl81+ Warlord Cuirass",
+      "targets": "flat 방어도; %방어도; 원소 적용/저항",
+      "templates": [
+        "M1",
+        "M5",
+        "M8"
+      ],
+      "steps": [
+        "높은 방어도+저항 마법",
+        "에센스/Regal",
+        "Rib 접두",
+        "접미 저항 완성",
+        "재련은 별도"
+      ],
+      "failure": "2200+ 사례 12/15; 최신 3000+ 영상은 단계 미확인",
+      "sources": [
+        "body_armour_old",
+        "body_armour_latest",
+        "db_body"
+      ],
+      "evidence": "creator_route_summary",
+      "budget_policy": "body",
+      "verification": {
+        "game_execution": "not_run",
+        "trade_cost": "not_measured",
+        "auto_recommendation": "review_only",
+        "next": "creator source exact step and local mod pool/tag verification; compare each budget route in simulator"
+      }
+    },
+    {
+      "id": "A03",
+      "slot": "body",
+      "role": "순수 에너지 보호막",
+      "grade": "endgame",
+      "base": "고레벨 Vile Robe 등",
+      "targets": "flat ES; %ES; hybrid/정신력; 저항",
+      "templates": [
+        "M1",
+        "M3",
+        "M5"
+      ],
+      "steps": [
+        "높은 %ES+유효 접미 마법",
+        "높은 flat ES/에센스",
+        "Rib",
+        "방향 엑잘",
+        "목표 3접두 비교"
+      ],
+      "failure": "740+ 제작자 보고, 세 번의 시도; 실제 비용 및 고정 수치 아님",
+      "sources": [
+        "body_es_video",
+        "body_evasion",
+        "db_body"
+      ],
+      "evidence": "creator_route_summary",
+      "budget_policy": "body",
+      "verification": {
+        "game_execution": "not_run",
+        "trade_cost": "not_measured",
+        "auto_recommendation": "review_only",
+        "next": "creator source exact step and local mod pool/tag verification; compare each budget route in simulator"
+      }
+    },
+    {
+      "id": "A04",
+      "slot": "body",
+      "role": "냉기 주문 Bloodforged Heart of Ice",
+      "grade": "mirror_candidate",
+      "base": "ilvl75+ 마법 정신력 접두; 필요한 접미 비분열",
+      "targets": "정신력; ES; Bloodforge Heart of Ice; 저항",
+      "templates": [
+        "M1",
+        "M9",
+        "M5",
+        "M10"
+      ],
+      "steps": [
+        "정신력 베이스",
+        "Greater Enhancement ES68~79",
+        "방향 엑잘 S2 확보",
+        "Eldra 표식으로 불필요 S 교체 후 재련",
+        "원하는 Heart of Ice면 진행",
+        "Ancient Rib+Echoes flat ES 접두 및 Light 재시도",
+        "마무리"
+      ],
+      "failure": "재련 확률이며 Runeforge가 스킬 덮을 수 있음; 실패 시 새 베이스",
+      "sources": [
+        "body_heart",
+        "db_forgemark",
+        "db_desecrate"
+      ],
+      "evidence": "creator_route_summary",
+      "budget_policy": "body",
+      "verification": {
+        "game_execution": "not_run",
+        "trade_cost": "not_measured",
+        "auto_recommendation": "review_only",
+        "next": "creator source exact step and local mod pool/tag verification; compare each budget route in simulator"
+      }
+    },
+    {
+      "id": "A05",
+      "slot": "body",
+      "role": "회피/ES 하이브리드",
+      "grade": "endgame",
+      "base": "실제 하이브리드 EV+ES 베이스",
+      "targets": "flat/hybrid 방어; %; 생명/정신력/저항 선택",
+      "templates": [
+        "M1",
+        "M3",
+        "M5"
+      ],
+      "steps": [
+        "현재 방어태그와 필요 생존 수치 확인",
+        "%/flat 마법과 Enhancement 혹은 Body essence",
+        "빈자리에 훼손",
+        "접미"
+      ],
+      "failure": "혼합 베이스에서 총 합이 아니라 개별 로컬 수치 계산",
+      "sources": [
+        "body_data",
+        "db_body",
+        "guide_armour"
+      ],
+      "evidence": "derived_current",
+      "budget_policy": "body",
+      "verification": {
+        "game_execution": "not_run",
+        "trade_cost": "not_measured",
+        "auto_recommendation": "review_only",
+        "next": "creator source exact step and local mod pool/tag verification; compare each budget route in simulator"
+      }
+    },
+    {
+      "id": "A06",
+      "slot": "body",
+      "role": "방어도/ES 또는 방어도/회피 혼합",
+      "grade": "endgame",
+      "base": "실제 하이브리드 베이스",
+      "targets": "방어 두 종류; 생명/정신력; 저항/deflect",
+      "templates": [
+        "M1",
+        "M2",
+        "M5"
+      ],
+      "steps": [
+        "높은 하이브리드%와 좋은 접미",
+        "부족 flat/생명 에센스",
+        "Rib",
+        "저항"
+      ],
+      "failure": "3 접두 제한; 모든 방어+생명+정신력을 동시에 요구하지 않음",
+      "sources": [
+        "body_data",
+        "db_body",
+        "guide_armour"
+      ],
+      "evidence": "derived_current",
+      "budget_policy": "body",
+      "verification": {
+        "game_execution": "not_run",
+        "trade_cost": "not_measured",
+        "auto_recommendation": "review_only",
+        "next": "creator source exact step and local mod pool/tag verification; compare each budget route in simulator"
+      }
+    },
+    {
+      "id": "A07",
+      "slot": "body",
+      "role": "차율라 생존 회피+로컬 ES 전환",
+      "grade": "endgame",
+      "base": "고회피 갑옷",
+      "targets": "회피 3000 이상 후보; deflect; 저항; 영체 수호",
+      "templates": [
+        "M2",
+        "M3",
+        "M5",
+        "M10"
+      ],
+      "steps": [
+        "고회피 세 줄 또는 2방어+정신력 선택",
+        "저항/deflect 접미 보강",
+        "영체 수호의 갑옷 로컬 회피/12 계산",
+        "소켓/품질"
+      ],
+      "failure": "실제 빌드 EV3528→ES294 예시; 전체 캐릭터 회피를 나누지 않음",
+      "sources": [
+        "chayula",
+        "body_evasion",
+        "db_body"
+      ],
+      "evidence": "adapted_from_real_build",
+      "budget_policy": "body",
+      "verification": {
+        "game_execution": "not_run",
+        "trade_cost": "not_measured",
+        "auto_recommendation": "review_only",
+        "next": "creator source exact step and local mod pool/tag verification; compare each budget route in simulator"
+      }
+    },
+    {
+      "id": "A08",
+      "slot": "helmet",
+      "role": "순수 ES 및 희귀도/저항",
+      "grade": "endgame",
+      "base": "ilvl78+ 높은 % ES",
+      "targets": "%ES 92~100; flat ES61~73; hybrid%39~42+life42~49; 희귀도 S15~18",
+      "templates": [
+        "M1",
+        "M2",
+        "M8",
+        "M5"
+      ],
+      "steps": [
+        "마법 %ES+저항/희귀도",
+        "Greater Opulence 또는 부족 저항 에센스",
+        "엑잘로 2P3S",
+        "불필요 P를 Incurable Hide로 재련",
+        "마지막 Ancient Rib"
+      ],
+      "failure": "재련 실패 중단; 12/22 482ES 영상은 전체 과정 미확인",
+      "sources": [
+        "helmet_es",
+        "helmet_video",
+        "db_essences"
+      ],
+      "evidence": "creator_route_summary",
+      "budget_policy": "helmet",
+      "verification": {
+        "game_execution": "not_run",
+        "trade_cost": "not_measured",
+        "auto_recommendation": "review_only",
+        "next": "creator source exact step and local mod pool/tag verification; compare each budget route in simulator"
+      }
+    },
+    {
+      "id": "A09",
+      "slot": "helmet",
+      "role": "소환수",
+      "grade": "endgame",
+      "base": "ilvl65+ +2 minion/ES",
+      "targets": "소환수 +2; ES/생명; 정신력 효율",
+      "templates": [
+        "M1",
+        "M5"
+      ],
+      "steps": [
+        "마법 flat ES +2 minion",
+        "Greater Enhancement",
+        "2P1S에서 유효 접사 확보",
+        "마지막 S Dextral Necromancy Rib, Amanamu 효율 후보"
+      ],
+      "failure": "소환수 효율 4~8% 후보; 확률·가치 빌드별 검증",
+      "sources": [
+        "helmet_minion",
+        "db_desecrate"
+      ],
+      "evidence": "derived_current",
+      "budget_policy": "helmet",
+      "verification": {
+        "game_execution": "not_run",
+        "trade_cost": "not_measured",
+        "auto_recommendation": "review_only",
+        "next": "creator source exact step and local mod pool/tag verification; compare each budget route in simulator"
+      }
+    },
+    {
+      "id": "A10",
+      "slot": "helmet",
+      "role": "생명력/방어/회피/혼합",
+      "grade": "entry",
+      "base": "높은 로컬 방어+저항 마법",
+      "targets": "생명 또는 두 방어 접두; 부족 저항; 필요 능력치",
+      "templates": [
+        "M1",
+        "M2",
+        "M5"
+      ],
+      "steps": [
+        "방어 혹은 생명 우선",
+        "부족한 에센스",
+        "엑잘",
+        "유효 4~5줄 중단; 상위 제작 선택"
+      ],
+      "failure": "직업 공통이지만 로컬 방어 태그 다름",
+      "sources": [
+        "guide_armour",
+        "helmet_es"
+      ],
+      "evidence": "derived_current",
+      "budget_policy": "helmet",
+      "verification": {
+        "game_execution": "not_run",
+        "trade_cost": "not_measured",
+        "auto_recommendation": "review_only",
+        "next": "creator source exact step and local mod pool/tag verification; compare each budget route in simulator"
+      }
+    },
+    {
+      "id": "A11",
+      "slot": "gloves",
+      "role": "물리·삼원소 flat 공격",
+      "grade": "endgame",
+      "base": "ilvl75+ 2 유효 flat 희귀/마법",
+      "targets": "물리12~19/22~32; 화염25~29/37~45; 냉기21~24/32~37; 번개1~4/60~71; AS",
+      "templates": [
+        "M1",
+        "M2",
+        "M3",
+        "M5"
+      ],
+      "steps": [
+        "2 flat 옵션 반제품 비교",
+        "부족 원소 에센스 조건 확인",
+        "유효 공격 접미",
+        "마지막 Rib"
+      ],
+      "failure": "세 flat P면 생명 불가능; 스킬 옵션과 PoB 비교",
+      "sources": [
+        "glove_flat",
+        "db_essences"
+      ],
+      "evidence": "derived_current",
+      "budget_policy": "gloves",
+      "verification": {
+        "game_execution": "not_run",
+        "trade_cost": "not_measured",
+        "auto_recommendation": "review_only",
+        "next": "creator source exact step and local mod pool/tag verification; compare each budget route in simulator"
+      }
+    },
+    {
+      "id": "A12",
+      "slot": "gloves",
+      "role": "+2 근접/공격속도",
+      "grade": "endgame",
+      "base": "+2 melee / 고레벨, 분열 가능 4개 이상",
+      "targets": "스킬; AS14~16 해당 풀; flat/방어·저항",
+      "templates": [
+        "M2",
+        "M3",
+        "M4",
+        "M5"
+      ],
+      "steps": [
+        "+2 melee 분열 반제품",
+        "카오스 좋은 접두 또는 AS",
+        "면 제한 나머지",
+        "Rib"
+      ],
+      "failure": "기존 분열 또는 성능 보존 확인; 단일 성공률 불명",
+      "sources": [
+        "glove_melee_boot",
+        "glove_flat",
+        "db_fracture"
+      ],
+      "evidence": "creator_route_summary",
+      "budget_policy": "gloves",
+      "verification": {
+        "game_execution": "not_run",
+        "trade_cost": "not_measured",
+        "auto_recommendation": "review_only",
+        "next": "creator source exact step and local mod pool/tag verification; compare each budget route in simulator"
+      }
+    },
+    {
+      "id": "A13",
+      "slot": "gloves",
+      "role": "+2 투사체",
+      "grade": "endgame",
+      "base": "2 소켓, ilvl65+; 최고 flat 목표75+",
+      "targets": "Kolr's Hunt 투사체 +2; flat; AS; 저항",
+      "templates": [
+        "M3",
+        "M4",
+        "M5",
+        "M9"
+      ],
+      "steps": [
+        "해당 socket marksman 조건 충족",
+        "분열 가능한 4개 또는 분열 완제품 선택",
+        "카오스/방향 반복",
+        "Echoes, 공개",
+        "최종"
+      ],
+      "failure": "특수 투사체 옵션을 일반 액세서리 풀에 넣지 않음; socket 조건 실제 확인",
+      "sources": [
+        "glove_projectile",
+        "db_forgemark"
+      ],
+      "evidence": "creator_route_summary",
+      "budget_policy": "gloves",
+      "verification": {
+        "game_execution": "not_run",
+        "trade_cost": "not_measured",
+        "auto_recommendation": "review_only",
+        "next": "creator source exact step and local mod pool/tag verification; compare each budget route in simulator"
+      }
+    },
+    {
+      "id": "A14",
+      "slot": "gloves",
+      "role": "주문·시전속도/ES",
+      "grade": "endgame",
+      "base": "높은 ES 또는 보호 접사",
+      "targets": "ES; 시전속도9~12 Swift Alloy 후보; 저항/생명",
+      "templates": [
+        "M1",
+        "M6",
+        "M5"
+      ],
+      "steps": [
+        "마법 방어+유효 S",
+        "필요한 저항 에센스",
+        "Swift Alloy 정확한 방향 및 단일 희생 S 확인",
+        "최종 Rib"
+      ],
+      "failure": "전역 치명타 피해 장갑 일반 옵션을 1.0에서 전제 금지; 합금 삭제 랜덤",
+      "sources": [
+        "paintmaster",
+        "official_1_0",
+        "db_essences"
+      ],
+      "evidence": "derived_current",
+      "budget_policy": "gloves",
+      "verification": {
+        "game_execution": "not_run",
+        "trade_cost": "not_measured",
+        "auto_recommendation": "review_only",
+        "next": "creator source exact step and local mod pool/tag verification; compare each budget route in simulator"
+      }
+    },
+    {
+      "id": "A15",
+      "slot": "gloves",
+      "role": "생존/희귀도/저항",
+      "grade": "entry",
+      "base": "생명·방어 마법",
+      "targets": "유효 생명/방어; 저항·능력치; 빌드별 희귀도",
+      "templates": [
+        "M1",
+        "M2",
+        "M5"
+      ],
+      "steps": [
+        "마법 목표 1P1S",
+        "부족 접사 에센스",
+        "엑잘",
+        "4~5줄 중단"
+      ],
+      "failure": "공격 가치보다 실제 생존 부족이 큰지 확인",
+      "sources": [
+        "guide_armour",
+        "glove_flat"
+      ],
+      "evidence": "derived_current",
+      "budget_policy": "gloves",
+      "verification": {
+        "game_execution": "not_run",
+        "trade_cost": "not_measured",
+        "auto_recommendation": "review_only",
+        "next": "creator source exact step and local mod pool/tag verification; compare each budget route in simulator"
+      }
+    },
+    {
+      "id": "A16",
+      "slot": "boots",
+      "role": "저자본 이동속도",
+      "grade": "entry",
+      "base": "30% MS ilvl65+, 저항 1줄",
+      "targets": "30% 이동; 생명100~119 또는 ES68~79; 저항",
+      "templates": [
+        "M1",
+        "M2",
+        "M5"
+      ],
+      "steps": [
+        "마법 MS+저항",
+        "Greater Body/Enhancement 적합 선택",
+        "부족 접미",
+        "마지막 Rib 혹은 4~5줄 사용"
+      ],
+      "failure": "30% 확보가 실전 이득; 35% 비용 비교",
+      "sources": [
+        "boots_guide",
+        "db_essences"
+      ],
+      "evidence": "derived_current",
+      "budget_policy": "boots",
+      "verification": {
+        "game_execution": "not_run",
+        "trade_cost": "not_measured",
+        "auto_recommendation": "review_only",
+        "next": "creator source exact step and local mod pool/tag verification; compare each budget route in simulator"
+      }
+    },
+    {
+      "id": "A17",
+      "slot": "boots",
+      "role": "35% 최고속도/희귀도",
+      "grade": "endgame",
+      "base": "ilvl82+ 35% MS, 유효 접미",
+      "targets": "MS35; 생명/ES; 희귀도 및 저항",
+      "templates": [
+        "M1",
+        "M2",
+        "M5"
+      ],
+      "steps": [
+        "마법35+저항",
+        "Greater Opulence",
+        "Dextral Exalt S",
+        "P 방어/생명 및 마지막 훼손"
+      ],
+      "failure": "35% 일반 옵션을 Hysteria 30% 확정치와 혼동 금지",
+      "sources": [
+        "boots_practice",
+        "boots_gamble"
+      ],
+      "evidence": "current_simulator_route",
+      "budget_policy": "boots",
+      "verification": {
+        "game_execution": "not_run",
+        "trade_cost": "not_measured",
+        "auto_recommendation": "review_only",
+        "next": "creator source exact step and local mod pool/tag verification; compare each budget route in simulator"
+      }
+    },
+    {
+      "id": "A18",
+      "slot": "boots",
+      "role": "두 접두 분열/고급 생존",
+      "grade": "mirror_candidate",
+      "base": "원하는 P2 및 mana 1, 비분열 상태",
+      "targets": "2 P 분열; MS30; 접미 저항/희귀도",
+      "templates": [
+        "M8",
+        "M4",
+        "M5",
+        "M6"
+      ],
+      "steps": [
+        "Incurable Hide 및 mana blocker로 P 표식",
+        "한 번 재련(결과 검사)",
+        "카오스/엑잘로 S",
+        "Dextral Necro Rib",
+        "남은 임시 P가 유일 희생 가능하면 Sinistral Crystallisation+Hysteria"
+      ],
+      "failure": "3개 좋은 분열 확정 아님; 30%만, 35% 미러 후보는 다른 루트",
+      "sources": [
+        "glove_melee_boot",
+        "db_forgemark",
+        "db_desecrate"
+      ],
+      "evidence": "creator_route_summary",
+      "budget_policy": "boots",
+      "verification": {
+        "game_execution": "not_run",
+        "trade_cost": "not_measured",
+        "auto_recommendation": "review_only",
+        "next": "creator source exact step and local mod pool/tag verification; compare each budget route in simulator"
+      }
+    },
+    {
+      "id": "A19",
+      "slot": "boots",
+      "role": "특수 타락 도박",
+      "grade": "high_risk",
+      "base": "완성품 여분",
+      "targets": "특수 훼손/타락 옵션",
+      "templates": [
+        "M10",
+        "M12"
+      ],
+      "steps": [
+        "품질·소켓·수치 먼저",
+        "Putrefaction/Reforge 특정 효과는 별도 풀 확인",
+        "타락 결과 검사"
+      ],
+      "failure": "전 옵션 변경/타락 위험; 주 장비 하지 않음",
+      "sources": [
+        "boots_gamble",
+        "db_desecrate"
+      ],
+      "evidence": "video_index_only",
+      "budget_policy": "boots",
+      "verification": {
+        "game_execution": "not_run",
+        "trade_cost": "not_measured",
+        "auto_recommendation": "review_only",
+        "next": "creator source exact step and local mod pool/tag verification; compare each budget route in simulator"
+      }
+    },
+    {
+      "id": "O01",
+      "slot": "focus",
+      "role": "ES 주문/차율라",
+      "grade": "endgame",
+      "base": "Tasalian/Sacred 등 실제 ES 베이스",
+      "targets": "모든 주문 +1; 피해 증폭20~21; flat ES; 저항/시전속도",
+      "templates": [
+        "M1",
+        "M2",
+        "M5",
+        "M6"
+      ],
+      "steps": [
+        "마법 +1 및 저항",
+        "Greater Sorcery 수치 및 적용 검증",
+        "마지막 P 높은 ES",
+        "접미 저항/속도",
+        "Rib 적합성 확인"
+      ],
+      "failure": "실제 차율라 231ES +1/증폭16/3res 보유 예; 속도 정확한 최신 티어 데이터 상충 확인 필요",
+      "sources": [
+        "focus",
+        "focus_data",
+        "chayula"
+      ],
+      "evidence": "derived_current",
+      "budget_policy": "focus",
+      "verification": {
+        "game_execution": "not_run",
+        "trade_cost": "not_measured",
+        "auto_recommendation": "review_only",
+        "next": "creator source exact step and local mod pool/tag verification; compare each budget route in simulator"
+      }
+    },
+    {
+      "id": "O02",
+      "slot": "focus",
+      "role": "원소 주문 추가 피해 / 냉기",
+      "grade": "endgame",
+      "base": "+1 및 ES 기반",
+      "targets": "추가 원소 피해/증폭; 시전속도 또는 치명",
+      "templates": [
+        "M1",
+        "M2",
+        "M6",
+        "M5"
+      ],
+      "steps": [
+        "스킬 +1 반제품",
+        "Transcendent Alloy 등 정확한 원소 적용 검증",
+        "접미/ES 확보",
+        "훼손"
+      ],
+      "failure": "추가 냉기 피해는 순수 카오스용 보편 추천 금지",
+      "sources": [
+        "paintmaster",
+        "focus_data"
+      ],
+      "evidence": "derived_current",
+      "budget_policy": "focus",
+      "verification": {
+        "game_execution": "not_run",
+        "trade_cost": "not_measured",
+        "auto_recommendation": "review_only",
+        "next": "creator source exact step and local mod pool/tag verification; compare each budget route in simulator"
+      }
+    },
+    {
+      "id": "O03",
+      "slot": "shield",
+      "role": "탱커 / 방어도·블록",
+      "grade": "endgame",
+      "base": "Tower/Crest/Targe/Buckler 등 클래스 확인",
+      "targets": "방어도; 블록; 생명; 저항 및 빌드별 ward",
+      "templates": [
+        "M1",
+        "M2",
+        "M5"
+      ],
+      "steps": [
+        "마법 생명/방어 및 저항",
+        "부족 저항 에센스",
+        "엑잘",
+        "Rib 정확한 풀 확인"
+      ],
+      "failure": "아무 방패나 같은 블록/접사 풀로 분류 금지",
+      "sources": [
+        "shield",
+        "guide_armour"
+      ],
+      "evidence": "derived_current",
+      "budget_policy": "shield",
+      "verification": {
+        "game_execution": "not_run",
+        "trade_cost": "not_measured",
+        "auto_recommendation": "review_only",
+        "next": "creator source exact step and local mod pool/tag verification; compare each budget route in simulator"
+      }
+    },
+    {
+      "id": "O04",
+      "slot": "shield",
+      "role": "ES/하이브리드 마법 생존",
+      "grade": "endgame",
+      "base": "ES 또는 실제 혼합 방패",
+      "targets": "ES·block·저항·정신력 가능 여부",
+      "templates": [
+        "M1",
+        "M3",
+        "M5"
+      ],
+      "steps": [
+        "ES 마법→Enhancement 또는 flat/증폭 적합 접두",
+        "접미 저항",
+        "훼손; 최고는 분열"
+      ],
+      "failure": "집중구와 방패의 주문 옵션 혼동 금지; 실제 미러 레시피 추가 필요",
+      "sources": [
+        "shield",
+        "focus_data"
+      ],
+      "evidence": "derived_current",
+      "budget_policy": "shield",
+      "verification": {
+        "game_execution": "not_run",
+        "trade_cost": "not_measured",
+        "auto_recommendation": "review_only",
+        "next": "creator source exact step and local mod pool/tag verification; compare each budget route in simulator"
+      }
+    },
+    {
+      "id": "O05",
+      "slot": "quiver",
+      "role": "물리 활",
+      "grade": "endgame",
+      "base": "고레벨 화살통 T1 flat phys/프로젝타일",
+      "targets": "flat 물리; 활 스킬 피해; 공격속도; 투사체/치명",
+      "templates": [
+        "M1",
+        "M2",
+        "M5",
+        "M6"
+      ],
+      "steps": [
+        "마법 flat+유효 S",
+        "제왕 inspect",
+        "Hysteria bow skill dmg36~40 교체 비용 검증",
+        "방향 및 Jawbone"
+      ],
+      "failure": "풀 P의 교체는 좋은 기존 옵션 위험; 기존 3+desecrate 분열 경로 불가",
+      "sources": [
+        "quiver",
+        "db_fracture",
+        "db_essences"
+      ],
+      "evidence": "derived_current",
+      "budget_policy": "quiver",
+      "verification": {
+        "game_execution": "not_run",
+        "trade_cost": "not_measured",
+        "auto_recommendation": "review_only",
+        "next": "creator source exact step and local mod pool/tag verification; compare each budget route in simulator"
+      }
+    },
+    {
+      "id": "O06",
+      "slot": "quiver",
+      "role": "냉기/번개/화염 활",
+      "grade": "endgame",
+      "base": "고레벨 원소 flat 또는 스킬 베이스",
+      "targets": "원소 flat; 활 관련 피해; speed/치명",
+      "templates": [
+        "M1",
+        "M2",
+        "M5"
+      ],
+      "steps": [
+        "해당 원소 베이스",
+        "부족 flat/활 옵션의 공존 여부 확인",
+        "유효 방향 접사",
+        "빈자리 Jawbone"
+      ],
+      "failure": "공격 스킬별 피해전환 확인; 각 원소 실제 사례 미확인",
+      "sources": [
+        "quiver",
+        "guide_attack"
+      ],
+      "evidence": "derived_current",
+      "budget_policy": "quiver",
+      "verification": {
+        "game_execution": "not_run",
+        "trade_cost": "not_measured",
+        "auto_recommendation": "review_only",
+        "next": "creator source exact step and local mod pool/tag verification; compare each budget route in simulator"
+      }
+    },
+    {
+      "id": "R01",
+      "slot": "ring",
+      "role": "카오스 주문·차율라 / 사용자 실사례",
+      "grade": "endgame",
+      "base": "진주 반지, 10% 시전 implicit, required60 ≠ ilvl, ilvl>=75 추정",
+      "targets": "카오스37% P, cast20/fire40/cold31 S; 희귀도 P 또는 Kurgal full ES 주문 18%",
+      "templates": [
+        "M2",
+        "M5",
+        "M4"
+      ],
+      "steps": [
+        "4옵션 상태",
+        "엑잘 사용(정확한 등급 불명), 희귀도 대신 냉기39% P",
+        "소멸 보류(동티어 카오스 보호)",
+        "마지막 P Kurgal 훼손 공개",
+        "full ES spell18 선택"
+      ],
+      "failure": "실제 6줄 완성; 냉기39%는 차율라에 우선순위 낮지만 비싼 리롤 대신 유지. 정확한 화폐/가격은 미확인",
+      "sources": [
+        "local_ring",
+        "db_ring",
+        "db_desecrate"
+      ],
+      "evidence": "user_screenshot",
+      "budget_policy": "ring",
+      "verification": {
+        "game_execution": "not_run",
+        "trade_cost": "not_measured",
+        "auto_recommendation": "review_only",
+        "next": "creator source exact step and local mod pool/tag verification; compare each budget route in simulator"
+      }
+    },
+    {
+      "id": "R02",
+      "slot": "ring",
+      "role": "카오스 주문 저자본/중자본",
+      "grade": "entry",
+      "base": "진주 또는 카오스 관련 실제 베이스",
+      "targets": "카오스 증가; 시전속도; 2+저항; 생명/마나/ES 관련",
+      "templates": [
+        "M1",
+        "M2",
+        "M7",
+        "M5"
+      ],
+      "steps": [
+        "카오스 피해 또는 시전속도 마법",
+        "부족 접미 저항 에센스",
+        "목표 카오스 피해의 촉매 태그 확인",
+        "방향 엑잘/마지막 P 훼손"
+      ],
+      "failure": "카오스 피해 T1 35~40과 물리 flat 등은 다른 옵션, 훼손 후보 확정하지 않음",
+      "sources": [
+        "db_ring",
+        "official_1_0_1",
+        "ring_res"
+      ],
+      "evidence": "derived_current",
+      "budget_policy": "ring",
+      "verification": {
+        "game_execution": "not_run",
+        "trade_cost": "not_measured",
+        "auto_recommendation": "review_only",
+        "next": "creator source exact step and local mod pool/tag verification; compare each budget route in simulator"
+      }
+    },
+    {
+      "id": "R03",
+      "slot": "ring",
+      "role": "물리 공격",
+      "grade": "endgame",
+      "base": "ilvl75+ flat phys 마법, 좋은 suffix",
+      "targets": "flat phys; 공격속도/저항; 필요 생명, 희귀도 또는 2원소 추가",
+      "templates": [
+        "M1",
+        "M7",
+        "M5",
+        "M8"
+      ],
+      "steps": [
+        "마법 flat 물리+저항",
+        "다른 저항 에센스",
+        "Uul-Netol/해당 catalyst 태그 가중, Catalysing+방향 엑잘",
+        "P3 후보 Preserved Collarbone",
+        "재련 위험 별도"
+      ],
+      "failure": "촉매는 태그 가중일 뿐 랭크/원하는 줄 비확정; 제작자 재련 성공 등 극단값 제외",
+      "sources": [
+        "ring_attack",
+        "db_ring"
+      ],
+      "evidence": "creator_route_summary",
+      "budget_policy": "ring",
+      "verification": {
+        "game_execution": "not_run",
+        "trade_cost": "not_measured",
+        "auto_recommendation": "review_only",
+        "next": "creator source exact step and local mod pool/tag verification; compare each budget route in simulator"
+      }
+    },
+    {
+      "id": "R04",
+      "slot": "ring",
+      "role": "냉기 공격",
+      "grade": "endgame",
+      "base": "ilvl75+ flat cold / 유효 S",
+      "targets": "flat 냉기; 다른 flat/생명; 공격·저항",
+      "templates": [
+        "M1",
+        "M7",
+        "M5"
+      ],
+      "steps": [
+        "flat cold 마법",
+        "부족 저항 에센스",
+        "Tul catalyst 및 Catalysing 실제 태그",
+        "방향 엑잘",
+        "마지막 P Collarbone"
+      ],
+      "failure": "냉기 주문은 flat 공격과 구분; 이동 옵션 부적합 확인",
+      "sources": [
+        "ring_attack",
+        "db_ring"
+      ],
+      "evidence": "derived_current",
+      "budget_policy": "ring",
+      "verification": {
+        "game_execution": "not_run",
+        "trade_cost": "not_measured",
+        "auto_recommendation": "review_only",
+        "next": "creator source exact step and local mod pool/tag verification; compare each budget route in simulator"
+      }
+    },
+    {
+      "id": "R05",
+      "slot": "ring",
+      "role": "냉기 주문",
+      "grade": "endgame",
+      "base": "ilvl75+ 냉기 증가/시전속도",
+      "targets": "냉기 피해 증가 T1 35~40; cast; 저항; 마나/생명",
+      "templates": [
+        "M1",
+        "M2",
+        "M7",
+        "M5"
+      ],
+      "steps": [
+        "냉기 증가 마법",
+        "cast 또는 저항 반제품 구매",
+        "가중 엑잘",
+        "P/S별 훼손"
+      ],
+      "failure": "냉기 flat 공격 옵션은 주문 피해에 자동 적용 아님",
+      "sources": [
+        "db_ring",
+        "official_1_0_1",
+        "ring_ele_latest"
+      ],
+      "evidence": "derived_current",
+      "budget_policy": "ring",
+      "verification": {
+        "game_execution": "not_run",
+        "trade_cost": "not_measured",
+        "auto_recommendation": "review_only",
+        "next": "creator source exact step and local mod pool/tag verification; compare each budget route in simulator"
+      }
+    },
+    {
+      "id": "R06",
+      "slot": "ring",
+      "role": "번개 공격",
+      "grade": "endgame",
+      "base": "ilvl75+ flat lightning",
+      "targets": "flat 번개; 속도/저항; 생명/다른 flat",
+      "templates": [
+        "M1",
+        "M7",
+        "M5"
+      ],
+      "steps": [
+        "flat 번개+저항",
+        "부족 저항 에센스",
+        "Esh catalyst 가중",
+        "방향 엑잘",
+        "Collarbone"
+      ],
+      "failure": "가중은 태그만; 같은 태그의 증가/flat 선택 확정 아님",
+      "sources": [
+        "ring_attack",
+        "db_ring",
+        "ring_ele_latest"
+      ],
+      "evidence": "derived_current",
+      "budget_policy": "ring",
+      "verification": {
+        "game_execution": "not_run",
+        "trade_cost": "not_measured",
+        "auto_recommendation": "review_only",
+        "next": "creator source exact step and local mod pool/tag verification; compare each budget route in simulator"
+      }
+    },
+    {
+      "id": "R07",
+      "slot": "ring",
+      "role": "번개 주문",
+      "grade": "endgame",
+      "base": "ilvl75+ 번개 피해 증가/시전속도",
+      "targets": "번개 증가 T1 35~40; cast; 마나/저항",
+      "templates": [
+        "M1",
+        "M2",
+        "M7",
+        "M5"
+      ],
+      "steps": [
+        "번개 증가/시전속도 반제품",
+        "에센스/저항",
+        "가중 엑잘",
+        "마지막 자리 훼손"
+      ],
+      "failure": "마나 공급·감전 등 PoB 수치 확인",
+      "sources": [
+        "db_ring",
+        "official_1_0_1",
+        "ring_ele_latest"
+      ],
+      "evidence": "derived_current",
+      "budget_policy": "ring",
+      "verification": {
+        "game_execution": "not_run",
+        "trade_cost": "not_measured",
+        "auto_recommendation": "review_only",
+        "next": "creator source exact step and local mod pool/tag verification; compare each budget route in simulator"
+      }
+    },
+    {
+      "id": "R08",
+      "slot": "ring",
+      "role": "화염 공격",
+      "grade": "endgame",
+      "base": "ilvl75+ flat fire",
+      "targets": "flat 화염; other flat/생명; AS; 저항",
+      "templates": [
+        "M1",
+        "M7",
+        "M5"
+      ],
+      "steps": [
+        "flat 화염+저항",
+        "부족 저항 에센스",
+        "Xoph catalyst 가중",
+        "방향 엑잘",
+        "Collarbone"
+      ],
+      "failure": "점화/공격 피해 계산 분리",
+      "sources": [
+        "ring_attack",
+        "db_ring"
+      ],
+      "evidence": "derived_current",
+      "budget_policy": "ring",
+      "verification": {
+        "game_execution": "not_run",
+        "trade_cost": "not_measured",
+        "auto_recommendation": "review_only",
+        "next": "creator source exact step and local mod pool/tag verification; compare each budget route in simulator"
+      }
+    },
+    {
+      "id": "R09",
+      "slot": "ring",
+      "role": "화염 주문",
+      "grade": "endgame",
+      "base": "ilvl75+ 화염 증가/시전속도",
+      "targets": "화염 증가 T1 35~40; cast; 저항/mana",
+      "templates": [
+        "M1",
+        "M2",
+        "M7",
+        "M5"
+      ],
+      "steps": [
+        "화염 증가 반제품",
+        "유효 S",
+        "Xoph 가중 실제 태그",
+        "빈자리 훼손"
+      ],
+      "failure": "화염 flat 공격은 주문 피해로 환산 금지",
+      "sources": [
+        "db_ring",
+        "official_1_0_1",
+        "ring_ele_latest"
+      ],
+      "evidence": "derived_current",
+      "budget_policy": "ring",
+      "verification": {
+        "game_execution": "not_run",
+        "trade_cost": "not_measured",
+        "auto_recommendation": "review_only",
+        "next": "creator source exact step and local mod pool/tag verification; compare each budget route in simulator"
+      }
+    },
+    {
+      "id": "R10",
+      "slot": "ring",
+      "role": "삼원소 공격·브리치",
+      "grade": "high",
+      "base": "ilvl82 refined breach 특수 베이스 조건 확인",
+      "targets": "3 flat 또는 물리·원소 혼합; 속도; 저항",
+      "templates": [
+        "M1",
+        "M2",
+        "M7",
+        "M10",
+        "M12"
+      ],
+      "steps": [
+        "일반 Ring과 Genesis base 분리",
+        "브리치 전용 +품질 옵션 상태 확인",
+        "2 flat/3 flat 육성",
+        "촉매 및 마무리"
+      ],
+      "failure": "과거 Essence of Breach +20% 품질 제거 경로 현재 fractured로 사용할 수 없음; 총 cap50은 조건부",
+      "sources": [
+        "ring_attack",
+        "genesis",
+        "breach_old_invalid",
+        "db_essences"
+      ],
+      "evidence": "derived_current",
+      "budget_policy": "ring",
+      "verification": {
+        "game_execution": "not_run",
+        "trade_cost": "not_measured",
+        "auto_recommendation": "review_only",
+        "next": "creator source exact step and local mod pool/tag verification; compare each budget route in simulator"
+      }
+    },
+    {
+      "id": "R11",
+      "slot": "ring",
+      "role": "공격/주문 희귀도 파밍",
+      "grade": "endgame",
+      "base": "gold ring ilvl65+ rarity 접두 또는 접미",
+      "targets": "rarity P16~19/S15~18; 저항; 공격/주문 피해",
+      "templates": [
+        "M1",
+        "M7",
+        "M5"
+      ],
+      "steps": [
+        "마법 rarity",
+        "부족 저항 에센스",
+        "빈 접미 Dextral Necromancy+Blackblooded+Collarbone(공개 보류 가능 여부 확인)",
+        "물리 catalyst20%+Catalysing+Greater Exalt P",
+        "공개/echoes cold+chaos 저항 후보"
+      ],
+      "failure": "두 P 시도 횟수 원문 자막 불일치; 목표 rarity+피해/저항 균형; 비용 사례를 보장하지 않음",
+      "sources": [
+        "ring_rarity",
+        "ring_rarity_video",
+        "db_ring"
+      ],
+      "evidence": "creator_route_summary",
+      "budget_policy": "ring",
+      "verification": {
+        "game_execution": "not_run",
+        "trade_cost": "not_measured",
+        "auto_recommendation": "review_only",
+        "next": "creator source exact step and local mod pool/tag verification; compare each budget route in simulator"
+      }
+    },
+    {
+      "id": "R12",
+      "slot": "ring",
+      "role": "마나·3저항",
+      "grade": "entry",
+      "base": "마법 flat mana+저항",
+      "targets": "mana; 3저항; 남은 공격/주문/생명",
+      "templates": [
+        "M1",
+        "M7",
+        "M5"
+      ],
+      "steps": [
+        "mana+res",
+        "부족 저항 에센스",
+        "해당 촉매와 Dextral/Catalysing/Greater Exalt(남은 S 한 자리)",
+        "P desecrate",
+        "final Exalt"
+      ],
+      "failure": "촉매 가중과 방향을 구분; 12/27 영상 제목만 확인",
+      "sources": [
+        "paintmaster",
+        "ring_mana_latest",
+        "ring_res"
+      ],
+      "evidence": "creator_route_summary",
+      "budget_policy": "ring",
+      "verification": {
+        "game_execution": "not_run",
+        "trade_cost": "not_measured",
+        "auto_recommendation": "review_only",
+        "next": "creator source exact step and local mod pool/tag verification; compare each budget route in simulator"
+      }
+    },
+    {
+      "id": "R13",
+      "slot": "ring",
+      "role": "소환수/생존/능력치",
+      "grade": "entry",
+      "base": "적합 base + 생명/능력치/res",
+      "targets": "생명; 저항; 능력치; 소환 유효 옵션",
+      "templates": [
+        "M1",
+        "M2",
+        "M7",
+        "M5"
+      ],
+      "steps": [
+        "생존/능력치 필요치 계산",
+        "마법 한 줄+에센스",
+        "실제 태그 가중",
+        "훼손"
+      ],
+      "failure": "일반 반지에 소환수 스킬 레벨 존재 가정 금지; 전용 풀 별도",
+      "sources": [
+        "db_ring",
+        "ring_res",
+        "genesis"
+      ],
+      "evidence": "derived_current",
+      "budget_policy": "ring",
+      "verification": {
+        "game_execution": "not_run",
+        "trade_cost": "not_measured",
+        "auto_recommendation": "review_only",
+        "next": "creator source exact step and local mod pool/tag verification; compare each budget route in simulator"
+      }
+    },
+    {
+      "id": "R14",
+      "slot": "ring",
+      "role": "특수 Genesis +1 주문",
+      "grade": "high",
+      "base": "Genesis 오른쪽 특수 반지 베이스",
+      "targets": "전용 +1 모든 주문 및 필요한 접사",
+      "templates": [
+        "M12",
+        "M2",
+        "M7"
+      ],
+      "steps": [
+        "Genesis 경로 확인",
+        "특수 스킬/고품질 베이스 매물 비교",
+        "특수 옵션 보존한 상태에서 가능한 추가",
+        "마무리"
+      ],
+      "failure": "일반 반지 제작 레시피에 +1 옵션 추가 금지; 재료와 요구 조건 실제 확인",
+      "sources": [
+        "genesis",
+        "db_ring"
+      ],
+      "evidence": "special_pool",
+      "budget_policy": "ring",
+      "verification": {
+        "game_execution": "not_run",
+        "trade_cost": "not_measured",
+        "auto_recommendation": "review_only",
+        "next": "creator source exact step and local mod pool/tag verification; compare each budget route in simulator"
+      }
+    },
+    {
+      "id": "N01",
+      "slot": "amulet",
+      "role": "저자본 주문/생존",
+      "grade": "entry",
+      "base": "+2~3 해당 주문 레벨 반제품",
+      "targets": "스킬; 정신력/마나 또는 ES; 시전속도; 저항",
+      "templates": [
+        "M1",
+        "M2",
+        "M5"
+      ],
+      "steps": [
+        "+스킬/정신력 베이스",
+        "빈자리 에센스/엑잘",
+        "부족 접미",
+        "필요시 액체 주입(제작 후)"
+      ],
+      "failure": "액체 선택은 빌드별; 일반 옵션 삭제와 별개",
+      "sources": [
+        "amulet_spell",
+        "amulet_data"
+      ],
+      "evidence": "derived_current",
+      "budget_policy": "amulet",
+      "verification": {
+        "game_execution": "not_run",
+        "trade_cost": "not_measured",
+        "auto_recommendation": "review_only",
+        "next": "creator source exact step and local mod pool/tag verification; compare each budget route in simulator"
+      }
+    },
+    {
+      "id": "N02",
+      "slot": "amulet",
+      "role": "주문 +4 미러 후보",
+      "grade": "mirror_candidate",
+      "base": "ilvl75+, +3 모든 주문 혹은 좋은 frac 반제품; 해당 품질 태그",
+      "targets": "스킬+3→+4 가능 품질; 정신력; 시전속도; ES",
+      "templates": [
+        "M3",
+        "M4",
+        "M5",
+        "M7",
+        "M10"
+      ],
+      "steps": [
+        "4 fracturable 확보 또는 pre-fractured 매물",
+        "Essence of Breach +20% max quality의 추가 fracture 허용 조건 별도 확인",
+        "한 줄 상태 카오스 정신력",
+        "speed catalyst40% + Dextral/Catalysing/Greater Exaltation + Perfect Exalt 조건 확인",
+        "마지막 P bone/echoes",
+        "Sibilant 품질≥34에서 스킬 반올림 확인"
+      ],
+      "failure": "Essence와 기존 분열의 동시 적용 미검증이면 자동화 금지; +4 표시 실제 확인, 분열에 축성 금지",
+      "sources": [
+        "amulet_spell",
+        "db_essences",
+        "db_fracture"
+      ],
+      "evidence": "creator_route_summary",
+      "budget_policy": "amulet",
+      "verification": {
+        "game_execution": "not_run",
+        "trade_cost": "not_measured",
+        "auto_recommendation": "review_only",
+        "next": "creator source exact step and local mod pool/tag verification; compare each budget route in simulator"
+      }
+    },
+    {
+      "id": "N03",
+      "slot": "amulet",
+      "role": "근접 +5 미러 후보",
+      "grade": "mirror_candidate",
+      "base": "ilvl82 spirit47~50 분열; +3 melee unfractured",
+      "targets": "정신력; +3 natural→품질 +4→축성 +5 후보; 저항/ES",
+      "templates": [
+        "M3",
+        "M4",
+        "M7",
+        "M10"
+      ],
+      "steps": [
+        "정신력 분열",
+        "반복 카오스 +3 근접 자연 접사",
+        "Essence Breach 조건 검증",
+        "저항/ES 완성",
+        "Reaver 촉매 품질 +4 확인",
+        "anoint/divine",
+        "축성"
+      ],
+      "failure": "제작자 12/27 성공 보고, 다른 수치 하락 가능; 분열 스킬은 축성 못 함",
+      "sources": [
+        "amulet_melee",
+        "amulet_data",
+        "db_sanctify"
+      ],
+      "evidence": "creator_route_summary",
+      "budget_policy": "amulet",
+      "verification": {
+        "game_execution": "not_run",
+        "trade_cost": "not_measured",
+        "auto_recommendation": "review_only",
+        "next": "creator source exact step and local mod pool/tag verification; compare each budget route in simulator"
+      }
+    },
+    {
+      "id": "N04",
+      "slot": "amulet",
+      "role": "투사체 공격",
+      "grade": "endgame",
+      "base": "+projectile 및 유효 S 2개 비분열",
+      "targets": "투사체 레벨; 정신력; 속도/저항",
+      "templates": [
+        "M2",
+        "M8",
+        "M5"
+      ],
+      "steps": [
+        "비분열 2 유효 S와 스킬",
+        "Auric Gold 2P 표식",
+        "한 번 재련, 랜덤 분열 결과 검사",
+        "P 마지막 Spirit 훼손 반복"
+      ],
+      "failure": "투사체 +3의 catalyst tag 미확인/없음 보고; 주문·근접과 같은 +4 가정 금지",
+      "sources": [
+        "amulet_proj",
+        "amulet_data",
+        "db_forgemark"
+      ],
+      "evidence": "creator_route_summary",
+      "budget_policy": "amulet",
+      "verification": {
+        "game_execution": "not_run",
+        "trade_cost": "not_measured",
+        "auto_recommendation": "review_only",
+        "next": "creator source exact step and local mod pool/tag verification; compare each budget route in simulator"
+      }
+    },
+    {
+      "id": "N05",
+      "slot": "amulet",
+      "role": "소환수/정신력",
+      "grade": "endgame",
+      "base": "스킬/Spirit 마법 또는 분열",
+      "targets": "소환수 레벨; Spirit; ES/생명; 저항",
+      "templates": [
+        "M1",
+        "M3",
+        "M5",
+        "M7"
+      ],
+      "steps": [
+        "소환수 스킬/Spirit 둘 중 보존 우선",
+        "부족 접두",
+        "카오스/방향",
+        "Necrotic tag 확인 및 quality",
+        "빌드별 주입"
+      ],
+      "failure": "소환수 skill catalyst 효과 태그 검증 후 적용; Spirit 부족 여부 먼저",
+      "sources": [
+        "amulet_spell",
+        "amulet_data"
+      ],
+      "evidence": "derived_current",
+      "budget_policy": "amulet",
+      "verification": {
+        "game_execution": "not_run",
+        "trade_cost": "not_measured",
+        "auto_recommendation": "review_only",
+        "next": "creator source exact step and local mod pool/tag verification; compare each budget route in simulator"
+      }
+    },
+    {
+      "id": "N06",
+      "slot": "amulet",
+      "role": "능력치 스태킹/방어/생명",
+      "grade": "endgame",
+      "base": "고레벨 속성/저항 베이스",
+      "targets": "주 능력치; all attrs; 생명/mana/ES; 저항",
+      "templates": [
+        "M1",
+        "M3",
+        "M5",
+        "M7"
+      ],
+      "steps": [
+        "주 능력치 혹은 생존 분열 선택",
+        "대상 속성 카오스/에센스",
+        "면별 접사",
+        "Adaptive/방어 catalyst 태그",
+        "주입"
+      ],
+      "failure": "같은 그룹·접두/접미 충돌 확인; 실제 최고 수치 별도",
+      "sources": [
+        "amulet_data",
+        "guide_jewellery"
+      ],
+      "evidence": "derived_current",
+      "budget_policy": "amulet",
+      "verification": {
+        "game_execution": "not_run",
+        "trade_cost": "not_measured",
+        "auto_recommendation": "review_only",
+        "next": "creator source exact step and local mod pool/tag verification; compare each budget route in simulator"
+      }
+    },
+    {
+      "id": "B01",
+      "slot": "belt",
+      "role": "저자본 생명/저항",
+      "grade": "entry",
+      "base": "생명/마나 마법+저항",
+      "targets": "life/mana; 저항; 호신부 슬롯; 필요 충전",
+      "templates": [
+        "M1",
+        "M2",
+        "M5"
+      ],
+      "steps": [
+        "생명+저항 마법",
+        "부족 저항 에센스",
+        "엑잘",
+        "빈 자리 훼손"
+      ],
+      "failure": "매물 완제품 비교; charm slot implicit 확인",
+      "sources": [
+        "belt_basic",
+        "belt_res"
+      ],
+      "evidence": "creator_route_summary",
+      "budget_policy": "belt",
+      "verification": {
+        "game_execution": "not_run",
+        "trade_cost": "not_measured",
+        "auto_recommendation": "review_only",
+        "next": "creator source exact step and local mod pool/tag verification; compare each budget route in simulator"
+      }
+    },
+    {
+      "id": "B02",
+      "slot": "belt",
+      "role": "고저항/호신부",
+      "grade": "endgame",
+      "base": "좋은 S2, 실제 charm 슬롯 베이스",
+      "targets": "3저항 또는 혼합 저항; life/mana/충전",
+      "templates": [
+        "M2",
+        "M5"
+      ],
+      "steps": [
+        "좋은 S2",
+        "유효 P 채우기",
+        "Blackblooded Collarbone S의 cold+chaos 후보 공개"
+      ],
+      "failure": "12/15 90% 총저항+2 charm slot 사례; 품질/슬롯 별도 조건; 원하는 후보 확정 아님",
+      "sources": [
+        "belt_res",
+        "db_desecrate"
+      ],
+      "evidence": "creator_route_summary",
+      "budget_policy": "belt",
+      "verification": {
+        "game_execution": "not_run",
+        "trade_cost": "not_measured",
+        "auto_recommendation": "review_only",
+        "next": "creator source exact step and local mod pool/tag verification; compare each budget route in simulator"
+      }
+    },
+    {
+      "id": "B03",
+      "slot": "belt",
+      "role": "소환수 Genesis 전용",
+      "grade": "high",
+      "base": "Genesis minion splash S 베이스",
+      "targets": "minion splash; Bloodforged 접미; 소환 효율/저항",
+      "templates": [
+        "M9",
+        "M5"
+      ],
+      "steps": [
+        "특수 S 매물",
+        "Sevira Bloodvial로 나쁜 S 교체",
+        "한 번 재련 및 고유 풀 검사",
+        "Altered Collarbone 남은 S"
+      ],
+      "failure": "25회 보고 성공률 일반화 금지; rare belt Sevira와 미출시 jewel Sevira 구분",
+      "sources": [
+        "belt_minion",
+        "db_forgemark"
+      ],
+      "evidence": "creator_route_summary",
+      "budget_policy": "belt",
+      "verification": {
+        "game_execution": "not_run",
+        "trade_cost": "not_measured",
+        "auto_recommendation": "review_only",
+        "next": "creator source exact step and local mod pool/tag verification; compare each budget route in simulator"
+      }
+    },
+    {
+      "id": "B04",
+      "slot": "belt",
+      "role": "플라스크 충전/호신부 운용",
+      "grade": "endgame",
+      "base": "적합 높은 charm 슬롯 base",
+      "targets": "flask charge regen T1 .56~.62; 생명/mana/저항",
+      "templates": [
+        "M1",
+        "M2",
+        "M5"
+      ],
+      "steps": [
+        "필요 충전 P 및 저항 S 확보",
+        "방향 엑잘",
+        "훼손",
+        "charm 실효 검증"
+      ],
+      "failure": "플라스크/호신부 개별 옵션와 혼동 금지",
+      "sources": [
+        "belt_basic",
+        "belt_res"
+      ],
+      "evidence": "derived_current",
+      "budget_policy": "belt",
+      "verification": {
+        "game_execution": "not_run",
+        "trade_cost": "not_measured",
+        "auto_recommendation": "review_only",
+        "next": "creator source exact step and local mod pool/tag verification; compare each budget route in simulator"
+      }
+    },
+    {
+      "id": "B05",
+      "slot": "belt",
+      "role": "Ingenuity / Mageblood",
+      "grade": "special",
+      "base": "고유 아이템",
+      "targets": "빌드별 고유 효과 및 수치",
+      "templates": [
+        "M12",
+        "M10"
+      ],
+      "steps": [
+        "완제품 trade 비교",
+        "수치/QoL와 실제 성능 확인",
+        "유효 확률 타락만 별도"
+      ],
+      "failure": "희귀 접두·접미 루트 적용 금지",
+      "sources": [
+        "utility",
+        "guide_jewellery"
+      ],
+      "evidence": "special_pool",
+      "budget_policy": "belt",
+      "verification": {
+        "game_execution": "not_run",
+        "trade_cost": "not_measured",
+        "auto_recommendation": "review_only",
+        "next": "creator source exact step and local mod pool/tag verification; compare each budget route in simulator"
+      }
+    },
+    {
+      "id": "J01",
+      "slot": "jewel",
+      "role": "Ruby 물리/근접/화염",
+      "grade": "entry",
+      "base": "일반 Ruby; 2P2S",
+      "targets": "물리·근접·화염·방어도; rage 등 빌드 맞춤",
+      "templates": [
+        "M14",
+        "M5"
+      ],
+      "steps": [
+        "진화/확장 2유효",
+        "제왕",
+        "엑잘",
+        "3~4줄 유효면 사용; 액체 Ire/Paranoia 등 구체 pool 확인"
+      ],
+      "failure": "액체는 기존 줄 무작위 삭제; 유효옵션이 많으면 그대로 사용",
+      "sources": [
+        "jewel_data",
+        "jewel_guide",
+        "jewel_ex"
+      ],
+      "evidence": "derived_current",
+      "budget_policy": "jewel",
+      "verification": {
+        "game_execution": "not_run",
+        "trade_cost": "not_measured",
+        "auto_recommendation": "review_only",
+        "next": "creator source exact step and local mod pool/tag verification; compare each budget route in simulator"
+      }
+    },
+    {
+      "id": "J02",
+      "slot": "jewel",
+      "role": "Emerald 투사체/번개/공격",
+      "grade": "entry",
+      "base": "일반 Emerald; 2P2S",
+      "targets": "투사체·공격·원소·회피·CDR/AS",
+      "templates": [
+        "M14",
+        "M5"
+      ],
+      "steps": [
+        "2유효 마법",
+        "제왕/엑잘",
+        "유효 3줄에서 stop; 필요 시 Liquid Envy CDR 또는 Paranoia speed 후보"
+      ],
+      "failure": "정해진 액체라도 삭제 대상 확정 아님",
+      "sources": [
+        "jewel_data",
+        "jewel_guide"
+      ],
+      "evidence": "derived_current",
+      "budget_policy": "jewel",
+      "verification": {
+        "game_execution": "not_run",
+        "trade_cost": "not_measured",
+        "auto_recommendation": "review_only",
+        "next": "creator source exact step and local mod pool/tag verification; compare each budget route in simulator"
+      }
+    },
+    {
+      "id": "J03",
+      "slot": "jewel",
+      "role": "Sapphire 주문/냉기/카오스/ES",
+      "grade": "entry",
+      "base": "일반 Sapphire; 2P2S",
+      "targets": "spell/chaos/cold/triggered dmg; cast speed; ES",
+      "templates": [
+        "M14",
+        "M5"
+      ],
+      "steps": [
+        "2유효 마법/저렴한 3~4줄 희귀",
+        "Liquid Envy spell8~12 또는 Paranoia cast2~4의 side 검증",
+        "필요 Cranium 훼손",
+        "중단"
+      ],
+      "failure": "사용자가 가진 spell12+chaos12+cast4는 이미 유효 3줄; 합산 증가와 실DPS 구분",
+      "sources": [
+        "jewel_data",
+        "jewel_guide",
+        "local_ring"
+      ],
+      "evidence": "derived_current",
+      "budget_policy": "jewel",
+      "verification": {
+        "game_execution": "not_run",
+        "trade_cost": "not_measured",
+        "auto_recommendation": "review_only",
+        "next": "creator source exact step and local mod pool/tag verification; compare each budget route in simulator"
+      }
+    },
+    {
+      "id": "J04",
+      "slot": "jewel",
+      "role": "Diamond 혼합/치명타",
+      "grade": "endgame",
+      "base": "일반 Diamond, 실제 풀",
+      "targets": "해당 전역 치명/방어/공격·카오스 최대저항 후보",
+      "templates": [
+        "M14",
+        "M5"
+      ],
+      "steps": [
+        "현재 DB에서 Diamond만 가능한 옵션 확인",
+        "마법 2줄",
+        "희귀 3~4",
+        "액체 특수 태그"
+      ],
+      "failure": "global crit과 제거된 spell-critical 구분; 희귀성 때문만으로 구입하지 않음",
+      "sources": [
+        "jewel_data",
+        "jewel_guide",
+        "official_1_0"
+      ],
+      "evidence": "derived_current",
+      "budget_policy": "jewel",
+      "verification": {
+        "game_execution": "not_run",
+        "trade_cost": "not_measured",
+        "auto_recommendation": "review_only",
+        "next": "creator source exact step and local mod pool/tag verification; compare each budget route in simulator"
+      }
+    },
+    {
+      "id": "J05",
+      "slot": "jewel",
+      "role": "저가 1유효 희귀 여러 개에서 4유효 제작",
+      "grade": "endgame",
+      "base": "여분 5개 희귀, 핵심 1줄 이상",
+      "targets": "4 유효, 목표 damage/speed/def",
+      "templates": [
+        "M14",
+        "M5"
+      ],
+      "steps": [
+        "여러 cheap 희귀 구매",
+        "Liquid Emotion 지정 한 줄 교체, 기존 필수 유지 여부 분류",
+        "살아남은 것 방향 Necromancy+Cranium",
+        "실패공개 재시도",
+        "마감"
+      ],
+      "failure": "12/25 시한: 5개 중 3개 필수 보존 실패, 2개 다음 단계, 4유효 성공 보고; 총 약3D 주장, 재시도 제외·현가격 아님",
+      "sources": [
+        "sihan_jewel",
+        "sihan_video",
+        "db_desecrate"
+      ],
+      "evidence": "creator_route_summary",
+      "budget_policy": "jewel",
+      "verification": {
+        "game_execution": "not_run",
+        "trade_cost": "not_measured",
+        "auto_recommendation": "review_only",
+        "next": "creator source exact step and local mod pool/tag verification; compare each budget route in simulator"
+      }
+    },
+    {
+      "id": "J06",
+      "slot": "jewel",
+      "role": "희귀 최고급 4유효/재련",
+      "grade": "high",
+      "base": "2P2S 비분열, 저가 시도용 여분",
+      "targets": "4유효 또는 희소 훼손/분열",
+      "templates": [
+        "M14",
+        "M8",
+        "M5"
+      ],
+      "steps": [
+        "나쁜 줄 Raw Bloodstone 표식",
+        "재련 1회, 무작위 분열 검사",
+        "필요 Cranium 1개 / Light 반복",
+        "quality special 검증"
+      ],
+      "failure": "Sevira Bloodstone 미출시. 기존 분열/표식·ordinary 4줄 제한 확인. +1 cap 특수 줄 자체가 fractured여서 일반 5 모드처럼 계산 금지",
+      "sources": [
+        "jewel_craft",
+        "db_forgemark",
+        "bloodstone_sevira",
+        "potent_contempt_change"
+      ],
+      "evidence": "derived_current",
+      "budget_policy": "jewel",
+      "verification": {
+        "game_execution": "not_run",
+        "trade_cost": "not_measured",
+        "auto_recommendation": "review_only",
+        "next": "creator source exact step and local mod pool/tag verification; compare each budget route in simulator"
+      }
+    },
+    {
+      "id": "J07",
+      "slot": "jewel",
+      "role": "험악한(Sinister) 소켓 / 자로크",
+      "grade": "endgame",
+      "base": "실제 소켓 요구를 충족하는 희귀 주얼",
+      "targets": "스킬·주문 피해·카오스·시전속도 등",
+      "templates": [
+        "M14",
+        "M12"
+      ],
+      "steps": [
+        "소켓 종류 확인",
+        "일반 rare 후보 중 빌드 DPS/생존 유효 3~4줄",
+        "장착 가능 여부 확인"
+      ],
+      "failure": "unique 장착 불가, Time-Lost 영역 효과를 일반 패시브 소켓처럼 계산 금지",
+      "sources": [
+        "jewel_data",
+        "official_1_0"
+      ],
+      "evidence": "derived_current",
+      "budget_policy": "jewel",
+      "verification": {
+        "game_execution": "not_run",
+        "trade_cost": "not_measured",
+        "auto_recommendation": "review_only",
+        "next": "creator source exact step and local mod pool/tag verification; compare each budget route in simulator"
+      }
+    },
+    {
+      "id": "J08",
+      "slot": "jewel",
+      "role": "타임로스트/범위·고유 주얼",
+      "grade": "special",
+      "base": "Time-Lost 및 특수 base",
+      "targets": "실제 배정 노드와 반경 / Adorned 대상",
+      "templates": [
+        "M12",
+        "M14"
+      ],
+      "steps": [
+        "실제 소켓·범위 및 배정 노드 확인",
+        "Ancient Liquid 전용 여부 확인",
+        "Adorned는 부식된 마법/희귀 유효 특수 소켓 제외 계산"
+      ],
+      "failure": "반경 30% 축소, 연결 자동 생성 X; Adorned 목표 마법 2줄 타락은 손실 허용 여분",
+      "sources": [
+        "jewel_data",
+        "official_1_0",
+        "adorned"
+      ],
+      "evidence": "special_pool",
+      "budget_policy": "jewel",
+      "verification": {
+        "game_execution": "not_run",
+        "trade_cost": "not_measured",
+        "auto_recommendation": "review_only",
+        "next": "creator source exact step and local mod pool/tag verification; compare each budget route in simulator"
+      }
+    },
+    {
+      "id": "U01",
+      "slot": "life_flask",
+      "role": "즉시/신속 생명 회복",
+      "grade": "entry",
+      "base": "마법 life flask; 정확한 ilvl",
+      "targets": "부분 즉시28~30% 또는 빠른 회복66~70(ilvl81); 충전",
+      "templates": [
+        "M13",
+        "M10"
+      ],
+      "steps": [
+        "진화/확장으로 원하는 recovery P+충전 S",
+        "품질 glassblower 조건",
+        "사용"
+      ],
+      "failure": "희귀화/엑잘 금지; 3번째 줄 목표 금지",
+      "sources": [
+        "flask",
+        "utility"
+      ],
+      "evidence": "derived_current",
+      "budget_policy": "utility",
+      "verification": {
+        "game_execution": "not_run",
+        "trade_cost": "not_measured",
+        "auto_recommendation": "review_only",
+        "next": "creator source exact step and local mod pool/tag verification; compare each budget route in simulator"
+      }
+    },
+    {
+      "id": "U02",
+      "slot": "mana_flask",
+      "role": "마나 회복/유지",
+      "grade": "entry",
+      "base": "마법 mana flask, ilvl83 후보",
+      "targets": "회복 76~80/낮은 마나 조건; 충전 효율",
+      "templates": [
+        "M13",
+        "M10"
+      ],
+      "steps": [
+        "원하는 회복 진화/확장",
+        "충전/sec 또는 소비 감소",
+        "품질",
+        "mana sustain 검증"
+      ],
+      "failure": "적용 가능한 수준과 플레이 실제 회복 확인",
+      "sources": [
+        "flask",
+        "utility"
+      ],
+      "evidence": "derived_current",
+      "budget_policy": "utility",
+      "verification": {
+        "game_execution": "not_run",
+        "trade_cost": "not_measured",
+        "auto_recommendation": "review_only",
+        "next": "creator source exact step and local mod pool/tag verification; compare each budget route in simulator"
+      }
+    },
+    {
+      "id": "U03",
+      "slot": "life_flask",
+      "role": "소환수·충전 지속",
+      "grade": "endgame",
+      "base": "마법 flask ilvl82+",
+      "targets": "소환수 life recovery75~80 또는 .25/s charge regen / reduced charges 30~32",
+      "templates": [
+        "M13",
+        "M10"
+      ],
+      "steps": [
+        "용도별 필요한 prefix 하나",
+        "충전 suffix",
+        "품질 및 실제 전투 유지"
+      ],
+      "failure": "한 flask에 모든 회복 접두를 요구하지 않음",
+      "sources": [
+        "flask"
+      ],
+      "evidence": "derived_current",
+      "budget_policy": "utility",
+      "verification": {
+        "game_execution": "not_run",
+        "trade_cost": "not_measured",
+        "auto_recommendation": "review_only",
+        "next": "creator source exact step and local mod pool/tag verification; compare each budget route in simulator"
+      }
+    },
+    {
+      "id": "U04",
+      "slot": "charm",
+      "role": "동결/기절/감전 등 상태 대응",
+      "grade": "entry",
+      "base": "동결, 냉각, 기절, 출혈, 중독, 감전, 감속, 저주 각 charm base",
+      "targets": "guard355~500/생명285~350/마나230~300/기간36~40 중 하나; charge S",
+      "templates": [
+        "M13"
+      ],
+      "steps": [
+        "상태 base 먼저 결정",
+        "진화/확장 recovery 또는 duration",
+        "charge suffix",
+        "실제 필요성을 검증"
+      ],
+      "failure": "Gold rarity charm은 상태 면역 아님; 희귀 제작 금지",
+      "sources": [
+        "charm",
+        "utility"
+      ],
+      "evidence": "derived_current",
+      "budget_policy": "utility",
+      "verification": {
+        "game_execution": "not_run",
+        "trade_cost": "not_measured",
+        "auto_recommendation": "review_only",
+        "next": "creator source exact step and local mod pool/tag verification; compare each budget route in simulator"
+      }
+    },
+    {
+      "id": "U05",
+      "slot": "charm",
+      "role": "희귀도 파밍/가드",
+      "grade": "entry",
+      "base": "Gold charm 또는 맞는 방어 base",
+      "targets": "rarity trigger or guard; duration/charges",
+      "templates": [
+        "M13"
+      ],
+      "steps": [
+        "base 조건 확인",
+        "진화/확장으로 duration/charge 등",
+        "사용"
+      ],
+      "failure": "다른 charm base 효과 결합 불가; 고유 별도",
+      "sources": [
+        "charm"
+      ],
+      "evidence": "derived_current",
+      "budget_policy": "utility",
+      "verification": {
+        "game_execution": "not_run",
+        "trade_cost": "not_measured",
+        "auto_recommendation": "review_only",
+        "next": "creator source exact step and local mod pool/tag verification; compare each budget route in simulator"
+      }
+    },
+    {
+      "id": "U06",
+      "slot": "waystone",
+      "role": "T15 지도 수량/위험 조절",
+      "grade": "endgame",
+      "base": "T15 정상 또는 적절 희귀",
+      "targets": "6접사 중 수익성과 빌드 감당 가능 모드",
+      "templates": [
+        "M15"
+      ],
+      "steps": [
+        "Alchemy 4 + Exalt 2 또는 Trans/Aug/Regal+Exalt3",
+        "불가 필터 검사",
+        "필요 Vertebrae",
+        "Vaal 마지막, 8줄 가능하지만 손실 위험"
+      ],
+      "failure": "삭제된 지도 전용 chaos omen 금지; mod level1에 상위·완벽 불필요; Vaal 결과 보장 못함",
+      "sources": [
+        "waystone",
+        "db_floor",
+        "db_desecrate"
+      ],
+      "evidence": "derived_current",
+      "budget_policy": "utility",
+      "verification": {
+        "game_execution": "not_run",
+        "trade_cost": "not_measured",
+        "auto_recommendation": "review_only",
+        "next": "creator source exact step and local mod pool/tag verification; compare each budget route in simulator"
+      }
+    },
+    {
+      "id": "U07",
+      "slot": "unique_gear",
+      "role": "차율라 고유: Vertex/Doedre/Windscream",
+      "grade": "special",
+      "base": "실제 고유 아이템",
+      "targets": "Vertex 저주 +3~5 특수; Doedre 효과; Windscream 추가 저주",
+      "templates": [
+        "M12",
+        "M10"
+      ],
+      "steps": [
+        "완제품 trade/기본 스킬 검증",
+        "Vertex 현재 타락된 Vaal unique만 Vaal Cultivation Orb 적용 조건",
+        "여분에서만 시도"
+      ],
+      "failure": "기존 특수 1~2 옵션 무작위 교체 위험; 고유 일반 희귀 접사 경로 금지",
+      "sources": [
+        "vertex",
+        "doedre",
+        "windscream",
+        "cultivation"
+      ],
+      "evidence": "derived_current",
+      "budget_policy": "unique",
+      "verification": {
+        "game_execution": "not_run",
+        "trade_cost": "not_measured",
+        "auto_recommendation": "review_only",
+        "next": "creator source exact step and local mod pool/tag verification; compare each budget route in simulator"
+      }
+    }
+  ],
+  "fixtures": [
+    {
+      "id": "ring_20261227",
+      "source": "local_ring",
+      "visibility": "anonymized user-provided example",
+      "steps": [
+        {
+          "stage": "before",
+          "rarity": "rare",
+          "implicit": "cast speed +10%",
+          "prefixes": [
+            "chaos damage +37%"
+          ],
+          "suffixes": [
+            "cast speed +20%",
+            "fire resistance +40%",
+            "cold resistance +31%"
+          ],
+          "required_level": 60,
+          "item_level": null,
+          "min_item_level_inferred": 75
+        },
+        {
+          "stage": "exalt",
+          "currency_grade": null,
+          "expected": "item rarity",
+          "actual": "cold damage +39%",
+          "decision": "preserve chaos +37%; ordinary annul risk 1/5 to hit new line; prefix restricted 1/2 if equal permitted weights (verify actual conditions); whittling not assumed safe"
+        },
+        {
+          "stage": "desecrate_and_reveal",
+          "lord": "Kurgal (prior plan; currency sequence not independently logged)",
+          "actual": "18% increased spell damage while on full Energy Shield",
+          "final": "6 affixes, roll 18%, no rarity",
+          "decision": "use as-is, better to protect existing 5 affixes"
+        }
+      ]
+    }
+  ],
+  "next_pass": [
+    "independently corroborate original creators and Korean local terms; distinguish full transcripts vs thumbnails",
+    "verify exact modifier IDs, weight, tier, range, slots & crafting legality in current DB; use patch 1.0.1 official source",
+    "for each item/use case, independently research specific low/mid/high/mirror paths, options and failure branches; do not simply copy shared level policy",
+    "cost sample based on current official trade/currency exchange, timestamp and range; enough observed listings for percentile",
+    "replay representative cases in crafting simulator with actual item states; record proof, no live crafting",
+    "cross-check full Claude Duet independent research (not divide scope); diff, dedupe and preserve contradictions",
+    "track missing categories incl current unique/special, all weapon subtypes; compare buy vs craft and PoB delta before production"
+  ]
+}
