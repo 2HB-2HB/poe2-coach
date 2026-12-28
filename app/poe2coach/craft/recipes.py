@@ -275,7 +275,7 @@ def guess_step(steps: list, rarity: str, free_slots: int, has_desecrated: bool) 
     return next((i for i, k in enumerate(kinds) if i > after and (k['add'] or k['bone'] or k['fix'])), len(steps) - 1)
 
 
-def route_now(steps: list, rarity: str, n_mods: int, free: int, met: int, wanted: int):
+def route_now(steps: list, rarity: str, n_mods: int, free: int, met: int, wanted: int, marks: dict | None = None):
     """Where a real route stands for this item: (0-based step, check) where check is None (no check right before),
     True (the check before this step passed), False (the check failed: that check step is 'now', reset) or
     'stop' (a full rare that is not done: the last filling step's stop point, use it or start over).
@@ -298,6 +298,13 @@ def route_now(steps: list, rarity: str, n_mods: int, free: int, met: int, wanted
             now = aug
         else:
             now = rare if rare is not None else first(lambda i: kinds[i]['add'])
+    elif marks is not None and any(s.get('op') == 'fracture' or s.get('op') == 'breach' for s in steps):
+        # recorded route with a fracture / Breach step (2.6.6, review 5695eaf): the same fill template comes
+        # before and after them, so the item's marks (a fractured line, a used crafted slot) say which side it is on
+        r = _route_marked(steps, kinds, checks, optional, free, met, wanted, marks)
+        if r is not None:
+            return r
+        now = None
     else:
         after = first(lambda i: kinds[i]['to_rare'])
         after = -1 if after is None else after
@@ -318,6 +325,43 @@ def route_now(steps: list, rarity: str, n_mods: int, free: int, met: int, wanted
             return now - 1, False
         return now, True
     return now, None
+
+
+def _route_marked(steps, kinds, checks, optional, free, met, wanted, marks):
+    """route_now for a recorded route with fracture / Breach steps (Rare items). Returns (step, check),
+    (-1, 'unsure') when the item's state can't tell two steps apart, or None to fall back."""
+    ops = [s.get('op') for s in steps]
+    ok = [not checks[i] and not optional[i] for i in range(len(steps))]
+    frac = next((i for i, o in enumerate(ops) if o == 'fracture'), None)
+    breach = next((i for i, o in enumerate(ops) if o == 'breach'), None)
+    to_rare = next((i for i in range(len(steps)) if ok[i] and kinds[i]['to_rare'] and ops[i] != 'breach'), -1)
+    fractured, crafted = bool(marks.get('fractured')), bool(marks.get('crafted'))
+    if frac is not None and not fractured:
+        # before the fracture: fill (first fill template), then the steps leading to the fracture
+        if free > 0:
+            i = next((i for i in range(to_rare + 1, frac) if ok[i] and kinds[i]['add']), None)
+            if i is not None:
+                return i, None
+        last_add = max((i for i in range(to_rare + 1, frac) if ok[i] and kinds[i]['add']), default=to_rare)
+        i = next((i for i in range(last_add + 1, frac + 1) if ok[i]), frac)
+        return i, None
+    floor = frac if frac is not None else to_rare
+    if breach is not None and breach > floor:
+        if not crafted:
+            return breach, None
+        floor = breach
+    loop = [i for i in range(floor + 1, len(steps)) if ops[i] in ('annul_down', 'chaos_one')]
+    adds = [i for i in range(floor + 1, len(steps)) if ok[i] and (kinds[i]['add'] or kinds[i]['bone'])]
+    if free > 0:
+        if loop and adds and loop[0] < adds[0]:
+            return -1, 'unsure'      # still rolling the one line, or done and filling again: the copy can't say
+        return (adds[0], None) if adds else (-1, None)
+    if wanted and met >= wanted:
+        i = next((i for i in range(floor + 1, len(steps)) if ok[i] and not any(
+            kinds[i][k] for k in ('start', 'to_rare', 'add', 'bone'))
+            and ops[i] not in ('annul_down', 'chaos_one', 'catalyst', 'repair_plan', 'repair')), None)
+        return (i, None) if i is not None else (-1, None)
+    return (adds[-1], 'stop') if adds else (-1, None)
 
 
 def steps_view(recipe: dict, tier: str, state=None, base_type: str = '', free_slots=None) -> list:

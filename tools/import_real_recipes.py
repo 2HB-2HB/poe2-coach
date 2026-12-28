@@ -139,6 +139,26 @@ def occurrence_steps(route, tpl):
     return out
 
 
+OPPOSITE = '그 쪽이 이미 꽉 찼으면 반대쪽 1칸을 비워요.'
+SIDE_KO = {'prefix': '접두', 'suffix': '접미'}
+
+
+def one_side_lord(text, r):
+    """A must-have desecrated mod that rolls on one side only (e.g. Kurgal spell damage = prefix): a free slot on
+    the other side is no progress, so the generic "full -> empty the other side" line is replaced (review 5695eaf)."""
+    sides = {t.get('side') for t in r['targets'] if t.get('required') and t.get('source') == 'desecrated'}
+    if len(sides) != 1 or not sides <= set(SIDE_KO):
+        return text
+    side = SIDE_KO[sides.pop()]
+    other = SIDE_KO['suffix' if side == '접두' else 'prefix']
+    if OPPOSITE in text:
+        text = text.replace(OPPOSITE, f'꼭 필요한 훼손 옵션은 {side}에만 붙어요: {side} 1칸을 비워 두고 {side}를 끝까지 채우지 '
+                                      f'마세요. {side}가 이미 꽉 찼고 그 옵션이 없으면 {other}를 비워도 소용없어요 '
+                                      f'(그 옵션은 {other}에 안 붙어요): 「한쪽만 고치기」로 {side} 1칸을 안전하게 비울 수 있을 때만 계속하고, 아니면 여기서 쓰거나, 사거나, 새 베이스로 가요.')
+    text = text.replace('붙일 쪽을 강령술 징조로 고정해요.', f'{side} 쪽을 강령술 징조로 고정해요 (꼭 필요한 훼손 옵션은 {side}에만 붙어요).')
+    return text
+
+
 def steps_for(route, r, tpl, names, app, kind, sources):
     out = []
     for tid, picked in occurrence_steps(route, tpl):
@@ -155,6 +175,7 @@ def steps_for(route, r, tpl, names, app, kind, sources):
                 ids, ko = resolve(tok, r, names, app, kind)
                 omen += ids
             text = re.sub(r'\{(\w+)\}', lambda m: resolve(m.group(0), r, names, app, kind)[1], text)
+            text = one_side_lord(text, r)
             if s['op'] == 'optional' or text.startswith('(선택'):
                 text = text if text.startswith('(') else '(선택) ' + text
             step = {'do': (t['name_ko'] + ': ' if first else '') + text, 'use': use, 'omen': omen,

@@ -519,7 +519,9 @@ class CraftPage(ttk.Frame):
         self.item = item
         self.item_kind = kind
         self.rows = coach.possible_targets(b.name, item.item_level)
-        if not same:
+        if same:
+            self._fill_recipes(b, keep=True)                     # item level may differ: ★ again, pick kept
+        else:
             self._fill_recipes(b)
             saved = _load_saved(kind).get(b.name)
             if saved is None and kind == 'sim':
@@ -535,7 +537,9 @@ class CraftPage(ttk.Frame):
             self.show_item()
 
     # ------------------------------------------------------------ built-in recipes
-    def _fill_recipes(self, base):
+    def _fill_recipes(self, base, keep=False):
+        old = self._recipe() if keep else None
+        old_tier = self.recipe_tier.current() if keep else -1
         self._recipe_base = base.type if base else ''
         ilvl = int(getattr(getattr(self, 'item', None), 'item_level', 0) or 0)
         fit = R.for_base(base.type, base.sub_type, base.name, ilvl) if base else []
@@ -543,7 +547,13 @@ class CraftPage(ttk.Frame):
         self.recipe_list = fit + rest
         names = [f'★ {r["slot_kr"]}: {r["archetype"]}' for r in fit] + [f'{r["slot_kr"]}: {r["archetype"]}' for r in rest]
         self.recipe_pick['values'] = ['(안 씀)'] + names
-        self.recipe_pick.current(1 if fit else 0)
+        if keep:
+            # same base again (another copy, maybe another item level): stars follow the new item, the pick stays
+            self.recipe_pick.current(self.recipe_list.index(old) + 1 if old in self.recipe_list else 0)
+            if old is not None and old_tier >= 0:
+                return
+        else:
+            self.recipe_pick.current(1 if fit else 0)
         self._recipe_changed(run=False)
 
     def _recipe(self):
@@ -612,6 +622,9 @@ class CraftPage(ttk.Frame):
         if why:
             o.line('  ! 이 아이템엔 안 맞는 제작법이에요: ' + why, 'warn')
         now = getattr(self, 'recipe_now', -1)
+        if (getattr(getattr(self, 'last_plan', None), 'recipe_route', None) or {}).get('check') == 'unsure':
+            o.line('  현재 단계 미확인: 카오스로 한 줄을 굴리는 중인지, 다 끝내고 다시 채우는 중인지 복사본으론 몰라요. '
+                   '맞는 단계를 직접 보고 하세요.', 'warn')
         for sv in (R.steps_view(r, tier, None, getattr(self, '_recipe_base', '')) if steps else []):
             sv.now = sv.index - 1 == now
             mark = '▶' if sv.now else f'{sv.index}.'
@@ -990,10 +1003,14 @@ class CraftPage(ttk.Frame):
         plan = coach.plan(state)
         r = self._recipe()
         tier = self._tier()
-        self.recipe_now = coach.follow_recipe(plan, r, tier)        # one answer for the card and the recipe
+        # a recipe that can't work on this exact base / item level stays readable, but never steers the advice
+        self.recipe_blocked = R.blocked_why(r, self.item.base or '', int(self.item.item_level or 0)) if r else ''
+        self.recipe_now = coach.follow_recipe(plan, None if self.recipe_blocked else r, tier)
+        if self.recipe_blocked:
+            plan.recipe_route = {'blocked': self.recipe_blocked}
         self.last_plan = plan
         self.last_short = a = coach.short(plan)
-        self._route_card(plan, a, r, self._budget())
+        self._route_card(plan, a, None if self.recipe_blocked else r, self._budget())
         self.last_kind = self.item_kind
         # same advice again and again on the practice item (e.g. 소멸 loop) -> say a fresh base may be cheaper
         key = (self.item_kind, a.get('now'))
@@ -1247,6 +1264,10 @@ class CraftPage(ttk.Frame):
                    'bold', 'gold')
             now = getattr(page, 'recipe_now', -1)
             rt = plan.recipe_route if plan is not None else {}
+            if rt.get('blocked'):
+                o.line('이 아이템엔 안 맞는 제작법이라 보기만 해요 (지금 할 것에 안 씀): ' + rt['blocked'], 'warn')
+            elif rt.get('check') == 'unsure':
+                o.line('현재 단계 미확인: 카오스 반복 중인지, 끝내고 다시 채우는 중인지 복사본으론 몰라요.', 'warn')
             failed = rt.get('check') is False
             stop = rt.get('check') == 'stop'
             st = plan.state if plan is not None else None
