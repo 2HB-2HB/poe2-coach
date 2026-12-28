@@ -126,3 +126,30 @@ class JewelCap(unittest.TestCase):
         self.assertEqual(st.limits, [2, 2])
         self.assertEqual(st.free('prefix'), 0)
         self.assertEqual(st.free('suffix'), 1)
+
+
+class FractureNeedsFourNormal(unittest.TestCase):
+    """Review checkpoint-02 QF1/QF2: a desecrated line is not a fracture candidate and doesn't count."""
+
+    def keys(self, st):
+        return [o.key for o in coach.plan(st).options]
+
+    def test_three_normal_plus_desecrated_blocks_fracture(self):
+        st, _p = plan([SDF.replace('Fractured ', ''), P4, COLD, MREG])
+        st.slots[3].desecrated = True
+        self.assertNotIn('fracture', self.keys(st))
+
+    def test_four_normal_allows_fracture(self):
+        st, _p = plan([SDF.replace('Fractured ', ''), P4, COLD, MREG])
+        self.assertIn('fracture', self.keys(st))
+
+
+class JewelFull(unittest.TestCase):
+    def test_two_two_jewel_has_no_free_slot(self):
+        text = ('Item Class: Jewels\nRarity: Rare\nTest Gem\nSapphire\n--------\nItem Level: 82\n--------\n'
+                '{ Prefix Modifier "Annealed" (Tier: 1) }\n12% increased Spell Damage\n'
+                '{ Prefix Modifier "Pernicious" (Tier: 1) }\n12% increased Chaos Damage\n'
+                '{ Suffix Modifier "of Quickness" (Tier: 1) }\n4% increased Cast Speed\n'
+                '{ Suffix Modifier "of the Brute" (Tier: 1) }\n+6 to Strength\n')
+        st = coach.analyze(reader.read(text), [])
+        self.assertEqual((st.free('prefix'), st.free('suffix')), (0, 0))
