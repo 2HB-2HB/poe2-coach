@@ -4,7 +4,7 @@
   "patch": "1.0.1",
   "status": "initial_research_snapshot; not production recipes, game/simulator replay not yet verified",
   "scope": "all currently available gear, multiple roles and budget bands; no Chayula-only restriction; missing latest examples marked",
-  "source_count": 91,
+  "source_count": 101,
   "template_count": 15,
   "route_count": 91,
   "observed_or_creator_route_count": 30,
@@ -747,6 +747,76 @@
       "evidence": "creator_video",
       "url": "https://www.youtube.com/watch?v=0PH-XgzJAP4",
       "note": "재련 표식 시연, 시청 전체 정밀 전사 미검증"
+    },
+    {
+      "id": "errata_essence",
+      "date": "2026-12-28",
+      "evidence": "pinned_pob2",
+      "url": "https://github.com/PathOfBuildingCommunity/PathOfBuilding-PoE2/blob/cce19dded62c037ef570ebbcb7080dc18adb83cb/src/Data/Essence.lua",
+      "note": "1.0.1 class-to-essence mappings, 16 physical/elemental variants exclude Gloves"
+    },
+    {
+      "id": "errata_moditem",
+      "date": "2026-12-28",
+      "evidence": "pinned_pob2",
+      "url": "https://github.com/PathOfBuildingCommunity/PathOfBuilding-PoE2/blob/cce19dded62c037ef570ebbcb7080dc18adb83cb/src/Data/ModItem.lua",
+      "note": "1.0.1 flat ES #209, %ES #254, belt #1339"
+    },
+    {
+      "id": "errata_flask",
+      "date": "2026-12-28",
+      "evidence": "pinned_pob2",
+      "url": "https://github.com/PathOfBuildingCommunity/PathOfBuilding-PoE2/blob/cce19dded62c037ef570ebbcb7080dc18adb83cb/src/Data/ModFlask.lua",
+      "note": "1.0.1 flask prefix/suffix levels #21–22, #28, #71"
+    },
+    {
+      "id": "errata_enhance",
+      "date": "2026-12-28",
+      "evidence": "extracted_game_data",
+      "url": "https://poe2db.tw/us/Greater_Essence_of_Enhancement",
+      "note": "Body Armour % defences 68–79, not flat ES"
+    },
+    {
+      "id": "errata_swift",
+      "date": "2026-12-28",
+      "evidence": "extracted_game_data",
+      "url": "https://poe2db.tw/us/Swift_Alloy",
+      "note": "Gloves cast speed 9–12% suffix"
+    },
+    {
+      "id": "errata_crafted",
+      "date": "2026-12-28",
+      "evidence": "extracted_game_data",
+      "url": "https://poe2db.tw/us/Crafted_Modifiers",
+      "note": "Crafted cap, explicit categories; not exhaustive proof of per-essence action flag"
+    },
+    {
+      "id": "errata_ggg",
+      "date": "2026-12-28",
+      "evidence": "official",
+      "url": "https://www.pathofexile.com/forum/view-thread/3932540",
+      "note": "0.5 official patch rule default crafted 1, desecrated separate 1"
+    },
+    {
+      "id": "errata_guide",
+      "date": "2026-12-28",
+      "evidence": "community_guide",
+      "url": "https://conquestcapped.com/guides/path-of-exile-2/crafting/",
+      "note": "1.0 guide describes Essence and Alloy as crafted; not a direct in-game test"
+    },
+    {
+      "id": "errata_astrid",
+      "date": "2026-12-28",
+      "evidence": "extracted_game_data",
+      "url": "https://poe2db.tw/us/Astrids_Creativity",
+      "note": "Socket-bound +1 crafted; only if actually socketed in valid item"
+    },
+    {
+      "id": "errata_swords",
+      "date": "2026-12-28",
+      "evidence": "extracted_game_data",
+      "url": "https://poe2db.tw/us/Two_Hand_Swords",
+      "note": "Three W22 bases class confirmation"
     }
   ],
   "templates": [
@@ -1820,10 +1890,10 @@
     },
     {
       "id": "W22",
-      "slot": "one_hand_sword",
-      "role": "원소검",
+      "slot": "two_hand_sword",
+      "role": "양손 원소검",
       "grade": "endgame",
-      "base": "Khanda/Holy/Lithe 등 실제 유형 확인",
+      "base": "Khanda / Holy Longsword / Lithe Blade (모두 양손검); 화염 관통 목표 ilvl65+ 및 베이스 요구 별도 확인",
       "targets": "flat 원소; 공격속도; 관통",
       "templates": [
         "M1",
@@ -1831,16 +1901,18 @@
         "M8"
       ],
       "steps": [
-        "flat 마법",
-        "Greater Haste",
-        "방향 엑잘",
-        "화염 관통 후보 15~25 및 Jawbone",
-        "Sanguine Iron 조건부"
+        "flat 원소 접두 마법 베이스",
+        "Greater Essence of Haste (Magic→Rare, 공속 접미)",
+        "방향 엑잘로 빈 슬롯 채우기; 훼손용 접두 예약",
+        "화염 관통 15~25% 후보: Jawbone 등 무기 훼손, 실제 군주·면·풀 확인; 선택 줄 보장 아님",
+        "Sanguine Iron 재련은 실패/분열 위험이 있는 선택 사항"
       ],
-      "failure": "냉기/번개 파생은 태그 확인 후 별도; 제작자 방법 화염 사례",
+      "failure": "한손검은 별도 05-10/05-11 후보 사용; 10 chaos는 제작자 제목의 사례 비용, 현가/확률 보장 아님; 영상 자체 전체 재생 미검증",
       "sources": [
         "weapon_element",
-        "db_essences"
+        "db_essences",
+        "errata_swords",
+        "errata_essence"
       ],
       "evidence": "creator_route_summary",
       "budget_policy": "attack_weapon",
@@ -1848,7 +1920,7 @@
         "game_execution": "not_run",
         "trade_cost": "not_measured",
         "auto_recommendation": "review_only",
-        "next": "creator source exact step and local mod pool/tag verification; compare each budget route in simulator"
+        "next": "1차 정정 출처 확인 완료; 실제 게임 재현/비용 및 가중치 측정 보류"
       }
     },
     {
@@ -2052,25 +2124,28 @@
       "slot": "body",
       "role": "순수 에너지 보호막",
       "grade": "endgame",
-      "base": "고레벨 Vile Robe 등",
-      "targets": "flat ES; %ES; hybrid/정신력; 저항",
+      "base": "ilvl79+ 순수 ES Vile Robe 등; 목표 접사/베이스 태그 확인",
+      "targets": "flat ES +91~96 (ilvl79); %ES 68~79 (Greater Enhancement, 해당 %접두); hybrid ES 또는 정신력(택1); 저항",
       "templates": [
         "M1",
         "M3",
         "M5"
       ],
       "steps": [
-        "높은 %ES+유효 접미 마법",
-        "높은 flat ES/에센스",
-        "Rib",
-        "방향 엑잘",
-        "목표 3접두 비교"
+        "높은 flat ES 접두와 유효 저항 접미가 있는 마법 베이스",
+        "Greater Essence of Enhancement로 %ES 접두 추가(68~79%, 동일 그룹 없을 때)",
+        "이미 %ES 마법이면 Enhancement 금지; 제왕/방향 엑잘로 flat ES를 RNG로 노리거나 반제품 구매",
+        "순수 ES 3접두 또는 정신력 대체 계획 선택; Rib 훼손은 유효 빈 자리/풀 확인 후",
+        "실제 합계와 비용 비교"
       ],
-      "failure": "740+ 제작자 보고, 세 번의 시도; 실제 비용 및 고정 수치 아님",
+      "failure": "%ES 중복/flat ES 에센스 가정 금지; 740+는 제작자 사례 보고, 보장 아님",
       "sources": [
         "body_es_video",
         "body_evasion",
-        "db_body"
+        "db_body",
+        "errata_essence",
+        "errata_moditem",
+        "errata_enhance"
       ],
       "evidence": "creator_route_summary",
       "budget_policy": "body",
@@ -2078,7 +2153,7 @@
         "game_execution": "not_run",
         "trade_cost": "not_measured",
         "auto_recommendation": "review_only",
-        "next": "creator source exact step and local mod pool/tag verification; compare each budget route in simulator"
+        "next": "1차 정정 출처 확인 완료; 실제 게임 재현/비용 및 가중치 측정 보류"
       }
     },
     {
@@ -2321,7 +2396,7 @@
       "slot": "gloves",
       "role": "물리·삼원소 flat 공격",
       "grade": "endgame",
-      "base": "ilvl75+ 2 유효 flat 희귀/마법",
+      "base": "ilvl75+ 목표 티어 확인; 피해 flat 2접두 희귀 장갑 또는 1flat P+유효 S 마법",
       "targets": "물리12~19/22~32; 화염25~29/37~45; 냉기21~24/32~37; 번개1~4/60~71; AS",
       "templates": [
         "M1",
@@ -2330,15 +2405,18 @@
         "M5"
       ],
       "steps": [
-        "2 flat 옵션 반제품 비교",
-        "부족 원소 에센스 조건 확인",
-        "유효 공격 접미",
-        "마지막 Rib"
+        "flat 2접두가 있는 희귀 반제품 구매 우선",
+        "마법은 flat 1접두+1접미까지만 가능; 제왕 또는 호환 저항 에센스 등으로 희귀화",
+        "Abrasion/Flames/Ice/Electricity 에센스는 장갑 flat에 사용 금지; 부족한 flat은 빈 접두 방향 엑잘(무작위)",
+        "3flat 목표라면 생명/방어 접두 에센스 금지; AS 등 유효 접미 확보",
+        "Rib 훼손은 원하는 면의 빈자리 및 장갑 후보 검증 후, 추가 flat 보장 아님"
       ],
-      "failure": "세 flat P면 생명 불가능; 스킬 옵션과 PoB 비교",
+      "failure": "3 flat P면 생명 P 불가; 희귀에 일반/Greater 에센스 사용 금지; 기대값과 완제품 PoB 비교",
       "sources": [
         "glove_flat",
-        "db_essences"
+        "db_essences",
+        "errata_essence",
+        "errata_moditem"
       ],
       "evidence": "derived_current",
       "budget_policy": "gloves",
@@ -2346,7 +2424,7 @@
         "game_execution": "not_run",
         "trade_cost": "not_measured",
         "auto_recommendation": "review_only",
-        "next": "creator source exact step and local mod pool/tag verification; compare each budget route in simulator"
+        "next": "1차 정정 출처 확인 완료; 실제 게임 재현/비용 및 가중치 측정 보류"
       }
     },
     {
@@ -2425,21 +2503,27 @@
       "base": "높은 ES 또는 보호 접사",
       "targets": "ES; 시전속도9~12 Swift Alloy 후보; 저항/생명",
       "templates": [
-        "M1",
+        "M2",
         "M6",
         "M5"
       ],
       "steps": [
-        "마법 방어+유효 S",
-        "필요한 저항 에센스",
-        "Swift Alloy 정확한 방향 및 단일 희생 S 확인",
-        "최종 Rib"
+        "마법 방어 P+유효 S; 제왕/엑잘로 희귀화·저항 확보(에센스 생략)",
+        "제작 슬롯 기본 1을 Swift Alloy(9~12% 시전속도, 접미)에 예약",
+        "기존 crafted 여부와 사용 허용 확인; 동일 그룹/빈 S 또는 희생 가능한 S 한 줄 확인 후 합금(삭제 무작위)",
+        "기존 에센스·합금 후 추가 확정 제작은 기본 차단: 유효 소켓에 Astrid's Creativity 실제 장착 및 추가 허용 확인 시에만 별도 검토",
+        "Rib 훼손은 유효 빈자리/후보 확인 후"
       ],
-      "failure": "전역 치명타 피해 장갑 일반 옵션을 1.0에서 전제 금지; 합금 삭제 랜덤",
+      "failure": "이중 crafted 기본 차단; 개별 에센스의 인게임 표시 실증은 별도; Swift 방향과 삭제 위험·접미 슬롯 확인; 전역 치명타 피해 장갑 일반 옵션 가정 금지",
       "sources": [
         "paintmaster",
         "official_1_0",
-        "db_essences"
+        "db_essences",
+        "errata_swift",
+        "errata_crafted",
+        "errata_ggg",
+        "errata_guide",
+        "errata_astrid"
       ],
       "evidence": "derived_current",
       "budget_policy": "gloves",
@@ -2447,7 +2531,7 @@
         "game_execution": "not_run",
         "trade_cost": "not_measured",
         "auto_recommendation": "review_only",
-        "next": "creator source exact step and local mod pool/tag verification; compare each budget route in simulator"
+        "next": "1차 정정 출처 확인 완료; 실제 게임 재현/비용 및 가중치 측정 보류"
       }
     },
     {
@@ -3597,8 +3681,8 @@
       "slot": "belt",
       "role": "플라스크 충전/호신부 운용",
       "grade": "endgame",
-      "base": "적합 높은 charm 슬롯 base",
-      "targets": "flask charge regen T1 .56~.62; 생명/mana/저항",
+      "base": "적합 높은 charm 슬롯 base; 충전 T1 목표 ilvl75+",
+      "targets": "플라스크 충전 T1 0.57~0.62 charges/s (접두, ilvl75); 생명/mana/저항",
       "templates": [
         "M1",
         "M2",
@@ -3613,7 +3697,8 @@
       "failure": "플라스크/호신부 개별 옵션와 혼동 금지",
       "sources": [
         "belt_basic",
-        "belt_res"
+        "belt_res",
+        "errata_moditem"
       ],
       "evidence": "derived_current",
       "budget_policy": "belt",
@@ -3621,7 +3706,7 @@
         "game_execution": "not_run",
         "trade_cost": "not_measured",
         "auto_recommendation": "review_only",
-        "next": "creator source exact step and local mod pool/tag verification; compare each budget route in simulator"
+        "next": "1차 정정 출처 확인 완료; 실제 게임 재현/비용 및 가중치 측정 보류"
       }
     },
     {
@@ -3974,20 +4059,22 @@
       "slot": "life_flask",
       "role": "소환수·충전 지속",
       "grade": "endgame",
-      "base": "마법 flask ilvl82+",
-      "targets": "소환수 life recovery75~80 또는 .25/s charge regen / reduced charges 30~32",
+      "base": "마법 생명 플라스크: 소환수 회복 T1 ilvl82+, 소모량 감소 T1 목표 ilvl83+",
+      "targets": "소환수 life recovery75~80% (접두 ilvl82) + 충전 접미 1개 선택: 0.25/s (ilvl45) 또는 소모량 30~32% 감소(ilvl83; ilvl82에서는 27~29%)",
       "templates": [
         "M13",
         "M10"
       ],
       "steps": [
-        "용도별 필요한 prefix 하나",
-        "충전 suffix",
+        "마법 생명 플라스크 진화/확장: 소환수 회복 접두 하나",
+        "충전 접미는 자동충전 0.25/s 또는 소모량 감소 중 하나만",
+        "82는 최고 감소 불가; 83+에서 최고 감소 검토",
         "품질 및 실제 전투 유지"
       ],
-      "failure": "한 flask에 모든 회복 접두를 요구하지 않음",
+      "failure": "보통 마법 플라스크 1P1S: 두 충전 접미 동시 요구 금지; 희귀화 금지",
       "sources": [
-        "flask"
+        "flask",
+        "errata_flask"
       ],
       "evidence": "derived_current",
       "budget_policy": "utility",
@@ -3995,7 +4082,7 @@
         "game_execution": "not_run",
         "trade_cost": "not_measured",
         "auto_recommendation": "review_only",
-        "next": "creator source exact step and local mod pool/tag verification; compare each budget route in simulator"
+        "next": "1차 정정 출처 확인 완료; 실제 게임 재현/비용 및 가중치 측정 보류"
       }
     },
     {
@@ -4174,5 +4261,20 @@
       "file": "mod-slice-03.json",
       "note": "정상 반지 공격속도 자연 옵션 후보 없음. 네 장비 부위 201개 선택 접사 ID 및 Eldra 순수 ES 갑옷 5개 후보의 현재 PoB2 태그와 수치 검증. 전체 확률·실기 검증 아님."
     }
+  },
+  "errata": {
+    "date": "2026-12-28",
+    "review": "RECIPE-REVIEW-RESPONSE-01.md",
+    "corrected_route_ids": [
+      "A03",
+      "A11",
+      "A14",
+      "W22",
+      "B04",
+      "U03"
+    ],
+    "historical_source_count": 91,
+    "game_replayed": false,
+    "crafted_rule": "default safe block after Essence/Alloy; actual per-action crafted flag and explicit additional slot evidence required"
   }
 }
