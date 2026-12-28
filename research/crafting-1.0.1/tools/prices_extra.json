@@ -1,2 +1,45 @@
-{"url": "https://poe.ninja/poe2/economy/conquerorsofwraeclast/essences", "read_at_utc": "2026-12-28T01:43Z",
- "per_chaos": {"Greater Essence of Abrasion": 7.1, "Greater Essence of Thawing": 10, "Greater Essence of Grounding": 12, "Greater Essence of Insulation": 13, "Greater Essence of Command": 15, "Perfect Essence of Sorcery": 14, "Perfect Essence of Flames": 6.0, "Perfect Essence of Alacrity": 10}}
+{
+ "url": "https://poe.ninja/poe2/economy/conquerorsofwraeclast/essences",
+ "read_at_utc": "2026-12-28T01:43Z",
+ "per_chaos": {
+  "Greater Essence of Abrasion": 7.1,
+  "Greater Essence of Thawing": 10,
+  "Greater Essence of Grounding": 12,
+  "Greater Essence of Insulation": 13,
+  "Greater Essence of Command": 15,
+  "Perfect Essence of Sorcery": 14,
+  "Perfect Essence of Flames": 6.0,
+  "Perfect Essence of Alacrity": 10
+ },
+ "more": [
+  {
+   "url": "https://poe.ninja/poe2/economy/conquerorsofwraeclast/runes",
+   "read_at_utc": "2026-12-28T02:16Z",
+   "chaos": {
+    "Astrid's Creativity": 39,
+    "Serle's Triumph": 19,
+    "Kolr's Hunt": 13,
+    "Cadigan's Epiphany": 12,
+    "Katla's Gloom": 11,
+    "Uhtred's Sidereus": 10,
+    "Vorana's Carnage": 3.7,
+    "Medved's Tending": 2.4
+   }
+  },
+  {
+   "url": "https://poe.ninja/poe2/economy/conquerorsofwraeclast/essences",
+   "read_at_utc": "2026-12-28T02:14Z",
+   "per_chaos": {
+    "Greater Essence of Haste": 2.6,
+    "Greater Essence of Ruin": 2.9
+   }
+  },
+  {
+   "url": "https://poe.ninja/poe2/economy/conquerorsofwraeclast/essences",
+   "read_at_utc": "2026-12-28T02:14Z",
+   "chaos": {
+    "Greater Essence of Opulence": 1.8
+   }
+  }
+ ]
+}

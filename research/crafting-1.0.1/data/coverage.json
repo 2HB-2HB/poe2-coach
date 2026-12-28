@@ -9,30 +9,34 @@
  },
  "by_level": {
   "low": {
-   "author_guide": 42,
-   "none": 96,
-   "simulation": 5,
-   "real_craft": 11,
-   "theory": 15
+   "author_guide": 44,
+   "adjacent": 88,
+   "real_craft": 12,
+   "simulation": 6,
+   "theory": 14,
+   "none": 10
   },
   "mid": {
-   "real_craft": 29,
+   "real_craft": 32,
    "simulation": 13,
-   "none": 82,
-   "author_guide": 43,
-   "theory": 2
+   "adjacent": 82,
+   "author_guide": 41,
+   "theory": 2,
+   "none": 4
   },
   "high": {
    "simulation": 13,
-   "none": 108,
-   "author_guide": 20,
+   "adjacent": 88,
+   "author_guide": 21,
+   "none": 24,
    "real_craft": 16,
    "theory": 6,
    "n/a": 6
   },
   "mirror": {
    "simulation": 3,
-   "none": 141,
+   "adjacent": 16,
+   "none": 130,
    "real_craft": 3,
    "author_guide": 7,
    "n/a": 15
@@ -49,38 +53,38 @@
    "critical_attack": {
     "low": "author_guide",
     "mid": "simulation",
-    "high": "none",
-    "mirror": "none"
+    "high": "adjacent",
+    "mirror": "adjacent"
    },
    "fire_attack": {
-    "low": "none",
-    "mid": "none",
-    "high": "none",
-    "mirror": "none"
+    "low": "adjacent",
+    "mid": "adjacent",
+    "high": "adjacent",
+    "mirror": "adjacent"
    },
    "cold_attack": {
-    "low": "none",
+    "low": "adjacent",
     "mid": "author_guide",
-    "high": "none",
-    "mirror": "none"
+    "high": "adjacent",
+    "mirror": "adjacent"
    },
    "lightning_attack": {
     "low": "author_guide",
-    "mid": "none",
-    "high": "none",
-    "mirror": "none"
+    "mid": "adjacent",
+    "high": "adjacent",
+    "mirror": "adjacent"
    },
    "elemental_mixed_attack": {
     "low": "author_guide",
     "mid": "author_guide",
-    "high": "none",
-    "mirror": "none"
+    "high": "adjacent",
+    "mirror": "adjacent"
    },
    "chaos_ailment_attack": {
-    "low": "none",
+    "low": "adjacent",
     "mid": "simulation",
-    "high": "none",
-    "mirror": "none"
+    "high": "adjacent",
+    "mirror": "adjacent"
    }
   },
   "crossbow": {
@@ -91,43 +95,43 @@
     "mirror": "none"
    },
    "critical_attack": {
-    "low": "none",
+    "low": "adjacent",
     "mid": "simulation",
     "high": "simulation",
     "mirror": "none"
    },
    "fire_attack": {
-    "low": "none",
-    "mid": "none",
-    "high": "none",
+    "low": "adjacent",
+    "mid": "adjacent",
+    "high": "adjacent",
     "mirror": "none"
    },
    "cold_attack": {
-    "low": "none",
-    "mid": "none",
-    "high": "none",
+    "low": "adjacent",
+    "mid": "adjacent",
+    "high": "adjacent",
     "mirror": "none"
    },
    "lightning_attack": {
-    "low": "none",
-    "mid": "none",
-    "high": "none",
+    "low": "adjacent",
+    "mid": "adjacent",
+    "high": "adjacent",
     "mirror": "none"
    },
    "elemental_mixed_attack": {
-    "low": "none",
-    "mid": "none",
-    "high": "none",
+    "low": "adjacent",
+    "mid": "adjacent",
+    "high": "adjacent",
     "mirror": "none"
    },
    "chaos_ailment_attack": {
-    "low": "none",
+    "low": "adjacent",
     "mid": "simulation",
-    "high": "none",
+    "high": "adjacent",
     "mirror": "none"
    },
    "grenade": {
-    "low": "none",
+    "low": "adjacent",
     "mid": "author_guide",
     "high": "simulation",
     "mirror": "none"
@@ -141,39 +145,39 @@
     "mirror": "none"
    },
    "critical_attack": {
-    "low": "none",
-    "mid": "none",
-    "high": "none",
+    "low": "adjacent",
+    "mid": "adjacent",
+    "high": "adjacent",
     "mirror": "none"
    },
    "fire_attack": {
-    "low": "none",
-    "mid": "none",
-    "high": "none",
+    "low": "adjacent",
+    "mid": "adjacent",
+    "high": "adjacent",
     "mirror": "none"
    },
    "cold_attack": {
-    "low": "none",
-    "mid": "none",
-    "high": "none",
+    "low": "adjacent",
+    "mid": "adjacent",
+    "high": "adjacent",
     "mirror": "none"
    },
    "lightning_attack": {
-    "low": "none",
-    "mid": "none",
-    "high": "none",
+    "low": "adjacent",
+    "mid": "adjacent",
+    "high": "adjacent",
     "mirror": "none"
    },
    "elemental_mixed_attack": {
-    "low": "none",
-    "mid": "none",
-    "high": "none",
+    "low": "adjacent",
+    "mid": "adjacent",
+    "high": "adjacent",
     "mirror": "none"
    },
    "trap_utility": {
-    "low": "none",
-    "mid": "none",
-    "high": "none",
+    "low": "adjacent",
+    "mid": "adjacent",
+    "high": "adjacent",
     "mirror": "none"
    }
   },
@@ -185,39 +189,39 @@
     "mirror": "none"
    },
    "critical_attack": {
-    "low": "none",
+    "low": "adjacent",
     "mid": "author_guide",
-    "high": "none",
+    "high": "adjacent",
     "mirror": "none"
    },
    "fire_attack": {
-    "low": "none",
-    "mid": "none",
-    "high": "none",
+    "low": "adjacent",
+    "mid": "adjacent",
+    "high": "adjacent",
     "mirror": "none"
    },
    "cold_attack": {
-    "low": "none",
-    "mid": "none",
-    "high": "none",
+    "low": "adjacent",
+    "mid": "adjacent",
+    "high": "adjacent",
     "mirror": "none"
    },
    "lightning_attack": {
-    "low": "none",
-    "mid": "none",
-    "high": "none",
+    "low": "real_craft",
+    "mid": "adjacent",
+    "high": "adjacent",
     "mirror": "none"
    },
    "elemental_mixed_attack": {
-    "low": "none",
-    "mid": "none",
-    "high": "none",
+    "low": "adjacent",
+    "mid": "adjacent",
+    "high": "adjacent",
     "mirror": "none"
    },
    "chaos_ailment_attack": {
-    "low": "none",
+    "low": "adjacent",
     "mid": "real_craft",
-    "high": "none",
+    "high": "adjacent",
     "mirror": "none"
    }
   },
@@ -229,39 +233,39 @@
     "mirror": "none"
    },
    "critical_attack": {
-    "low": "none",
-    "mid": "none",
+    "low": "adjacent",
+    "mid": "adjacent",
     "high": "author_guide",
     "mirror": "none"
    },
    "fire_attack": {
-    "low": "none",
-    "mid": "none",
-    "high": "none",
+    "low": "adjacent",
+    "mid": "adjacent",
+    "high": "adjacent",
     "mirror": "none"
    },
    "cold_attack": {
-    "low": "none",
-    "mid": "none",
-    "high": "none",
+    "low": "adjacent",
+    "mid": "adjacent",
+    "high": "adjacent",
     "mirror": "none"
    },
    "lightning_attack": {
-    "low": "none",
-    "mid": "none",
-    "high": "none",
+    "low": "adjacent",
+    "mid": "adjacent",
+    "high": "adjacent",
     "mirror": "none"
    },
    "elemental_mixed_attack": {
-    "low": "none",
-    "mid": "none",
-    "high": "none",
+    "low": "adjacent",
+    "mid": "adjacent",
+    "high": "adjacent",
     "mirror": "none"
    },
    "chaos_ailment_attack": {
-    "low": "none",
-    "mid": "none",
-    "high": "none",
+    "low": "adjacent",
+    "mid": "adjacent",
+    "high": "adjacent",
     "mirror": "none"
    }
   },
@@ -269,87 +273,87 @@
    "physical_attack": {
     "low": "author_guide",
     "mid": "author_guide",
-    "high": "none",
+    "high": "adjacent",
     "mirror": "none"
    },
    "critical_attack": {
-    "low": "none",
+    "low": "adjacent",
     "mid": "author_guide",
-    "high": "none",
+    "high": "adjacent",
     "mirror": "none"
    },
    "fire_attack": {
-    "low": "none",
-    "mid": "none",
-    "high": "none",
+    "low": "adjacent",
+    "mid": "adjacent",
+    "high": "adjacent",
     "mirror": "none"
    },
    "cold_attack": {
-    "low": "none",
-    "mid": "none",
-    "high": "none",
+    "low": "adjacent",
+    "mid": "adjacent",
+    "high": "adjacent",
     "mirror": "none"
    },
    "lightning_attack": {
-    "low": "none",
-    "mid": "none",
-    "high": "none",
+    "low": "adjacent",
+    "mid": "adjacent",
+    "high": "adjacent",
     "mirror": "none"
    },
    "elemental_mixed_attack": {
-    "low": "none",
-    "mid": "none",
-    "high": "none",
+    "low": "adjacent",
+    "mid": "adjacent",
+    "high": "adjacent",
     "mirror": "none"
    },
    "slam": {
-    "low": "none",
-    "mid": "none",
-    "high": "none",
+    "low": "adjacent",
+    "mid": "adjacent",
+    "high": "adjacent",
     "mirror": "none"
    }
   },
   "spear": {
    "physical_attack": {
     "low": "author_guide",
-    "mid": "author_guide",
-    "high": "none",
+    "mid": "real_craft",
+    "high": "adjacent",
     "mirror": "none"
    },
    "critical_attack": {
-    "low": "none",
-    "mid": "author_guide",
-    "high": "none",
+    "low": "adjacent",
+    "mid": "real_craft",
+    "high": "adjacent",
     "mirror": "none"
    },
    "fire_attack": {
-    "low": "none",
-    "mid": "none",
-    "high": "none",
+    "low": "adjacent",
+    "mid": "adjacent",
+    "high": "adjacent",
     "mirror": "none"
    },
    "cold_attack": {
-    "low": "none",
-    "mid": "none",
-    "high": "none",
+    "low": "adjacent",
+    "mid": "adjacent",
+    "high": "adjacent",
     "mirror": "none"
    },
    "lightning_attack": {
     "low": "simulation",
-    "mid": "none",
+    "mid": "adjacent",
     "high": "none",
     "mirror": "none"
    },
    "elemental_mixed_attack": {
     "low": "simulation",
-    "mid": "none",
-    "high": "none",
+    "mid": "adjacent",
+    "high": "adjacent",
     "mirror": "none"
    },
    "chaos_ailment_attack": {
-    "low": "none",
+    "low": "adjacent",
     "mid": "simulation",
-    "high": "none",
+    "high": "adjacent",
     "mirror": "none"
    }
   },
@@ -362,39 +366,39 @@
    },
    "critical_attack": {
     "low": "author_guide",
-    "mid": "none",
+    "mid": "adjacent",
     "high": "author_guide",
     "mirror": "simulation"
    },
    "fire_attack": {
-    "low": "none",
-    "mid": "none",
-    "high": "none",
-    "mirror": "none"
+    "low": "adjacent",
+    "mid": "adjacent",
+    "high": "adjacent",
+    "mirror": "adjacent"
    },
    "cold_attack": {
-    "low": "none",
-    "mid": "none",
-    "high": "none",
-    "mirror": "none"
+    "low": "adjacent",
+    "mid": "adjacent",
+    "high": "adjacent",
+    "mirror": "adjacent"
    },
    "lightning_attack": {
-    "low": "none",
-    "mid": "none",
-    "high": "none",
-    "mirror": "none"
+    "low": "adjacent",
+    "mid": "adjacent",
+    "high": "adjacent",
+    "mirror": "adjacent"
    },
    "elemental_mixed_attack": {
-    "low": "none",
-    "mid": "none",
-    "high": "none",
-    "mirror": "none"
+    "low": "adjacent",
+    "mid": "adjacent",
+    "high": "adjacent",
+    "mirror": "adjacent"
    },
    "chaos_ailment_attack": {
-    "low": "none",
-    "mid": "none",
-    "high": "none",
-    "mirror": "none"
+    "low": "adjacent",
+    "mid": "adjacent",
+    "high": "adjacent",
+    "mirror": "adjacent"
    }
   },
   "two_hand_mace": {
@@ -405,38 +409,38 @@
     "mirror": "none"
    },
    "critical_attack": {
-    "low": "none",
-    "mid": "none",
-    "high": "none",
+    "low": "adjacent",
+    "mid": "adjacent",
+    "high": "adjacent",
     "mirror": "none"
    },
    "fire_attack": {
-    "low": "none",
+    "low": "adjacent",
     "mid": "real_craft",
-    "high": "none",
+    "high": "adjacent",
     "mirror": "none"
    },
    "cold_attack": {
-    "low": "none",
+    "low": "adjacent",
     "mid": "real_craft",
-    "high": "none",
+    "high": "adjacent",
     "mirror": "none"
    },
    "lightning_attack": {
-    "low": "none",
+    "low": "adjacent",
     "mid": "real_craft",
-    "high": "none",
+    "high": "adjacent",
     "mirror": "none"
    },
    "elemental_mixed_attack": {
-    "low": "none",
-    "mid": "none",
-    "high": "none",
+    "low": "adjacent",
+    "mid": "adjacent",
+    "high": "adjacent",
     "mirror": "none"
    },
    "slam": {
     "low": "simulation",
-    "mid": "none",
+    "mid": "adjacent",
     "high": "simulation",
     "mirror": "none"
    }
@@ -450,20 +454,20 @@
    },
    "critical_attack": {
     "low": "simulation",
-    "mid": "none",
+    "mid": "adjacent",
     "high": "real_craft",
     "mirror": "none"
    },
    "fire_attack": {
     "low": "theory",
     "mid": "real_craft",
-    "high": "none",
+    "high": "adjacent",
     "mirror": "none"
    },
    "cold_attack": {
     "low": "theory",
     "mid": "real_craft",
-    "high": "none",
+    "high": "adjacent",
     "mirror": "none"
    },
    "lightning_attack": {
@@ -473,9 +477,9 @@
     "mirror": "none"
    },
    "elemental_mixed_attack": {
-    "low": "none",
-    "mid": "none",
-    "high": "none",
+    "low": "adjacent",
+    "mid": "adjacent",
+    "high": "adjacent",
     "mirror": "none"
    }
   },
@@ -487,45 +491,45 @@
     "mirror": "none"
    },
    "critical_attack": {
-    "low": "none",
-    "mid": "none",
-    "high": "none",
+    "low": "adjacent",
+    "mid": "adjacent",
+    "high": "adjacent",
     "mirror": "none"
    },
    "fire_attack": {
     "low": "theory",
-    "mid": "none",
-    "high": "none",
+    "mid": "adjacent",
+    "high": "adjacent",
     "mirror": "none"
    },
    "cold_attack": {
     "low": "theory",
-    "mid": "none",
-    "high": "none",
+    "mid": "adjacent",
+    "high": "adjacent",
     "mirror": "none"
    },
    "lightning_attack": {
     "low": "theory",
-    "mid": "none",
-    "high": "none",
+    "mid": "adjacent",
+    "high": "adjacent",
     "mirror": "none"
    },
    "elemental_mixed_attack": {
-    "low": "none",
-    "mid": "none",
-    "high": "none",
+    "low": "adjacent",
+    "mid": "adjacent",
+    "high": "adjacent",
     "mirror": "none"
    },
    "shapeshift": {
     "low": "author_guide",
     "mid": "author_guide",
-    "high": "none",
+    "high": "adjacent",
     "mirror": "none"
    },
    "companion": {
-    "low": "none",
-    "mid": "none",
-    "high": "none",
+    "low": "adjacent",
+    "mid": "adjacent",
+    "high": "adjacent",
     "mirror": "none"
    }
   },
@@ -539,7 +543,7 @@
    "fire_spell": {
     "low": "real_craft",
     "mid": "author_guide",
-    "high": "none",
+    "high": "adjacent",
     "mirror": "real_craft"
    },
    "cold_spell": {
@@ -551,26 +555,26 @@
    "lightning_spell": {
     "low": "author_guide",
     "mid": "author_guide",
-    "high": "none",
-    "mirror": "none"
+    "high": "adjacent",
+    "mirror": "adjacent"
    },
    "chaos_spell": {
     "low": "author_guide",
-    "mid": "none",
+    "mid": "adjacent",
     "high": "author_guide",
-    "mirror": "none"
+    "mirror": "adjacent"
    },
    "physical_spell": {
     "low": "author_guide",
-    "mid": "none",
-    "high": "none",
-    "mirror": "none"
+    "mid": "adjacent",
+    "high": "adjacent",
+    "mirror": "adjacent"
    },
    "mana_spell": {
-    "low": "none",
-    "mid": "none",
-    "high": "none",
-    "mirror": "none"
+    "low": "adjacent",
+    "mid": "adjacent",
+    "high": "adjacent",
+    "mirror": "adjacent"
    }
   },
   "wand": {
@@ -582,38 +586,38 @@
    },
    "fire_spell": {
     "low": "author_guide",
-    "mid": "none",
+    "mid": "adjacent",
     "high": "simulation",
     "mirror": "none"
    },
    "cold_spell": {
     "low": "author_guide",
-    "mid": "none",
-    "high": "none",
+    "mid": "adjacent",
+    "high": "adjacent",
     "mirror": "none"
    },
    "lightning_spell": {
     "low": "author_guide",
-    "mid": "none",
-    "high": "none",
+    "mid": "adjacent",
+    "high": "adjacent",
     "mirror": "none"
    },
    "chaos_spell": {
     "low": "author_guide",
-    "mid": "none",
-    "high": "none",
+    "mid": "adjacent",
+    "high": "adjacent",
     "mirror": "none"
    },
    "physical_spell": {
     "low": "author_guide",
-    "mid": "none",
-    "high": "none",
+    "mid": "adjacent",
+    "high": "adjacent",
     "mirror": "none"
    },
    "mana_spell": {
-    "low": "none",
-    "mid": "none",
-    "high": "none",
+    "low": "adjacent",
+    "mid": "adjacent",
+    "high": "adjacent",
     "mirror": "none"
    }
   },
@@ -639,39 +643,39 @@
   },
   "quiver": {
    "physical_bow": {
-    "low": "none",
-    "mid": "none",
-    "high": "none",
+    "low": "adjacent",
+    "mid": "adjacent",
+    "high": "adjacent",
     "mirror": "none"
    },
    "fire_bow": {
-    "low": "none",
-    "mid": "none",
-    "high": "none",
+    "low": "adjacent",
+    "mid": "adjacent",
+    "high": "adjacent",
     "mirror": "none"
    },
    "cold_bow": {
-    "low": "none",
-    "mid": "none",
-    "high": "none",
+    "low": "adjacent",
+    "mid": "adjacent",
+    "high": "adjacent",
     "mirror": "none"
    },
    "lightning_bow": {
-    "low": "none",
-    "mid": "none",
-    "high": "none",
+    "low": "adjacent",
+    "mid": "adjacent",
+    "high": "adjacent",
     "mirror": "none"
    },
    "crit_bow": {
-    "low": "none",
+    "low": "adjacent",
     "mid": "author_guide",
     "high": "author_guide",
     "mirror": "none"
    },
    "extra_arrow": {
-    "low": "none",
+    "low": "adjacent",
     "mid": "simulation",
-    "high": "none",
+    "high": "adjacent",
     "mirror": "none"
    }
   },
@@ -683,7 +687,7 @@
     "mirror": "none"
    },
    "defence_es": {
-    "low": "theory",
+    "low": "simulation",
     "mid": "author_guide",
     "high": "theory",
     "mirror": "none"
@@ -695,9 +699,9 @@
     "mirror": "none"
    },
    "mana": {
-    "low": "none",
-    "mid": "none",
-    "high": "none",
+    "low": "adjacent",
+    "mid": "adjacent",
+    "high": "adjacent",
     "mirror": "none"
    }
   },
@@ -711,12 +715,12 @@
    "block": {
     "low": "theory",
     "mid": "theory",
-    "high": "none",
+    "high": "adjacent",
     "mirror": "none"
    },
    "max_res": {
     "low": "theory",
-    "mid": "none",
+    "mid": "adjacent",
     "high": "theory",
     "mirror": "none"
    }
@@ -729,7 +733,7 @@
     "mirror": "none"
    },
    "spirit": {
-    "low": "none",
+    "low": "adjacent",
     "mid": "author_guide",
     "high": "theory",
     "mirror": "none"
@@ -738,6 +742,12 @@
     "low": "theory",
     "mid": "real_craft",
     "high": "theory",
+    "mirror": "none"
+   },
+   "soul_life_mana": {
+    "low": "adjacent",
+    "mid": "adjacent",
+    "high": "adjacent",
     "mirror": "none"
    }
   },
@@ -767,41 +777,59 @@
     "mirror": "none"
    },
    "mana_caster": {
-    "low": "none",
-    "mid": "none",
+    "low": "adjacent",
+    "mid": "adjacent",
+    "high": "none",
+    "mirror": "none"
+   },
+   "warcry_rage": {
+    "low": "author_guide",
+    "mid": "adjacent",
     "high": "none",
     "mirror": "none"
    }
   },
   "gloves": {
    "physical_attack": {
-    "low": "none",
-    "mid": "none",
-    "high": "none",
+    "low": "adjacent",
+    "mid": "adjacent",
+    "high": "adjacent",
     "mirror": "none"
    },
    "fire_attack": {
-    "low": "none",
-    "mid": "none",
-    "high": "none",
+    "low": "adjacent",
+    "mid": "adjacent",
+    "high": "adjacent",
     "mirror": "none"
    },
    "cold_attack": {
-    "low": "none",
-    "mid": "none",
-    "high": "none",
+    "low": "adjacent",
+    "mid": "adjacent",
+    "high": "adjacent",
     "mirror": "none"
    },
    "lightning_attack": {
-    "low": "none",
-    "mid": "none",
-    "high": "none",
+    "low": "adjacent",
+    "mid": "adjacent",
+    "high": "adjacent",
     "mirror": "none"
    },
    "melee_level": {
     "low": "real_craft",
     "mid": "simulation",
-    "high": "none",
+    "high": "adjacent",
+    "mirror": "none"
+   },
+   "projectile_level": {
+    "low": "adjacent",
+    "mid": "adjacent",
+    "high": "author_guide",
+    "mirror": "none"
+   },
+   "ailment_curse": {
+    "low": "adjacent",
+    "mid": "adjacent",
+    "high": "adjacent",
     "mirror": "none"
    },
    "life_res": {
@@ -812,18 +840,24 @@
    },
    "rarity": {
     "low": "author_guide",
-    "mid": "none",
+    "mid": "adjacent",
     "high": "author_guide",
     "mirror": "none"
    },
    "caster": {
     "low": "none",
-    "mid": "none",
+    "mid": "adjacent",
     "high": "author_guide",
     "mirror": "none"
    }
   },
   "boots": {
+   "cooldown": {
+    "low": "adjacent",
+    "mid": "adjacent",
+    "high": "adjacent",
+    "mirror": "none"
+   },
    "speed_defence": {
     "low": "author_guide",
     "mid": "real_craft",
@@ -831,57 +865,57 @@
     "mirror": "none"
    },
    "rarity": {
-    "low": "none",
+    "low": "adjacent",
     "mid": "real_craft",
     "high": "real_craft",
     "mirror": "none"
    },
    "spirit": {
-    "low": "none",
-    "mid": "none",
-    "high": "none",
+    "low": "adjacent",
+    "mid": "adjacent",
+    "high": "adjacent",
     "mirror": "none"
    }
   },
   "ring": {
    "physical_attack": {
-    "low": "none",
+    "low": "adjacent",
     "mid": "real_craft",
     "high": "real_craft",
     "mirror": "none"
    },
    "fire_attack": {
-    "low": "none",
+    "low": "adjacent",
     "mid": "real_craft",
     "high": "author_guide",
     "mirror": "none"
    },
    "fire_spell": {
-    "low": "none",
+    "low": "adjacent",
     "mid": "real_craft",
     "high": "author_guide",
     "mirror": "none"
    },
    "cold_attack": {
-    "low": "none",
+    "low": "adjacent",
     "mid": "real_craft",
     "high": "author_guide",
     "mirror": "none"
    },
    "cold_spell": {
-    "low": "none",
+    "low": "adjacent",
     "mid": "real_craft",
     "high": "author_guide",
     "mirror": "none"
    },
    "lightning_attack": {
-    "low": "none",
+    "low": "adjacent",
     "mid": "real_craft",
     "high": "author_guide",
     "mirror": "none"
    },
    "lightning_spell": {
-    "low": "none",
+    "low": "adjacent",
     "mid": "real_craft",
     "high": "author_guide",
     "mirror": "none"
@@ -907,7 +941,7 @@
    "mana": {
     "low": "author_guide",
     "mid": "author_guide",
-    "high": "none",
+    "high": "adjacent",
     "mirror": "none"
    },
    "minion": {
@@ -919,19 +953,19 @@
   },
   "amulet": {
    "spell_level": {
-    "low": "none",
+    "low": "adjacent",
     "mid": "author_guide",
     "high": "real_craft",
     "mirror": "author_guide"
    },
    "melee_level": {
-    "low": "none",
+    "low": "adjacent",
     "mid": "author_guide",
     "high": "real_craft",
     "mirror": "author_guide"
    },
    "projectile_level": {
-    "low": "none",
+    "low": "adjacent",
     "mid": "real_craft",
     "high": "real_craft",
     "mirror": "author_guide"
@@ -943,8 +977,8 @@
     "mirror": "none"
    },
    "trap_level": {
-    "low": "none",
-    "mid": "none",
+    "low": "author_guide",
+    "mid": "real_craft",
     "high": "none",
     "mirror": "none"
    },
@@ -955,19 +989,19 @@
     "mirror": "author_guide"
    },
    "rarity": {
-    "low": "none",
-    "mid": "none",
+    "low": "adjacent",
+    "mid": "adjacent",
     "high": "real_craft",
     "mirror": "author_guide"
    },
    "critical": {
-    "low": "none",
-    "mid": "none",
-    "high": "none",
+    "low": "adjacent",
+    "mid": "adjacent",
+    "high": "adjacent",
     "mirror": "author_guide"
    },
    "energy_shield": {
-    "low": "none",
+    "low": "adjacent",
     "mid": "real_craft",
     "high": "real_craft",
     "mirror": "author_guide"
@@ -976,7 +1010,7 @@
     "low": "author_guide",
     "mid": "theory",
     "high": "real_craft",
-    "mirror": "none"
+    "mirror": "adjacent"
    }
   },
   "belt": {
@@ -987,26 +1021,26 @@
     "mirror": "none"
    },
    "flask": {
-    "low": "none",
-    "mid": "none",
+    "low": "adjacent",
+    "mid": "adjacent",
     "high": "none",
     "mirror": "none"
    },
    "charm": {
-    "low": "none",
+    "low": "adjacent",
     "mid": "author_guide",
     "high": "none",
     "mirror": "none"
    },
    "mana": {
     "low": "author_guide",
-    "mid": "none",
+    "mid": "adjacent",
     "high": "none",
     "mirror": "none"
    },
    "thorns": {
-    "low": "none",
-    "mid": "none",
+    "low": "adjacent",
+    "mid": "adjacent",
     "high": "none",
     "mirror": "none"
    }
@@ -1026,7 +1060,7 @@
    },
    "projectile": {
     "low": "theory",
-    "mid": "none",
+    "mid": "adjacent",
     "high": "none",
     "mirror": "n/a"
    },

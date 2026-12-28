@@ -1,0 +1,1036 @@
+{
+ "app_version": "2.5.6 (a047f03)",
+ "app_recipes": 43,
+ "our_recipes": 675,
+ "rows": [
+  {
+   "app_id": "beginner_simple_4mod",
+   "app_slot": "Any (내가 쓸 장비)",
+   "our_slots": [],
+   "status": "method_for_any_slot",
+   "our_purposes": {}
+  },
+  {
+   "app_id": "campaign_crimson_upgrade",
+   "app_slot": "Any (ilvl<=35)",
+   "our_slots": [],
+   "status": "method_for_any_slot",
+   "our_purposes": {}
+  },
+  {
+   "app_id": "bow_cold_noncrit",
+   "app_slot": "Bow",
+   "our_slots": [
+    "bow"
+   ],
+   "status": "same_area",
+   "our_purposes": {
+    "bow": [
+     "physical_attack",
+     "critical_attack",
+     "fire_attack",
+     "cold_attack",
+     "lightning_attack",
+     "elemental_mixed_attack",
+     "chaos_ailment_attack"
+    ]
+   }
+  },
+  {
+   "app_id": "bow_crit",
+   "app_slot": "Bow",
+   "our_slots": [
+    "bow"
+   ],
+   "status": "same_area",
+   "our_purposes": {
+    "bow": [
+     "physical_attack",
+     "critical_attack",
+     "fire_attack",
+     "cold_attack",
+     "lightning_attack",
+     "elemental_mixed_attack",
+     "chaos_ailment_attack"
+    ]
+   }
+  },
+  {
+   "app_id": "quiver_bow",
+   "app_slot": "Quiver",
+   "our_slots": [
+    "quiver"
+   ],
+   "status": "same_area",
+   "our_purposes": {
+    "quiver": [
+     "physical_bow",
+     "fire_bow",
+     "cold_bow",
+     "lightning_bow",
+     "crit_bow",
+     "extra_arrow"
+    ]
+   }
+  },
+  {
+   "app_id": "body_evasion_life",
+   "app_slot": "Body Armour",
+   "our_slots": [
+    "body_armour"
+   ],
+   "status": "same_area",
+   "our_purposes": {
+    "body_armour": [
+     "life_defence",
+     "spirit",
+     "pure_defence",
+     "soul_life_mana"
+    ]
+   }
+  },
+  {
+   "app_id": "helmet_evasion_or_es",
+   "app_slot": "Helmet",
+   "our_slots": [
+    "helmet"
+   ],
+   "status": "same_area",
+   "our_purposes": {
+    "helmet": [
+     "defence_res",
+     "rarity",
+     "minion",
+     "critical",
+     "mana_caster",
+     "warcry_rage"
+    ]
+   }
+  },
+  {
+   "app_id": "gloves_attack",
+   "app_slot": "Gloves",
+   "our_slots": [
+    "gloves"
+   ],
+   "status": "same_area",
+   "our_purposes": {
+    "gloves": [
+     "physical_attack",
+     "fire_attack",
+     "cold_attack",
+     "lightning_attack",
+     "melee_level",
+     "projectile_level",
+     "ailment_curse",
+     "life_res",
+     "rarity",
+     "caster"
+    ]
+   }
+  },
+  {
+   "app_id": "boots_ms",
+   "app_slot": "Boots",
+   "our_slots": [
+    "boots"
+   ],
+   "status": "same_area",
+   "our_purposes": {
+    "boots": [
+     "cooldown",
+     "speed_defence",
+     "rarity",
+     "spirit"
+    ]
+   }
+  },
+  {
+   "app_id": "ring_attack",
+   "app_slot": "Ring",
+   "our_slots": [
+    "ring"
+   ],
+   "status": "same_area",
+   "our_purposes": {
+    "ring": [
+     "physical_attack",
+     "fire_attack",
+     "fire_spell",
+     "cold_attack",
+     "cold_spell",
+     "lightning_attack",
+     "lightning_spell",
+     "chaos_spell",
+     "rarity",
+     "life_res",
+     "mana",
+     "minion"
+    ]
+   }
+  },
+  {
+   "app_id": "amulet_projectile",
+   "app_slot": "Amulet",
+   "our_slots": [
+    "amulet"
+   ],
+   "status": "same_area",
+   "our_purposes": {
+    "amulet": [
+     "spell_level",
+     "melee_level",
+     "projectile_level",
+     "minion_level",
+     "trap_level",
+     "spirit",
+     "rarity",
+     "critical",
+     "energy_shield",
+     "life_res"
+    ]
+   }
+  },
+  {
+   "app_id": "belt_life_res",
+   "app_slot": "Belt",
+   "our_slots": [
+    "belt"
+   ],
+   "status": "same_area",
+   "our_purposes": {
+    "belt": [
+     "life_res",
+     "flask",
+     "charm",
+     "mana",
+     "thorns"
+    ]
+   }
+  },
+  {
+   "app_id": "body_es",
+   "app_slot": "Body Armour",
+   "our_slots": [
+    "body_armour"
+   ],
+   "status": "same_area",
+   "our_purposes": {
+    "body_armour": [
+     "life_defence",
+     "spirit",
+     "pure_defence",
+     "soul_life_mana"
+    ]
+   }
+  },
+  {
+   "app_id": "body_armour_str",
+   "app_slot": "Body Armour",
+   "our_slots": [
+    "body_armour"
+   ],
+   "status": "same_area",
+   "our_purposes": {
+    "body_armour": [
+     "life_defence",
+     "spirit",
+     "pure_defence",
+     "soul_life_mana"
+    ]
+   }
+  },
+  {
+   "app_id": "jewel_generic",
+   "app_slot": "Jewel",
+   "our_slots": [
+    "jewel"
+   ],
+   "status": "same_area",
+   "our_purposes": {
+    "jewel": [
+     "attack",
+     "minion_life",
+     "projectile",
+     "lightning",
+     "spell",
+     "cold",
+     "chaos",
+     "minion",
+     "energy_shield"
+    ]
+   }
+  },
+  {
+   "app_id": "martial_weapon_generic",
+   "app_slot": "Martial Weapon",
+   "our_slots": [
+    "dagger",
+    "spear",
+    "one_hand_sword",
+    "two_hand_sword",
+    "one_hand_mace",
+    "two_hand_mace",
+    "quarterstaff",
+    "crossbow"
+   ],
+   "status": "same_area",
+   "our_purposes": {
+    "dagger": [
+     "physical_attack",
+     "critical_attack",
+     "fire_attack",
+     "cold_attack",
+     "lightning_attack",
+     "elemental_mixed_attack",
+     "chaos_ailment_attack"
+    ],
+    "spear": [
+     "physical_attack",
+     "critical_attack",
+     "fire_attack",
+     "cold_attack",
+     "lightning_attack",
+     "elemental_mixed_attack",
+     "chaos_ailment_attack"
+    ],
+    "one_hand_sword": [
+     "physical_attack",
+     "critical_attack",
+     "fire_attack",
+     "cold_attack",
+     "lightning_attack",
+     "elemental_mixed_attack",
+     "chaos_ailment_attack"
+    ],
+    "two_hand_sword": [
+     "physical_attack",
+     "critical_attack",
+     "fire_attack",
+     "cold_attack",
+     "lightning_attack",
+     "elemental_mixed_attack",
+     "chaos_ailment_attack"
+    ],
+    "one_hand_mace": [
+     "physical_attack",
+     "critical_attack",
+     "fire_attack",
+     "cold_attack",
+     "lightning_attack",
+     "elemental_mixed_attack",
+     "slam"
+    ],
+    "two_hand_mace": [
+     "physical_attack",
+     "critical_attack",
+     "fire_attack",
+     "cold_attack",
+     "lightning_attack",
+     "elemental_mixed_attack",
+     "slam"
+    ],
+    "quarterstaff": [
+     "physical_attack",
+     "critical_attack",
+     "fire_attack",
+     "cold_attack",
+     "lightning_attack",
+     "elemental_mixed_attack"
+    ],
+    "crossbow": [
+     "physical_attack",
+     "critical_attack",
+     "fire_attack",
+     "cold_attack",
+     "lightning_attack",
+     "elemental_mixed_attack",
+     "chaos_ailment_attack",
+     "grenade"
+    ]
+   }
+  },
+  {
+   "app_id": "caster_weapon",
+   "app_slot": "Wand/Staff/Focus",
+   "our_slots": [
+    "wand",
+    "staff",
+    "focus"
+   ],
+   "status": "same_area",
+   "our_purposes": {
+    "wand": [
+     "all_spell",
+     "fire_spell",
+     "cold_spell",
+     "lightning_spell",
+     "chaos_spell",
+     "physical_spell",
+     "mana_spell"
+    ],
+    "staff": [
+     "all_spell",
+     "fire_spell",
+     "cold_spell",
+     "lightning_spell",
+     "chaos_spell",
+     "physical_spell",
+     "mana_spell"
+    ],
+    "focus": [
+     "spell_es",
+     "defence_es",
+     "minion",
+     "mana"
+    ]
+   }
+  },
+  {
+   "app_id": "sceptre_minion",
+   "app_slot": "Sceptre",
+   "our_slots": [
+    "sceptre"
+   ],
+   "status": "same_area",
+   "our_purposes": {
+    "sceptre": [
+     "minion",
+     "ally_attack",
+     "aura_spirit"
+    ]
+   }
+  },
+  {
+   "app_id": "shield_defence",
+   "app_slot": "Shield",
+   "our_slots": [
+    "shield"
+   ],
+   "status": "same_area",
+   "our_purposes": {
+    "shield": [
+     "defence_res",
+     "block",
+     "max_res"
+    ]
+   }
+  },
+  {
+   "app_id": "eg_bow_iceshot",
+   "app_slot": "Bow",
+   "our_slots": [
+    "bow"
+   ],
+   "status": "same_area",
+   "our_purposes": {
+    "bow": [
+     "physical_attack",
+     "critical_attack",
+     "fire_attack",
+     "cold_attack",
+     "lightning_attack",
+     "elemental_mixed_attack",
+     "chaos_ailment_attack"
+    ]
+   }
+  },
+  {
+   "app_id": "eg_quiver_bow",
+   "app_slot": "Quiver",
+   "our_slots": [
+    "quiver"
+   ],
+   "status": "same_area",
+   "our_purposes": {
+    "quiver": [
+     "physical_bow",
+     "fire_bow",
+     "cold_bow",
+     "lightning_bow",
+     "crit_bow",
+     "extra_arrow"
+    ]
+   }
+  },
+  {
+   "app_id": "eg_boots_ms35",
+   "app_slot": "Boots",
+   "our_slots": [
+    "boots"
+   ],
+   "status": "same_area",
+   "our_purposes": {
+    "boots": [
+     "cooldown",
+     "speed_defence",
+     "rarity",
+     "spirit"
+    ]
+   }
+  },
+  {
+   "app_id": "eg_amulet_proj3",
+   "app_slot": "Amulet",
+   "our_slots": [
+    "amulet"
+   ],
+   "status": "same_area",
+   "our_purposes": {
+    "amulet": [
+     "spell_level",
+     "melee_level",
+     "projectile_level",
+     "minion_level",
+     "trap_level",
+     "spirit",
+     "rarity",
+     "critical",
+     "energy_shield",
+     "life_res"
+    ]
+   }
+  },
+  {
+   "app_id": "eg_gloves_attack",
+   "app_slot": "Gloves",
+   "our_slots": [
+    "gloves"
+   ],
+   "status": "same_area",
+   "our_purposes": {
+    "gloves": [
+     "physical_attack",
+     "fire_attack",
+     "cold_attack",
+     "lightning_attack",
+     "melee_level",
+     "projectile_level",
+     "ailment_curse",
+     "life_res",
+     "rarity",
+     "caster"
+    ]
+   }
+  },
+  {
+   "app_id": "eg_ring_attack",
+   "app_slot": "Ring",
+   "our_slots": [
+    "ring"
+   ],
+   "status": "same_area",
+   "our_purposes": {
+    "ring": [
+     "physical_attack",
+     "fire_attack",
+     "fire_spell",
+     "cold_attack",
+     "cold_spell",
+     "lightning_attack",
+     "lightning_spell",
+     "chaos_spell",
+     "rarity",
+     "life_res",
+     "mana",
+     "minion"
+    ]
+   }
+  },
+  {
+   "app_id": "eg_body_evasion_highend",
+   "app_slot": "Body Armour",
+   "our_slots": [
+    "body_armour"
+   ],
+   "status": "same_area",
+   "our_purposes": {
+    "body_armour": [
+     "life_defence",
+     "spirit",
+     "pure_defence",
+     "soul_life_mana"
+    ]
+   }
+  },
+  {
+   "app_id": "eg_2h_sword_phys",
+   "app_slot": "Two Hand Sword",
+   "our_slots": [
+    "two_hand_sword"
+   ],
+   "status": "same_area",
+   "our_purposes": {
+    "two_hand_sword": [
+     "physical_attack",
+     "critical_attack",
+     "fire_attack",
+     "cold_attack",
+     "lightning_attack",
+     "elemental_mixed_attack",
+     "chaos_ailment_attack"
+    ]
+   }
+  },
+  {
+   "app_id": "eg_sceptre_minion_sanctify",
+   "app_slot": "Sceptre",
+   "our_slots": [
+    "sceptre"
+   ],
+   "status": "same_area",
+   "our_purposes": {
+    "sceptre": [
+     "minion",
+     "ally_attack",
+     "aura_spirit"
+    ]
+   }
+  },
+  {
+   "app_id": "eg_reforge_finish",
+   "app_slot": "Any rare",
+   "our_slots": [],
+   "status": "method_for_any_slot",
+   "our_purposes": {}
+  },
+  {
+   "app_id": "real_bow_phys",
+   "app_slot": "Bow",
+   "our_slots": [
+    "bow"
+   ],
+   "status": "same_area",
+   "our_purposes": {
+    "bow": [
+     "physical_attack",
+     "critical_attack",
+     "fire_attack",
+     "cold_attack",
+     "lightning_attack",
+     "elemental_mixed_attack",
+     "chaos_ailment_attack"
+    ]
+   }
+  },
+  {
+   "app_id": "real_quiver_bow",
+   "app_slot": "Quiver",
+   "our_slots": [
+    "quiver"
+   ],
+   "status": "same_area",
+   "our_purposes": {
+    "quiver": [
+     "physical_bow",
+     "fire_bow",
+     "cold_bow",
+     "lightning_bow",
+     "crit_bow",
+     "extra_arrow"
+    ]
+   }
+  },
+  {
+   "app_id": "real_gloves_attack",
+   "app_slot": "Gloves",
+   "our_slots": [
+    "gloves"
+   ],
+   "status": "same_area",
+   "our_purposes": {
+    "gloves": [
+     "physical_attack",
+     "fire_attack",
+     "cold_attack",
+     "lightning_attack",
+     "melee_level",
+     "projectile_level",
+     "ailment_curse",
+     "life_res",
+     "rarity",
+     "caster"
+    ]
+   }
+  },
+  {
+   "app_id": "real_boots_ms",
+   "app_slot": "Boots",
+   "our_slots": [
+    "boots"
+   ],
+   "status": "same_area",
+   "our_purposes": {
+    "boots": [
+     "cooldown",
+     "speed_defence",
+     "rarity",
+     "spirit"
+    ]
+   }
+  },
+  {
+   "app_id": "real_helmet",
+   "app_slot": "Helmet",
+   "our_slots": [
+    "helmet"
+   ],
+   "status": "same_area",
+   "our_purposes": {
+    "helmet": [
+     "defence_res",
+     "rarity",
+     "minion",
+     "critical",
+     "mana_caster",
+     "warcry_rage"
+    ]
+   }
+  },
+  {
+   "app_id": "real_body",
+   "app_slot": "Body Armour",
+   "our_slots": [
+    "body_armour"
+   ],
+   "status": "same_area",
+   "our_purposes": {
+    "body_armour": [
+     "life_defence",
+     "spirit",
+     "pure_defence",
+     "soul_life_mana"
+    ]
+   }
+  },
+  {
+   "app_id": "real_amulet",
+   "app_slot": "Amulet",
+   "our_slots": [
+    "amulet"
+   ],
+   "status": "same_area",
+   "our_purposes": {
+    "amulet": [
+     "spell_level",
+     "melee_level",
+     "projectile_level",
+     "minion_level",
+     "trap_level",
+     "spirit",
+     "rarity",
+     "critical",
+     "energy_shield",
+     "life_res"
+    ]
+   }
+  },
+  {
+   "app_id": "real_ring",
+   "app_slot": "Ring",
+   "our_slots": [
+    "ring"
+   ],
+   "status": "same_area",
+   "our_purposes": {
+    "ring": [
+     "physical_attack",
+     "fire_attack",
+     "fire_spell",
+     "cold_attack",
+     "cold_spell",
+     "lightning_attack",
+     "lightning_spell",
+     "chaos_spell",
+     "rarity",
+     "life_res",
+     "mana",
+     "minion"
+    ]
+   }
+  },
+  {
+   "app_id": "real_belt",
+   "app_slot": "Belt",
+   "our_slots": [
+    "belt"
+   ],
+   "status": "same_area",
+   "our_purposes": {
+    "belt": [
+     "life_res",
+     "flask",
+     "charm",
+     "mana",
+     "thorns"
+    ]
+   }
+  },
+  {
+   "app_id": "real_martial_weapon",
+   "app_slot": "Martial Weapon",
+   "our_slots": [
+    "dagger",
+    "spear",
+    "one_hand_sword",
+    "two_hand_sword",
+    "one_hand_mace",
+    "two_hand_mace",
+    "quarterstaff",
+    "crossbow"
+   ],
+   "status": "same_area",
+   "our_purposes": {
+    "dagger": [
+     "physical_attack",
+     "critical_attack",
+     "fire_attack",
+     "cold_attack",
+     "lightning_attack",
+     "elemental_mixed_attack",
+     "chaos_ailment_attack"
+    ],
+    "spear": [
+     "physical_attack",
+     "critical_attack",
+     "fire_attack",
+     "cold_attack",
+     "lightning_attack",
+     "elemental_mixed_attack",
+     "chaos_ailment_attack"
+    ],
+    "one_hand_sword": [
+     "physical_attack",
+     "critical_attack",
+     "fire_attack",
+     "cold_attack",
+     "lightning_attack",
+     "elemental_mixed_attack",
+     "chaos_ailment_attack"
+    ],
+    "two_hand_sword": [
+     "physical_attack",
+     "critical_attack",
+     "fire_attack",
+     "cold_attack",
+     "lightning_attack",
+     "elemental_mixed_attack",
+     "chaos_ailment_attack"
+    ],
+    "one_hand_mace": [
+     "physical_attack",
+     "critical_attack",
+     "fire_attack",
+     "cold_attack",
+     "lightning_attack",
+     "elemental_mixed_attack",
+     "slam"
+    ],
+    "two_hand_mace": [
+     "physical_attack",
+     "critical_attack",
+     "fire_attack",
+     "cold_attack",
+     "lightning_attack",
+     "elemental_mixed_attack",
+     "slam"
+    ],
+    "quarterstaff": [
+     "physical_attack",
+     "critical_attack",
+     "fire_attack",
+     "cold_attack",
+     "lightning_attack",
+     "elemental_mixed_attack"
+    ],
+    "crossbow": [
+     "physical_attack",
+     "critical_attack",
+     "fire_attack",
+     "cold_attack",
+     "lightning_attack",
+     "elemental_mixed_attack",
+     "chaos_ailment_attack",
+     "grenade"
+    ]
+   }
+  },
+  {
+   "app_id": "real_caster_weapon",
+   "app_slot": "Wand/Staff",
+   "our_slots": [
+    "wand",
+    "staff"
+   ],
+   "status": "same_area",
+   "our_purposes": {
+    "wand": [
+     "all_spell",
+     "fire_spell",
+     "cold_spell",
+     "lightning_spell",
+     "chaos_spell",
+     "physical_spell",
+     "mana_spell"
+    ],
+    "staff": [
+     "all_spell",
+     "fire_spell",
+     "cold_spell",
+     "lightning_spell",
+     "chaos_spell",
+     "physical_spell",
+     "mana_spell"
+    ]
+   }
+  },
+  {
+   "app_id": "real_jewel",
+   "app_slot": "Jewel",
+   "our_slots": [
+    "jewel"
+   ],
+   "status": "same_area",
+   "our_purposes": {
+    "jewel": [
+     "attack",
+     "minion_life",
+     "projectile",
+     "lightning",
+     "spell",
+     "cold",
+     "chaos",
+     "minion",
+     "energy_shield"
+    ]
+   }
+  },
+  {
+   "app_id": "real_flask",
+   "app_slot": "Flask",
+   "our_slots": [
+    "flask"
+   ],
+   "status": "same_area",
+   "our_purposes": {
+    "flask": [
+     "life",
+     "life_instant",
+     "mana"
+    ]
+   }
+  },
+  {
+   "app_id": "real_charm",
+   "app_slot": "Charm",
+   "our_slots": [
+    "charm"
+   ],
+   "status": "same_area",
+   "our_purposes": {
+    "charm": [
+     "guard",
+     "duration",
+     "recovery"
+    ]
+   }
+  }
+ ],
+ "problems": [
+  {
+   "app_id": "bow_cold_noncrit",
+   "route": "mid",
+   "step": 5,
+   "rule": "crafted_limit_1",
+   "optional_step": false,
+   "why": "2단계의 상위 에센스가 이미 제작 옵션 칸을 써요. 아스트리드의 창의성 룬이 없으면 거절될 가능성이 커요(플레이어 보고, 공식 문장은 없음)."
+  },
+  {
+   "app_id": "bow_cold_noncrit",
+   "route": "high",
+   "step": 4,
+   "rule": "mark_after_fracture",
+   "optional_step": true,
+   "why": "1단계에서 분열시킨 아이템에는 징표를 찍을 수 없어요."
+  },
+  {
+   "app_id": "martial_weapon_generic",
+   "route": "mid",
+   "step": 4,
+   "rule": "crafted_limit_1",
+   "optional_step": false,
+   "why": "1단계의 상위 에센스가 이미 제작 옵션 칸을 써요. 아스트리드의 창의성 룬이 없으면 거절될 가능성이 커요(플레이어 보고, 공식 문장은 없음)."
+  },
+  {
+   "app_id": "caster_weapon",
+   "route": "mid",
+   "step": 4,
+   "rule": "crafted_limit_1",
+   "optional_step": false,
+   "why": "2단계의 상위 에센스가 이미 제작 옵션 칸을 써요. 아스트리드의 창의성 룬이 없으면 거절될 가능성이 커요(플레이어 보고, 공식 문장은 없음)."
+  },
+  {
+   "app_id": "real_bow_phys",
+   "rule": "min_modifier_level_exception",
+   "where": "상위/완벽 엑잘로는 공속이 안 붙",
+   "why": "상위 엑잘의 최소 옵션 레벨은 35라 레벨 37 옵션은 원래 붙고, 완벽한 엑잘(50)도 그 종류가 통째로 막히면 예외로 붙어요."
+  },
+  {
+   "app_id": "real_gloves_attack",
+   "route": "abyssal",
+   "step": 2,
+   "rule": "lord_omen_on_armour",
+   "optional_step": true,
+   "why": "군주 징조는 무기·장신구 훼손에만 먹어요."
+  },
+  {
+   "app_id": "real_boots_ms",
+   "route": "abyssal",
+   "step": 2,
+   "rule": "lord_omen_on_armour",
+   "optional_step": true,
+   "why": "군주 징조는 무기·장신구 훼손에만 먹어요."
+  },
+  {
+   "app_id": "real_helmet",
+   "route": "abyssal",
+   "step": 2,
+   "rule": "lord_omen_on_armour",
+   "optional_step": true,
+   "why": "군주 징조는 무기·장신구 훼손에만 먹어요."
+  },
+  {
+   "app_id": "real_body",
+   "route": "abyssal",
+   "step": 2,
+   "rule": "lord_omen_on_armour",
+   "optional_step": true,
+   "why": "군주 징조는 무기·장신구 훼손에만 먹어요."
+  },
+  {
+   "app_id": "real_belt",
+   "route": "budget",
+   "step": 3,
+   "rule": "text_and_currency_differ",
+   "optional_step": false,
+   "why": "글은 완벽한 에센스인데 연결된 재화는 상위 에센스예요."
+  }
+ ],
+ "slots_only_in_research": [
+  "talisman",
+  "trap"
+ ],
+ "slots_only_generic_in_app": [
+  "dagger",
+  "spear",
+  "one_hand_sword",
+  "one_hand_mace",
+  "two_hand_mace",
+  "quarterstaff",
+  "crossbow"
+ ],
+ "only_in_app": [
+  "campaign_crimson_upgrade (액트 1~2 등급 상승 재련)"
+ ],
+ "note": "앱 데이터는 바꾸지 않았어요. 규칙 문제는 검토 대상 목록이에요."
+}

@@ -13,7 +13,7 @@ def load(n):
 
 
 LV = {'low': '저자본', 'mid': '중자본', 'high': '고자본', 'mirror': '미러급'}
-MARK = {'real_craft': '실제', 'author_guide': '가이드', 'simulation': '계산기', 'theory': '이론', 'none': '설계안', 'n/a': '-'}
+MARK = {'real_craft': '실제', 'author_guide': '가이드', 'simulation': '계산기', 'theory': '이론', 'none': '설계안', 'adjacent': '응용', 'n/a': '-'}
 rec, cov, cases, tpl = load('recipes.json')['recipes'], load('coverage.json'), load('cases.json')['cases'], load('templates.json')
 C = {c['id']: c for c in cases}
 T = {t['id']: t['name_ko'] for t in tpl['templates']}
@@ -21,7 +21,7 @@ SK = {r['slot']: r['slot_ko'] for r in rec}
 
 out = ['# 부위별 현황', '', '자동으로 만든 표예요(`tools/report.py`). 칸의 뜻:', '',
        '- **실제**: 1.0 이후 직접 만든 기록이 그 부위·목적에 있음', '- **가이드**: 글 가이드만 있음', '- **계산기 / 이론**: 시뮬레이터 계산 또는 예시만 있음',
-       '- **설계안**: 사례를 못 찾아서, 1.0.1 옵션 데이터와 확인된 규칙으로 짠 안', '- **-**: 그 단계가 없음(마법 등급까지만 있는 아이템 등)', '']
+       '- **응용**: 이 옵션 사례는 없지만 같은 부위·같은 자본의 다른 옵션 사례가 있어서 순서를 응용함', '- **설계안**: 사례를 못 찾아서, 1.0.1 옵션 데이터와 확인된 규칙으로 짠 안', '- **-**: 그 단계가 없음(마법 등급까지만 있는 아이템 등)', '']
 tot = Counter()
 for s, ps in cov['slots'].items():
     n = [c for c in cases if s in c['slots']]
@@ -55,7 +55,7 @@ for s in cov['slots']:
                 f' · 마지막 칸: {"접두" if r["affix_plan"].get("reserve_last") == "prefix" else "접미"} 예약' if r['affix_plan'].get('reserve_last') else ''), '',
                 '| 목표 | 쪽 | 받아들일 등급 | 구분 |', '|---|---|---|---|']
             for t in r['targets']:
-                src = {'normal': '', 'desecrated': f' (훼손: {t.get("lord_ko") or ""})', 'crafted': f' (제작: {t.get("currency_ko") or t.get("currency")})'}[t['source']]
+                src = {'normal': '', 'rune_unlocked': f' (룬: {t.get("rune_ko") or t.get("rune")})', 'desecrated': f' (훼손: {t.get("lord_ko") or ""})', 'crafted': f' (제작: {t.get("currency_ko") or t.get("currency")})'}[t['source']]
                 text = t['ko'].replace('|', '/')
                 md.append(f'| {text}{src} | {"접두" if t["side"] == "prefix" else "접미"} | {t.get("accept_tiers", "고정")} | {"필수" if t["required"] else "선택"} |')
             c = r['cost']

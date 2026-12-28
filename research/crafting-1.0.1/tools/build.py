@@ -46,6 +46,11 @@ ESS_KEY = {'one_hand_sword': 'One Hand Sword', 'two_hand_sword': 'Two Hand Sword
 ALLOY_KEY = {'staff': 'Staves', 'focus': 'Foci', 'quarterstaff': 'Quarterstaves', 'body_armour': 'Body Armours', 'boots': 'Boots', 'gloves': 'Gloves',
              'one_hand_sword': 'One Hand Swords', 'two_hand_sword': 'Two Hand Swords', 'one_hand_mace': 'One Hand Maces', 'two_hand_mace': 'Two Hand Maces',
              'tower_shield': 'Tower Shields', 'crest_shield': 'Crest Shields'}
+# socketed runes that let an item roll an extra mod family (PoB ModRunes.lua "Can roll ... modifiers"): slot -> [(rune, spawn tag)]
+RUNE_POOL = {'gloves': [("Kolr's Hunt", 'marksman'), ("Katla's Gloom", 'decay')], 'boots': [("Uhtred's Sidereus", 'chronomancy')],
+             'helmet': [("Vorana's Carnage", 'berserking')], 'body_armour': [("Medved's Tending", 'soul')]}
+WEAPON_RUNE = [("Thrud's Might", 'destruction')]
+WEAPONS = {'bow', 'crossbow', 'trap', 'dagger', 'one_hand_sword', 'two_hand_sword', 'one_hand_mace', 'two_hand_mace', 'spear', 'quarterstaff', 'talisman', 'wand', 'staff'}
 # case-file purpose tags -> canonical words, and which canonical words fit which of our purposes
 SYN = [('physical', 'physical'), ('crit', 'crit'), ('cast', 'cast'), ('spell', 'spell'), ('all spell', 'spell'), ('minion', 'minion'), ('ally', 'ally'),
        ('rarity', 'rarity'), ('resist', 'res'), ('life', 'life'), ('energy', 'es'), ('spirit', 'spirit'), ('mana', 'mana'), ('movement', 'speed'),
@@ -53,7 +58,7 @@ SYN = [('physical', 'physical'), ('crit', 'crit'), ('cast', 'cast'), ('spell', '
        ('ignite', 'fire'), ('grenade', 'grenade'), ('slam', 'slam'), ('aftershock', 'slam'), ('shapeshift', 'shapeshift'), ('companion', 'companion'),
        ('block', 'block'), ('armour', 'armour'), ('evasion', 'evasion'), ('deflection', 'evasion'), ('projectile', 'projectile'), ('melee', 'melee'),
        ('charm', 'charm'), ('flask', 'flask'), ('charge', 'flask'), ('aura', 'aura'), ('puppet', 'minion'), ('reservation', 'spirit'), ('attack', 'attack'),
-       ('impale', 'trap'), ('extra_proj', 'extra'), ('bow', 'attack'), ('recovery', 'flask')]
+       ('impale', 'trap'), ('trap', 'trap'), ('cooldown', 'cooldown'), ('warcry', 'warcry'), ('rage', 'warcry'), ('curse', 'ailment'), ('ailment', 'ailment'), ('wither', 'ailment'), ('thorn', 'thorns'), ('extra_proj', 'extra'), ('bow', 'attack'), ('recovery', 'flask')]
 FIT = {
     'physical_attack': {'physical'}, 'critical_attack': {'crit'}, 'fire_attack': {'fire'}, 'cold_attack': {'cold'}, 'lightning_attack': {'lightning'},
     'elemental_mixed_attack': {'elemental'}, 'chaos_ailment_attack': {'chaos'}, 'grenade': {'grenade'}, 'trap_utility': {'trap'}, 'slam': {'slam'},
@@ -66,8 +71,20 @@ FIT = {
     'life_res': {'life', 'res'}, 'caster': {'cast'}, 'speed_defence': {'speed'}, 'spell_level': {'spell'}, 'projectile_level': {'projectile'},
     'minion_level': {'minion'}, 'trap_level': {'trap'}, 'energy_shield': {'es'}, 'flask': {'flask'}, 'charm': {'charm'}, 'thorns': {'thorns'},
     'attack': {'attack'}, 'projectile': {'projectile'}, 'spell': {'spell'}, 'cold': {'cold'}, 'lightning': {'lightning'}, 'chaos': {'chaos'},
+    'ailment_curse': {'ailment'}, 'warcry_rage': {'warcry'}, 'cooldown': {'cooldown'}, 'soul_life_mana': {'soul'},
     'life': {'life', 'flask'}, 'life_instant': {'life', 'flask'}, 'minion_life': {'minion'}, 'guard': {'charm'}, 'duration': {'charm'}, 'recovery': {'life'},
 }
+
+
+ATT = {'physical_attack', 'critical_attack', 'fire_attack', 'cold_attack', 'lightning_attack', 'elemental_mixed_attack', 'chaos_ailment_attack', 'melee_level',
+       'projectile_level', 'slam', 'grenade', 'trap_utility', 'shapeshift', 'companion', 'physical_bow', 'fire_bow', 'cold_bow', 'lightning_bow', 'crit_bow',
+       'extra_arrow', 'ailment_curse', 'attack', 'projectile'}
+SPE = {'all_spell', 'fire_spell', 'cold_spell', 'lightning_spell', 'chaos_spell', 'physical_spell', 'mana_spell', 'spell_es', 'mana', 'caster', 'spell_level', 'spell'}
+DEFN = {'defence_res', 'block', 'max_res', 'life_defence', 'spirit', 'pure_defence', 'life_res', 'speed_defence', 'rarity', 'mana_caster', 'critical',
+        'warcry_rage', 'cooldown', 'soul_life_mana', 'flask', 'charm', 'thorns', 'energy_shield', 'defence_es'}
+FAMILY = {'attack': ATT, 'spell': SPE, 'defence': DEFN}
+FAMILY_WORD = {'attack': {'attack', 'physical', 'crit', 'fire', 'cold', 'lightning', 'elemental', 'projectile', 'melee', 'slam', 'trap'},
+               'spell': {'spell', 'cast', 'mana', 'fire', 'cold', 'lightning', 'chaos'}, 'defence': {'res', 'life', 'armour', 'evasion', 'es', 'block', 'speed'}}
 
 
 def canon(words):
@@ -146,6 +163,20 @@ def main():
         for m in des[c] + blood[c]:
             keep(m)
 
+    rune_pools = {}
+    for c, tags in TAGS.items():
+        sl = next((x for x in RUNE_POOL if c.startswith(x)), None)
+        for rune, tag in RUNE_POOL.get(sl, []) + (WEAPON_RUNE if c in WEAPONS else []):
+            t = set(tags) | {'default'}
+            got = {}
+            for m in tables['gear'].values():
+                if m['type'] in ('Prefix', 'Suffix') and pob_mods.can_roll(m, t | {tag}) and not pob_mods.can_roll(m, t):
+                    got.setdefault((m['group'], m['type'].lower()), []).append(m)
+                    keep(m)
+            for v in got.values():
+                v.sort(key=lambda m: -m['level'])
+            rune_pools.setdefault(c, {})[rune] = got
+
     essences = []
     for line in (pob / 'Essence.lua').read_text(encoding='utf-8').splitlines():
         m = re.search(r'name = "([^"]+)", type = "([^"]+)", tierLevel = (\d+), mods = \{(.*)\}, \},', line)
@@ -179,8 +210,17 @@ def main():
             if kind == 'rare_essence' and mm and not name.startswith('Perfect') and name.split(' of ')[-1] not in (
                     'Hysteria', 'Delirium', 'Horror', 'Insanity', 'the Abyss', 'the Breach'):
                 kind = 'magic_essence'
-            crafted[c].append({'name': name, 'ko': ko_name(name), 'kind': kind, 'group': mod['group'] if mod else None,
-                               'side': (mod['type'].lower() or None) if mod else None, 'mod_level': mod['level'] if mod else None,
+            side, lvl2, grp = (mod['type'].lower() or None, mod['level'], mod['group']) if mod else (None, None, None)
+            if mod and not side:            # 'Armour, Evasion and Energy Shield' / 'Strength, Dexterity or Intelligence' display lines
+                rng = re.search(r'\([^)]*\)', mod['lines'][0])[0]
+                want = r'^Local\w*(Armour|Evasion|EnergyShield)\w*$' if 'Energy Shield' in mod['lines'][0] else r'^(Strength|Dexterity|Intelligence|Percentage\w+)$'
+                same = [(m, sd) for (g, sd), v in pools[c].items() if re.match(want, g) for m in v if len(m['lines']) == 1 and m['lines'][0].lstrip('+').startswith(rng)]
+                if same:
+                    side, lvl2, grp = same[0][1], same[0][0]['level'], same[0][0]['group'] if 'Energy Shield' in mod['lines'][0] else None
+                else:
+                    side = 'suffix' if 'Strength' in mod['lines'][0] else 'prefix'
+            crafted[c].append({'name': name, 'ko': ko_name(name), 'kind': kind, 'group': grp,
+                               'side': side, 'mod_level': lvl2,
                                'en': mod['lines'] if mod else [mid], 'ko_text': [ko_line(x) for x in mod['lines']] if mod else []})
         for al in ref['alloys'].values():
             for row in al['mod_table']:
@@ -213,7 +253,8 @@ def main():
         'mods': mods_out,
         'classes': {c: {'ko': CLASS_KO.get(c), 'tags': TAGS[c],
                         'pool': {f'{g}|{s}': [m['id'] for m in v] for (g, s), v in sorted(pools[c].items())},
-                        'desecrated': [m['id'] for m in des[c]], 'bloodmark': [m['id'] for m in blood[c]], 'crafted': crafted.get(c, [])}
+                        'desecrated': [m['id'] for m in des[c]], 'bloodmark': [m['id'] for m in blood[c]],
+                        'rune_unlocked': {r: {f'{g}|{sd}': [m['id'] for m in v] for (g, sd), v in sorted(x.items())} for r, x in rune_pools.get(c, {}).items()}, 'crafted': crafted.get(c, [])}
                     for c in TAGS}}, rows=('mods', 'classes'))
     dump('app_stale_mods.json', {'note': '앱 pob_items.json(PoB2 v0.26.0)과 1.0.1(v0.28.1)의 차이. 앱은 고치지 않고 기록만 했어요.', 'count': len(stale),
                                  'by_kind': dict(Counter(x['kind'] for x in stale)), 'rows': stale}, rows=('rows',))
@@ -229,6 +270,10 @@ def main():
     ex = json.loads((HERE / 'prices_extra.json').read_text(encoding='utf-8'))
     for n, per in ex['per_chaos'].items():
         price[n] = {'chaos': round(1 / per, 4), 'shown': f'1 chaos = {per}', 'read_at_utc': ex['read_at_utc'], 'url': ex['url']}
+
+    for m in ex.get('more', []):
+        for n, v in list(m.get('chaos', {}).items()) + [(k, 1 / x) for k, x in m.get('per_chaos', {}).items()]:
+            price[n] = {'chaos': round(v, 4), 'shown': f'{round(v, 2)} chaos', 'read_at_utc': m['read_at_utc'], 'url': m['url']}
 
     # ------------------------------------------------------------ cases
     ver = {}
@@ -309,7 +354,7 @@ def main():
     def accept(tiers, level):
         if level in CUR_MIN:
             ok = [m for m in tiers if m['level'] >= CUR_MIN[level]]
-            return ok or tiers[:1]
+            return tiers[:max(len(ok), 3 if level == 'low' else 2)]       # never pickier than the dearer levels
         return tiers[:2] if level == 'high' else tiers[:1]
 
     def target(slot, classes, entry, level, required):
@@ -322,6 +367,16 @@ def main():
             lord = next((k for k in LORD if k in hit['affix']), None)
             row.update(source='desecrated', group=g, side=hit['type'].lower(), lord=lord, lord_ko=LORD[lord][0] if lord else None,
                        mod_id=hit['id'], ko=' / '.join(ko_line(x) for x in hit['lines']), en=' / '.join(hit['lines']), min_mod_level=hit['level'])
+            return row
+        if entry.startswith('R:'):
+            rune, g = entry[2:].split('|')
+            (g_, side), tiers = next(((k, v) for k, v in rune_pools[classes[0]][rune].items() if k[0] == g), ((None, None), None))
+            if not tiers:
+                raise SystemExit(f'{slot}: {g} not opened by {rune}')
+            acc = accept(tiers, level)
+            row.update(source='rune_unlocked', rune=rune, rune_ko=ko_name(rune), side=side, group=g, tiers_total=len(tiers),
+                       accept_tiers=f'1~{len(acc)}등급' if len(acc) > 1 else '1등급', ko=' / '.join(ko_line(x) for x in acc[-1]['lines']),
+                       best_ko=' / '.join(ko_line(x) for x in tiers[0]['lines']), min_mod_level=min(m['level'] for m in acc), top_mod_level=tiers[0]['level'])
             return row
         if entry.startswith('C:'):
             n = entry[2:]
@@ -373,7 +428,7 @@ def main():
                 else:
                     locked += 1
             fit.sort(key=lambda b: (-b.level, b.name))
-            rows += [{'name': b.name, 'ko': datastore.ko_name(b.name), 'base_level': b.level, 'class': c} for b in fit[:per]]
+            rows += [{'name': b.name, 'ko': datastore.ko_name(b.name), 'base_level': b.level, 'class': c, **({'implicit': b.implicit.replace('\n', ' / ')} if b.implicit else {})} for b in fit[:per]]
         return rows, locked
 
     recipes, coverage, cand_cache = [], [], {}
@@ -388,6 +443,9 @@ def main():
                      and (set(c['purpose_canonical']) & FIT.get(purpose, set()))]
             fits = [c for c in every if slot in c['slots'] and len(c['slots']) <= 2]        # about this slot
             generic = [c['id'] for c in every if c not in fits]                              # a method for many slots
+            fam = next((f for f in FAMILY if purpose in FAMILY[f]), None)
+            near = [c['id'] for c in cases if slot in c['slots_expanded'] and len(c['slots']) <= 2 and c.get('budget_level') == level and is10(c)
+                    and c not in every and fam and set(c['purpose_canonical']) & FAMILY_WORD[fam]]
             bad = [c['id'] for c in every if c['verification']['rule_violations']]
             ev = {k: [c['id'] for c in fits if c['evidence'] == k] for k in ('real_craft', 'author_guide', 'simulation', 'theory')}
             basis = 'real_craft' if ev['real_craft'] else 'author_guide' if ev['author_guide'] else 'simulation' if ev['simulation'] else 'theory' if ev['theory'] else 'none'
@@ -434,7 +492,8 @@ def main():
                       'exalt': {'low': 'Exalted Orb', 'mid': 'Greater Exalted Orb'}.get(level, 'Perfect Exalted Orb'),
                       'chaos': {'low': 'Chaos Orb', 'mid': 'Greater Chaos Orb', 'high': 'Chaos Orb', 'mirror': 'Chaos Orb'}[level], 'bone': bone,
                       'lord_omen': LORD[lord][1] if lord and lord_ok else None, 'mark': mark}
-            if jew:
+            if jew:                      # jewel mods are level 1: better currency only costs more
+                params.update(transmute='Orb of Transmutation', augment='Orb of Augmentation')
                 params['liquid_emotion'] = '목표 옵션을 주는 액화 감정'
             reserve = dt['side'] if dt else (tg[-1]['side'] if tg else None)
             two_h = slot in ('bow', 'crossbow', 'trap', 'two_hand_sword', 'two_hand_mace', 'quarterstaff', 'talisman', 'staff', 'body_armour')
@@ -465,6 +524,10 @@ def main():
                     route += ['T17_quality_sockets', 'T18_divine_sanctify']
                 if cat in ('quiver', 'jewellery'):
                     route = [r for r in route if r != 'T17_quality_sockets']
+            rune = next((t for t in tg if t['source'] == 'rune_unlocked'), None)
+            if rune:
+                route.insert(0, 'T25_rune_first')
+                params['rune'], params['rune_ko'] = rune['rune'], rune['rune_ko']
             if 'T02_essence_to_rare' in route:
                 want = [t.get('group') for t in tg[1:] + tg[:1]]        # the first target comes from the magic base
                 e0 = min(gre, key=lambda x: want.index(x['group']) if x['group'] in want else 99)
@@ -481,15 +544,15 @@ def main():
                             'T05_desecrate_finish': {params['bone']: 1, f"Omen of {'Sinistral' if reserve == 'prefix' else 'Dextral'} Necromancy": 1, params.get('lord_omen'): 1,
                                                      'Omen of Abyssal Echoes': 1 if level in ('high', 'mirror') else 0},
                             'T06_crafted_finish': {params.get('crafted'): 1, f"Omen of {'Sinistral' if (ct or {}).get('side') == 'prefix' else 'Dextral'} Crystallisation": 1},
-                            'T10_forgemark_repair': {params.get('mark'): 1}, 'T09_fracture_lock': {'Fracturing Orb': 1}, 'T14_breach_quality': {'Essence of the Breach': 1, 'Omen of Sinistral Crystallisation': 1},
+                            'T10_forgemark_repair': {params.get('mark'): 1}, 'T25_rune_first': {params.get('rune'): 1, "Artificer's Orb": 1}, 'T09_fracture_lock': {'Fracturing Orb': 1}, 'T14_breach_quality': {'Essence of the Breach': 1, 'Omen of Sinistral Crystallisation': 1},
                             'T18_divine_sanctify': {'Divine Orb': 1}, 'T19_hinekora_preview': {"Hinekora's Lock": 1},
                             'T17_quality_sockets': {"Artificer's Orb": 2 if two_h else 1}, 'T21_jewel': {params['transmute']: 1, params['augment']: 1, 'Regal Orb': 1, 'Exalted Orb': 1},
                             'T22_flask_charm': {"Glassblower's Bauble": 4, params['transmute']: 1, params['augment']: 1}}.get(r, {}))
             mat = {k: v for k, v in mat.items() if k and v}
             known = {k: round(price[k]['chaos'] * v, 3) for k, v in mat.items() if k in price}
             total = round(sum(known.values()), 1)
-            other = next((t for t in tg[1:] if t['side'] != tg[0]['side'] and t['source'] == 'normal'), None)
-            keep = [t['key'] for t in (tg[0], other) if t and t['source'] == 'normal']     # a magic item holds one prefix + one suffix
+            other = next((t for t in tg[1:] if t['side'] != tg[0]['side'] and t['source'] in ('normal', 'rune_unlocked')), None)
+            keep = [t['key'] for t in (tg[0], other) if t and t['source'] in ('normal', 'rune_unlocked')]     # a magic item holds one prefix + one suffix
             ilvls = [t['min_mod_level'] or 1 for t in tg]
             tops = [t.get('top_mod_level') or t['min_mod_level'] or 1 for t in tg]
             cur_need = {'low': 44, 'mid': 50, 'high': 70, 'mirror': 82}[level]
@@ -504,15 +567,15 @@ def main():
                 'id': rid, 'slot': slot, 'slot_ko': sko, 'purpose': purpose, 'purpose_ko': pko, 'level': level, 'level_ko': LEVEL_KO[level], 'applicable': True,
                 'note': note or None, 'classes': cl, 'base_candidates': bases,
                 'base_note': (f'이 옵션들이 다 붙을 수 없는 베이스 {locked}종은 뺐어요(원소 고정 지팡이 등). ' if locked else '') + '높은 레벨 순서일 뿐이에요. 고정 옵션과 기본 수치는 따로 비교하세요.' if bases else None,
-                'start': {'rarity': 'Normal' if route[0] in ('T01_magic_two_mods', 'T21_jewel', 'T22_flask_charm') else 'Magic (핵심 2줄) 또는 Rare 반제품',
-                          'item_level_min': max(ilvls + ([cur_need] if not flk and not jew else [])), 'item_level_ideal': max(tops + [82 if level in ('high', 'mirror') else 1]),
-                          'keep_mods': keep if route[0].startswith('T24') else [], 'must_be_open': f'{reserve} 1칸(마지막 {"훼손" if not ct else "훼손/제작"}용)' if not (flk or jew) else None,
+                'start': {'rarity': 'Normal' if route[1 if route[0].startswith('T25') else 0] in ('T01_magic_two_mods', 'T21_jewel', 'T22_flask_charm') else 'Magic (핵심 2줄) 또는 Rare 반제품',
+                          'item_level_min': max(ilvls + ([] if jew else [44] if flk else [cur_need])), 'item_level_ideal': max(tops + [82 if level in ('high', 'mirror') else 1]),
+                          'keep_mods': keep if 'T24_buy_semi_finished' in route else [], 'must_be_open': f'{reserve} 1칸(마지막 {"훼손" if not ct else "훼손/제작"}용)' if not (flk or jew) else None,
                           'must_not_have': ['타락', '축성'] + ([] if flk or jew else ['원치 않는 분열 옵션', '제작 옵션(이 계획에서 쓸 경우)']),
                           'sockets': '없어도 됨(마지막에 장인의 오브)' if 'T17_quality_sockets' in route else '해당 없음'},
                 'targets': tg, 'optional_targets': optional,
                 'affix_plan': {'prefix': side['prefix'], 'suffix': side['suffix'], 'limit_each_side': lim, 'reserve_last': reserve if not (flk or jew) else None,
                                'reserve_fills': (dt or tg[-1])['key'] if not (flk or jew) else None},
-                'params': params, 'route': route, 'route_note': '희귀 반제품으로 시작하면 T02/T03은 건너뛰어요. T10은 꽝이 있을 때만 써요.' if route[0].startswith('T24') else None,
+                'params': params, 'route': route, 'route_note': '희귀 반제품으로 시작하면 T02/T03은 건너뛰어요. T10은 꽝이 있을 때만 써요.' if 'T24_buy_semi_finished' in route else None,
                 'alternative_routes': [] if flk or jew else [
                     {'when': '꽝이 2줄 이상이고 분열의 오브를 안 썼을 때', 'route': ['T10_forgemark_repair', 'T05_desecrate_finish']}] + (
                     [{'when': '한 줄이 끝까지 안 나와서 확정 옵션으로 바꾸고 싶고 제작 칸이 비었을 때', 'route': ['T06_crafted_finish']}] if rare_ess and not ct else []) + (
@@ -528,11 +591,11 @@ def main():
                 'stop_rule': {'low': '1회 재료비로 두 번 실패하면 완제품을 사요.', 'mid': '핵심 2줄이 지워지면 멈추고, 징표는 한 번만 써요.',
                               'high': '카오스·기폭제 한도를 시작 전에 적고, 넘으면 핵심이 분열된 베이스나 완제품을 사요.',
                               'mirror': '복제(칼란드라의 거울) 비용 + 수수료보다 예상 총액이 커지면 멈춰요. 축성 전에 복제 여부를 정해요.'}[level],
-                'evidence': ev, 'evidence_generic': generic, 'evidence_with_fixed_steps': bad, 'evidence_basis': basis,
+                'evidence': ev, 'evidence_generic': generic, 'evidence_adjacent': near, 'evidence_with_fixed_steps': bad, 'evidence_basis': basis,
                 'evidence_note': {'real_craft': '1.0 이후 직접 만든 기록이 있어요.', 'author_guide': '글 가이드까지만 확인. 완성품 증명은 없어요.',
                                   'simulation': '계산기·시뮬레이터 자료뿐이에요.', 'theory': '예시·이론뿐이에요.',
-                                  'none': '이 조합의 1.0.1 사례를 못 찾았어요. 옵션 데이터와 확인된 규칙으로 짠 설계안이에요.' + (' 여러 부위에 쓰는 방식 자료는 있어요.' if generic else '')}[basis]})
-            coverage.append((slot, purpose, level, basis))
+                                  'none': '이 조합의 1.0.1 사례를 못 찾았어요. 옵션 데이터와 확인된 규칙으로 짠 설계안이에요.' + (' 같은 부위의 다른 옵션으로 만든 사례가 있어서 순서는 그걸 응용해요.' if near else ' 여러 부위에 쓰는 방식 자료는 있어요.' if generic else '')}[basis]})
+            coverage.append((slot, purpose, level, basis if basis != 'none' else 'adjacent' if near else 'none'))
     recipes = [{k: v for k, v in x.items() if v not in (None, [], {})} for x in recipes]
     for x in recipes:
         for t in x.get('targets', []) + x.get('optional_targets', []):

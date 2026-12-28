@@ -161,6 +161,16 @@ for e, ko in (('Physical', '물리'), ('Fire', '화염'), ('Cold', '냉기'), ('
         f'"공격 시 {ko} 피해 추가" 접두예요. 피해 증가(%)와는 다른 옵션이에요.')
 add('gloves', 'melee_level', '근접 스킬 레벨', ['GlobalIncreaseMeleeSkillGemLevel', 'IncreasedAttackSpeed', 'PhysicalDamage', '%',
                                           'FireResistance', 'IncreasedLife'], '')
+add('gloves', 'projectile_level', "투사체 스킬 레벨 (룬 필요)", ["R:Kolr's Hunt|GlobalIncreaseProjectileSkillGemLevel", 'LightningDamage', 'IncreasedAttackSpeed', 'ColdDamage',
+                                                    "R:Kolr's Hunt|AdditionalProjectileChance", 'FireDamage'], "콜르의 사냥 룬을 먼저 끼워야 후보에 나와요. 주문 투사체면 피해 추가 대신 에너지 보호막을 써요.")
+add('gloves', 'ailment_curse', '상태 이상·저주 (룬 필요)', ["R:Katla's Gloom|AilmentEffect", "R:Katla's Gloom|CurseEffectiveness", 'IncreasedAttackSpeed', '%', 'FireResistance', 'IncreasedLife'],
+    '카틀라의 어둠 룬을 먼저 끼워야 후보에 나와요.')
+add('helmet', 'warcry_rage', '함성·분노 (룬 필요)', ["R:Vorana's Carnage|MaximumRage", '%', "R:Vorana's Carnage|WarcryCooldownSpeed", 'FireResistance', 'IncreasedLife', 'ColdResistance'],
+    '보라나의 학살 룬을 먼저 끼워야 후보에 나와요.')
+add('boots', 'cooldown', '재사용 대기시간·지속시간 (룬 필요)', ["R:Uhtred's Sidereus|GlobalCooldownRecovery", 'MovementVelocity', '%', 'FireResistance', 'ColdResistance', 'IncreasedLife'],
+    '우트레드의 룬을 먼저 끼워야 후보에 나와요.')
+add('body_armour', 'soul_life_mana', '최대 생명력·정신력 % (룬 필요)', ["R:Medved's Tending|MaximumLifeIncreasePercent", '%', 'FireResistance', "R:Medved's Tending|MaximumSpiritPercentageAllowBaseSpirit", 'ColdResistance', 'ChaosResistance'],
+    '메드베드의 룬을 먼저 끼워야 후보에 나와요.')
 add('gloves', 'life_res', '생명력·저항', ['IncreasedLife', '%', 'FireResistance', 'ColdResistance', '+', 'ChaosResistance'], '')
 add('gloves', 'rarity', '희귀도', ['ItemFoundRarityIncrease', '%', 'FireResistance', 'IncreasedLife', 'ColdResistance', 'IncreasedMana'],
     '장갑에는 희귀도 접두가 없어요. 접미만 있어요.')

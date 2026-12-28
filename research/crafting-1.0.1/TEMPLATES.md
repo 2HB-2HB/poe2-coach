@@ -493,6 +493,22 @@
 
 사례: [sword2h-ronarray-mid-01](https://note.com/poe2note/n/n5ca2a43bf9f9?hl=en), [bow-phys-fubgun-budget-01](https://gall.dcinside.com/mgallery/board/view/?id=pathofexile&no=1342519), user-pearl-ring-01
 
+## T25_rune_first · 룬으로 옵션 풀 먼저 열기
+
+언제: 목표가 특정 룬을 끼워야만 붙는 옵션일 때(장갑 투사체 스킬 레벨 등).
+
+규칙 근거: `data_and_guides`
+
+1. 소켓이 없으면 장인의 오브로 뚫고, 옵션을 굴리기 전에 {rune}을 먼저 끼워요. 그때부터 그 룬의 옵션이 후보에 들어와요.
+   - 성공: 다음 템플릿으로
+   - 실패(빈 소켓이 없음): 이 룬들은 한번 끼우면 빼거나 바꿀 수 없어요. 소켓이 빈 베이스로 새로 시작
+   - 실패(타락/축성됨): 이 룬은 못 끼워요. 새 베이스
+   - 지워질 수 있는 것: 없음(소켓 1칸을 영구히 써요)
+
+**미확인:** 룬으로 열린 옵션이 축성 대상이 되는지 / 분열은 된다는 플레이어 가이드만 있음(공식 문장 없음)
+
+사례: [glove-proj2-spark-ap-01](https://mobalytics.gg/poe-2/guides/2-projectile-gloves-crafting-guide-spark-ice-shot-and-lightning-arrow), [glove-proj2-bow-ap-01](https://mobalytics.gg/poe-2/guides/2-projectile-gloves-crafting-guide-spark-ice-shot-and-lightning-arrow), [w2-gloves-proj2-kolr-01](https://poeshop.ru/blog/kraft-perchatok-na-snaryady-path-of-exile-2)
+
 ## 실패했을 때 고르는 표
 
 | 상태 | 다음 | 잃을 수 있는 것 |

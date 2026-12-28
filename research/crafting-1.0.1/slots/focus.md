@@ -14,7 +14,7 @@
 | 목표 | 쪽 | 받아들일 등급 | 구분 |
 |---|---|---|---|
 | 모든 주문 스킬 레벨 +1 | 접두 | 1등급 | 필수 |
-| 주문 피해 (18-19)% 증폭 | 접두 | 1~2등급 | 필수 |
+| 주문 피해 (16-17)% 증폭 | 접두 | 1~3등급 | 필수 |
 | 시전 속도 (19-21)% 증가 | 접미 | 1~3등급 | 선택 |
 
 순서: 흰 베이스에서 마법 1+1 만들기 → 에센스로 희귀 만들기(확정 옵션 1개) → 빈칸 채우기 + 마지막 칸 예약 → 훼손으로 마지막 칸 채우기 → 품질·소켓·룬 마무리
@@ -23,6 +23,7 @@
 
 근거: 글 가이드까지만 확인. 완성품 증명은 없어요.
 - 가이드: [Focus: +1 all spells magic base + Greater Sorcery, marks on misses](https://poexile.com/crafting/items/foci/) (2026-12-14)
+- 계산기: [Tasalian Focus: +1 all spells, flat ES, cast speed by essence](https://poe2.garyx.org/items/foci/) (날짜 없음)
 - 이론: [Campaign spell focus with basic orbs](https://rankedboost.com/path-of-exile-2/crafting/how-to-craft-foci/) (2026-12-12)
 
 ### 중자본
@@ -32,7 +33,7 @@
 | 목표 | 쪽 | 받아들일 등급 | 구분 |
 |---|---|---|---|
 | 모든 주문 스킬 레벨 +1 | 접두 | 1등급 | 필수 |
-| 주문 피해 (20-21)% 증폭 | 접두 | 1등급 | 필수 |
+| 주문 피해 (18-19)% 증폭 | 접두 | 1~2등급 | 필수 |
 | 시전 속도 (22-24)% 증가 | 접미 | 1~2등급 | 필수 |
 | 에너지 보호막 (68-79)% 증가 | 접두 | 1~3등급 | 선택 |
 
@@ -42,6 +43,7 @@
 
 근거: 글 가이드까지만 확인. 완성품 증명은 없어요.
 - 가이드: [Focus with Transcendent Alloy: elemental as extra cold](https://poexile.com/crafting/items/foci/) (2026-12-14)
+- 계산기: [Tasalian Focus: four-mod high-ES focus with a vial/skin swap and a prefix exalt](https://poe2.garyx.org/items/foci/) (날짜 없음)
 
 ### 고자본
 
@@ -100,7 +102,8 @@
 
 재료 1회분: 약 0.25 디바인 (시세 못 읽은 재료 3종 제외) · 멈춤: 1회 재료비로 두 번 실패하면 완제품을 사요.
 
-근거: 예시·이론뿐이에요.
+근거: 계산기·시뮬레이터 자료뿐이에요.
+- 계산기: [Tasalian Focus: +1 all spells, flat ES, cast speed by essence](https://poe2.garyx.org/items/foci/) (날짜 없음)
 - 이론: [Campaign spell focus with basic orbs](https://rankedboost.com/path-of-exile-2/crafting/how-to-craft-foci/) (2026-12-12)
 - 이론: [ES minion focus: desecrated +1 minion levels](https://rankedboost.com/path-of-exile-2/crafting/how-to-craft-foci/) (2026-12-12)
 
@@ -121,6 +124,7 @@
 
 근거: 글 가이드까지만 확인. 완성품 증명은 없어요.
 - 가이드: [Minion focus on a bought two-ES-prefix rare, with a reset loop](https://poe2fun.com/guides/poe2-minion-focus-crafting-guide) (날짜 없음)
+- 계산기: [Tasalian Focus: four-mod high-ES focus with a vial/skin swap and a prefix exalt](https://poe2.garyx.org/items/foci/) (날짜 없음)
 
 ### 고자본
 
@@ -257,7 +261,7 @@
 
 재료 1회분: 약 0.31 디바인 (시세 못 읽은 재료 4종 제외) · 멈춤: 1회 재료비로 두 번 실패하면 완제품을 사요.
 
-근거: 이 조합의 1.0.1 사례를 못 찾았어요. 옵션 데이터와 확인된 규칙으로 짠 설계안이에요.
+근거: 이 조합의 1.0.1 사례를 못 찾았어요. 옵션 데이터와 확인된 규칙으로 짠 설계안이에요. 같은 부위의 다른 옵션으로 만든 사례가 있어서 순서는 그걸 응용해요.
 
 ### 중자본
 
@@ -274,7 +278,7 @@
 
 재료 1회분: 약 1.6 디바인 (시세 못 읽은 재료 2종 제외) · 멈춤: 핵심 2줄이 지워지면 멈추고, 징표는 한 번만 써요.
 
-근거: 이 조합의 1.0.1 사례를 못 찾았어요. 옵션 데이터와 확인된 규칙으로 짠 설계안이에요.
+근거: 이 조합의 1.0.1 사례를 못 찾았어요. 옵션 데이터와 확인된 규칙으로 짠 설계안이에요. 같은 부위의 다른 옵션으로 만든 사례가 있어서 순서는 그걸 응용해요.
 
 ### 고자본
 
@@ -292,7 +296,7 @@
 
 재료 1회분: 약 13.12 디바인 (시세 못 읽은 재료 1종 제외) · 멈춤: 카오스·기폭제 한도를 시작 전에 적고, 넘으면 핵심이 분열된 베이스나 완제품을 사요.
 
-근거: 이 조합의 1.0.1 사례를 못 찾았어요. 옵션 데이터와 확인된 규칙으로 짠 설계안이에요.
+근거: 이 조합의 1.0.1 사례를 못 찾았어요. 옵션 데이터와 확인된 규칙으로 짠 설계안이에요. 같은 부위의 다른 옵션으로 만든 사례가 있어서 순서는 그걸 응용해요.
 
 ### 미러급
 

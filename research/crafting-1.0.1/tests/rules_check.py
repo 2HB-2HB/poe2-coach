@@ -428,6 +428,16 @@ def _():
     return bad == 0, f'{bad}/{N}'
 
 
+@check('K1', '룬으로 열리는 옵션', "콜르의 사냥을 끼운 장갑의 후보", '투사체 스킬 레벨 +2가 후보에 들어옴', 'PoB2 ModRunes/ModItem(marksman 태그)', 'game_data')
+def _():
+    d = datastore.pob_items()
+    known = [m['id'] for m in d['mods'] if m['id'].startswith('MarksmanInfluence')]
+    it = sim.SimItem('Gripped Gloves' if 'Gripped Gloves' in moddb._data()['bases'] else next(b.name for b in moddb._data()['bases'].values() if b.type == 'Gloves'), 82)
+    if not any(k in vars(it) for k in ('runes', 'sockets', 'socketed')):
+        raise Unsupported(f'옵션 {len(known)}개는 데이터에 있지만, 후보 계산과 연습 아이템에 룬을 끼우는 칸이 없음')
+    return False, '확인 필요'
+
+
 def main():
     rows = []
     for meta, fn in CHECKS:

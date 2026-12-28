@@ -23,7 +23,7 @@
 
 재료 1회분: 약 0.36 디바인 (시세 못 읽은 재료 2종 제외) · 멈춤: 1회 재료비로 두 번 실패하면 완제품을 사요.
 
-근거: 이 조합의 1.0.1 사례를 못 찾았어요. 옵션 데이터와 확인된 규칙으로 짠 설계안이에요.
+근거: 이 조합의 1.0.1 사례를 못 찾았어요. 옵션 데이터와 확인된 규칙으로 짠 설계안이에요. 같은 부위의 다른 옵션으로 만든 사례가 있어서 순서는 그걸 응용해요.
 
 ### 중자본
 
@@ -62,6 +62,7 @@
 
 근거: 1.0 이후 직접 만든 기록이 있어요.
 - 실제: [Gold Ring with double rarity, two resistances and your damage type](https://poexile.com/news/2026-12-25-seoks-rarity-ring/) (2026-12-26)
+- 가이드: [Breach Ring for ONE added attack element: suffixes first, then a catalysed prefix](https://poeshop.ru/blog/kraft-kolec-path-of-exile-2) (2026-12-20)
 
 ### 미러급
 
@@ -102,7 +103,7 @@
 
 재료 1회분: 약 0.36 디바인 (시세 못 읽은 재료 2종 제외) · 멈춤: 1회 재료비로 두 번 실패하면 완제품을 사요.
 
-근거: 이 조합의 1.0.1 사례를 못 찾았어요. 옵션 데이터와 확인된 규칙으로 짠 설계안이에요.
+근거: 이 조합의 1.0.1 사례를 못 찾았어요. 옵션 데이터와 확인된 규칙으로 짠 설계안이에요. 같은 부위의 다른 옵션으로 만든 사례가 있어서 순서는 그걸 응용해요.
 
 ### 중자본
 
@@ -124,6 +125,7 @@
 - 실제: [League start batch: white rings to two or three added damage prefixes](https://unstoppablepoe.com/en/guides/craft-rings/) (2026-12-14)
 - 가이드: [Fill the one open prefix of a two-element Breach Ring with catalysed exalt](https://poe2fun.com/guides/breach-ring-crafting-guide) (날짜 없음)
 - 가이드: [Batch of white Gold Rings: Perfect orbs, Opulence, catalysed exalt, desecrate](https://guides-factory.com/guides/poe2-ring-crafting-guide) (2026-12-07)
+- 가이드: [Caster ring for ONE element: % fire, cold or lightning damage, cast speed, resistances](https://poeshop.ru/blog/kraft-kolec-path-of-exile-2) (2026-12-20)
 
 ### 고자본
 
@@ -143,6 +145,8 @@
 
 근거: 글 가이드까지만 확인. 완성품 증명은 없어요.
 - 가이드: [Triple elemental Breach Ring from a fractured lightning base](https://poe2fun.com/guides/breach-ring-crafting-guide) (날짜 없음)
+- 가이드: [Breach Ring for ONE added attack element: suffixes first, then a catalysed prefix](https://poeshop.ru/blog/kraft-kolec-path-of-exile-2) (2026-12-20)
+- 가이드: [Breach Ring for ONE spell element: same route with the elemental catalyst](https://poeshop.ru/blog/kraft-kolec-path-of-exile-2) (2026-12-20)
 - 계산기: [Solver strong ring: two flat damages, rarity, all res, strength (T1-T2)](https://poecraftingsolver.com/best-items/ring/) (2026-12-23)
 
 ### 미러급
@@ -184,7 +188,7 @@
 
 재료 1회분: 약 0.36 디바인 (시세 못 읽은 재료 2종 제외) · 멈춤: 1회 재료비로 두 번 실패하면 완제품을 사요.
 
-근거: 이 조합의 1.0.1 사례를 못 찾았어요. 옵션 데이터와 확인된 규칙으로 짠 설계안이에요.
+근거: 이 조합의 1.0.1 사례를 못 찾았어요. 옵션 데이터와 확인된 규칙으로 짠 설계안이에요. 같은 부위의 다른 옵션으로 만든 사례가 있어서 순서는 그걸 응용해요.
 
 ### 중자본
 
@@ -206,6 +210,7 @@
 - 실제: [League start batch: white rings to two or three added damage prefixes](https://unstoppablepoe.com/en/guides/craft-rings/) (2026-12-14)
 - 가이드: [Fill the one open prefix of a two-element Breach Ring with catalysed exalt](https://poe2fun.com/guides/breach-ring-crafting-guide) (날짜 없음)
 - 가이드: [Batch of white Gold Rings: Perfect orbs, Opulence, catalysed exalt, desecrate](https://guides-factory.com/guides/poe2-ring-crafting-guide) (2026-12-07)
+- 가이드: [Caster ring for ONE element: % fire, cold or lightning damage, cast speed, resistances](https://poeshop.ru/blog/kraft-kolec-path-of-exile-2) (2026-12-20)
 
 ### 고자본
 
@@ -225,6 +230,8 @@
 
 근거: 글 가이드까지만 확인. 완성품 증명은 없어요.
 - 가이드: [Triple elemental Breach Ring from a fractured lightning base](https://poe2fun.com/guides/breach-ring-crafting-guide) (날짜 없음)
+- 가이드: [Breach Ring for ONE added attack element: suffixes first, then a catalysed prefix](https://poeshop.ru/blog/kraft-kolec-path-of-exile-2) (2026-12-20)
+- 가이드: [Breach Ring for ONE spell element: same route with the elemental catalyst](https://poeshop.ru/blog/kraft-kolec-path-of-exile-2) (2026-12-20)
 - 계산기: [Solver strong ring: two flat damages, rarity, all res, strength (T1-T2)](https://poecraftingsolver.com/best-items/ring/) (2026-12-23)
 
 ### 미러급
@@ -266,7 +273,7 @@
 
 재료 1회분: 약 0.36 디바인 (시세 못 읽은 재료 2종 제외) · 멈춤: 1회 재료비로 두 번 실패하면 완제품을 사요.
 
-근거: 이 조합의 1.0.1 사례를 못 찾았어요. 옵션 데이터와 확인된 규칙으로 짠 설계안이에요.
+근거: 이 조합의 1.0.1 사례를 못 찾았어요. 옵션 데이터와 확인된 규칙으로 짠 설계안이에요. 같은 부위의 다른 옵션으로 만든 사례가 있어서 순서는 그걸 응용해요.
 
 ### 중자본
 
@@ -287,6 +294,7 @@
 - 실제: [Four resistances plus two or three added damage prefixes](https://poexile.com/crafting/methods/ring-four-resistances/) (2026-12-15)
 - 실제: [League start batch: white rings to two or three added damage prefixes](https://unstoppablepoe.com/en/guides/craft-rings/) (2026-12-14)
 - 가이드: [Fill the one open prefix of a two-element Breach Ring with catalysed exalt](https://poe2fun.com/guides/breach-ring-crafting-guide) (날짜 없음)
+- 가이드: [Caster ring for ONE element: % fire, cold or lightning damage, cast speed, resistances](https://poeshop.ru/blog/kraft-kolec-path-of-exile-2) (2026-12-20)
 
 ### 고자본
 
@@ -306,6 +314,8 @@
 
 근거: 글 가이드까지만 확인. 완성품 증명은 없어요.
 - 가이드: [Triple elemental Breach Ring from a fractured lightning base](https://poe2fun.com/guides/breach-ring-crafting-guide) (날짜 없음)
+- 가이드: [Breach Ring for ONE added attack element: suffixes first, then a catalysed prefix](https://poeshop.ru/blog/kraft-kolec-path-of-exile-2) (2026-12-20)
+- 가이드: [Breach Ring for ONE spell element: same route with the elemental catalyst](https://poeshop.ru/blog/kraft-kolec-path-of-exile-2) (2026-12-20)
 
 ### 미러급
 
@@ -346,7 +356,7 @@
 
 재료 1회분: 약 0.36 디바인 (시세 못 읽은 재료 2종 제외) · 멈춤: 1회 재료비로 두 번 실패하면 완제품을 사요.
 
-근거: 이 조합의 1.0.1 사례를 못 찾았어요. 옵션 데이터와 확인된 규칙으로 짠 설계안이에요.
+근거: 이 조합의 1.0.1 사례를 못 찾았어요. 옵션 데이터와 확인된 규칙으로 짠 설계안이에요. 같은 부위의 다른 옵션으로 만든 사례가 있어서 순서는 그걸 응용해요.
 
 ### 중자본
 
@@ -367,6 +377,7 @@
 - 실제: [Four resistances plus two or three added damage prefixes](https://poexile.com/crafting/methods/ring-four-resistances/) (2026-12-15)
 - 실제: [League start batch: white rings to two or three added damage prefixes](https://unstoppablepoe.com/en/guides/craft-rings/) (2026-12-14)
 - 가이드: [Fill the one open prefix of a two-element Breach Ring with catalysed exalt](https://poe2fun.com/guides/breach-ring-crafting-guide) (날짜 없음)
+- 가이드: [Caster ring for ONE element: % fire, cold or lightning damage, cast speed, resistances](https://poeshop.ru/blog/kraft-kolec-path-of-exile-2) (2026-12-20)
 
 ### 고자본
 
@@ -386,6 +397,8 @@
 
 근거: 글 가이드까지만 확인. 완성품 증명은 없어요.
 - 가이드: [Triple elemental Breach Ring from a fractured lightning base](https://poe2fun.com/guides/breach-ring-crafting-guide) (날짜 없음)
+- 가이드: [Breach Ring for ONE added attack element: suffixes first, then a catalysed prefix](https://poeshop.ru/blog/kraft-kolec-path-of-exile-2) (2026-12-20)
+- 가이드: [Breach Ring for ONE spell element: same route with the elemental catalyst](https://poeshop.ru/blog/kraft-kolec-path-of-exile-2) (2026-12-20)
 
 ### 미러급
 
@@ -426,7 +439,7 @@
 
 재료 1회분: 약 0.36 디바인 (시세 못 읽은 재료 2종 제외) · 멈춤: 1회 재료비로 두 번 실패하면 완제품을 사요.
 
-근거: 이 조합의 1.0.1 사례를 못 찾았어요. 옵션 데이터와 확인된 규칙으로 짠 설계안이에요.
+근거: 이 조합의 1.0.1 사례를 못 찾았어요. 옵션 데이터와 확인된 규칙으로 짠 설계안이에요. 같은 부위의 다른 옵션으로 만든 사례가 있어서 순서는 그걸 응용해요.
 
 ### 중자본
 
@@ -446,6 +459,7 @@
 근거: 1.0 이후 직접 만든 기록이 있어요.
 - 실제: [League start batch: white rings to two or three added damage prefixes](https://unstoppablepoe.com/en/guides/craft-rings/) (2026-12-14)
 - 가이드: [Fill the one open prefix of a two-element Breach Ring with catalysed exalt](https://poe2fun.com/guides/breach-ring-crafting-guide) (날짜 없음)
+- 가이드: [Caster ring for ONE element: % fire, cold or lightning damage, cast speed, resistances](https://poeshop.ru/blog/kraft-kolec-path-of-exile-2) (2026-12-20)
 - 계산기: [Solver starter ring: lightning attack damage, rarity, all resistances (T1-T4)](https://poecraftingsolver.com/best-items/ring/) (2026-12-23)
 
 ### 고자본
@@ -466,6 +480,8 @@
 
 근거: 글 가이드까지만 확인. 완성품 증명은 없어요.
 - 가이드: [Triple elemental Breach Ring from a fractured lightning base](https://poe2fun.com/guides/breach-ring-crafting-guide) (날짜 없음)
+- 가이드: [Breach Ring for ONE added attack element: suffixes first, then a catalysed prefix](https://poeshop.ru/blog/kraft-kolec-path-of-exile-2) (2026-12-20)
+- 가이드: [Breach Ring for ONE spell element: same route with the elemental catalyst](https://poeshop.ru/blog/kraft-kolec-path-of-exile-2) (2026-12-20)
 - 계산기: [Solver strong ring: two flat damages, rarity, all res, strength (T1-T2)](https://poecraftingsolver.com/best-items/ring/) (2026-12-23)
 
 ### 미러급
@@ -507,7 +523,7 @@
 
 재료 1회분: 약 0.36 디바인 (시세 못 읽은 재료 2종 제외) · 멈춤: 1회 재료비로 두 번 실패하면 완제품을 사요.
 
-근거: 이 조합의 1.0.1 사례를 못 찾았어요. 옵션 데이터와 확인된 규칙으로 짠 설계안이에요.
+근거: 이 조합의 1.0.1 사례를 못 찾았어요. 옵션 데이터와 확인된 규칙으로 짠 설계안이에요. 같은 부위의 다른 옵션으로 만든 사례가 있어서 순서는 그걸 응용해요.
 
 ### 중자본
 
@@ -527,6 +543,7 @@
 근거: 1.0 이후 직접 만든 기록이 있어요.
 - 실제: [League start batch: white rings to two or three added damage prefixes](https://unstoppablepoe.com/en/guides/craft-rings/) (2026-12-14)
 - 가이드: [Fill the one open prefix of a two-element Breach Ring with catalysed exalt](https://poe2fun.com/guides/breach-ring-crafting-guide) (날짜 없음)
+- 가이드: [Caster ring for ONE element: % fire, cold or lightning damage, cast speed, resistances](https://poeshop.ru/blog/kraft-kolec-path-of-exile-2) (2026-12-20)
 - 계산기: [Solver starter ring: lightning attack damage, rarity, all resistances (T1-T4)](https://poecraftingsolver.com/best-items/ring/) (2026-12-23)
 
 ### 고자본
@@ -547,6 +564,8 @@
 
 근거: 글 가이드까지만 확인. 완성품 증명은 없어요.
 - 가이드: [Triple elemental Breach Ring from a fractured lightning base](https://poe2fun.com/guides/breach-ring-crafting-guide) (날짜 없음)
+- 가이드: [Breach Ring for ONE added attack element: suffixes first, then a catalysed prefix](https://poeshop.ru/blog/kraft-kolec-path-of-exile-2) (2026-12-20)
+- 가이드: [Breach Ring for ONE spell element: same route with the elemental catalyst](https://poeshop.ru/blog/kraft-kolec-path-of-exile-2) (2026-12-20)
 - 계산기: [Solver strong ring: two flat damages, rarity, all res, strength (T1-T2)](https://poecraftingsolver.com/best-items/ring/) (2026-12-23)
 
 ### 미러급
@@ -656,12 +675,12 @@
 
 ### 저자본
 
-시작: 아이템 레벨 47 이상, Normal · 마지막 칸: 접미 예약
+시작: 아이템 레벨 44 이상, Normal · 마지막 칸: 접미 예약
 
 | 목표 | 쪽 | 받아들일 등급 | 구분 |
 |---|---|---|---|
-| 발견하는 아이템 희귀도 (16-19)% 증가 | 접두 | 1등급 | 필수 |
-| 발견하는 아이템 희귀도 (15-18)% 증가 | 접미 | 1등급 | 필수 |
+| 발견하는 아이템 희귀도 (8-11)% 증가 | 접두 | 1~3등급 | 필수 |
+| 발견하는 아이템 희귀도 (6-10)% 증가 | 접미 | 1~3등급 | 필수 |
 | 화염 저항 +(21-25)% | 접미 | 1~5등급 | 선택 |
 
 순서: 흰 베이스에서 마법 1+1 만들기 → 에센스로 희귀 만들기(확정 옵션 1개) → 빈칸 채우기 + 마지막 칸 예약 → 훼손으로 마지막 칸 채우기
@@ -677,8 +696,8 @@
 
 | 목표 | 쪽 | 받아들일 등급 | 구분 |
 |---|---|---|---|
-| 발견하는 아이템 희귀도 (16-19)% 증가 | 접두 | 1등급 | 필수 |
-| 발견하는 아이템 희귀도 (15-18)% 증가 | 접미 | 1등급 | 필수 |
+| 발견하는 아이템 희귀도 (12-15)% 증가 | 접두 | 1~2등급 | 필수 |
+| 발견하는 아이템 희귀도 (11-14)% 증가 | 접미 | 1~2등급 | 필수 |
 | 화염 저항 +(31-35)% | 접미 | 1~3등급 | 필수 |
 | 냉기 저항 +(26-30)% | 접미 | 1~4등급 | 선택 |
 
@@ -761,7 +780,7 @@
 
 | 목표 | 쪽 | 받아들일 등급 | 구분 |
 |---|---|---|---|
-| 생명력 최대치 +(120-139) | 접두 | 1등급 | 필수 |
+| 생명력 최대치 +(100-119) | 접두 | 1~2등급 | 필수 |
 | 화염 저항 +(31-35)% | 접미 | 1~3등급 | 필수 |
 | 냉기 저항 +(26-30)% | 접미 | 1~4등급 | 필수 |
 | 번개 저항 +(31-35)% | 접미 | 1~3등급 | 선택 |
@@ -775,8 +794,8 @@
 - 실제: [League start batch: white rings to two or three added damage prefixes](https://unstoppablepoe.com/en/guides/craft-rings/) (2026-12-14)
 - 실제: Pearl Ring: keep four lines, exalt with one slot reserved, finish with a Kurgal prefix (2026-12-28)
 - 가이드: [Batch of white Gold Rings: Perfect orbs, Opulence, catalysed exalt, desecrate](https://guides-factory.com/guides/poe2-ring-crafting-guide) (2026-12-07)
+- 가이드: [Caster ring for ONE element: % fire, cold or lightning damage, cast speed, resistances](https://poeshop.ru/blog/kraft-kolec-path-of-exile-2) (2026-12-20)
 - 계산기: [Solver starter ring: lightning attack damage, rarity, all resistances (T1-T4)](https://poecraftingsolver.com/best-items/ring/) (2026-12-23)
-- 이론: [Reforge worked example: Biostatic Ring life + resistance](https://rankedboost.com/path-of-exile-2/crafting/forgemark-crafting/) (2026-12-12)
 
 ### 고자본
 
@@ -797,6 +816,7 @@
 근거: 1.0 이후 직접 만든 기록이 있어요.
 - 실제: [Gold Ring with double rarity, two resistances and your damage type](https://poexile.com/news/2026-12-25-seoks-rarity-ring/) (2026-12-26)
 - 가이드: [Tenebrous Ring stacked with resistances](https://mobalytics.gg/poe-2/profile/paintmaster/guides/recoup-chronomancer-gear-crafting-guide) (2026-01-23)
+- 가이드: [Breach Ring for ONE added attack element: suffixes first, then a catalysed prefix](https://poeshop.ru/blog/kraft-kolec-path-of-exile-2) (2026-12-20)
 - 계산기: [Solver strong ring: two flat damages, rarity, all res, strength (T1-T2)](https://poecraftingsolver.com/best-items/ring/) (2026-12-23)
 
 ### 미러급
@@ -877,7 +897,7 @@
 
 재료 1회분: 약 13.63 디바인 · 멈춤: 카오스·기폭제 한도를 시작 전에 적고, 넘으면 핵심이 분열된 베이스나 완제품을 사요.
 
-근거: 이 조합의 1.0.1 사례를 못 찾았어요. 옵션 데이터와 확인된 규칙으로 짠 설계안이에요.
+근거: 이 조합의 1.0.1 사례를 못 찾았어요. 옵션 데이터와 확인된 규칙으로 짠 설계안이에요. 같은 부위의 다른 옵션으로 만든 사례가 있어서 순서는 그걸 응용해요.
 
 ### 미러급
 
@@ -929,7 +949,7 @@
 | 최근 4초 이내 플레이어가 명중한 경우 소환수가 주는 피해 (15-25)% 증가 (훼손: 아마나무) | 접두 | 고정 | 필수 |
 | 화염 저항 +(31-35)% | 접미 | 1~3등급 | 필수 |
 | 냉기 저항 +(26-30)% | 접미 | 1~4등급 | 필수 |
-| 생명력 최대치 +(120-139) | 접두 | 1등급 | 선택 |
+| 생명력 최대치 +(100-119) | 접두 | 1~2등급 | 선택 |
 
 순서: 반제품 사서 시작 → 에센스로 희귀 만들기(확정 옵션 1개) → 빈칸 채우기 + 마지막 칸 예약 → 제련의 징표로 꽝 옵션 한꺼번에 바꾸기 → 훼손으로 마지막 칸 채우기 → 신성한 오브·축성 마무리
 

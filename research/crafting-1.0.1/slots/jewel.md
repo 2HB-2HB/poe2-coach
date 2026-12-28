@@ -37,7 +37,7 @@
 
 근거: 글 가이드까지만 확인. 완성품 증명은 없어요.
 - 가이드: [Magic jewel with two good mods, finished with omen exalt, liquid emotion or one desecration, then Refined Catalyst](https://conquestcapped.com/guides/path-of-exile-2/best-jewels/) (2026-12-17)
-- 가이드: [Regular jewel: fracture the best mod, then emotions on the other three](https://poeshop.ru/blog/kraft-samocvetov-path-of-exile-2) (2026-12-20)
+- 가이드: [Regular jewel: fracture the best mod, then emotions on the other three](https://poeshop.ru/blog/kraft-samocvetov-path-of-exile-2) (2026-12-20) · 원문 순서 중 1.0.1에서 안 되는 단계 있음(고친 내용은 cases.json)
 
 ### 고자본
 
@@ -52,7 +52,7 @@
 
 순서: 주얼 만들기(접두 2 + 접미 2)
 
-재료 1회분: 약 0.3 디바인 (시세 못 읽은 재료 1종 제외) · 멈춤: 카오스·기폭제 한도를 시작 전에 적고, 넘으면 핵심이 분열된 베이스나 완제품을 사요.
+재료 1회분: 약 0.0 디바인 (시세 못 읽은 재료 3종 제외) · 멈춤: 카오스·기폭제 한도를 시작 전에 적고, 넘으면 핵심이 분열된 베이스나 완제품을 사요.
 
 근거: 이 조합의 1.0.1 사례를 못 찾았어요. 옵션 데이터와 확인된 규칙으로 짠 설계안이에요.
 
@@ -105,7 +105,7 @@
 
 순서: 주얼 만들기(접두 2 + 접미 2)
 
-재료 1회분: 약 0.3 디바인 (시세 못 읽은 재료 1종 제외) · 멈춤: 카오스·기폭제 한도를 시작 전에 적고, 넘으면 핵심이 분열된 베이스나 완제품을 사요.
+재료 1회분: 약 0.0 디바인 (시세 못 읽은 재료 3종 제외) · 멈춤: 카오스·기폭제 한도를 시작 전에 적고, 넘으면 핵심이 분열된 베이스나 완제품을 사요.
 
 근거: 이 조합의 1.0.1 사례를 못 찾았어요. 옵션 데이터와 확인된 규칙으로 짠 설계안이에요.
 
@@ -143,7 +143,7 @@
 
 재료 1회분: 약 0.0 디바인 (시세 못 읽은 재료 3종 제외) · 멈춤: 핵심 2줄이 지워지면 멈추고, 징표는 한 번만 써요.
 
-근거: 이 조합의 1.0.1 사례를 못 찾았어요. 옵션 데이터와 확인된 규칙으로 짠 설계안이에요.
+근거: 이 조합의 1.0.1 사례를 못 찾았어요. 옵션 데이터와 확인된 규칙으로 짠 설계안이에요. 같은 부위의 다른 옵션으로 만든 사례가 있어서 순서는 그걸 응용해요.
 
 ### 고자본
 
@@ -158,7 +158,7 @@
 
 순서: 주얼 만들기(접두 2 + 접미 2)
 
-재료 1회분: 약 0.3 디바인 (시세 못 읽은 재료 1종 제외) · 멈춤: 카오스·기폭제 한도를 시작 전에 적고, 넘으면 핵심이 분열된 베이스나 완제품을 사요.
+재료 1회분: 약 0.0 디바인 (시세 못 읽은 재료 3종 제외) · 멈춤: 카오스·기폭제 한도를 시작 전에 적고, 넘으면 핵심이 분열된 베이스나 완제품을 사요.
 
 근거: 이 조합의 1.0.1 사례를 못 찾았어요. 옵션 데이터와 확인된 규칙으로 짠 설계안이에요.
 
@@ -211,7 +211,7 @@
 
 순서: 주얼 만들기(접두 2 + 접미 2)
 
-재료 1회분: 약 0.3 디바인 (시세 못 읽은 재료 1종 제외) · 멈춤: 카오스·기폭제 한도를 시작 전에 적고, 넘으면 핵심이 분열된 베이스나 완제품을 사요.
+재료 1회분: 약 0.0 디바인 (시세 못 읽은 재료 3종 제외) · 멈춤: 카오스·기폭제 한도를 시작 전에 적고, 넘으면 핵심이 분열된 베이스나 완제품을 사요.
 
 근거: 이 조합의 1.0.1 사례를 못 찾았어요. 옵션 데이터와 확인된 규칙으로 짠 설계안이에요.
 
@@ -251,7 +251,7 @@
 
 근거: 글 가이드까지만 확인. 완성품 증명은 없어요.
 - 가이드: [Magic jewel with two good mods, finished with omen exalt, liquid emotion or one desecration, then Refined Catalyst](https://conquestcapped.com/guides/path-of-exile-2/best-jewels/) (2026-12-17)
-- 가이드: [Regular jewel: fracture the best mod, then emotions on the other three](https://poeshop.ru/blog/kraft-samocvetov-path-of-exile-2) (2026-12-20)
+- 가이드: [Regular jewel: fracture the best mod, then emotions on the other three](https://poeshop.ru/blog/kraft-samocvetov-path-of-exile-2) (2026-12-20) · 원문 순서 중 1.0.1에서 안 되는 단계 있음(고친 내용은 cases.json)
 - 가이드: [Jewel finish: Preserved Cranium hybrid mod with side omen](https://poeshop.ru/blog/kraft-samocvetov-path-of-exile-2) (2026-12-20)
 
 ### 고자본
@@ -267,7 +267,7 @@
 
 순서: 주얼 만들기(접두 2 + 접미 2)
 
-재료 1회분: 약 0.3 디바인 (시세 못 읽은 재료 1종 제외) · 멈춤: 카오스·기폭제 한도를 시작 전에 적고, 넘으면 핵심이 분열된 베이스나 완제품을 사요.
+재료 1회분: 약 0.0 디바인 (시세 못 읽은 재료 3종 제외) · 멈춤: 카오스·기폭제 한도를 시작 전에 적고, 넘으면 핵심이 분열된 베이스나 완제품을 사요.
 
 근거: 이 조합의 1.0.1 사례를 못 찾았어요. 옵션 데이터와 확인된 규칙으로 짠 설계안이에요.
 
@@ -320,7 +320,7 @@
 
 순서: 주얼 만들기(접두 2 + 접미 2)
 
-재료 1회분: 약 0.3 디바인 (시세 못 읽은 재료 1종 제외) · 멈춤: 카오스·기폭제 한도를 시작 전에 적고, 넘으면 핵심이 분열된 베이스나 완제품을 사요.
+재료 1회분: 약 0.0 디바인 (시세 못 읽은 재료 3종 제외) · 멈춤: 카오스·기폭제 한도를 시작 전에 적고, 넘으면 핵심이 분열된 베이스나 완제품을 사요.
 
 근거: 이 조합의 1.0.1 사례를 못 찾았어요. 옵션 데이터와 확인된 규칙으로 짠 설계안이에요.
 
@@ -372,7 +372,7 @@
 
 순서: 주얼 만들기(접두 2 + 접미 2)
 
-재료 1회분: 약 0.3 디바인 (시세 못 읽은 재료 1종 제외) · 멈춤: 카오스·기폭제 한도를 시작 전에 적고, 넘으면 핵심이 분열된 베이스나 완제품을 사요.
+재료 1회분: 약 0.0 디바인 (시세 못 읽은 재료 3종 제외) · 멈춤: 카오스·기폭제 한도를 시작 전에 적고, 넘으면 핵심이 분열된 베이스나 완제품을 사요.
 
 근거: 이 조합의 1.0.1 사례를 못 찾았어요. 옵션 데이터와 확인된 규칙으로 짠 설계안이에요.
 
@@ -425,7 +425,7 @@
 
 순서: 주얼 만들기(접두 2 + 접미 2)
 
-재료 1회분: 약 0.3 디바인 (시세 못 읽은 재료 1종 제외) · 멈춤: 카오스·기폭제 한도를 시작 전에 적고, 넘으면 핵심이 분열된 베이스나 완제품을 사요.
+재료 1회분: 약 0.0 디바인 (시세 못 읽은 재료 3종 제외) · 멈춤: 카오스·기폭제 한도를 시작 전에 적고, 넘으면 핵심이 분열된 베이스나 완제품을 사요.
 
 근거: 이 조합의 1.0.1 사례를 못 찾았어요. 옵션 데이터와 확인된 규칙으로 짠 설계안이에요.
 
@@ -448,6 +448,7 @@
 
 근거: 글 가이드까지만 확인. 완성품 증명은 없어요.
 - 가이드: [4-mod jewel: buy 3 good + 1 bad prefix, replace with an emotion](https://poexile.com/crafting/items/jewels/) (2026-12-14)
+- 가이드: [Cheap energy shield jewel: buy two good suffixes, let Diluted Liquid Ire add % ES](https://mobalytics.gg/poe-2/builds/cold-cast-on-crit-archmage-paintmaster?ws-ngf5-f7d82102-7e77-4a44-ad24-33b67e8ae7bf=activeVariantId%2C11) (2026-12-27)
 
 ### 중자본
 
@@ -464,7 +465,7 @@
 재료 1회분: 약 0.0 디바인 (시세 못 읽은 재료 3종 제외) · 멈춤: 핵심 2줄이 지워지면 멈추고, 징표는 한 번만 써요.
 
 근거: 글 가이드까지만 확인. 완성품 증명은 없어요.
-- 가이드: [Regular jewel: fracture the best mod, then emotions on the other three](https://poeshop.ru/blog/kraft-samocvetov-path-of-exile-2) (2026-12-20)
+- 가이드: [Regular jewel: fracture the best mod, then emotions on the other three](https://poeshop.ru/blog/kraft-samocvetov-path-of-exile-2) (2026-12-20) · 원문 순서 중 1.0.1에서 안 되는 단계 있음(고친 내용은 cases.json)
 - 가이드: [Jewel finish: Preserved Cranium hybrid mod with side omen](https://poeshop.ru/blog/kraft-samocvetov-path-of-exile-2) (2026-12-20)
 
 ### 고자본
@@ -480,7 +481,7 @@
 
 순서: 주얼 만들기(접두 2 + 접미 2)
 
-재료 1회분: 약 0.3 디바인 (시세 못 읽은 재료 1종 제외) · 멈춤: 카오스·기폭제 한도를 시작 전에 적고, 넘으면 핵심이 분열된 베이스나 완제품을 사요.
+재료 1회분: 약 0.0 디바인 (시세 못 읽은 재료 3종 제외) · 멈춤: 카오스·기폭제 한도를 시작 전에 적고, 넘으면 핵심이 분열된 베이스나 완제품을 사요.
 
 근거: 이 조합의 1.0.1 사례를 못 찾았어요. 옵션 데이터와 확인된 규칙으로 짠 설계안이에요.
 

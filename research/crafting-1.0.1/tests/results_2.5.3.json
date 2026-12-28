@@ -3,7 +3,7 @@
  "count": {
   "pass": 18,
   "fail": 14,
-  "unsupported": 4,
+  "unsupported": 5,
   "error": 0
  },
  "checks": [
@@ -366,6 +366,16 @@
    "rule_status": "confirmed",
    "result": "pass",
    "observed": "0/300"
+  },
+  {
+   "id": "K1",
+   "rule": "룬으로 열리는 옵션",
+   "given": "콜르의 사냥을 끼운 장갑의 후보",
+   "expect": "투사체 스킬 레벨 +2가 후보에 들어옴",
+   "source": "PoB2 ModRunes/ModItem(marksman 태그)",
+   "rule_status": "game_data",
+   "result": "unsupported",
+   "observed": "옵션 28개는 데이터에 있지만, 후보 계산과 연습 아이템에 룬을 끼우는 칸이 없음"
   }
  ]
 }
