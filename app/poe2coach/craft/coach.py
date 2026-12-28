@@ -622,6 +622,67 @@ def removal_lines(state: State) -> list:
     return out
 
 
+def removal_map(state: State, best=None) -> dict | None:
+    """Which line each way of removing would hit on THIS item, as odds per line (F10 card picture, user
+    2026-12-28 "절사 키면 뭐가 지워지는지"). Columns: plain annul/chaos (any non-fractured line, count-based),
+    prefix-only / suffix-only (소멸·말소 징조), whittling (lowest modifier LEVEL; ties split; None = levels
+    unknown), light (훼손 lines only). Fractured lines are never hit. `best` = the coach's pick, marked 'now'."""
+    if state.rarity != 'Rare' or not state.base or not state.slots:
+        return None
+    lines = []
+    for s in state.slots:
+        met = [t for t in state.targets if t.met_by(state.base.name, s.mod)]
+        lines.append({'text': _line_ko(s), 'side': s.side, 'target': bool(met),
+                      'required': any(not t.optional for t in met), 'fractured': s.fractured,
+                      'desecrated': s.desecrated, 'unrevealed': s.unrevealed,
+                      'level': s.mod.level if s.mod is not None and s.level_sure else None})
+    pool = [i for i, s in enumerate(state.slots) if not s.fractured]
+    if not pool:
+        return None
+
+    def col(key, label, sub, idx):
+        hits = [None] * len(lines)
+        for i in range(len(lines)):
+            hits[i] = (1 / len(idx)) if i in idx else 0.0
+        return {'key': key, 'label': label, 'sub': sub, 'hits': hits, 'known': True}
+    cols = [col('annul', '소멸', '아무 줄', pool)]
+    for side, label in (('prefix', '좌측'), ('suffix', '우측')):
+        idx = [i for i in pool if state.slots[i].side == side]
+        if idx and len(idx) < len(pool):
+            cols.append(col('annul_' + side, label, '접두만' if side == 'prefix' else '접미만', idx))
+    known = all(state.slots[i].mod is not None and state.slots[i].level_sure and not state.slots[i].unrevealed
+                for i in pool)
+    if known:
+        low = min(state.slots[i].mod.level for i in pool)
+        cols.append(col('whittle', '절사', f'레벨 {low}',
+                        [i for i in pool if state.slots[i].mod.level == low]))
+    else:
+        c = col('whittle', '절사', '레벨?', [])
+        c['hits'] = [None if i in pool else 0.0 for i in range(len(lines))]
+        c['known'] = False
+        cols.append(c)
+    des = [i for i in pool if state.slots[i].desecrated]
+    if des:
+        cols.append(col('light', '빛', '훼손만', des))
+    now = None
+    if best is not None:
+        keys = set(best.keys or ())
+        if 'whittling' in keys:
+            now = 'whittle'
+        elif 'light' in keys:
+            now = 'light'
+        elif keys & {'sinistral_annulment', 'sinistral_erasure'}:
+            now = 'annul_prefix'
+        elif keys & {'dextral_annulment', 'dextral_erasure'}:
+            now = 'annul_suffix'
+        elif keys & {'annul', 'chaos', 'greater_chaos', 'perfect_chaos'}:
+            now = 'annul'
+    for c in cols:
+        c['now'] = c['key'] == now
+        c['risk'] = sum(h for h, ln in zip(c['hits'], lines) if h and ln['required'])
+    return {'lines': lines, 'cols': cols, 'levels_known': known}
+
+
 def _available(state: State, keys):
     """None = can't use (unobtainable and not owned); else the names the player still has to buy."""
     r = rules()

@@ -2342,13 +2342,40 @@ def compare_rows(res, unread=0):
     return out
 
 
+def removal_rows(plan):
+    """The "what would each removal take" picture, only when something on the item is not wanted or the advice
+    itself removes a line."""
+    from ..craft import coach
+    st = getattr(plan, 'state', None)
+    if st is None or plan.verdict in ('중단', '베이스 교체', '완성'):
+        return []
+    try:
+        m = coach.removal_map(st, plan.best)
+    except Exception as exc:                                  # noqa: BLE001 - the card must still show
+        print(f'[card] removal map failed: {type(exc).__name__}', flush=True)
+        return []
+    if not m:
+        return []
+    if not any(c['now'] for c in m['cols']) and all(ln['target'] or ln['fractured'] for ln in m['lines']):
+        return []
+    rows = [(m, 'rmap')]
+    if not m['levels_known']:
+        rows.append(('절사 칸 ?: 옵션 레벨을 확실히 모르는 줄이 있어서 판정 안 해요 (추측 안 함)', 'dim'))
+    elif any(c['key'] == 'whittle' and c['risk'] > 0 for c in m['cols']):
+        rows.append(('절사는 가장 낮은 레벨 줄을 지워요. 지금은 지킬 줄이 걸려 있어요', 'bad'))
+    rows.append(('sep', 'sep'))
+    return rows
+
+
 def craft_card_rows(plan, a, key='F7'):
     rows = [(('지금: ' if a['uses'] else '') + a['now'], 'title')]
     if a['uses']:
         rows.append(('준비물: ' + ', '.join(a['uses']), 'blue'))
     if a['odds']:
         rows.append((a['odds'], 'body'))
+    rm = removal_rows(plan)
     rows.append(('sep', 'sep'))
+    rows += rm
     if a['ok']:
         rows.append(('되면 → ' + a['ok'], 'good'))
     if a['fail']:

@@ -116,6 +116,9 @@ class Card:
             inner.pack(fill='both', expand=True, padx=pad, pady=int(pad * 0.8))
         bg = VBG if view else BG
         for text, style in self.rows:
+            if style == 'rmap':
+                removal_canvas(inner, text, scale, card_w - 2 * pad, bg).pack(fill='x', pady=int(4 * scale))
+                continue
             if style == 'sep':
                 tk.Frame(inner, bg=BORDER, height=max(1, int(scale))).pack(fill='x', pady=int(6 * scale))
                 continue
@@ -356,3 +359,82 @@ class Card:
         if self.win is not None:
             self.win.destroy()
         self.win = None
+
+
+def _frac(h):
+    if h >= 0.999:
+        return '확정'
+    n = round(1 / h) if h else 0
+    return f'1/{n}' if n and abs(1 / n - h) < 0.01 else f'{h * 100:.0f}%'
+
+
+def removal_canvas(parent, m, scale, width, bg=BG):
+    """Picture of craft.coach.removal_map: item lines down, ways of removing across, each cell = the odds that
+    way removes that line. Red = a must-keep line, orange = optional goal, green = a line you want gone."""
+    import tkinter.font as tkfont
+    f_body = tkfont.Font(family=FONT, size=-int(16 * scale))
+    f_small = tkfont.Font(family=FONT, size=-int(12 * scale))
+    f_bold = tkfont.Font(family=FONT, size=-int(16 * scale), weight='bold')
+    cols, lines = m['cols'], m['lines']
+    cw = int(70 * scale)
+    rh = int(28 * scale)
+    head = int(44 * scale)
+    tag_w = int(34 * scale)
+    name_w = max(int(120 * scale), width - cw * len(cols) - tag_w)
+    h = head + rh * (len(lines) + 1) + int(4 * scale)
+    cv = tk.Canvas(parent, width=width, height=h, bg=bg, highlightthickness=0, bd=0)
+    x0 = tag_w + name_w
+    cv.create_text(0, head // 2, text='지우면 어디가?', anchor='w', fill=COLORS['gold'], font=f_bold)
+    for j, c in enumerate(cols):
+        x = x0 + j * cw
+        if c.get('now'):
+            cv.create_rectangle(x + 2, 1, x + cw - 2, h - 2, outline=COLORS['gold'], width=max(1, int(2 * scale)))
+        cv.create_text(x + cw / 2, head * 0.36, text=c['label'], fill=COLORS['gold'] if c.get('now') else
+                       COLORS['body'], font=f_bold)
+        cv.create_text(x + cw / 2, head * 0.78, text=('추천' if c.get('now') else c['sub']),
+                       fill=COLORS['gold'] if c.get('now') else COLORS['dim'], font=f_small, width=cw - 4)
+    for i, ln in enumerate(lines):
+        y = head + i * rh
+        if i % 2 == 0:
+            cv.create_rectangle(0, y, width, y + rh, fill='#17130d', outline='')
+        side = {'prefix': ('접두', TAG_COL['prefix']), 'suffix': ('접미', TAG_COL['suffix'])}.get(
+            ln['side'], ('?', COLORS['dim']))
+        cv.create_text(tag_w / 2, y + rh / 2, text=side[0], fill=side[1], font=f_small)
+        mark = '✔ ' if ln['target'] else ''
+        if ln['fractured']:
+            mark = '🔒 '
+        text = mark + ln['text']
+        while f_body.measure(text) > name_w - 6 and len(text) > 4:
+            text = text[:-2] + '…' if not text.endswith('…') else text[:-2] + '…'
+        col = COLORS['good'] if ln['required'] else (COLORS['warn'] if ln['target'] else COLORS['dim'])
+        cv.create_text(tag_w, y + rh / 2, text=text, anchor='w', fill=col if ln['target'] else COLORS['body'],
+                       font=f_body)
+        for j, c in enumerate(cols):
+            x = x0 + j * cw
+            hv = c['hits'][i]
+            if ln['fractured']:
+                if j == 0:
+                    cv.create_text(x0 + cw * len(cols) / 2, y + rh / 2, text='분열 · 안 지워져요',
+                                   fill=COLORS['dim'], font=f_small)
+                continue
+            if hv is None:
+                cv.create_text(x + cw / 2, y + rh / 2, text='?', fill=COLORS['warn'], font=f_bold)
+                continue
+            if not hv:
+                cv.create_text(x + cw / 2, y + rh / 2, text='·', fill='#4a443a', font=f_body)
+                continue
+            fill = '#7a2a22' if ln['required'] else ('#6b4e1a' if ln['target'] else '#245a30')
+            cv.create_rectangle(x + 6, y + 3, x + cw - 6, y + rh - 3, fill=fill, outline='')
+            cv.create_text(x + cw / 2, y + rh / 2, text=_frac(hv), fill='#ffffff', font=f_bold)
+    y = head + len(lines) * rh
+    cv.create_line(0, y + 1, width, y + 1, fill=BORDER)
+    cv.create_text(0, y + rh / 2 + 2, text='꼭 지킬 줄을 잃을 확률', anchor='w', fill=COLORS['dim'], font=f_small)
+    for j, c in enumerate(cols):
+        x = x0 + j * cw
+        if not c.get('known', True):
+            t, fg = '?', COLORS['warn']
+        else:
+            r = c.get('risk', 0)
+            t, fg = ('0', COLORS['good']) if r < 1e-9 else (f'{r * 100:.0f}%', COLORS['bad'])
+        cv.create_text(x + cw / 2, y + rh / 2 + 2, text=t, fill=fg, font=f_bold)
+    return cv

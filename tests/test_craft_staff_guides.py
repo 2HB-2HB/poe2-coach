@@ -69,3 +69,46 @@ class StaffGuides(unittest.TestCase):
 
 if __name__ == '__main__':
     unittest.main()
+
+
+class RemovalMap(unittest.TestCase):
+    """F10 card picture "지우면 어디가?" (user 2026-12-28): which line each removal takes."""
+
+    def cols(self, lines):
+        st, p = plan(lines)
+        m = coach.removal_map(st, p.best)
+        return m, {c['key']: c for c in m['cols']}
+
+    def test_whittle_takes_only_lowest_level_and_is_marked_now(self):
+        m, c = self.cols([SDF, P4, COLD, CRIT, INT, MREG])
+        texts = [ln['text'] for ln in m['lines']]
+        w = c['whittle']['hits']
+        self.assertEqual([i for i, h in enumerate(w) if h], [next(i for i, t in enumerate(texts) if '지능' in t)])
+        self.assertTrue(c['whittle']['now'])
+        self.assertEqual(c['whittle']['risk'], 0)
+        self.assertGreater(c['annul']['risk'], 0.5)
+
+    def test_fractured_never_hit_and_side_columns(self):
+        m, c = self.cols([SDF, P4, COLD, CRIT, MREG])
+        self.assertTrue(m['lines'][0]['fractured'])
+        for col in m['cols']:
+            self.assertEqual(col['hits'][0], 0.0)
+        self.assertAlmostEqual(c['annul']['hits'][1], 1 / 4)
+        self.assertAlmostEqual(c['annul_prefix']['hits'][1], 1 / 2)
+        self.assertAlmostEqual(c['annul_suffix']['hits'][4], 1 / 2)
+        self.assertEqual(c['whittle']['risk'], 1.0)        # spell crit (76) is lowest: a kept line
+
+    def test_unknown_level_is_question_not_guess(self):
+        st, p = plan([SDF, P4, COLD, CRIT, INT, MREG])
+        st.slots[4].level_sure = False
+        m = coach.removal_map(st, p.best)
+        w = next(c for c in m['cols'] if c['key'] == 'whittle')
+        self.assertFalse(m['levels_known'])
+        self.assertFalse(w['known'])
+        self.assertIsNone(w['hits'][4])
+
+    def test_card_rows_carry_the_map(self):
+        from poe2coach.ui import app as appmod
+        st, p = plan([SDF, P4, COLD, CRIT, INT, MREG])
+        rows = appmod.craft_card_rows(p, coach.short(p), 'F10')
+        self.assertTrue(any(s == 'rmap' for _t, s in rows))
