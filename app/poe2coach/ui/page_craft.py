@@ -49,6 +49,10 @@ ROUTE_STATE = {
                '먼저 얻거나 다른 베이스로 가요.',
     'breach_need_prefix': '균열의 에센스가 지울 접두가 없어요 (분열된 접두 말고 버릴 접두 필요): 먼저 접두를 하나 채워 '
                           '지울 재료를 만들어요.',
+    'breach_stuck': '균열의 에센스가 지울 접두가 없고 접두 칸도 남지 않았어요: 이 상태로는 이 단계를 할 수 없어요. 쓰거나, '
+                    '팔거나, 새 베이스로 가요.',
+    'breach_risk': '균열의 에센스가 지울 접두 후보에 지켜야 할 줄(원하는 옵션·훼손·미공개)도 있어요: 버릴 접두만 지운다는 '
+                   '보장이 없어요 (확률 미확인). 감수할지 직접 정하거나, 버릴 접두만 남게 만든 뒤 하세요.',
     'breach_protect': '남은 접두가 모두 원하는 옵션이라 균열의 에센스를 쓰면 하나를 잃어요: 그 접두를 지킬지 직접 정하세요 '
                       '(코치는 권하지 않아요).',
     'crafted_full': '제작 칸에 다른 제작 옵션이 있어서 균열의 에센스를 쓸 수 없어요 (제작 옵션은 1개, 아스트리드의 '
@@ -1058,10 +1062,12 @@ class CraftPage(ttk.Frame):
             a.update(now='이 제작법은 여기서 끝: 쓰거나, 팔거나, 목표를 바꾸거나, 새 베이스', why=ROUTE_STATE[rt['check']],
                      uses=[], odds='', ok='', fail='', rare='', reset=True)
             return
-        if R.recorded(r) and rt and not a.get('done') and rt.get('check') in ('no_core', 'breach_need_prefix',
-                                                                               'breach_protect'):
+        if R.recorded(r) and rt and not a.get('done') and rt.get('check') in (
+                'no_core', 'breach_need_prefix', 'breach_protect', 'breach_risk', 'breach_stuck'):
             short = {'no_core': '분열 전에 핵심 옵션부터', 'breach_need_prefix': '균열의 에센스 전에 접두 하나 채우기',
-                     'breach_protect': '균열의 에센스: 지킬 접두를 먼저 정하기'}[rt['check']]
+                     'breach_protect': '균열의 에센스: 지킬 접두를 먼저 정하기',
+                     'breach_risk': '균열의 에센스: 지킬 접두가 지워질 수 있음 (직접 결정)',
+                     'breach_stuck': '균열의 에센스를 쓸 수 없는 상태'}[rt['check']]
             a.update(now=short, why=ROUTE_STATE[rt['check']], uses=[], odds='', ok='', fail='', rare='')
             return
         if R.recorded(r) and rt and not a.get('done') and rt.get('check') == 'unsure':

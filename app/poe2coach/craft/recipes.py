@@ -346,11 +346,21 @@ def route_marks(state) -> dict:
     breach = [s for s in slots if s.crafted and s.fractured and s.mod is not None and s.mod.group == BREACH_GROUP]
     other = [s for s in slots if s.crafted and s not in breach]
     can = [s for s in slots if not s.fractured and not s.desecrated and not s.unrevealed]
-    # Breach goes in as a prefix and replaces one: a plain prefix that isn't wanted has to be there to lose
-    loose = [s for s in can if s.side == 'prefix']
+    # Breach goes in as a prefix and removes one of the prefixes the sim / game may pick: every non-fractured
+    # prefix, desecrated or unrevealed ones included (review 9cf9fd2). Safe only when every one of them is a line
+    # to lose; an unrevealed one counts as kept (unknown).
+    cands = [s for s in slots if s.side == 'prefix' and not s.fractured]
+    kept = [s for s in cands if s.unrevealed or is_kept(s)]
+    if not cands:
+        bp = 'need_prefix' if state.free('prefix') > 0 else 'stuck'
+    elif not kept:
+        bp = 'safe'
+    elif len(kept) == len(cands):
+        bp = 'protect'
+    else:
+        bp = 'risk'
     return {'fracturable': len(can), 'core_fracturable': sum(1 for s in can if is_wanted(s)),
-            'breach_discard': any(not is_kept(s) for s in loose), 'breach_kept_only': bool(loose) and all(
-                is_kept(s) for s in loose),
+            'breach_prefix': bp,
             'fractured': bool(orb), 'fracture_ok': any(is_wanted(s) for s in orb),
             'breach': bool(breach), 'crafted_full': len(other) + len(breach) >= state.crafted_cap,
             'crafted_other': bool(other)}
@@ -360,7 +370,8 @@ def _route_marked(steps, kinds, checks, optional, free, met, wanted, marks):
     """route_now for a recorded route with fracture / Breach steps (Rare items). Returns (step, check) where check
     may also be 'unsure' (the copy can't tell two steps apart), 'fracture_miss' (the orb locked a line that isn't
     wanted), 'crafted_full' (another crafted line holds the slot Breach needs), 'no_core' (nothing wanted to lock),
-    'breach_need_prefix' / 'breach_protect' (no unwanted prefix for Breach to replace); -1 step in those cases. None =
+    'breach_need_prefix' / 'breach_stuck' / 'breach_protect' / 'breach_risk' (Breach would have nothing to replace,
+    or could take a kept prefix); -1 step in those cases. None =
     fall back to the plain rules."""
     ops = [s.get('op') for s in steps]
     ok = [not checks[i] and not optional[i] for i in range(len(steps))]
@@ -389,9 +400,11 @@ def _route_marked(steps, kinds, checks, optional, free, met, wanted, marks):
         if not marks.get('breach', marks.get('crafted')):
             if marks.get('crafted_full'):
                 return -1, 'crafted_full'
-            if 'breach_discard' in marks and not marks['breach_discard']:
-                # the recipe's own on_fail: no prefix to throw away -> add one first; only wanted ones -> keep them
-                return -1, ('breach_protect' if marks.get('breach_kept_only') else 'breach_need_prefix')
+            bp = marks.get('breach_prefix', 'safe')
+            if bp != 'safe':
+                # the recipe's own on_fail: no prefix to throw away -> add one first; wanted ones could go -> the
+                # user decides (no odds: removal weights unconfirmed)
+                return -1, 'breach_' + bp
             return breach, None
         floor = breach
     loop = [i for i in range(floor + 1, len(steps)) if ops[i] in ('annul_down', 'chaos_one')]
