@@ -113,15 +113,38 @@ def no_ids(text, tpl):
     return re.sub(r'(?<![A-Za-z0-9_])T\d\dR?(?![A-Za-z0-9_])', lambda m: f'「{by.get(m.group(0), m.group(0))}」', text)
 
 
+# steps done once per item: the crafted slot (Breach, essences, alloys, Astrid), the fracture, the abyss mark.
+# A template met again later in a route (T14 > T07 > T14) gives only what is left to do there.
+ONCE_OPS = {'breach', 'magic_essence', 'crafted', 'crafted_check', 'astrid', 'abyss', 'fracture', 'fracture_count',
+            'buy', 'decide'}
+
+
+def occurrence_steps(route, tpl):
+    """[(template id, [steps])] in route order. A template that appears again keeps every repeatable step
+    (exalt fill, catalyst, repair ...); its first appearance stops after its once-only step when the later one
+    carries the rest (Breach before the chaos loop, catalyst + exalt after it)."""
+    out, done = [], set()
+    for i, tid in enumerate(route):
+        steps = tpl[tid]['steps']
+        again_later = tid in route[i + 1:]
+        if tid in done:
+            pick = [s for s in steps if s['op'] not in ONCE_OPS]
+        elif again_later and any(s['op'] in ONCE_OPS for s in steps):
+            last_once = max(k for k, s in enumerate(steps) if s['op'] in ONCE_OPS)
+            pick = steps[:last_once + 1]
+        else:
+            pick = list(steps)
+        done.add(tid)
+        out.append((tid, pick))
+    return out
+
+
 def steps_for(route, r, tpl, names, app, kind, sources):
-    out, seen_ops = [], set()
-    for tid in route:
+    out = []
+    for tid, picked in occurrence_steps(route, tpl):
         t = tpl[tid]
         first = True
-        for s in t['steps']:
-            if (tid, s['op']) in seen_ops:
-                continue           # a template met again (T14 > T07 > T14): only the steps not done yet
-            seen_ops.add((tid, s['op']))
+        for s in picked:
             text = s['do']
             use, omen = [], []
             for tok in s.get('uses', []):
@@ -243,6 +266,17 @@ def main(argv):
                 app_r['warnings'].append(w['text'])
                 corrections.append({'recipe': r['id'], 'what': '주의 문구 더함: ' + w['text'], 'why': w['why'],
                                     'source': w['source']})
+        # bases of this kind that can't do the recipe for a known reason (not just "not on the suggested list")
+        blocked = {}
+        for fx in fixes['remove_bases']:
+            if r['id'] in fx['recipes']:
+                blocked.update({b: fx['why'] for b in fx['bases']})
+        for name in recipe_check.bases_of(stype):
+            if name not in blocked:
+                why = recipe_check.base_problem(name, app_r['r101']['targets'])
+                if why:
+                    blocked[name] = why
+        app_r['r101']['blocked'] = blocked
         fixed, problems = recipe_check.check_and_fix(app_r)
         corrections += [dict(c, recipe=r['id']) for c in fixed]
         if problems:

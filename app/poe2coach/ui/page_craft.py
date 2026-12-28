@@ -537,7 +537,8 @@ class CraftPage(ttk.Frame):
     # ------------------------------------------------------------ built-in recipes
     def _fill_recipes(self, base):
         self._recipe_base = base.type if base else ''
-        fit = R.for_base(base.type, base.sub_type) if base else []
+        ilvl = int(getattr(getattr(self, 'item', None), 'item_level', 0) or 0)
+        fit = R.for_base(base.type, base.sub_type, base.name, ilvl) if base else []
         rest = [r for r in R.all_recipes() if r not in fit]
         self.recipe_list = fit + rest
         names = [f'★ {r["slot_kr"]}: {r["archetype"]}' for r in fit] + [f'{r["slot_kr"]}: {r["archetype"]}' for r in rest]
@@ -606,6 +607,10 @@ class CraftPage(ttk.Frame):
             o.line('있으면 좋음: ' + ' / '.join(t['nice']), 'dim')
         for w in r.get('warnings', []) or []:
             o.line('  ! ' + w, 'warn')
+        it = getattr(self, 'item', None)
+        why = R.blocked_why(r, getattr(it, 'base', '') or '', int(getattr(it, 'item_level', 0) or 0)) if it else ''
+        if why:
+            o.line('  ! 이 아이템엔 안 맞는 제작법이에요: ' + why, 'warn')
         now = getattr(self, 'recipe_now', -1)
         for sv in (R.steps_view(r, tier, None, getattr(self, '_recipe_base', '')) if steps else []):
             sv.now = sv.index - 1 == now
@@ -975,8 +980,8 @@ class CraftPage(ttk.Frame):
             self._budget_label()
         if self._recipe() is None and self.chosen and not getattr(self, '_recipe_user', False):
             # a real recipe, not loose currency spam (user 2026-12-19): pick the built-in one matching the targets
-            fit = [x for x in self.recipe_list if x in R.for_base(*(lambda b: (b.type, b.sub_type))(
-                moddb.base(self.item.base)))] if moddb.base(self.item.base) else []
+            fit = [x for x in self.recipe_list if x in R.for_base(*(lambda b: (b.type, b.sub_type, b.name))(
+                moddb.base(self.item.base)), int(self.item.item_level or 0))] if moddb.base(self.item.base) else []
             pick = R.best_for_targets(fit, [t.label for t in self.targets()])
             if pick is not None:
                 self.recipe_pick.current(self.recipe_list.index(pick) + 1)

@@ -47,6 +47,43 @@ class Recipes101(unittest.TestCase):
                 views = recipes.steps_view(r, t['tier'], None, r['slot'])
                 self.assertEqual(len(views), len(t['steps']))
 
+    def test_steps_follow_the_original_route(self):
+        # every template of the research route shows up, in order, as often as the route has it (2.6.5: a
+        # template met twice lost its second steps: T04 in 19 recipes, T14 in 9)
+        for r in NEW:
+            got = []
+            for s in r['tiers'][0]['steps']:
+                if not got or got[-1] != s['template']:
+                    got.append(s['template'])
+            self.assertEqual(got, r['r101']['route'], r['id'])
+
+    def test_breach_once_then_catalyst_after_the_chaos_loop(self):
+        r = next(x for x in NEW if x['r101']['route'].count('T14_breach_quality') == 2)
+        ops = [(s['template'][:3], s['op']) for s in r['tiers'][0]['steps']]
+        self.assertEqual([o for o in ops if o[1] == 'breach'], [('T14', 'breach')])     # crafted slot used once
+        i_breach, i_chaos = ops.index(('T14', 'breach')), ops.index(('T07', 'chaos_one'))
+        i_cat = ops.index(('T14', 'catalyst_exalt'))
+        self.assertLess(i_breach, i_chaos)
+        self.assertLess(i_chaos, i_cat)
+        self.assertEqual(sum(1 for o in ops if o == ('T04', 'exalt_fill')), 2)        # filled again at the end
+
+    def test_blocked_bases_get_no_star(self):
+        crit = [r['id'] for r in recipes.for_base('Staff', 'Warstaff', 'Dreaming Quarterstaff')]
+        self.assertNotIn('r101_quarterstaff_critical_attack_high', crit)
+        self.assertNotIn('r101_quarterstaff_lightning_attack_high', crit)
+        self.assertIn('r101_quarterstaff_physical_attack_mid', crit)              # crit optional: still fits
+        fire = [r['id'] for r in recipes.for_base('Staff', None, 'Paralysing Staff')]
+        self.assertNotIn('r101_staff_fire_spell_low', fire)
+        self.assertIn('r101_staff_all_spell_low', fire)                           # all spells roll on it
+        pyro = [r['id'] for r in recipes.for_base('Staff', None, 'Pyrophyte Staff')]
+        self.assertIn('r101_staff_fire_spell_low', pyro)       # not on the suggested list is not a reason
+        self.assertNotIn('r101_staff_cold_spell_mirror', pyro)
+        low = [r['id'] for r in recipes.for_base('Staff', 'Warstaff', 'Aegis Quarterstaff', 40)]
+        self.assertFalse([i for i in low if i.startswith('r101_quarterstaff')])    # item level below the minimum
+        self.assertIn('real_martial_weapon', [r['id'] for r in recipes.for_base('Staff', 'Warstaff', 'Aegis Quarterstaff', 40)])
+        self.assertTrue(recipes.blocked_why(next(r for r in NEW if r['id'] == 'r101_staff_fire_spell_low'),
+                                            'Paralysing Staff'))
+
     def test_slot_matches_a_base(self):
         for r in NEW:
             b = moddb.base(r['r101']['bases'][0])

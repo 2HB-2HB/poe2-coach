@@ -73,6 +73,19 @@ def target_rolls(base_name: str, t: dict) -> bool | None:
     return None
 
 
+def bases_of(base_type: str) -> list:
+    """Every base the coach knows for this recipe slot (Quarterstaff = warstaves, Staff = the others)."""
+    return sorted(b.name for b in moddb._data()['bases'].values() if fits_type(b, base_type))
+
+
+def base_problem(base_name: str, targets: list) -> str:
+    """Why this base can't make the recipe ('' = no known reason): a must-have mod that can't roll on it."""
+    if not moddb.weighted_pool(base_name):
+        return ''
+    bad = [t for t in targets if target_rolls(base_name, t) is False]
+    return ('꼭 필요한 옵션이 이 베이스엔 안 붙어요: ' + ', '.join(t.get('ko') or t.get('group') or '?' for t in bad)) if bad else ''
+
+
 def _orb_min(en: str) -> int:
     cur = datastore.load('craft_rules.json').get('currencies') or {}
     for pre, key in (('Greater ', 'greater_'), ('Perfect ', 'perfect_')):

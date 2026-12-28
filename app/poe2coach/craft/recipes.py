@@ -112,10 +112,25 @@ def is_generic(recipe: dict) -> bool:
     return recipe.get('slot', '').startswith('Any')
 
 
-def for_base(base_type: str, sub_type: str | None = None) -> list:
-    """Recipes for this base: slot-specific ones first, then the generic 'Any' ones."""
+def blocked_why(recipe: dict, base_name: str = '', ilvl: int = 0) -> str:
+    """Why a recorded-craft recipe does not fit this exact base ('' = it fits or nothing is known against it):
+    a confirmed reason (0% base crit, a must-have mod that can't roll there) or an item level below the recipe's
+    minimum. A base merely missing from the suggested list still fits."""
+    info = (recipe or {}).get('r101') or {}
+    if base_name and base_name in (info.get('blocked') or {}):
+        return info['blocked'][base_name]
+    need = int(((recipe or {}).get('base') or {}).get('ilvl_min') or 0)
+    if ilvl and need and ilvl < need:
+        return f'아이템 레벨 {ilvl} < 이 제작법 최소 {need}'
+    return ''
+
+
+def for_base(base_type: str, sub_type: str | None = None, base_name: str = '', ilvl: int = 0) -> list:
+    """Recipes for this base: slot-specific ones first, then the generic 'Any' ones. With the exact base (and
+    item level), recorded-craft recipes that can't work on it are left out."""
     rs = data()['recipes']
-    own = [r for r in rs if not is_generic(r) and _slot_matches(r['slot'], base_type, sub_type)]
+    own = [r for r in rs if not is_generic(r) and _slot_matches(r['slot'], base_type, sub_type)
+           and not blocked_why(r, base_name, ilvl)]
     own.sort(key=lambda r: (not is_real(r) or recorded(r), not recorded(r)))   # real routes, recorded crafts, rest
     return own + [r for r in rs if is_generic(r)]
 

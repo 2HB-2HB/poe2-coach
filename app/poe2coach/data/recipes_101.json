@@ -615,6 +615,10 @@
   "x101_masterwork_rune": {
    "kr": "일품 룬",
    "en": "Masterwork Rune"
+  },
+  "x101_vaal_blacksmith_s_infuser": {
+   "kr": "Vaal Blacksmith's Infuser 등 부위별 바알 주입기",
+   "en": "Vaal Blacksmith's Infuser 등 부위별 바알 주입기"
   }
  },
  "essences": {},
@@ -881,6 +885,21 @@
        "on_success": "끝"
       },
       {
+       "do": "(고자본, 선택) 모든 제작이 끝난 뒤 바알 주입기로 품질 한도를 넘겨요(최대 +10%).",
+       "use": [
+        "x101_vaal_blacksmith_s_infuser"
+       ],
+       "omen": [],
+       "status": "luck",
+       "template": "T17_quality_sockets",
+       "op": "optional",
+       "rule_status": "guide",
+       "source": "Fubgun: about 570 DPS physical bow for roughly 10-12 divines (https://gall.dcinside.com/mgallery/board/view/?id=pathofexile&no=1342519)",
+       "on_success": "원하는 품질에서 멈춤",
+       "on_fail": "타락함 → 옵션은 남지만 더 제작할 수 없음",
+       "possible_losses": "옵션은 안 지워지고, 타락하면 제작이 끝남"
+      },
+      {
        "do": "신성한 오브·축성 마무리: 신성한 오브로 수치를 올려요. 분열된 줄은 안 바뀌어요.",
        "use": [
         "divine"
@@ -1021,7 +1040,8 @@
      "essence": "Greater Essence of Abrasion",
      "essence_ko": "상위 마모의 에센스",
      "essence_gives": "물리 피해 (16-24)~(28-42) 추가"
-    }
+    },
+    "blocked": {}
    }
   },
   {
@@ -1286,6 +1306,21 @@
        "on_success": "끝"
       },
       {
+       "do": "(고자본, 선택) 모든 제작이 끝난 뒤 바알 주입기로 품질 한도를 넘겨요(최대 +10%).",
+       "use": [
+        "x101_vaal_blacksmith_s_infuser"
+       ],
+       "omen": [],
+       "status": "luck",
+       "template": "T17_quality_sockets",
+       "op": "optional",
+       "rule_status": "guide",
+       "source": "Mid-tier physical dagger: magic %phys base, Greater Abrasion, suffix desecration with bloodmark/forgemark retries (https://mobalytics.gg/poe-2/profile/lolcohol/guides/mid-tier-dagger-crafting-guide)",
+       "on_success": "원하는 품질에서 멈춤",
+       "on_fail": "타락함 → 옵션은 남지만 더 제작할 수 없음",
+       "possible_losses": "옵션은 안 지워지고, 타락하면 제작이 끝남"
+      },
+      {
        "do": "신성한 오브·축성 마무리: 신성한 오브로 수치를 올려요. 분열된 줄은 안 바뀌어요.",
        "use": [
         "divine"
@@ -1426,7 +1461,8 @@
      "essence": "Greater Essence of Abrasion",
      "essence_ko": "상위 마모의 에센스",
      "essence_gives": "물리 피해 (16-24)~(28-42) 추가"
-    }
+    },
+    "blocked": {}
    }
   },
   {
@@ -1667,6 +1703,21 @@
        "rule_status": "guide",
        "source": "Very cheap fast dagger: Haste essence, tier-up mark, Perfect Battle, storm rune (https://gall.dcinside.com/mgallery/board/view/?id=poe2&no=471756)",
        "on_success": "끝"
+      },
+      {
+       "do": "(고자본, 선택) 모든 제작이 끝난 뒤 바알 주입기로 품질 한도를 넘겨요(최대 +10%).",
+       "use": [
+        "x101_vaal_blacksmith_s_infuser"
+       ],
+       "omen": [],
+       "status": "luck",
+       "template": "T17_quality_sockets",
+       "op": "optional",
+       "rule_status": "guide",
+       "source": "Very cheap fast dagger: Haste essence, tier-up mark, Perfect Battle, storm rune (https://gall.dcinside.com/mgallery/board/view/?id=poe2&no=471756)",
+       "on_success": "원하는 품질에서 멈춤",
+       "on_fail": "타락함 → 옵션은 남지만 더 제작할 수 없음",
+       "possible_losses": "옵션은 안 지워지고, 타락하면 제작이 끝남"
       }
      ]
     }
@@ -1747,7 +1798,8 @@
      "essence": "Greater Essence of Haste",
      "essence_ko": "상위 가속의 에센스",
      "essence_gives": "공격 속도 (23-25)% 증가"
-    }
+    },
+    "blocked": {}
    }
   },
   {
@@ -1988,6 +2040,21 @@
        "rule_status": "guide",
        "source": "Elemental dagger: mark the failed desecrated line, desecrate again, reforge once (https://poexile.com/news/2026-12-22-kingpinuwu-double-desecrate/)",
        "on_success": "끝"
+      },
+      {
+       "do": "(고자본, 선택) 모든 제작이 끝난 뒤 바알 주입기로 품질 한도를 넘겨요(최대 +10%).",
+       "use": [
+        "x101_vaal_blacksmith_s_infuser"
+       ],
+       "omen": [],
+       "status": "luck",
+       "template": "T17_quality_sockets",
+       "op": "optional",
+       "rule_status": "guide",
+       "source": "Elemental dagger: mark the failed desecrated line, desecrate again, reforge once (https://poexile.com/news/2026-12-22-kingpinuwu-double-desecrate/)",
+       "on_success": "원하는 품질에서 멈춤",
+       "on_fail": "타락함 → 옵션은 남지만 더 제작할 수 없음",
+       "possible_losses": "옵션은 안 지워지고, 타락하면 제작이 끝남"
       }
      ]
     }
@@ -2068,7 +2135,8 @@
      "essence": "Greater Essence of Ice",
      "essence_ko": "상위 얼음의 에센스",
      "essence_gives": "냉기 피해 (31-38)~(47-59) 추가"
-    }
+    },
+    "blocked": {}
    }
   },
   {
@@ -2333,6 +2401,21 @@
        "on_success": "끝"
       },
       {
+       "do": "(고자본, 선택) 모든 제작이 끝난 뒤 바알 주입기로 품질 한도를 넘겨요(최대 +10%).",
+       "use": [
+        "x101_vaal_blacksmith_s_infuser"
+       ],
+       "omen": [],
+       "status": "luck",
+       "template": "T17_quality_sockets",
+       "op": "optional",
+       "rule_status": "guide",
+       "source": "Eviscerate physical sword (cArn's method, retold) (https://www.mmogah.com/news/path-of-exile-2/poe-2-eviscerate-duelist-how-to-craft-the-best-sword)",
+       "on_success": "원하는 품질에서 멈춤",
+       "on_fail": "타락함 → 옵션은 남지만 더 제작할 수 없음",
+       "possible_losses": "옵션은 안 지워지고, 타락하면 제작이 끝남"
+      },
+      {
        "do": "신성한 오브·축성 마무리: 신성한 오브로 수치를 올려요. 분열된 줄은 안 바뀌어요.",
        "use": [
         "divine"
@@ -2473,7 +2556,8 @@
      "essence": "Greater Essence of Abrasion",
      "essence_ko": "상위 마모의 에센스",
      "essence_gives": "물리 피해 (16-24)~(28-42) 추가"
-    }
+    },
+    "blocked": {}
    }
   },
   {
@@ -2738,6 +2822,21 @@
        "on_success": "끝"
       },
       {
+       "do": "(고자본, 선택) 모든 제작이 끝난 뒤 바알 주입기로 품질 한도를 넘겨요(최대 +10%).",
+       "use": [
+        "x101_vaal_blacksmith_s_infuser"
+       ],
+       "omen": [],
+       "status": "luck",
+       "template": "T17_quality_sockets",
+       "op": "optional",
+       "rule_status": "guide",
+       "source": "Amazon accuracy/crit spear (after Opulent Exile) (https://poexile.com/crafting/items/spears/)",
+       "on_success": "원하는 품질에서 멈춤",
+       "on_fail": "타락함 → 옵션은 남지만 더 제작할 수 없음",
+       "possible_losses": "옵션은 안 지워지고, 타락하면 제작이 끝남"
+      },
+      {
        "do": "신성한 오브·축성 마무리: 신성한 오브로 수치를 올려요. 분열된 줄은 안 바뀌어요.",
        "use": [
         "divine"
@@ -2878,7 +2977,8 @@
      "essence": "Greater Essence of Abrasion",
      "essence_ko": "상위 마모의 에센스",
      "essence_gives": "물리 피해 (16-24)~(28-42) 추가"
-    }
+    },
+    "blocked": {}
    }
   },
   {
@@ -3143,6 +3243,21 @@
        "on_success": "끝"
       },
       {
+       "do": "(고자본, 선택) 모든 제작이 끝난 뒤 바알 주입기로 품질 한도를 넘겨요(최대 +10%).",
+       "use": [
+        "x101_vaal_blacksmith_s_infuser"
+       ],
+       "omen": [],
+       "status": "luck",
+       "template": "T17_quality_sockets",
+       "op": "optional",
+       "rule_status": "guide",
+       "source": "Amazon accuracy/crit spear (after Opulent Exile) (https://poexile.com/crafting/items/spears/)",
+       "on_success": "원하는 품질에서 멈춤",
+       "on_fail": "타락함 → 옵션은 남지만 더 제작할 수 없음",
+       "possible_losses": "옵션은 안 지워지고, 타락하면 제작이 끝남"
+      },
+      {
        "do": "신성한 오브·축성 마무리: 신성한 오브로 수치를 올려요. 분열된 줄은 안 바뀌어요.",
        "use": [
         "divine"
@@ -3283,7 +3398,8 @@
      "essence": "Greater Essence of Abrasion",
      "essence_ko": "상위 마모의 에센스",
      "essence_gives": "물리 피해 (16-24)~(28-42) 추가"
-    }
+    },
+    "blocked": {}
    }
   },
   {
@@ -3524,6 +3640,21 @@
        "rule_status": "guide",
        "source": "Cheap twin greatswords for a requirement-limited build: attack speed + melee levels base, Perfect Abrasion on prefixes (https://gall.dcinside.com/mgallery/board/view/?id=pathofexile&no=1342921)",
        "on_success": "끝"
+      },
+      {
+       "do": "(고자본, 선택) 모든 제작이 끝난 뒤 바알 주입기로 품질 한도를 넘겨요(최대 +10%).",
+       "use": [
+        "x101_vaal_blacksmith_s_infuser"
+       ],
+       "omen": [],
+       "status": "luck",
+       "template": "T17_quality_sockets",
+       "op": "optional",
+       "rule_status": "guide",
+       "source": "Cheap twin greatswords for a requirement-limited build: attack speed + melee levels base, Perfect Abrasion on prefixes (https://gall.dcinside.com/mgallery/board/view/?id=pathofexile&no=1342921)",
+       "on_success": "원하는 품질에서 멈춤",
+       "on_fail": "타락함 → 옵션은 남지만 더 제작할 수 없음",
+       "possible_losses": "옵션은 안 지워지고, 타락하면 제작이 끝남"
       }
      ]
     }
@@ -3604,7 +3735,8 @@
      "essence": "Greater Essence of Abrasion",
      "essence_ko": "상위 마모의 에센스",
      "essence_gives": "물리 피해 (21-32)~(36-54) 추가"
-    }
+    },
+    "blocked": {}
    }
   },
   {
@@ -3869,6 +4001,21 @@
        "on_success": "끝"
       },
       {
+       "do": "(고자본, 선택) 모든 제작이 끝난 뒤 바알 주입기로 품질 한도를 넘겨요(최대 +10%).",
+       "use": [
+        "x101_vaal_blacksmith_s_infuser"
+       ],
+       "omen": [],
+       "status": "luck",
+       "template": "T17_quality_sockets",
+       "op": "optional",
+       "rule_status": "guide",
+       "source": "Greatsword for Cyclone/Eviscerate, recommended budget (https://note.com/poe2note/n/n5ca2a43bf9f9?hl=en) / Eviscerate physical sword (cArn's method, retold) (https://www.mmogah.com/news/path-of-exile-2/poe-2-eviscerate-duelist-how-to-craft-the-best-sword) / Physical greatsword under 20 divine: %phys base, Abrasion, desecrate, Astrid + Battle essence, Bloodmark (https://gall.dcinside.com/mgallery/board/view/?id=poe2&no=489050)",
+       "on_success": "원하는 품질에서 멈춤",
+       "on_fail": "타락함 → 옵션은 남지만 더 제작할 수 없음",
+       "possible_losses": "옵션은 안 지워지고, 타락하면 제작이 끝남"
+      },
+      {
        "do": "신성한 오브·축성 마무리: 신성한 오브로 수치를 올려요. 분열된 줄은 안 바뀌어요.",
        "use": [
         "divine"
@@ -4021,7 +4168,8 @@
      "essence": "Greater Essence of Abrasion",
      "essence_ko": "상위 마모의 에센스",
      "essence_gives": "물리 피해 (21-32)~(36-54) 추가"
-    }
+    },
+    "blocked": {}
    }
   },
   {
@@ -4262,6 +4410,21 @@
        "rule_status": "guide",
        "source": "First two-hand mace for Acts 1-2 (item level 16) (https://poexile.com/crafting/methods/first-two-hand-mace/)",
        "on_success": "끝"
+      },
+      {
+       "do": "(고자본, 선택) 모든 제작이 끝난 뒤 바알 주입기로 품질 한도를 넘겨요(최대 +10%).",
+       "use": [
+        "x101_vaal_blacksmith_s_infuser"
+       ],
+       "omen": [],
+       "status": "luck",
+       "template": "T17_quality_sockets",
+       "op": "optional",
+       "rule_status": "guide",
+       "source": "First two-hand mace for Acts 1-2 (item level 16) (https://poexile.com/crafting/methods/first-two-hand-mace/)",
+       "on_success": "원하는 품질에서 멈춤",
+       "on_fail": "타락함 → 옵션은 남지만 더 제작할 수 없음",
+       "possible_losses": "옵션은 안 지워지고, 타락하면 제작이 끝남"
       }
      ]
     }
@@ -4342,7 +4505,8 @@
      "essence": "Greater Essence of Abrasion",
      "essence_ko": "상위 마모의 에센스",
      "essence_gives": "물리 피해 (21-32)~(36-54) 추가"
-    }
+    },
+    "blocked": {}
    }
   },
   {
@@ -4607,6 +4771,21 @@
        "on_success": "끝"
       },
       {
+       "do": "(고자본, 선택) 모든 제작이 끝난 뒤 바알 주입기로 품질 한도를 넘겨요(최대 +10%).",
+       "use": [
+        "x101_vaal_blacksmith_s_infuser"
+       ],
+       "omen": [],
+       "status": "luck",
+       "template": "T17_quality_sockets",
+       "op": "optional",
+       "rule_status": "guide",
+       "source": "Two-hander for maps: bulk transmute, Perfect Regal, prefix bone, Perfect Battle (https://poexile.com/crafting/methods/two-hand-sword-for-maps/)",
+       "on_success": "원하는 품질에서 멈춤",
+       "on_fail": "타락함 → 옵션은 남지만 더 제작할 수 없음",
+       "possible_losses": "옵션은 안 지워지고, 타락하면 제작이 끝남"
+      },
+      {
        "do": "신성한 오브·축성 마무리: 신성한 오브로 수치를 올려요. 분열된 줄은 안 바뀌어요.",
        "use": [
         "divine"
@@ -4747,7 +4926,8 @@
      "essence": "Greater Essence of Abrasion",
      "essence_ko": "상위 마모의 에센스",
      "essence_gives": "물리 피해 (21-32)~(36-54) 추가"
-    }
+    },
+    "blocked": {}
    }
   },
   {
@@ -5012,6 +5192,21 @@
        "on_success": "끝"
       },
       {
+       "do": "(고자본, 선택) 모든 제작이 끝난 뒤 바알 주입기로 품질 한도를 넘겨요(최대 +10%).",
+       "use": [
+        "x101_vaal_blacksmith_s_infuser"
+       ],
+       "omen": [],
+       "status": "luck",
+       "template": "T17_quality_sockets",
+       "op": "optional",
+       "rule_status": "guide",
+       "source": "Elemental two-hander: melee levels base, Greater Haste, lord penetration (https://poexile.com/crafting/methods/elemental-two-hand-sword/)",
+       "on_success": "원하는 품질에서 멈춤",
+       "on_fail": "타락함 → 옵션은 남지만 더 제작할 수 없음",
+       "possible_losses": "옵션은 안 지워지고, 타락하면 제작이 끝남"
+      },
+      {
        "do": "신성한 오브·축성 마무리: 신성한 오브로 수치를 올려요. 분열된 줄은 안 바뀌어요.",
        "use": [
         "divine"
@@ -5152,7 +5347,8 @@
      "essence": "Greater Essence of Haste",
      "essence_ko": "상위 가속의 에센스",
      "essence_gives": "공격 속도 (23-25)% 증가"
-    }
+    },
+    "blocked": {}
    }
   },
   {
@@ -5417,6 +5613,21 @@
        "on_success": "끝"
       },
       {
+       "do": "(고자본, 선택) 모든 제작이 끝난 뒤 바알 주입기로 품질 한도를 넘겨요(최대 +10%).",
+       "use": [
+        "x101_vaal_blacksmith_s_infuser"
+       ],
+       "omen": [],
+       "status": "luck",
+       "template": "T17_quality_sockets",
+       "op": "optional",
+       "rule_status": "guide",
+       "source": "Elemental two-hander: melee levels base, Greater Haste, lord penetration (https://poexile.com/crafting/methods/elemental-two-hand-sword/)",
+       "on_success": "원하는 품질에서 멈춤",
+       "on_fail": "타락함 → 옵션은 남지만 더 제작할 수 없음",
+       "possible_losses": "옵션은 안 지워지고, 타락하면 제작이 끝남"
+      },
+      {
        "do": "신성한 오브·축성 마무리: 신성한 오브로 수치를 올려요. 분열된 줄은 안 바뀌어요.",
        "use": [
         "divine"
@@ -5557,7 +5768,8 @@
      "essence": "Greater Essence of Haste",
      "essence_ko": "상위 가속의 에센스",
      "essence_gives": "공격 속도 (23-25)% 증가"
-    }
+    },
+    "blocked": {}
    }
   },
   {
@@ -5822,6 +6034,21 @@
        "on_success": "끝"
       },
       {
+       "do": "(고자본, 선택) 모든 제작이 끝난 뒤 바알 주입기로 품질 한도를 넘겨요(최대 +10%).",
+       "use": [
+        "x101_vaal_blacksmith_s_infuser"
+       ],
+       "omen": [],
+       "status": "luck",
+       "template": "T17_quality_sockets",
+       "op": "optional",
+       "rule_status": "guide",
+       "source": "Elemental two-hander: melee levels base, Greater Haste, lord penetration (https://poexile.com/crafting/methods/elemental-two-hand-sword/)",
+       "on_success": "원하는 품질에서 멈춤",
+       "on_fail": "타락함 → 옵션은 남지만 더 제작할 수 없음",
+       "possible_losses": "옵션은 안 지워지고, 타락하면 제작이 끝남"
+      },
+      {
        "do": "신성한 오브·축성 마무리: 신성한 오브로 수치를 올려요. 분열된 줄은 안 바뀌어요.",
        "use": [
         "divine"
@@ -5962,7 +6189,8 @@
      "essence": "Greater Essence of Haste",
      "essence_ko": "상위 가속의 에센스",
      "essence_gives": "공격 속도 (23-25)% 증가"
-    }
+    },
+    "blocked": {}
    }
   },
   {
@@ -6228,6 +6456,21 @@
        "on_success": "끝"
       },
       {
+       "do": "(고자본, 선택) 모든 제작이 끝난 뒤 바알 주입기로 품질 한도를 넘겨요(최대 +10%).",
+       "use": [
+        "x101_vaal_blacksmith_s_infuser"
+       ],
+       "omen": [],
+       "status": "luck",
+       "template": "T17_quality_sockets",
+       "op": "optional",
+       "rule_status": "guide",
+       "source": "Two-hander for maps: bulk transmute, Perfect Regal, prefix bone, Perfect Battle (https://poexile.com/crafting/methods/two-hand-sword-for-maps/)",
+       "on_success": "원하는 품질에서 멈춤",
+       "on_fail": "타락함 → 옵션은 남지만 더 제작할 수 없음",
+       "possible_losses": "옵션은 안 지워지고, 타락하면 제작이 끝남"
+      },
+      {
        "do": "신성한 오브·축성 마무리: 신성한 오브로 수치를 올려요. 분열된 줄은 안 바뀌어요.",
        "use": [
         "divine"
@@ -6368,7 +6611,8 @@
      "essence": "Greater Essence of Abrasion",
      "essence_ko": "상위 마모의 에센스",
      "essence_gives": "물리 피해 (21-32)~(36-54) 추가"
-    }
+    },
+    "blocked": {}
    }
   },
   {
@@ -6556,6 +6800,36 @@
        "possible_losses": "그 한 줄"
       },
       {
+       "do": "빈칸 채우기 + 마지막 칸 예약: 마지막에 쓸 칸(훼손 옵션이 붙을 쪽)을 먼저 정하고 그 쪽 1칸을 비워 둬요. 그 쪽이 이미 꽉 찼으면 반대쪽 1칸을 비워요. 다음이 분열의 오브(「분열의 오브로 핵심 옵션 잠그기」)면 옵션 4개에서 멈춰요.",
+       "use": [],
+       "omen": [],
+       "status": "confirmed_if",
+       "template": "T04_exalt_fill_reserve",
+       "op": "reserve",
+       "rule_status": "game_text",
+       "source": "Failure case: lightning quarterstaff route that ran out of money at the whittling step (https://gall.dcinside.com/mgallery/board/view/?id=pathofexile&no=1346676)",
+       "on_success": "예약 칸 말고 빈칸이 있으면 2단계",
+       "on_fail": "예약 칸만 남음 → 엑잘을 쓰지 말고 바로 훼손(「훼손으로 마지막 칸 채우기」)"
+      },
+      {
+       "do": "채울 쪽을 징조로 고정하고 완벽한 엑잘티드 오브를 써요. 두 칸을 채울 땐 상위 찬미의 징조로 한 번에.",
+       "use": [
+        "perfect_exalt"
+       ],
+       "omen": [
+        "omen_sinistral_exalt",
+        "omen_dextral_exalt",
+        "omen_greater_exalt"
+       ],
+       "status": "confirmed_if",
+       "template": "T04_exalt_fill_reserve",
+       "op": "exalt_fill",
+       "rule_status": "game_text",
+       "source": "Failure case: lightning quarterstaff route that ran out of money at the whittling step (https://gall.dcinside.com/mgallery/board/view/?id=pathofexile&no=1346676)",
+       "on_success": "목표 옵션이면 반복",
+       "on_fail": "쓸모없는 옵션 → 「한쪽만 고치기(말소·절사·소멸)」로 그 쪽만 다시. 아직 분열 옵션이 없고 분열의 오브를 쓸 계획도 없으면 「제련의 징표로 꽝 옵션 한꺼번에 바꾸기」으로 징표 표시. 예약 칸은 그대로"
+      },
+      {
        "do": "한쪽만 고치기(말소·절사·소멸): 지울 줄의 쪽과 옵션 레벨을 적어요. 지울 줄이 전체에서 레벨이 가장 낮은 단 하나면 절사가 안전해요.",
        "use": [],
        "omen": [],
@@ -6586,6 +6860,43 @@
        "on_success": "목표면 끝",
        "on_fail": "또 꽝 → 새로 붙은 줄이 다시 최저 레벨인지 확인하고 반복",
        "possible_losses": "옵션 레벨이 가장 낮은 줄(같은 레벨이면 그중 무작위)"
+      },
+      {
+       "do": "2B. 좌/우측 말소의 징조 + 카오스 오브: 고른 쪽에서만 지워요. 새 줄은 빈칸이 있으면 반대쪽에도 붙을 수 있으니 양쪽이 꽉 찼을 때 써요.",
+       "use": [
+        "chaos"
+       ],
+       "omen": [
+        "omen_sinistral_erasure",
+        "omen_dextral_erasure"
+       ],
+       "status": "confirmed_if",
+       "template": "T08_side_repair",
+       "op": "repair",
+       "rule_status": "official",
+       "source": "Failure case: lightning quarterstaff route that ran out of money at the whittling step (https://gall.dcinside.com/mgallery/board/view/?id=pathofexile&no=1346676)",
+       "on_success": "목표면 끝",
+       "on_fail": "좋은 줄이 지워짐 → 그 쪽 목표 수를 다시 세고 예산 확인",
+       "possible_losses": "고른 쪽 옵션 1개 무작위"
+      },
+      {
+       "do": "2C. 좌/우측 소멸 징조 + 소멸의 오브로 지운 뒤 「빈칸 채우기 + 마지막 칸 예약」로 다시 붙여요. 새 옵션 등급을 완벽한 엑잘로 고를 수 있어요.",
+       "use": [
+        "annul",
+        "perfect_exalt"
+       ],
+       "omen": [
+        "omen_sinistral_annul",
+        "omen_dextral_annul"
+       ],
+       "status": "confirmed_if",
+       "template": "T08_side_repair",
+       "op": "repair",
+       "rule_status": "official",
+       "source": "Failure case: lightning quarterstaff route that ran out of money at the whittling step (https://gall.dcinside.com/mgallery/board/view/?id=pathofexile&no=1346676)",
+       "on_success": "「빈칸 채우기 + 마지막 칸 예약」로",
+       "on_fail": "좋은 줄이 지워짐 → 그 줄은 「빈칸 채우기 + 마지막 칸 예약」로 다시. 같은 쪽에 좋은 줄이 둘 이상 남아 있으면 더 지우지 말고 값을 비교",
+       "possible_losses": "고른 쪽 옵션 1개 무작위"
       },
       {
        "do": "훼손으로 마지막 칸 채우기: 붙일 쪽을 강령술 징조로 고정해요. 무기·장신구면 원하는 군주의 징조도 같이 켜요. 방어구에는 군주 징조가 안 들어요.",
@@ -6690,6 +7001,21 @@
        "rule_status": "guide",
        "source": "Failure case: lightning quarterstaff route that ran out of money at the whittling step (https://gall.dcinside.com/mgallery/board/view/?id=pathofexile&no=1346676)",
        "on_success": "끝"
+      },
+      {
+       "do": "(고자본, 선택) 모든 제작이 끝난 뒤 바알 주입기로 품질 한도를 넘겨요(최대 +10%).",
+       "use": [
+        "x101_vaal_blacksmith_s_infuser"
+       ],
+       "omen": [],
+       "status": "luck",
+       "template": "T17_quality_sockets",
+       "op": "optional",
+       "rule_status": "guide",
+       "source": "Failure case: lightning quarterstaff route that ran out of money at the whittling step (https://gall.dcinside.com/mgallery/board/view/?id=pathofexile&no=1346676)",
+       "on_success": "원하는 품질에서 멈춤",
+       "on_fail": "타락함 → 옵션은 남지만 더 제작할 수 없음",
+       "possible_losses": "옵션은 안 지워지고, 타락하면 제작이 끝남"
       },
       {
        "do": "신성한 오브·축성 마무리: 신성한 오브로 수치를 올려요. 분열된 줄은 안 바뀌어요.",
@@ -6838,6 +7164,9 @@
      "chaos": "Chaos Orb",
      "bone": "Ancient Jawbone",
      "mark": "Sovereign Iron"
+    },
+    "blocked": {
+     "Dreaming Quarterstaff": "기본 치명타 확률이 0%라 치명타가 꼭 필요한 제작법에 안 맞아요 (비교 문서 D6)"
     }
    }
   },
@@ -7104,6 +7433,21 @@
        "on_success": "끝"
       },
       {
+       "do": "(고자본, 선택) 모든 제작이 끝난 뒤 바알 주입기로 품질 한도를 넘겨요(최대 +10%).",
+       "use": [
+        "x101_vaal_blacksmith_s_infuser"
+       ],
+       "omen": [],
+       "status": "luck",
+       "template": "T17_quality_sockets",
+       "op": "optional",
+       "rule_status": "guide",
+       "source": "Elemental two-hander: melee levels base, Greater Haste, lord penetration (https://poexile.com/crafting/methods/elemental-two-hand-sword/)",
+       "on_success": "원하는 품질에서 멈춤",
+       "on_fail": "타락함 → 옵션은 남지만 더 제작할 수 없음",
+       "possible_losses": "옵션은 안 지워지고, 타락하면 제작이 끝남"
+      },
+      {
        "do": "신성한 오브·축성 마무리: 신성한 오브로 수치를 올려요. 분열된 줄은 안 바뀌어요.",
        "use": [
         "divine"
@@ -7244,7 +7588,8 @@
      "essence": "Greater Essence of Haste",
      "essence_ko": "상위 가속의 에센스",
      "essence_gives": "공격 속도 (23-25)% 증가"
-    }
+    },
+    "blocked": {}
    }
   },
   {
@@ -7510,6 +7855,21 @@
        "on_success": "끝"
       },
       {
+       "do": "(고자본, 선택) 모든 제작이 끝난 뒤 바알 주입기로 품질 한도를 넘겨요(최대 +10%).",
+       "use": [
+        "x101_vaal_blacksmith_s_infuser"
+       ],
+       "omen": [],
+       "status": "luck",
+       "template": "T17_quality_sockets",
+       "op": "optional",
+       "rule_status": "guide",
+       "source": "Elemental two-hander: melee levels base, Greater Haste, lord penetration (https://poexile.com/crafting/methods/elemental-two-hand-sword/)",
+       "on_success": "원하는 품질에서 멈춤",
+       "on_fail": "타락함 → 옵션은 남지만 더 제작할 수 없음",
+       "possible_losses": "옵션은 안 지워지고, 타락하면 제작이 끝남"
+      },
+      {
        "do": "신성한 오브·축성 마무리: 신성한 오브로 수치를 올려요. 분열된 줄은 안 바뀌어요.",
        "use": [
         "divine"
@@ -7650,7 +8010,8 @@
      "essence": "Greater Essence of Haste",
      "essence_ko": "상위 가속의 에센스",
      "essence_gives": "공격 속도 (23-25)% 증가"
-    }
+    },
+    "blocked": {}
    }
   },
   {
@@ -7916,6 +8277,21 @@
        "on_success": "끝"
       },
       {
+       "do": "(고자본, 선택) 모든 제작이 끝난 뒤 바알 주입기로 품질 한도를 넘겨요(최대 +10%).",
+       "use": [
+        "x101_vaal_blacksmith_s_infuser"
+       ],
+       "omen": [],
+       "status": "luck",
+       "template": "T17_quality_sockets",
+       "op": "optional",
+       "rule_status": "guide",
+       "source": "Elemental two-hander: melee levels base, Greater Haste, lord penetration (https://poexile.com/crafting/methods/elemental-two-hand-sword/)",
+       "on_success": "원하는 품질에서 멈춤",
+       "on_fail": "타락함 → 옵션은 남지만 더 제작할 수 없음",
+       "possible_losses": "옵션은 안 지워지고, 타락하면 제작이 끝남"
+      },
+      {
        "do": "신성한 오브·축성 마무리: 신성한 오브로 수치를 올려요. 분열된 줄은 안 바뀌어요.",
        "use": [
         "divine"
@@ -8056,7 +8432,8 @@
      "essence": "Greater Essence of Haste",
      "essence_ko": "상위 가속의 에센스",
      "essence_gives": "공격 속도 (23-25)% 증가"
-    }
+    },
+    "blocked": {}
    }
   },
   {
@@ -8244,6 +8621,36 @@
        "possible_losses": "그 한 줄"
       },
       {
+       "do": "빈칸 채우기 + 마지막 칸 예약: 마지막에 쓸 칸(훼손 옵션이 붙을 쪽)을 먼저 정하고 그 쪽 1칸을 비워 둬요. 그 쪽이 이미 꽉 찼으면 반대쪽 1칸을 비워요. 다음이 분열의 오브(「분열의 오브로 핵심 옵션 잠그기」)면 옵션 4개에서 멈춰요.",
+       "use": [],
+       "omen": [],
+       "status": "confirmed_if",
+       "template": "T04_exalt_fill_reserve",
+       "op": "reserve",
+       "rule_status": "game_text",
+       "source": "Failure case: lightning quarterstaff route that ran out of money at the whittling step (https://gall.dcinside.com/mgallery/board/view/?id=pathofexile&no=1346676)",
+       "on_success": "예약 칸 말고 빈칸이 있으면 2단계",
+       "on_fail": "예약 칸만 남음 → 엑잘을 쓰지 말고 바로 훼손(「훼손으로 마지막 칸 채우기」)"
+      },
+      {
+       "do": "채울 쪽을 징조로 고정하고 완벽한 엑잘티드 오브를 써요. 두 칸을 채울 땐 상위 찬미의 징조로 한 번에.",
+       "use": [
+        "perfect_exalt"
+       ],
+       "omen": [
+        "omen_sinistral_exalt",
+        "omen_dextral_exalt",
+        "omen_greater_exalt"
+       ],
+       "status": "confirmed_if",
+       "template": "T04_exalt_fill_reserve",
+       "op": "exalt_fill",
+       "rule_status": "game_text",
+       "source": "Failure case: lightning quarterstaff route that ran out of money at the whittling step (https://gall.dcinside.com/mgallery/board/view/?id=pathofexile&no=1346676)",
+       "on_success": "목표 옵션이면 반복",
+       "on_fail": "쓸모없는 옵션 → 「한쪽만 고치기(말소·절사·소멸)」로 그 쪽만 다시. 아직 분열 옵션이 없고 분열의 오브를 쓸 계획도 없으면 「제련의 징표로 꽝 옵션 한꺼번에 바꾸기」으로 징표 표시. 예약 칸은 그대로"
+      },
+      {
        "do": "한쪽만 고치기(말소·절사·소멸): 지울 줄의 쪽과 옵션 레벨을 적어요. 지울 줄이 전체에서 레벨이 가장 낮은 단 하나면 절사가 안전해요.",
        "use": [],
        "omen": [],
@@ -8274,6 +8681,43 @@
        "on_success": "목표면 끝",
        "on_fail": "또 꽝 → 새로 붙은 줄이 다시 최저 레벨인지 확인하고 반복",
        "possible_losses": "옵션 레벨이 가장 낮은 줄(같은 레벨이면 그중 무작위)"
+      },
+      {
+       "do": "2B. 좌/우측 말소의 징조 + 카오스 오브: 고른 쪽에서만 지워요. 새 줄은 빈칸이 있으면 반대쪽에도 붙을 수 있으니 양쪽이 꽉 찼을 때 써요.",
+       "use": [
+        "chaos"
+       ],
+       "omen": [
+        "omen_sinistral_erasure",
+        "omen_dextral_erasure"
+       ],
+       "status": "confirmed_if",
+       "template": "T08_side_repair",
+       "op": "repair",
+       "rule_status": "official",
+       "source": "Failure case: lightning quarterstaff route that ran out of money at the whittling step (https://gall.dcinside.com/mgallery/board/view/?id=pathofexile&no=1346676)",
+       "on_success": "목표면 끝",
+       "on_fail": "좋은 줄이 지워짐 → 그 쪽 목표 수를 다시 세고 예산 확인",
+       "possible_losses": "고른 쪽 옵션 1개 무작위"
+      },
+      {
+       "do": "2C. 좌/우측 소멸 징조 + 소멸의 오브로 지운 뒤 「빈칸 채우기 + 마지막 칸 예약」로 다시 붙여요. 새 옵션 등급을 완벽한 엑잘로 고를 수 있어요.",
+       "use": [
+        "annul",
+        "perfect_exalt"
+       ],
+       "omen": [
+        "omen_sinistral_annul",
+        "omen_dextral_annul"
+       ],
+       "status": "confirmed_if",
+       "template": "T08_side_repair",
+       "op": "repair",
+       "rule_status": "official",
+       "source": "Failure case: lightning quarterstaff route that ran out of money at the whittling step (https://gall.dcinside.com/mgallery/board/view/?id=pathofexile&no=1346676)",
+       "on_success": "「빈칸 채우기 + 마지막 칸 예약」로",
+       "on_fail": "좋은 줄이 지워짐 → 그 줄은 「빈칸 채우기 + 마지막 칸 예약」로 다시. 같은 쪽에 좋은 줄이 둘 이상 남아 있으면 더 지우지 말고 값을 비교",
+       "possible_losses": "고른 쪽 옵션 1개 무작위"
       },
       {
        "do": "훼손으로 마지막 칸 채우기: 붙일 쪽을 강령술 징조로 고정해요. 무기·장신구면 원하는 군주의 징조도 같이 켜요. 방어구에는 군주 징조가 안 들어요.",
@@ -8379,6 +8823,21 @@
        "rule_status": "guide",
        "source": "Failure case: lightning quarterstaff route that ran out of money at the whittling step (https://gall.dcinside.com/mgallery/board/view/?id=pathofexile&no=1346676)",
        "on_success": "끝"
+      },
+      {
+       "do": "(고자본, 선택) 모든 제작이 끝난 뒤 바알 주입기로 품질 한도를 넘겨요(최대 +10%).",
+       "use": [
+        "x101_vaal_blacksmith_s_infuser"
+       ],
+       "omen": [],
+       "status": "luck",
+       "template": "T17_quality_sockets",
+       "op": "optional",
+       "rule_status": "guide",
+       "source": "Failure case: lightning quarterstaff route that ran out of money at the whittling step (https://gall.dcinside.com/mgallery/board/view/?id=pathofexile&no=1346676)",
+       "on_success": "원하는 품질에서 멈춤",
+       "on_fail": "타락함 → 옵션은 남지만 더 제작할 수 없음",
+       "possible_losses": "옵션은 안 지워지고, 타락하면 제작이 끝남"
       },
       {
        "do": "신성한 오브·축성 마무리: 신성한 오브로 수치를 올려요. 분열된 줄은 안 바뀌어요.",
@@ -8528,6 +8987,9 @@
      "bone": "Ancient Jawbone",
      "lord_omen": "Omen of the Sovereign",
      "mark": "Sovereign Iron"
+    },
+    "blocked": {
+     "Dreaming Quarterstaff": "기본 치명타 확률이 0%라 치명타가 꼭 필요한 제작법에 안 맞아요 (비교 문서 D6)"
     }
    }
   },
@@ -8793,6 +9255,21 @@
        "on_success": "끝"
       },
       {
+       "do": "(고자본, 선택) 모든 제작이 끝난 뒤 바알 주입기로 품질 한도를 넘겨요(최대 +10%).",
+       "use": [
+        "x101_vaal_blacksmith_s_infuser"
+       ],
+       "omen": [],
+       "status": "luck",
+       "template": "T17_quality_sockets",
+       "op": "optional",
+       "rule_status": "guide",
+       "source": "Mid-tier physical dagger: magic %phys base, Greater Abrasion, suffix desecration with bloodmark/forgemark retries (https://mobalytics.gg/poe-2/profile/lolcohol/guides/mid-tier-dagger-crafting-guide)",
+       "on_success": "원하는 품질에서 멈춤",
+       "on_fail": "타락함 → 옵션은 남지만 더 제작할 수 없음",
+       "possible_losses": "옵션은 안 지워지고, 타락하면 제작이 끝남"
+      },
+      {
        "do": "신성한 오브·축성 마무리: 신성한 오브로 수치를 올려요. 분열된 줄은 안 바뀌어요.",
        "use": [
         "divine"
@@ -8933,7 +9410,8 @@
      "essence": "Greater Essence of Abrasion",
      "essence_ko": "상위 마모의 에센스",
      "essence_gives": "물리 피해 (16-24)~(28-42) 추가"
-    }
+    },
+    "blocked": {}
    }
   },
   {
@@ -9174,6 +9652,21 @@
        "rule_status": "guide",
        "source": "Budget-setup staff: essence, alloy with Dextral Crystallisation, prefix desecration (https://sozai.app/transcript/easy-staff-crafting-guide-budget-setups-path-of-exile-2/)",
        "on_success": "끝"
+      },
+      {
+       "do": "(고자본, 선택) 모든 제작이 끝난 뒤 바알 주입기로 품질 한도를 넘겨요(최대 +10%).",
+       "use": [
+        "x101_vaal_blacksmith_s_infuser"
+       ],
+       "omen": [],
+       "status": "luck",
+       "template": "T17_quality_sockets",
+       "op": "optional",
+       "rule_status": "guide",
+       "source": "Budget-setup staff: essence, alloy with Dextral Crystallisation, prefix desecration (https://sozai.app/transcript/easy-staff-crafting-guide-budget-setups-path-of-exile-2/)",
+       "on_success": "원하는 품질에서 멈춤",
+       "on_fail": "타락함 → 옵션은 남지만 더 제작할 수 없음",
+       "possible_losses": "옵션은 안 지워지고, 타락하면 제작이 끝남"
       }
      ]
     }
@@ -9254,7 +9747,8 @@
      "essence": "Greater Essence of Sorcery",
      "essence_ko": "상위 마술의 에센스",
      "essence_gives": "주문 피해 (67-76)% 증폭"
-    }
+    },
+    "blocked": {}
    }
   },
   {
@@ -9464,6 +9958,36 @@
        "possible_losses": "그 한 줄"
       },
       {
+       "do": "빈칸 채우기 + 마지막 칸 예약: 마지막에 쓸 칸(훼손 옵션이 붙을 쪽)을 먼저 정하고 그 쪽 1칸을 비워 둬요. 그 쪽이 이미 꽉 찼으면 반대쪽 1칸을 비워요. 다음이 분열의 오브(「분열의 오브로 핵심 옵션 잠그기」)면 옵션 4개에서 멈춰요.",
+       "use": [],
+       "omen": [],
+       "status": "confirmed_if",
+       "template": "T04_exalt_fill_reserve",
+       "op": "reserve",
+       "rule_status": "game_text",
+       "source": "Mirror-tier +5 all-spell staff: fracture, chaos spam, abyss loop, suffix loop (https://mobalytics.gg/poe-2/profile/animeprincess/guides/1-0-mirror-tier-caster-staff-crafting-guide-5-all-spells)",
+       "on_success": "예약 칸 말고 빈칸이 있으면 2단계",
+       "on_fail": "예약 칸만 남음 → 엑잘을 쓰지 말고 바로 훼손(「훼손으로 마지막 칸 채우기」)"
+      },
+      {
+       "do": "채울 쪽을 징조로 고정하고 완벽한 엑잘티드 오브를 써요. 두 칸을 채울 땐 상위 찬미의 징조로 한 번에.",
+       "use": [
+        "perfect_exalt"
+       ],
+       "omen": [
+        "omen_sinistral_exalt",
+        "omen_dextral_exalt",
+        "omen_greater_exalt"
+       ],
+       "status": "confirmed_if",
+       "template": "T04_exalt_fill_reserve",
+       "op": "exalt_fill",
+       "rule_status": "game_text",
+       "source": "Mirror-tier +5 all-spell staff: fracture, chaos spam, abyss loop, suffix loop (https://mobalytics.gg/poe-2/profile/animeprincess/guides/1-0-mirror-tier-caster-staff-crafting-guide-5-all-spells)",
+       "on_success": "목표 옵션이면 반복",
+       "on_fail": "쓸모없는 옵션 → 「한쪽만 고치기(말소·절사·소멸)」로 그 쪽만 다시. 아직 분열 옵션이 없고 분열의 오브를 쓸 계획도 없으면 「제련의 징표로 꽝 옵션 한꺼번에 바꾸기」으로 징표 표시. 예약 칸은 그대로"
+      },
+      {
        "do": "한쪽만 고치기(말소·절사·소멸): 지울 줄의 쪽과 옵션 레벨을 적어요. 지울 줄이 전체에서 레벨이 가장 낮은 단 하나면 절사가 안전해요.",
        "use": [],
        "omen": [],
@@ -9494,6 +10018,43 @@
        "on_success": "목표면 끝",
        "on_fail": "또 꽝 → 새로 붙은 줄이 다시 최저 레벨인지 확인하고 반복",
        "possible_losses": "옵션 레벨이 가장 낮은 줄(같은 레벨이면 그중 무작위)"
+      },
+      {
+       "do": "2B. 좌/우측 말소의 징조 + 카오스 오브: 고른 쪽에서만 지워요. 새 줄은 빈칸이 있으면 반대쪽에도 붙을 수 있으니 양쪽이 꽉 찼을 때 써요.",
+       "use": [
+        "chaos"
+       ],
+       "omen": [
+        "omen_sinistral_erasure",
+        "omen_dextral_erasure"
+       ],
+       "status": "confirmed_if",
+       "template": "T08_side_repair",
+       "op": "repair",
+       "rule_status": "official",
+       "source": "Mirror-tier +5 all-spell staff: fracture, chaos spam, abyss loop, suffix loop (https://mobalytics.gg/poe-2/profile/animeprincess/guides/1-0-mirror-tier-caster-staff-crafting-guide-5-all-spells)",
+       "on_success": "목표면 끝",
+       "on_fail": "좋은 줄이 지워짐 → 그 쪽 목표 수를 다시 세고 예산 확인",
+       "possible_losses": "고른 쪽 옵션 1개 무작위"
+      },
+      {
+       "do": "2C. 좌/우측 소멸 징조 + 소멸의 오브로 지운 뒤 「빈칸 채우기 + 마지막 칸 예약」로 다시 붙여요. 새 옵션 등급을 완벽한 엑잘로 고를 수 있어요.",
+       "use": [
+        "annul",
+        "perfect_exalt"
+       ],
+       "omen": [
+        "omen_sinistral_annul",
+        "omen_dextral_annul"
+       ],
+       "status": "confirmed_if",
+       "template": "T08_side_repair",
+       "op": "repair",
+       "rule_status": "official",
+       "source": "Mirror-tier +5 all-spell staff: fracture, chaos spam, abyss loop, suffix loop (https://mobalytics.gg/poe-2/profile/animeprincess/guides/1-0-mirror-tier-caster-staff-crafting-guide-5-all-spells)",
+       "on_success": "「빈칸 채우기 + 마지막 칸 예약」로",
+       "on_fail": "좋은 줄이 지워짐 → 그 줄은 「빈칸 채우기 + 마지막 칸 예약」로 다시. 같은 쪽에 좋은 줄이 둘 이상 남아 있으면 더 지우지 말고 값을 비교",
+       "possible_losses": "고른 쪽 옵션 1개 무작위"
       },
       {
        "do": "훼손으로 마지막 칸 채우기: 붙일 쪽을 강령술 징조로 고정해요. 무기·장신구면 원하는 군주의 징조도 같이 켜요. 방어구에는 군주 징조가 안 들어요.",
@@ -9598,6 +10159,21 @@
        "rule_status": "guide",
        "source": "Mirror-tier +5 all-spell staff: fracture, chaos spam, abyss loop, suffix loop (https://mobalytics.gg/poe-2/profile/animeprincess/guides/1-0-mirror-tier-caster-staff-crafting-guide-5-all-spells)",
        "on_success": "끝"
+      },
+      {
+       "do": "(고자본, 선택) 모든 제작이 끝난 뒤 바알 주입기로 품질 한도를 넘겨요(최대 +10%).",
+       "use": [
+        "x101_vaal_blacksmith_s_infuser"
+       ],
+       "omen": [],
+       "status": "luck",
+       "template": "T17_quality_sockets",
+       "op": "optional",
+       "rule_status": "guide",
+       "source": "Mirror-tier +5 all-spell staff: fracture, chaos spam, abyss loop, suffix loop (https://mobalytics.gg/poe-2/profile/animeprincess/guides/1-0-mirror-tier-caster-staff-crafting-guide-5-all-spells)",
+       "on_success": "원하는 품질에서 멈춤",
+       "on_fail": "타락함 → 옵션은 남지만 더 제작할 수 없음",
+       "possible_losses": "옵션은 안 지워지고, 타락하면 제작이 끝남"
       },
       {
        "do": "신성한 오브·축성 마무리: 신성한 오브로 수치를 올려요. 분열된 줄은 안 바뀌어요.",
@@ -9741,7 +10317,8 @@
      "chaos": "Chaos Orb",
      "bone": "Ancient Jawbone",
      "mark": "Sovereign Iron"
-    }
+    },
+    "blocked": {}
    }
   },
   {
@@ -9983,6 +10560,21 @@
        "rule_status": "guide",
        "source": "Budget-setup staff: essence, alloy with Dextral Crystallisation, prefix desecration (https://sozai.app/transcript/easy-staff-crafting-guide-budget-setups-path-of-exile-2/)",
        "on_success": "끝"
+      },
+      {
+       "do": "(고자본, 선택) 모든 제작이 끝난 뒤 바알 주입기로 품질 한도를 넘겨요(최대 +10%).",
+       "use": [
+        "x101_vaal_blacksmith_s_infuser"
+       ],
+       "omen": [],
+       "status": "luck",
+       "template": "T17_quality_sockets",
+       "op": "optional",
+       "rule_status": "guide",
+       "source": "Budget-setup staff: essence, alloy with Dextral Crystallisation, prefix desecration (https://sozai.app/transcript/easy-staff-crafting-guide-budget-setups-path-of-exile-2/)",
+       "on_success": "원하는 품질에서 멈춤",
+       "on_fail": "타락함 → 옵션은 남지만 더 제작할 수 없음",
+       "possible_losses": "옵션은 안 지워지고, 타락하면 제작이 끝남"
       }
      ]
     }
@@ -10063,6 +10655,15 @@
      "essence": "Greater Essence of Sorcery",
      "essence_ko": "상위 마술의 에센스",
      "essence_gives": "주문 피해 (67-76)% 증폭"
+    },
+    "blocked": {
+     "Druidic Staff": "꼭 필요한 옵션이 이 베이스엔 안 붙어요: 모든 화염 주문 스킬 레벨 +3",
+     "Gelid Staff": "꼭 필요한 옵션이 이 베이스엔 안 붙어요: 모든 화염 주문 스킬 레벨 +3",
+     "Icicle Staff": "꼭 필요한 옵션이 이 베이스엔 안 붙어요: 모든 화염 주문 스킬 레벨 +3",
+     "Paralysing Staff": "꼭 필요한 옵션이 이 베이스엔 안 붙어요: 모든 화염 주문 스킬 레벨 +3",
+     "Reaping Staff": "꼭 필요한 옵션이 이 베이스엔 안 붙어요: 모든 화염 주문 스킬 레벨 +3",
+     "Rending Staff": "꼭 필요한 옵션이 이 베이스엔 안 붙어요: 모든 화염 주문 스킬 레벨 +3",
+     "Voltaic Staff": "꼭 필요한 옵션이 이 베이스엔 안 붙어요: 모든 화염 주문 스킬 레벨 +3"
     }
    }
   },
@@ -10274,6 +10875,36 @@
        "possible_losses": "그 한 줄"
       },
       {
+       "do": "빈칸 채우기 + 마지막 칸 예약: 마지막에 쓸 칸(훼손 옵션이 붙을 쪽)을 먼저 정하고 그 쪽 1칸을 비워 둬요. 그 쪽이 이미 꽉 찼으면 반대쪽 1칸을 비워요. 다음이 분열의 오브(「분열의 오브로 핵심 옵션 잠그기」)면 옵션 4개에서 멈춰요.",
+       "use": [],
+       "omen": [],
+       "status": "confirmed_if",
+       "template": "T04_exalt_fill_reserve",
+       "op": "reserve",
+       "rule_status": "game_text",
+       "source": "Mirror-tier +5 all-spell staff: fracture, chaos spam, abyss loop, suffix loop (https://mobalytics.gg/poe-2/profile/animeprincess/guides/1-0-mirror-tier-caster-staff-crafting-guide-5-all-spells)",
+       "on_success": "예약 칸 말고 빈칸이 있으면 2단계",
+       "on_fail": "예약 칸만 남음 → 엑잘을 쓰지 말고 바로 훼손(「훼손으로 마지막 칸 채우기」)"
+      },
+      {
+       "do": "채울 쪽을 징조로 고정하고 완벽한 엑잘티드 오브를 써요. 두 칸을 채울 땐 상위 찬미의 징조로 한 번에.",
+       "use": [
+        "perfect_exalt"
+       ],
+       "omen": [
+        "omen_sinistral_exalt",
+        "omen_dextral_exalt",
+        "omen_greater_exalt"
+       ],
+       "status": "confirmed_if",
+       "template": "T04_exalt_fill_reserve",
+       "op": "exalt_fill",
+       "rule_status": "game_text",
+       "source": "Mirror-tier +5 all-spell staff: fracture, chaos spam, abyss loop, suffix loop (https://mobalytics.gg/poe-2/profile/animeprincess/guides/1-0-mirror-tier-caster-staff-crafting-guide-5-all-spells)",
+       "on_success": "목표 옵션이면 반복",
+       "on_fail": "쓸모없는 옵션 → 「한쪽만 고치기(말소·절사·소멸)」로 그 쪽만 다시. 아직 분열 옵션이 없고 분열의 오브를 쓸 계획도 없으면 「제련의 징표로 꽝 옵션 한꺼번에 바꾸기」으로 징표 표시. 예약 칸은 그대로"
+      },
+      {
        "do": "한쪽만 고치기(말소·절사·소멸): 지울 줄의 쪽과 옵션 레벨을 적어요. 지울 줄이 전체에서 레벨이 가장 낮은 단 하나면 절사가 안전해요.",
        "use": [],
        "omen": [],
@@ -10304,6 +10935,43 @@
        "on_success": "목표면 끝",
        "on_fail": "또 꽝 → 새로 붙은 줄이 다시 최저 레벨인지 확인하고 반복",
        "possible_losses": "옵션 레벨이 가장 낮은 줄(같은 레벨이면 그중 무작위)"
+      },
+      {
+       "do": "2B. 좌/우측 말소의 징조 + 카오스 오브: 고른 쪽에서만 지워요. 새 줄은 빈칸이 있으면 반대쪽에도 붙을 수 있으니 양쪽이 꽉 찼을 때 써요.",
+       "use": [
+        "chaos"
+       ],
+       "omen": [
+        "omen_sinistral_erasure",
+        "omen_dextral_erasure"
+       ],
+       "status": "confirmed_if",
+       "template": "T08_side_repair",
+       "op": "repair",
+       "rule_status": "official",
+       "source": "Mirror-tier +5 all-spell staff: fracture, chaos spam, abyss loop, suffix loop (https://mobalytics.gg/poe-2/profile/animeprincess/guides/1-0-mirror-tier-caster-staff-crafting-guide-5-all-spells)",
+       "on_success": "목표면 끝",
+       "on_fail": "좋은 줄이 지워짐 → 그 쪽 목표 수를 다시 세고 예산 확인",
+       "possible_losses": "고른 쪽 옵션 1개 무작위"
+      },
+      {
+       "do": "2C. 좌/우측 소멸 징조 + 소멸의 오브로 지운 뒤 「빈칸 채우기 + 마지막 칸 예약」로 다시 붙여요. 새 옵션 등급을 완벽한 엑잘로 고를 수 있어요.",
+       "use": [
+        "annul",
+        "perfect_exalt"
+       ],
+       "omen": [
+        "omen_sinistral_annul",
+        "omen_dextral_annul"
+       ],
+       "status": "confirmed_if",
+       "template": "T08_side_repair",
+       "op": "repair",
+       "rule_status": "official",
+       "source": "Mirror-tier +5 all-spell staff: fracture, chaos spam, abyss loop, suffix loop (https://mobalytics.gg/poe-2/profile/animeprincess/guides/1-0-mirror-tier-caster-staff-crafting-guide-5-all-spells)",
+       "on_success": "「빈칸 채우기 + 마지막 칸 예약」로",
+       "on_fail": "좋은 줄이 지워짐 → 그 줄은 「빈칸 채우기 + 마지막 칸 예약」로 다시. 같은 쪽에 좋은 줄이 둘 이상 남아 있으면 더 지우지 말고 값을 비교",
+       "possible_losses": "고른 쪽 옵션 1개 무작위"
       },
       {
        "do": "훼손으로 마지막 칸 채우기: 붙일 쪽을 강령술 징조로 고정해요. 무기·장신구면 원하는 군주의 징조도 같이 켜요. 방어구에는 군주 징조가 안 들어요.",
@@ -10408,6 +11076,21 @@
        "rule_status": "guide",
        "source": "Mirror-tier +5 all-spell staff: fracture, chaos spam, abyss loop, suffix loop (https://mobalytics.gg/poe-2/profile/animeprincess/guides/1-0-mirror-tier-caster-staff-crafting-guide-5-all-spells)",
        "on_success": "끝"
+      },
+      {
+       "do": "(고자본, 선택) 모든 제작이 끝난 뒤 바알 주입기로 품질 한도를 넘겨요(최대 +10%).",
+       "use": [
+        "x101_vaal_blacksmith_s_infuser"
+       ],
+       "omen": [],
+       "status": "luck",
+       "template": "T17_quality_sockets",
+       "op": "optional",
+       "rule_status": "guide",
+       "source": "Mirror-tier +5 all-spell staff: fracture, chaos spam, abyss loop, suffix loop (https://mobalytics.gg/poe-2/profile/animeprincess/guides/1-0-mirror-tier-caster-staff-crafting-guide-5-all-spells)",
+       "on_success": "원하는 품질에서 멈춤",
+       "on_fail": "타락함 → 옵션은 남지만 더 제작할 수 없음",
+       "possible_losses": "옵션은 안 지워지고, 타락하면 제작이 끝남"
       },
       {
        "do": "신성한 오브·축성 마무리: 신성한 오브로 수치를 올려요. 분열된 줄은 안 바뀌어요.",
@@ -10551,6 +11234,15 @@
      "chaos": "Chaos Orb",
      "bone": "Ancient Jawbone",
      "mark": "Sovereign Iron"
+    },
+    "blocked": {
+     "Druidic Staff": "꼭 필요한 옵션이 이 베이스엔 안 붙어요: 모든 화염 주문 스킬 레벨 +5",
+     "Gelid Staff": "꼭 필요한 옵션이 이 베이스엔 안 붙어요: 모든 화염 주문 스킬 레벨 +5",
+     "Icicle Staff": "꼭 필요한 옵션이 이 베이스엔 안 붙어요: 모든 화염 주문 스킬 레벨 +5",
+     "Paralysing Staff": "꼭 필요한 옵션이 이 베이스엔 안 붙어요: 모든 화염 주문 스킬 레벨 +5",
+     "Reaping Staff": "꼭 필요한 옵션이 이 베이스엔 안 붙어요: 모든 화염 주문 스킬 레벨 +5",
+     "Rending Staff": "꼭 필요한 옵션이 이 베이스엔 안 붙어요: 모든 화염 주문 스킬 레벨 +5",
+     "Voltaic Staff": "꼭 필요한 옵션이 이 베이스엔 안 붙어요: 모든 화염 주문 스킬 레벨 +5"
     }
    }
   },
@@ -10762,6 +11454,36 @@
        "possible_losses": "그 한 줄"
       },
       {
+       "do": "빈칸 채우기 + 마지막 칸 예약: 마지막에 쓸 칸(훼손 옵션이 붙을 쪽)을 먼저 정하고 그 쪽 1칸을 비워 둬요. 그 쪽이 이미 꽉 찼으면 반대쪽 1칸을 비워요. 다음이 분열의 오브(「분열의 오브로 핵심 옵션 잠그기」)면 옵션 4개에서 멈춰요.",
+       "use": [],
+       "omen": [],
+       "status": "confirmed_if",
+       "template": "T04_exalt_fill_reserve",
+       "op": "reserve",
+       "rule_status": "game_text",
+       "source": "Mirror-tier +5 all-spell staff: fracture, chaos spam, abyss loop, suffix loop (https://mobalytics.gg/poe-2/profile/animeprincess/guides/1-0-mirror-tier-caster-staff-crafting-guide-5-all-spells)",
+       "on_success": "예약 칸 말고 빈칸이 있으면 2단계",
+       "on_fail": "예약 칸만 남음 → 엑잘을 쓰지 말고 바로 훼손(「훼손으로 마지막 칸 채우기」)"
+      },
+      {
+       "do": "채울 쪽을 징조로 고정하고 완벽한 엑잘티드 오브를 써요. 두 칸을 채울 땐 상위 찬미의 징조로 한 번에.",
+       "use": [
+        "perfect_exalt"
+       ],
+       "omen": [
+        "omen_sinistral_exalt",
+        "omen_dextral_exalt",
+        "omen_greater_exalt"
+       ],
+       "status": "confirmed_if",
+       "template": "T04_exalt_fill_reserve",
+       "op": "exalt_fill",
+       "rule_status": "game_text",
+       "source": "Mirror-tier +5 all-spell staff: fracture, chaos spam, abyss loop, suffix loop (https://mobalytics.gg/poe-2/profile/animeprincess/guides/1-0-mirror-tier-caster-staff-crafting-guide-5-all-spells)",
+       "on_success": "목표 옵션이면 반복",
+       "on_fail": "쓸모없는 옵션 → 「한쪽만 고치기(말소·절사·소멸)」로 그 쪽만 다시. 아직 분열 옵션이 없고 분열의 오브를 쓸 계획도 없으면 「제련의 징표로 꽝 옵션 한꺼번에 바꾸기」으로 징표 표시. 예약 칸은 그대로"
+      },
+      {
        "do": "한쪽만 고치기(말소·절사·소멸): 지울 줄의 쪽과 옵션 레벨을 적어요. 지울 줄이 전체에서 레벨이 가장 낮은 단 하나면 절사가 안전해요.",
        "use": [],
        "omen": [],
@@ -10792,6 +11514,43 @@
        "on_success": "목표면 끝",
        "on_fail": "또 꽝 → 새로 붙은 줄이 다시 최저 레벨인지 확인하고 반복",
        "possible_losses": "옵션 레벨이 가장 낮은 줄(같은 레벨이면 그중 무작위)"
+      },
+      {
+       "do": "2B. 좌/우측 말소의 징조 + 카오스 오브: 고른 쪽에서만 지워요. 새 줄은 빈칸이 있으면 반대쪽에도 붙을 수 있으니 양쪽이 꽉 찼을 때 써요.",
+       "use": [
+        "chaos"
+       ],
+       "omen": [
+        "omen_sinistral_erasure",
+        "omen_dextral_erasure"
+       ],
+       "status": "confirmed_if",
+       "template": "T08_side_repair",
+       "op": "repair",
+       "rule_status": "official",
+       "source": "Mirror-tier +5 all-spell staff: fracture, chaos spam, abyss loop, suffix loop (https://mobalytics.gg/poe-2/profile/animeprincess/guides/1-0-mirror-tier-caster-staff-crafting-guide-5-all-spells)",
+       "on_success": "목표면 끝",
+       "on_fail": "좋은 줄이 지워짐 → 그 쪽 목표 수를 다시 세고 예산 확인",
+       "possible_losses": "고른 쪽 옵션 1개 무작위"
+      },
+      {
+       "do": "2C. 좌/우측 소멸 징조 + 소멸의 오브로 지운 뒤 「빈칸 채우기 + 마지막 칸 예약」로 다시 붙여요. 새 옵션 등급을 완벽한 엑잘로 고를 수 있어요.",
+       "use": [
+        "annul",
+        "perfect_exalt"
+       ],
+       "omen": [
+        "omen_sinistral_annul",
+        "omen_dextral_annul"
+       ],
+       "status": "confirmed_if",
+       "template": "T08_side_repair",
+       "op": "repair",
+       "rule_status": "official",
+       "source": "Mirror-tier +5 all-spell staff: fracture, chaos spam, abyss loop, suffix loop (https://mobalytics.gg/poe-2/profile/animeprincess/guides/1-0-mirror-tier-caster-staff-crafting-guide-5-all-spells)",
+       "on_success": "「빈칸 채우기 + 마지막 칸 예약」로",
+       "on_fail": "좋은 줄이 지워짐 → 그 줄은 「빈칸 채우기 + 마지막 칸 예약」로 다시. 같은 쪽에 좋은 줄이 둘 이상 남아 있으면 더 지우지 말고 값을 비교",
+       "possible_losses": "고른 쪽 옵션 1개 무작위"
       },
       {
        "do": "훼손으로 마지막 칸 채우기: 붙일 쪽을 강령술 징조로 고정해요. 무기·장신구면 원하는 군주의 징조도 같이 켜요. 방어구에는 군주 징조가 안 들어요.",
@@ -10896,6 +11655,21 @@
        "rule_status": "guide",
        "source": "Mirror-tier +5 all-spell staff: fracture, chaos spam, abyss loop, suffix loop (https://mobalytics.gg/poe-2/profile/animeprincess/guides/1-0-mirror-tier-caster-staff-crafting-guide-5-all-spells)",
        "on_success": "끝"
+      },
+      {
+       "do": "(고자본, 선택) 모든 제작이 끝난 뒤 바알 주입기로 품질 한도를 넘겨요(최대 +10%).",
+       "use": [
+        "x101_vaal_blacksmith_s_infuser"
+       ],
+       "omen": [],
+       "status": "luck",
+       "template": "T17_quality_sockets",
+       "op": "optional",
+       "rule_status": "guide",
+       "source": "Mirror-tier +5 all-spell staff: fracture, chaos spam, abyss loop, suffix loop (https://mobalytics.gg/poe-2/profile/animeprincess/guides/1-0-mirror-tier-caster-staff-crafting-guide-5-all-spells)",
+       "on_success": "원하는 품질에서 멈춤",
+       "on_fail": "타락함 → 옵션은 남지만 더 제작할 수 없음",
+       "possible_losses": "옵션은 안 지워지고, 타락하면 제작이 끝남"
       },
       {
        "do": "신성한 오브·축성 마무리: 신성한 오브로 수치를 올려요. 분열된 줄은 안 바뀌어요.",
@@ -11039,6 +11813,15 @@
      "chaos": "Chaos Orb",
      "bone": "Ancient Jawbone",
      "mark": "Sovereign Iron"
+    },
+    "blocked": {
+     "Ashen Staff": "꼭 필요한 옵션이 이 베이스엔 안 붙어요: 모든 냉기 주문 스킬 레벨 +5",
+     "Druidic Staff": "꼭 필요한 옵션이 이 베이스엔 안 붙어요: 모든 냉기 주문 스킬 레벨 +5",
+     "Paralysing Staff": "꼭 필요한 옵션이 이 베이스엔 안 붙어요: 모든 냉기 주문 스킬 레벨 +5",
+     "Pyrophyte Staff": "꼭 필요한 옵션이 이 베이스엔 안 붙어요: 모든 냉기 주문 스킬 레벨 +5",
+     "Reaping Staff": "꼭 필요한 옵션이 이 베이스엔 안 붙어요: 모든 냉기 주문 스킬 레벨 +5",
+     "Rending Staff": "꼭 필요한 옵션이 이 베이스엔 안 붙어요: 모든 냉기 주문 스킬 레벨 +5",
+     "Voltaic Staff": "꼭 필요한 옵션이 이 베이스엔 안 붙어요: 모든 냉기 주문 스킬 레벨 +5"
     }
    }
   },
@@ -11277,6 +12060,21 @@
        "rule_status": "guide",
        "source": "Levelling minion sceptre: Sanguar Resin on minion levels, Crimson Iron on the junk, one reforge (https://poexile.com/factions/guide/reforging/)",
        "on_success": "끝"
+      },
+      {
+       "do": "(고자본, 선택) 모든 제작이 끝난 뒤 바알 주입기로 품질 한도를 넘겨요(최대 +10%).",
+       "use": [
+        "x101_vaal_blacksmith_s_infuser"
+       ],
+       "omen": [],
+       "status": "luck",
+       "template": "T17_quality_sockets",
+       "op": "optional",
+       "rule_status": "guide",
+       "source": "Levelling minion sceptre: Sanguar Resin on minion levels, Crimson Iron on the junk, one reforge (https://poexile.com/factions/guide/reforging/)",
+       "on_success": "원하는 품질에서 멈춤",
+       "on_fail": "타락함 → 옵션은 남지만 더 제작할 수 없음",
+       "possible_losses": "옵션은 안 지워지고, 타락하면 제작이 끝남"
       }
      ]
     }
@@ -11354,7 +12152,8 @@
      "chaos": "Chaos Orb",
      "bone": "Preserved Jawbone",
      "mark": "Sanguine Iron"
-    }
+    },
+    "blocked": {}
    }
   },
   {
@@ -11620,6 +12419,21 @@
        "on_success": "끝"
       },
       {
+       "do": "(고자본, 선택) 모든 제작이 끝난 뒤 바알 주입기로 품질 한도를 넘겨요(최대 +10%).",
+       "use": [
+        "x101_vaal_blacksmith_s_infuser"
+       ],
+       "omen": [],
+       "status": "luck",
+       "template": "T17_quality_sockets",
+       "op": "optional",
+       "rule_status": "guide",
+       "source": "Warlord Cuirass from fifteen bases (Arkk), about 5 Divine for all (https://poexile.com/crafting/methods/warlord-cuirass-three-resistances/)",
+       "on_success": "원하는 품질에서 멈춤",
+       "on_fail": "타락함 → 옵션은 남지만 더 제작할 수 없음",
+       "possible_losses": "옵션은 안 지워지고, 타락하면 제작이 끝남"
+      },
+      {
        "do": "신성한 오브·축성 마무리: 신성한 오브로 수치를 올려요. 분열된 줄은 안 바뀌어요.",
        "use": [
         "divine"
@@ -11780,6 +12594,23 @@
      "essence": "Greater Essence of the Body",
      "essence_ko": "상위 육신의 에센스",
      "essence_gives": "생명력 최대치 +(120-139)"
+    },
+    "blocked": {
+     "Garment": "꼭 필요한 옵션이 이 베이스엔 안 붙어요: 방어 수치 증가 %(베이스 종류에 맞는 것)",
+     "Golden Mantle": "꼭 필요한 옵션이 이 베이스엔 안 붙어요: 방어 수치 증가 %(베이스 종류에 맞는 것)",
+     "Golden Plate": "꼭 필요한 옵션이 이 베이스엔 안 붙어요: 방어 수치 증가 %(베이스 종류에 맞는 것)",
+     "Grand Regalia": "꼭 필요한 옵션이 이 베이스엔 안 붙어요: 방어 수치 증가 %(베이스 종류에 맞는 것)",
+     "Grasping Mail": "꼭 필요한 옵션이 이 베이스엔 안 붙어요: 방어 수치 증가 %(베이스 종류에 맞는 것)",
+     "Runefather's Grasping Mail": "꼭 필요한 옵션이 이 베이스엔 안 붙어요: 방어 수치 증가 %(베이스 종류에 맞는 것)",
+     "Runeforged Garment": "꼭 필요한 옵션이 이 베이스엔 안 붙어요: 방어 수치 증가 %(베이스 종류에 맞는 것)",
+     "Runeforged Grand Regalia": "꼭 필요한 옵션이 이 베이스엔 안 붙어요: 방어 수치 증가 %(베이스 종류에 맞는 것)",
+     "Runeforged Grasping Mail": "꼭 필요한 옵션이 이 베이스엔 안 붙어요: 방어 수치 증가 %(베이스 종류에 맞는 것)",
+     "Runeforged Sacrificial Regalia": "꼭 필요한 옵션이 이 베이스엔 안 붙어요: 방어 수치 증가 %(베이스 종류에 맞는 것)",
+     "Runemastered Garment": "꼭 필요한 옵션이 이 베이스엔 안 붙어요: 방어 수치 증가 %(베이스 종류에 맞는 것)",
+     "Runemastered Grand Regalia": "꼭 필요한 옵션이 이 베이스엔 안 붙어요: 방어 수치 증가 %(베이스 종류에 맞는 것)",
+     "Runemastered Grasping Mail": "꼭 필요한 옵션이 이 베이스엔 안 붙어요: 방어 수치 증가 %(베이스 종류에 맞는 것)",
+     "Runemastered Sacrificial Regalia": "꼭 필요한 옵션이 이 베이스엔 안 붙어요: 방어 수치 증가 %(베이스 종류에 맞는 것)",
+     "Sacrificial Regalia": "꼭 필요한 옵션이 이 베이스엔 안 붙어요: 방어 수치 증가 %(베이스 종류에 맞는 것)"
     }
    }
   },
@@ -12046,6 +12877,21 @@
        "on_success": "끝"
       },
       {
+       "do": "(고자본, 선택) 모든 제작이 끝난 뒤 바알 주입기로 품질 한도를 넘겨요(최대 +10%).",
+       "use": [
+        "x101_vaal_blacksmith_s_infuser"
+       ],
+       "omen": [],
+       "status": "luck",
+       "template": "T17_quality_sockets",
+       "op": "optional",
+       "rule_status": "guide",
+       "source": "Warlord Cuirass from fifteen bases (Arkk), about 5 Divine for all (https://poexile.com/crafting/methods/warlord-cuirass-three-resistances/)",
+       "on_success": "원하는 품질에서 멈춤",
+       "on_fail": "타락함 → 옵션은 남지만 더 제작할 수 없음",
+       "possible_losses": "옵션은 안 지워지고, 타락하면 제작이 끝남"
+      },
+      {
        "do": "신성한 오브·축성 마무리: 신성한 오브로 수치를 올려요. 분열된 줄은 안 바뀌어요.",
        "use": [
         "divine"
@@ -12220,6 +13066,23 @@
      "essence": "Greater Essence of the Infinite",
      "essence_ko": "상위 무한의 에센스",
      "essence_gives": "힘, 민첩 또는 지능 +(25-27)"
+    },
+    "blocked": {
+     "Garment": "꼭 필요한 옵션이 이 베이스엔 안 붙어요: 방어 수치 증가 %(베이스 종류에 맞는 것), 방어 수치 추가, 방어 수치 추가+증가(하이브리드)",
+     "Golden Mantle": "꼭 필요한 옵션이 이 베이스엔 안 붙어요: 방어 수치 증가 %(베이스 종류에 맞는 것), 방어 수치 추가, 방어 수치 추가+증가(하이브리드)",
+     "Golden Plate": "꼭 필요한 옵션이 이 베이스엔 안 붙어요: 방어 수치 증가 %(베이스 종류에 맞는 것), 방어 수치 추가, 방어 수치 추가+증가(하이브리드)",
+     "Grand Regalia": "꼭 필요한 옵션이 이 베이스엔 안 붙어요: 방어 수치 증가 %(베이스 종류에 맞는 것), 방어 수치 추가, 방어 수치 추가+증가(하이브리드)",
+     "Grasping Mail": "꼭 필요한 옵션이 이 베이스엔 안 붙어요: 방어 수치 증가 %(베이스 종류에 맞는 것), 방어 수치 추가, 방어 수치 추가+증가(하이브리드)",
+     "Runefather's Grasping Mail": "꼭 필요한 옵션이 이 베이스엔 안 붙어요: 방어 수치 증가 %(베이스 종류에 맞는 것), 방어 수치 추가, 방어 수치 추가+증가(하이브리드)",
+     "Runeforged Garment": "꼭 필요한 옵션이 이 베이스엔 안 붙어요: 방어 수치 증가 %(베이스 종류에 맞는 것), 방어 수치 추가, 방어 수치 추가+증가(하이브리드)",
+     "Runeforged Grand Regalia": "꼭 필요한 옵션이 이 베이스엔 안 붙어요: 방어 수치 증가 %(베이스 종류에 맞는 것), 방어 수치 추가, 방어 수치 추가+증가(하이브리드)",
+     "Runeforged Grasping Mail": "꼭 필요한 옵션이 이 베이스엔 안 붙어요: 방어 수치 증가 %(베이스 종류에 맞는 것), 방어 수치 추가, 방어 수치 추가+증가(하이브리드)",
+     "Runeforged Sacrificial Regalia": "꼭 필요한 옵션이 이 베이스엔 안 붙어요: 방어 수치 증가 %(베이스 종류에 맞는 것), 방어 수치 추가, 방어 수치 추가+증가(하이브리드)",
+     "Runemastered Garment": "꼭 필요한 옵션이 이 베이스엔 안 붙어요: 방어 수치 증가 %(베이스 종류에 맞는 것), 방어 수치 추가, 방어 수치 추가+증가(하이브리드)",
+     "Runemastered Grand Regalia": "꼭 필요한 옵션이 이 베이스엔 안 붙어요: 방어 수치 증가 %(베이스 종류에 맞는 것), 방어 수치 추가, 방어 수치 추가+증가(하이브리드)",
+     "Runemastered Grasping Mail": "꼭 필요한 옵션이 이 베이스엔 안 붙어요: 방어 수치 증가 %(베이스 종류에 맞는 것), 방어 수치 추가, 방어 수치 추가+증가(하이브리드)",
+     "Runemastered Sacrificial Regalia": "꼭 필요한 옵션이 이 베이스엔 안 붙어요: 방어 수치 증가 %(베이스 종류에 맞는 것), 방어 수치 추가, 방어 수치 추가+증가(하이브리드)",
+     "Sacrificial Regalia": "꼭 필요한 옵션이 이 베이스엔 안 붙어요: 방어 수치 증가 %(베이스 종류에 맞는 것), 방어 수치 추가, 방어 수치 추가+증가(하이브리드)"
     }
    }
   },
@@ -12462,6 +13325,21 @@
        "rule_status": "guide",
        "source": "Two-socket armour/life/resistance helmet for maps (Arkk) (https://poexile.com/crafting/methods/armour-helmet-early-maps/) / Energy shield + rarity helmets made in volume to sell (Fre drik) (https://poexile.com/crafting/methods/energy-shield-helmets-for-profit/)",
        "on_success": "끝"
+      },
+      {
+       "do": "(고자본, 선택) 모든 제작이 끝난 뒤 바알 주입기로 품질 한도를 넘겨요(최대 +10%).",
+       "use": [
+        "x101_vaal_blacksmith_s_infuser"
+       ],
+       "omen": [],
+       "status": "luck",
+       "template": "T17_quality_sockets",
+       "op": "optional",
+       "rule_status": "guide",
+       "source": "Two-socket armour/life/resistance helmet for maps (Arkk) (https://poexile.com/crafting/methods/armour-helmet-early-maps/) / Energy shield + rarity helmets made in volume to sell (Fre drik) (https://poexile.com/crafting/methods/energy-shield-helmets-for-profit/)",
+       "on_success": "원하는 품질에서 멈춤",
+       "on_fail": "타락함 → 옵션은 남지만 더 제작할 수 없음",
+       "possible_losses": "옵션은 안 지워지고, 타락하면 제작이 끝남"
       }
      ]
     }
@@ -12568,6 +13446,13 @@
      "essence": "Greater Essence of the Body",
      "essence_ko": "상위 육신의 에센스",
      "essence_gives": "생명력 최대치 +(120-139)"
+    },
+    "blocked": {
+     "Golden Visage": "꼭 필요한 옵션이 이 베이스엔 안 붙어요: 방어 수치 증가 %(베이스 종류에 맞는 것)",
+     "Golden Wreath": "꼭 필요한 옵션이 이 베이스엔 안 붙어요: 방어 수치 증가 %(베이스 종류에 맞는 것)",
+     "Grand Visage": "꼭 필요한 옵션이 이 베이스엔 안 붙어요: 방어 수치 증가 %(베이스 종류에 맞는 것)",
+     "Runeforged Grand Visage": "꼭 필요한 옵션이 이 베이스엔 안 붙어요: 방어 수치 증가 %(베이스 종류에 맞는 것)",
+     "Runemastered Grand Visage": "꼭 필요한 옵션이 이 베이스엔 안 붙어요: 방어 수치 증가 %(베이스 종류에 맞는 것)"
     }
    }
   },
@@ -12810,6 +13695,21 @@
        "rule_status": "guide",
        "source": "Energy shield + rarity helmets made in volume to sell (Fre drik) (https://poexile.com/crafting/methods/energy-shield-helmets-for-profit/)",
        "on_success": "끝"
+      },
+      {
+       "do": "(고자본, 선택) 모든 제작이 끝난 뒤 바알 주입기로 품질 한도를 넘겨요(최대 +10%).",
+       "use": [
+        "x101_vaal_blacksmith_s_infuser"
+       ],
+       "omen": [],
+       "status": "luck",
+       "template": "T17_quality_sockets",
+       "op": "optional",
+       "rule_status": "guide",
+       "source": "Energy shield + rarity helmets made in volume to sell (Fre drik) (https://poexile.com/crafting/methods/energy-shield-helmets-for-profit/)",
+       "on_success": "원하는 품질에서 멈춤",
+       "on_fail": "타락함 → 옵션은 남지만 더 제작할 수 없음",
+       "possible_losses": "옵션은 안 지워지고, 타락하면 제작이 끝남"
       }
      ]
     }
@@ -12903,7 +13803,8 @@
      "essence": "Greater Essence of Opulence",
      "essence_ko": "상위 풍요의 에센스",
      "essence_gives": "발견하는 아이템 희귀도 (15-18)% 증가"
-    }
+    },
+    "blocked": {}
    }
   },
   {
@@ -13145,6 +14046,21 @@
        "rule_status": "guide",
        "source": "Energy shield + rarity helmets made in volume to sell (Fre drik) (https://poexile.com/crafting/methods/energy-shield-helmets-for-profit/)",
        "on_success": "끝"
+      },
+      {
+       "do": "(고자본, 선택) 모든 제작이 끝난 뒤 바알 주입기로 품질 한도를 넘겨요(최대 +10%).",
+       "use": [
+        "x101_vaal_blacksmith_s_infuser"
+       ],
+       "omen": [],
+       "status": "luck",
+       "template": "T17_quality_sockets",
+       "op": "optional",
+       "rule_status": "guide",
+       "source": "Energy shield + rarity helmets made in volume to sell (Fre drik) (https://poexile.com/crafting/methods/energy-shield-helmets-for-profit/)",
+       "on_success": "원하는 품질에서 멈춤",
+       "on_fail": "타락함 → 옵션은 남지만 더 제작할 수 없음",
+       "possible_losses": "옵션은 안 지워지고, 타락하면 제작이 끝남"
       }
      ]
     }
@@ -13245,6 +14161,13 @@
      "essence": "Greater Essence of the Infinite",
      "essence_ko": "상위 무한의 에센스",
      "essence_gives": "힘, 민첩 또는 지능 +(25-27)"
+    },
+    "blocked": {
+     "Golden Visage": "꼭 필요한 옵션이 이 베이스엔 안 붙어요: 방어 수치 증가 %(베이스 종류에 맞는 것)",
+     "Golden Wreath": "꼭 필요한 옵션이 이 베이스엔 안 붙어요: 방어 수치 증가 %(베이스 종류에 맞는 것)",
+     "Grand Visage": "꼭 필요한 옵션이 이 베이스엔 안 붙어요: 방어 수치 증가 %(베이스 종류에 맞는 것)",
+     "Runeforged Grand Visage": "꼭 필요한 옵션이 이 베이스엔 안 붙어요: 방어 수치 증가 %(베이스 종류에 맞는 것)",
+     "Runemastered Grand Visage": "꼭 필요한 옵션이 이 베이스엔 안 붙어요: 방어 수치 증가 %(베이스 종류에 맞는 것)"
     }
    }
   },
@@ -13484,6 +14407,21 @@
        "rule_status": "guide",
        "source": "Melee gloves from an item level 35 base: essence, three upgrading marks, reforge, alloys (https://gall.dcinside.com/mgallery/board/view/?id=pathofexile&no=1339354)",
        "on_success": "끝"
+      },
+      {
+       "do": "(고자본, 선택) 모든 제작이 끝난 뒤 바알 주입기로 품질 한도를 넘겨요(최대 +10%).",
+       "use": [
+        "x101_vaal_blacksmith_s_infuser"
+       ],
+       "omen": [],
+       "status": "luck",
+       "template": "T17_quality_sockets",
+       "op": "optional",
+       "rule_status": "guide",
+       "source": "Melee gloves from an item level 35 base: essence, three upgrading marks, reforge, alloys (https://gall.dcinside.com/mgallery/board/view/?id=pathofexile&no=1339354)",
+       "on_success": "원하는 품질에서 멈춤",
+       "on_fail": "타락함 → 옵션은 남지만 더 제작할 수 없음",
+       "possible_losses": "옵션은 안 지워지고, 타락하면 제작이 끝남"
       }
      ]
     }
@@ -13568,7 +14506,8 @@
      "chaos": "Chaos Orb",
      "bone": "Preserved Rib",
      "mark": "Incurable Hide"
-    }
+    },
+    "blocked": {}
    }
   },
   {
@@ -13834,6 +14773,21 @@
        "on_success": "끝"
       },
       {
+       "do": "(고자본, 선택) 모든 제작이 끝난 뒤 바알 주입기로 품질 한도를 넘겨요(최대 +10%).",
+       "use": [
+        "x101_vaal_blacksmith_s_infuser"
+       ],
+       "omen": [],
+       "status": "luck",
+       "template": "T17_quality_sockets",
+       "op": "optional",
+       "rule_status": "guide",
+       "source": "423 ES, 35% movement speed, two resistances, 60% augment effect (Rogue Monk) (https://poexile.com/crafting/methods/energy-shield-boots-with-horror/) / Double-fracture boots A: ES + rarity fractured, 30% speed from Hysteria (https://gall.dcinside.com/mgallery/board/view/?id=pathofexile&no=1341314) / Two-socket armour/life boots, movement speed added last (Arkk) (https://poexile.com/crafting/methods/armour-boots-with-hysteria/) / Self-made boots: bloodmark + 2 hides, annul twice, chaos the prefix, Horror essence, desecrate (https://gall.dcinside.com/mgallery/board/view/?id=pathofexile&no=1342561)",
+       "on_success": "원하는 품질에서 멈춤",
+       "on_fail": "타락함 → 옵션은 남지만 더 제작할 수 없음",
+       "possible_losses": "옵션은 안 지워지고, 타락하면 제작이 끝남"
+      },
+      {
        "do": "신성한 오브·축성 마무리: 신성한 오브로 수치를 올려요. 분열된 줄은 안 바뀌어요.",
        "use": [
         "divine"
@@ -14012,6 +14966,13 @@
      "essence": "Greater Essence of the Infinite",
      "essence_ko": "상위 무한의 에센스",
      "essence_gives": "힘, 민첩 또는 지능 +(25-27)"
+    },
+    "blocked": {
+     "Golden Caligae": "꼭 필요한 옵션이 이 베이스엔 안 붙어요: 방어 수치 증가 %(베이스 종류에 맞는 것)",
+     "Golden Greaves": "꼭 필요한 옵션이 이 베이스엔 안 붙어요: 방어 수치 증가 %(베이스 종류에 맞는 것)",
+     "Grand Cuisses": "꼭 필요한 옵션이 이 베이스엔 안 붙어요: 방어 수치 증가 %(베이스 종류에 맞는 것)",
+     "Runeforged Grand Cuisses": "꼭 필요한 옵션이 이 베이스엔 안 붙어요: 방어 수치 증가 %(베이스 종류에 맞는 것)",
+     "Runemastered Grand Cuisses": "꼭 필요한 옵션이 이 베이스엔 안 붙어요: 방어 수치 증가 %(베이스 종류에 맞는 것)"
     }
    }
   },
@@ -14202,6 +15163,36 @@
        "possible_losses": "그 한 줄"
       },
       {
+       "do": "빈칸 채우기 + 마지막 칸 예약: 마지막에 쓸 칸(훼손 옵션이 붙을 쪽)을 먼저 정하고 그 쪽 1칸을 비워 둬요. 그 쪽이 이미 꽉 찼으면 반대쪽 1칸을 비워요. 다음이 분열의 오브(「분열의 오브로 핵심 옵션 잠그기」)면 옵션 4개에서 멈춰요.",
+       "use": [],
+       "omen": [],
+       "status": "confirmed_if",
+       "template": "T04_exalt_fill_reserve",
+       "op": "reserve",
+       "rule_status": "game_text",
+       "source": "Double-fracture boots B: 35% movement speed + rarity fractured (https://gall.dcinside.com/mgallery/board/view/?id=pathofexile&no=1341314) / Double-fracture endgame ES boots: 8 bases, block bad mods, mark 1 prefix + 1 suffix (https://gall.dcinside.com/mgallery/board/view/?id=pathofexile&no=1341314) / 35% speed ES boots with Horror, Flux and Masterwork Runes (https://news.17173.com/content/12232026/110311255.shtml)",
+       "on_success": "예약 칸 말고 빈칸이 있으면 2단계",
+       "on_fail": "예약 칸만 남음 → 엑잘을 쓰지 말고 바로 훼손(「훼손으로 마지막 칸 채우기」)"
+      },
+      {
+       "do": "채울 쪽을 징조로 고정하고 완벽한 엑잘티드 오브를 써요. 두 칸을 채울 땐 상위 찬미의 징조로 한 번에.",
+       "use": [
+        "perfect_exalt"
+       ],
+       "omen": [
+        "omen_sinistral_exalt",
+        "omen_dextral_exalt",
+        "omen_greater_exalt"
+       ],
+       "status": "confirmed_if",
+       "template": "T04_exalt_fill_reserve",
+       "op": "exalt_fill",
+       "rule_status": "game_text",
+       "source": "Double-fracture boots B: 35% movement speed + rarity fractured (https://gall.dcinside.com/mgallery/board/view/?id=pathofexile&no=1341314) / Double-fracture endgame ES boots: 8 bases, block bad mods, mark 1 prefix + 1 suffix (https://gall.dcinside.com/mgallery/board/view/?id=pathofexile&no=1341314) / 35% speed ES boots with Horror, Flux and Masterwork Runes (https://news.17173.com/content/12232026/110311255.shtml)",
+       "on_success": "목표 옵션이면 반복",
+       "on_fail": "쓸모없는 옵션 → 「한쪽만 고치기(말소·절사·소멸)」로 그 쪽만 다시. 아직 분열 옵션이 없고 분열의 오브를 쓸 계획도 없으면 「제련의 징표로 꽝 옵션 한꺼번에 바꾸기」으로 징표 표시. 예약 칸은 그대로"
+      },
+      {
        "do": "한쪽만 고치기(말소·절사·소멸): 지울 줄의 쪽과 옵션 레벨을 적어요. 지울 줄이 전체에서 레벨이 가장 낮은 단 하나면 절사가 안전해요.",
        "use": [],
        "omen": [],
@@ -14232,6 +15223,43 @@
        "on_success": "목표면 끝",
        "on_fail": "또 꽝 → 새로 붙은 줄이 다시 최저 레벨인지 확인하고 반복",
        "possible_losses": "옵션 레벨이 가장 낮은 줄(같은 레벨이면 그중 무작위)"
+      },
+      {
+       "do": "2B. 좌/우측 말소의 징조 + 카오스 오브: 고른 쪽에서만 지워요. 새 줄은 빈칸이 있으면 반대쪽에도 붙을 수 있으니 양쪽이 꽉 찼을 때 써요.",
+       "use": [
+        "chaos"
+       ],
+       "omen": [
+        "omen_sinistral_erasure",
+        "omen_dextral_erasure"
+       ],
+       "status": "confirmed_if",
+       "template": "T08_side_repair",
+       "op": "repair",
+       "rule_status": "official",
+       "source": "Double-fracture boots B: 35% movement speed + rarity fractured (https://gall.dcinside.com/mgallery/board/view/?id=pathofexile&no=1341314) / Double-fracture endgame ES boots: 8 bases, block bad mods, mark 1 prefix + 1 suffix (https://gall.dcinside.com/mgallery/board/view/?id=pathofexile&no=1341314) / 35% speed ES boots with Horror, Flux and Masterwork Runes (https://news.17173.com/content/12232026/110311255.shtml)",
+       "on_success": "목표면 끝",
+       "on_fail": "좋은 줄이 지워짐 → 그 쪽 목표 수를 다시 세고 예산 확인",
+       "possible_losses": "고른 쪽 옵션 1개 무작위"
+      },
+      {
+       "do": "2C. 좌/우측 소멸 징조 + 소멸의 오브로 지운 뒤 「빈칸 채우기 + 마지막 칸 예약」로 다시 붙여요. 새 옵션 등급을 완벽한 엑잘로 고를 수 있어요.",
+       "use": [
+        "annul",
+        "perfect_exalt"
+       ],
+       "omen": [
+        "omen_sinistral_annul",
+        "omen_dextral_annul"
+       ],
+       "status": "confirmed_if",
+       "template": "T08_side_repair",
+       "op": "repair",
+       "rule_status": "official",
+       "source": "Double-fracture boots B: 35% movement speed + rarity fractured (https://gall.dcinside.com/mgallery/board/view/?id=pathofexile&no=1341314) / Double-fracture endgame ES boots: 8 bases, block bad mods, mark 1 prefix + 1 suffix (https://gall.dcinside.com/mgallery/board/view/?id=pathofexile&no=1341314) / 35% speed ES boots with Horror, Flux and Masterwork Runes (https://news.17173.com/content/12232026/110311255.shtml)",
+       "on_success": "「빈칸 채우기 + 마지막 칸 예약」로",
+       "on_fail": "좋은 줄이 지워짐 → 그 줄은 「빈칸 채우기 + 마지막 칸 예약」로 다시. 같은 쪽에 좋은 줄이 둘 이상 남아 있으면 더 지우지 말고 값을 비교",
+       "possible_losses": "고른 쪽 옵션 1개 무작위"
       },
       {
        "do": "훼손으로 마지막 칸 채우기: 붙일 쪽을 강령술 징조로 고정해요. 무기·장신구면 원하는 군주의 징조도 같이 켜요. 방어구에는 군주 징조가 안 들어요.",
@@ -14336,6 +15364,21 @@
        "rule_status": "guide",
        "source": "Double-fracture boots B: 35% movement speed + rarity fractured (https://gall.dcinside.com/mgallery/board/view/?id=pathofexile&no=1341314) / Double-fracture endgame ES boots: 8 bases, block bad mods, mark 1 prefix + 1 suffix (https://gall.dcinside.com/mgallery/board/view/?id=pathofexile&no=1341314) / 35% speed ES boots with Horror, Flux and Masterwork Runes (https://news.17173.com/content/12232026/110311255.shtml)",
        "on_success": "끝"
+      },
+      {
+       "do": "(고자본, 선택) 모든 제작이 끝난 뒤 바알 주입기로 품질 한도를 넘겨요(최대 +10%).",
+       "use": [
+        "x101_vaal_blacksmith_s_infuser"
+       ],
+       "omen": [],
+       "status": "luck",
+       "template": "T17_quality_sockets",
+       "op": "optional",
+       "rule_status": "guide",
+       "source": "Double-fracture boots B: 35% movement speed + rarity fractured (https://gall.dcinside.com/mgallery/board/view/?id=pathofexile&no=1341314) / Double-fracture endgame ES boots: 8 bases, block bad mods, mark 1 prefix + 1 suffix (https://gall.dcinside.com/mgallery/board/view/?id=pathofexile&no=1341314) / 35% speed ES boots with Horror, Flux and Masterwork Runes (https://news.17173.com/content/12232026/110311255.shtml)",
+       "on_success": "원하는 품질에서 멈춤",
+       "on_fail": "타락함 → 옵션은 남지만 더 제작할 수 없음",
+       "possible_losses": "옵션은 안 지워지고, 타락하면 제작이 끝남"
       },
       {
        "do": "신성한 오브·축성 마무리: 신성한 오브로 수치를 올려요. 분열된 줄은 안 바뀌어요.",
@@ -14517,6 +15560,13 @@
      "chaos": "Chaos Orb",
      "bone": "Ancient Rib",
      "mark": "Undying Hide"
+    },
+    "blocked": {
+     "Golden Caligae": "꼭 필요한 옵션이 이 베이스엔 안 붙어요: 방어 수치 증가 %(베이스 종류에 맞는 것)",
+     "Golden Greaves": "꼭 필요한 옵션이 이 베이스엔 안 붙어요: 방어 수치 증가 %(베이스 종류에 맞는 것)",
+     "Grand Cuisses": "꼭 필요한 옵션이 이 베이스엔 안 붙어요: 방어 수치 증가 %(베이스 종류에 맞는 것)",
+     "Runeforged Grand Cuisses": "꼭 필요한 옵션이 이 베이스엔 안 붙어요: 방어 수치 증가 %(베이스 종류에 맞는 것)",
+     "Runemastered Grand Cuisses": "꼭 필요한 옵션이 이 베이스엔 안 붙어요: 방어 수치 증가 %(베이스 종류에 맞는 것)"
     }
    }
   },
@@ -14783,6 +15833,21 @@
        "on_success": "끝"
       },
       {
+       "do": "(고자본, 선택) 모든 제작이 끝난 뒤 바알 주입기로 품질 한도를 넘겨요(최대 +10%).",
+       "use": [
+        "x101_vaal_blacksmith_s_infuser"
+       ],
+       "omen": [],
+       "status": "luck",
+       "template": "T17_quality_sockets",
+       "op": "optional",
+       "rule_status": "guide",
+       "source": "Double-fracture boots A: ES + rarity fractured, 30% speed from Hysteria (https://gall.dcinside.com/mgallery/board/view/?id=pathofexile&no=1341314)",
+       "on_success": "원하는 품질에서 멈춤",
+       "on_fail": "타락함 → 옵션은 남지만 더 제작할 수 없음",
+       "possible_losses": "옵션은 안 지워지고, 타락하면 제작이 끝남"
+      },
+      {
        "do": "신성한 오브·축성 마무리: 신성한 오브로 수치를 올려요. 분열된 줄은 안 바뀌어요.",
        "use": [
         "divine"
@@ -14936,7 +16001,8 @@
      "essence": "Greater Essence of Opulence",
      "essence_ko": "상위 풍요의 에센스",
      "essence_gives": "발견하는 아이템 희귀도 (15-18)% 증가"
-    }
+    },
+    "blocked": {}
    }
   },
   {
@@ -15126,6 +16192,36 @@
        "possible_losses": "그 한 줄"
       },
       {
+       "do": "빈칸 채우기 + 마지막 칸 예약: 마지막에 쓸 칸(훼손 옵션이 붙을 쪽)을 먼저 정하고 그 쪽 1칸을 비워 둬요. 그 쪽이 이미 꽉 찼으면 반대쪽 1칸을 비워요. 다음이 분열의 오브(「분열의 오브로 핵심 옵션 잠그기」)면 옵션 4개에서 멈춰요.",
+       "use": [],
+       "omen": [],
+       "status": "confirmed_if",
+       "template": "T04_exalt_fill_reserve",
+       "op": "reserve",
+       "rule_status": "game_text",
+       "source": "Double-fracture boots B: 35% movement speed + rarity fractured (https://gall.dcinside.com/mgallery/board/view/?id=pathofexile&no=1341314) / Double-fracture endgame ES boots: 8 bases, block bad mods, mark 1 prefix + 1 suffix (https://gall.dcinside.com/mgallery/board/view/?id=pathofexile&no=1341314)",
+       "on_success": "예약 칸 말고 빈칸이 있으면 2단계",
+       "on_fail": "예약 칸만 남음 → 엑잘을 쓰지 말고 바로 훼손(「훼손으로 마지막 칸 채우기」)"
+      },
+      {
+       "do": "채울 쪽을 징조로 고정하고 완벽한 엑잘티드 오브를 써요. 두 칸을 채울 땐 상위 찬미의 징조로 한 번에.",
+       "use": [
+        "perfect_exalt"
+       ],
+       "omen": [
+        "omen_sinistral_exalt",
+        "omen_dextral_exalt",
+        "omen_greater_exalt"
+       ],
+       "status": "confirmed_if",
+       "template": "T04_exalt_fill_reserve",
+       "op": "exalt_fill",
+       "rule_status": "game_text",
+       "source": "Double-fracture boots B: 35% movement speed + rarity fractured (https://gall.dcinside.com/mgallery/board/view/?id=pathofexile&no=1341314) / Double-fracture endgame ES boots: 8 bases, block bad mods, mark 1 prefix + 1 suffix (https://gall.dcinside.com/mgallery/board/view/?id=pathofexile&no=1341314)",
+       "on_success": "목표 옵션이면 반복",
+       "on_fail": "쓸모없는 옵션 → 「한쪽만 고치기(말소·절사·소멸)」로 그 쪽만 다시. 아직 분열 옵션이 없고 분열의 오브를 쓸 계획도 없으면 「제련의 징표로 꽝 옵션 한꺼번에 바꾸기」으로 징표 표시. 예약 칸은 그대로"
+      },
+      {
        "do": "한쪽만 고치기(말소·절사·소멸): 지울 줄의 쪽과 옵션 레벨을 적어요. 지울 줄이 전체에서 레벨이 가장 낮은 단 하나면 절사가 안전해요.",
        "use": [],
        "omen": [],
@@ -15156,6 +16252,43 @@
        "on_success": "목표면 끝",
        "on_fail": "또 꽝 → 새로 붙은 줄이 다시 최저 레벨인지 확인하고 반복",
        "possible_losses": "옵션 레벨이 가장 낮은 줄(같은 레벨이면 그중 무작위)"
+      },
+      {
+       "do": "2B. 좌/우측 말소의 징조 + 카오스 오브: 고른 쪽에서만 지워요. 새 줄은 빈칸이 있으면 반대쪽에도 붙을 수 있으니 양쪽이 꽉 찼을 때 써요.",
+       "use": [
+        "chaos"
+       ],
+       "omen": [
+        "omen_sinistral_erasure",
+        "omen_dextral_erasure"
+       ],
+       "status": "confirmed_if",
+       "template": "T08_side_repair",
+       "op": "repair",
+       "rule_status": "official",
+       "source": "Double-fracture boots B: 35% movement speed + rarity fractured (https://gall.dcinside.com/mgallery/board/view/?id=pathofexile&no=1341314) / Double-fracture endgame ES boots: 8 bases, block bad mods, mark 1 prefix + 1 suffix (https://gall.dcinside.com/mgallery/board/view/?id=pathofexile&no=1341314)",
+       "on_success": "목표면 끝",
+       "on_fail": "좋은 줄이 지워짐 → 그 쪽 목표 수를 다시 세고 예산 확인",
+       "possible_losses": "고른 쪽 옵션 1개 무작위"
+      },
+      {
+       "do": "2C. 좌/우측 소멸 징조 + 소멸의 오브로 지운 뒤 「빈칸 채우기 + 마지막 칸 예약」로 다시 붙여요. 새 옵션 등급을 완벽한 엑잘로 고를 수 있어요.",
+       "use": [
+        "annul",
+        "perfect_exalt"
+       ],
+       "omen": [
+        "omen_sinistral_annul",
+        "omen_dextral_annul"
+       ],
+       "status": "confirmed_if",
+       "template": "T08_side_repair",
+       "op": "repair",
+       "rule_status": "official",
+       "source": "Double-fracture boots B: 35% movement speed + rarity fractured (https://gall.dcinside.com/mgallery/board/view/?id=pathofexile&no=1341314) / Double-fracture endgame ES boots: 8 bases, block bad mods, mark 1 prefix + 1 suffix (https://gall.dcinside.com/mgallery/board/view/?id=pathofexile&no=1341314)",
+       "on_success": "「빈칸 채우기 + 마지막 칸 예약」로",
+       "on_fail": "좋은 줄이 지워짐 → 그 줄은 「빈칸 채우기 + 마지막 칸 예약」로 다시. 같은 쪽에 좋은 줄이 둘 이상 남아 있으면 더 지우지 말고 값을 비교",
+       "possible_losses": "고른 쪽 옵션 1개 무작위"
       },
       {
        "do": "훼손으로 마지막 칸 채우기: 붙일 쪽을 강령술 징조로 고정해요. 무기·장신구면 원하는 군주의 징조도 같이 켜요. 방어구에는 군주 징조가 안 들어요.",
@@ -15260,6 +16393,21 @@
        "rule_status": "guide",
        "source": "Double-fracture boots B: 35% movement speed + rarity fractured (https://gall.dcinside.com/mgallery/board/view/?id=pathofexile&no=1341314) / Double-fracture endgame ES boots: 8 bases, block bad mods, mark 1 prefix + 1 suffix (https://gall.dcinside.com/mgallery/board/view/?id=pathofexile&no=1341314)",
        "on_success": "끝"
+      },
+      {
+       "do": "(고자본, 선택) 모든 제작이 끝난 뒤 바알 주입기로 품질 한도를 넘겨요(최대 +10%).",
+       "use": [
+        "x101_vaal_blacksmith_s_infuser"
+       ],
+       "omen": [],
+       "status": "luck",
+       "template": "T17_quality_sockets",
+       "op": "optional",
+       "rule_status": "guide",
+       "source": "Double-fracture boots B: 35% movement speed + rarity fractured (https://gall.dcinside.com/mgallery/board/view/?id=pathofexile&no=1341314) / Double-fracture endgame ES boots: 8 bases, block bad mods, mark 1 prefix + 1 suffix (https://gall.dcinside.com/mgallery/board/view/?id=pathofexile&no=1341314)",
+       "on_success": "원하는 품질에서 멈춤",
+       "on_fail": "타락함 → 옵션은 남지만 더 제작할 수 없음",
+       "possible_losses": "옵션은 안 지워지고, 타락하면 제작이 끝남"
       },
       {
        "do": "신성한 오브·축성 마무리: 신성한 오브로 수치를 올려요. 분열된 줄은 안 바뀌어요.",
@@ -15429,6 +16577,13 @@
      "chaos": "Chaos Orb",
      "bone": "Ancient Rib",
      "mark": "Undying Hide"
+    },
+    "blocked": {
+     "Golden Caligae": "꼭 필요한 옵션이 이 베이스엔 안 붙어요: 방어 수치 증가 %(베이스 종류에 맞는 것)",
+     "Golden Greaves": "꼭 필요한 옵션이 이 베이스엔 안 붙어요: 방어 수치 증가 %(베이스 종류에 맞는 것)",
+     "Grand Cuisses": "꼭 필요한 옵션이 이 베이스엔 안 붙어요: 방어 수치 증가 %(베이스 종류에 맞는 것)",
+     "Runeforged Grand Cuisses": "꼭 필요한 옵션이 이 베이스엔 안 붙어요: 방어 수치 증가 %(베이스 종류에 맞는 것)",
+     "Runemastered Grand Cuisses": "꼭 필요한 옵션이 이 베이스엔 안 붙어요: 방어 수치 증가 %(베이스 종류에 맞는 것)"
     }
    }
   },
@@ -15791,7 +16946,8 @@
      "essence": "Greater Essence of Insulation",
      "essence_ko": "상위 절연의 에센스",
      "essence_gives": "화염 저항 +(31-35)%"
-    }
+    },
+    "blocked": {}
    }
   },
   {
@@ -15980,6 +17136,36 @@
        "possible_losses": "그 한 줄"
       },
       {
+       "do": "빈칸 채우기 + 마지막 칸 예약: 마지막에 쓸 칸(훼손 옵션이 붙을 쪽)을 먼저 정하고 그 쪽 1칸을 비워 둬요. 그 쪽이 이미 꽉 찼으면 반대쪽 1칸을 비워요. 다음이 분열의 오브(「분열의 오브로 핵심 옵션 잠그기」)면 옵션 4개에서 멈춰요.",
+       "use": [],
+       "omen": [],
+       "status": "confirmed_if",
+       "template": "T04_exalt_fill_reserve",
+       "op": "reserve",
+       "rule_status": "game_text",
+       "source": "Gold Ring with double rarity, two resistances and your damage type (https://poexile.com/news/2026-12-25-seoks-rarity-ring/)",
+       "on_success": "예약 칸 말고 빈칸이 있으면 2단계",
+       "on_fail": "예약 칸만 남음 → 엑잘을 쓰지 말고 바로 훼손(「훼손으로 마지막 칸 채우기」)"
+      },
+      {
+       "do": "채울 쪽을 징조로 고정하고 완벽한 엑잘티드 오브를 써요. 두 칸을 채울 땐 상위 찬미의 징조로 한 번에.",
+       "use": [
+        "perfect_exalt"
+       ],
+       "omen": [
+        "omen_sinistral_exalt",
+        "omen_dextral_exalt",
+        "omen_greater_exalt"
+       ],
+       "status": "confirmed_if",
+       "template": "T04_exalt_fill_reserve",
+       "op": "exalt_fill",
+       "rule_status": "game_text",
+       "source": "Gold Ring with double rarity, two resistances and your damage type (https://poexile.com/news/2026-12-25-seoks-rarity-ring/)",
+       "on_success": "목표 옵션이면 반복",
+       "on_fail": "쓸모없는 옵션 → 「한쪽만 고치기(말소·절사·소멸)」로 그 쪽만 다시. 아직 분열 옵션이 없고 분열의 오브를 쓸 계획도 없으면 「제련의 징표로 꽝 옵션 한꺼번에 바꾸기」으로 징표 표시. 예약 칸은 그대로"
+      },
+      {
        "do": "한쪽만 고치기(말소·절사·소멸): 지울 줄의 쪽과 옵션 레벨을 적어요. 지울 줄이 전체에서 레벨이 가장 낮은 단 하나면 절사가 안전해요.",
        "use": [],
        "omen": [],
@@ -16010,6 +17196,43 @@
        "on_success": "목표면 끝",
        "on_fail": "또 꽝 → 새로 붙은 줄이 다시 최저 레벨인지 확인하고 반복",
        "possible_losses": "옵션 레벨이 가장 낮은 줄(같은 레벨이면 그중 무작위)"
+      },
+      {
+       "do": "2B. 좌/우측 말소의 징조 + 카오스 오브: 고른 쪽에서만 지워요. 새 줄은 빈칸이 있으면 반대쪽에도 붙을 수 있으니 양쪽이 꽉 찼을 때 써요.",
+       "use": [
+        "chaos"
+       ],
+       "omen": [
+        "omen_sinistral_erasure",
+        "omen_dextral_erasure"
+       ],
+       "status": "confirmed_if",
+       "template": "T08_side_repair",
+       "op": "repair",
+       "rule_status": "official",
+       "source": "Gold Ring with double rarity, two resistances and your damage type (https://poexile.com/news/2026-12-25-seoks-rarity-ring/)",
+       "on_success": "목표면 끝",
+       "on_fail": "좋은 줄이 지워짐 → 그 쪽 목표 수를 다시 세고 예산 확인",
+       "possible_losses": "고른 쪽 옵션 1개 무작위"
+      },
+      {
+       "do": "2C. 좌/우측 소멸 징조 + 소멸의 오브로 지운 뒤 「빈칸 채우기 + 마지막 칸 예약」로 다시 붙여요. 새 옵션 등급을 완벽한 엑잘로 고를 수 있어요.",
+       "use": [
+        "annul",
+        "perfect_exalt"
+       ],
+       "omen": [
+        "omen_sinistral_annul",
+        "omen_dextral_annul"
+       ],
+       "status": "confirmed_if",
+       "template": "T08_side_repair",
+       "op": "repair",
+       "rule_status": "official",
+       "source": "Gold Ring with double rarity, two resistances and your damage type (https://poexile.com/news/2026-12-25-seoks-rarity-ring/)",
+       "on_success": "「빈칸 채우기 + 마지막 칸 예약」로",
+       "on_fail": "좋은 줄이 지워짐 → 그 줄은 「빈칸 채우기 + 마지막 칸 예약」로 다시. 같은 쪽에 좋은 줄이 둘 이상 남아 있으면 더 지우지 말고 값을 비교",
+       "possible_losses": "고른 쪽 옵션 1개 무작위"
       },
       {
        "do": "훼손으로 마지막 칸 채우기: 붙일 쪽을 강령술 징조로 고정해요. 무기·장신구면 원하는 군주의 징조도 같이 켜요. 방어구에는 군주 징조가 안 들어요.",
@@ -16214,7 +17437,8 @@
      "chaos": "Chaos Orb",
      "bone": "Ancient Collarbone",
      "mark": "Eternal Gold"
-    }
+    },
+    "blocked": {}
    }
   },
   {
@@ -16576,7 +17800,8 @@
      "essence": "Greater Essence of Insulation",
      "essence_ko": "상위 절연의 에센스",
      "essence_gives": "화염 저항 +(31-35)%"
-    }
+    },
+    "blocked": {}
    }
   },
   {
@@ -16938,7 +18163,8 @@
      "essence": "Greater Essence of Insulation",
      "essence_ko": "상위 절연의 에센스",
      "essence_gives": "화염 저항 +(31-35)%"
-    }
+    },
+    "blocked": {}
    }
   },
   {
@@ -17300,7 +18526,8 @@
      "essence": "Greater Essence of Insulation",
      "essence_ko": "상위 절연의 에센스",
      "essence_gives": "화염 저항 +(31-35)%"
-    }
+    },
+    "blocked": {}
    }
   },
   {
@@ -17662,7 +18889,8 @@
      "essence": "Greater Essence of Insulation",
      "essence_ko": "상위 절연의 에센스",
      "essence_gives": "화염 저항 +(31-35)%"
-    }
+    },
+    "blocked": {}
    }
   },
   {
@@ -18018,7 +19246,8 @@
      "essence": "Greater Essence of Insulation",
      "essence_ko": "상위 절연의 에센스",
      "essence_gives": "화염 저항 +(31-35)%"
-    }
+    },
+    "blocked": {}
    }
   },
   {
@@ -18374,7 +19603,8 @@
      "essence": "Greater Essence of Insulation",
      "essence_ko": "상위 절연의 에센스",
      "essence_gives": "화염 저항 +(31-35)%"
-    }
+    },
+    "blocked": {}
    }
   },
   {
@@ -18738,7 +19968,8 @@
      "essence": "Greater Essence of Insulation",
      "essence_ko": "상위 절연의 에센스",
      "essence_gives": "화염 저항 +(31-35)%"
-    }
+    },
+    "blocked": {}
    }
   },
   {
@@ -18918,38 +20149,6 @@
        ]
       },
       {
-       "do": "붙이고 싶은 종류의 기폭제로 품질을 올리고, 촉진하는 찬미의 징조 + 완벽한 엑잘티드 오브. 품질이 전부 소모되면서 그 종류가 더 잘 나와요.",
-       "use": [
-        "catalyst",
-        "perfect_exalt"
-       ],
-       "omen": [
-        "omen_catalysing_exalt",
-        "omen_sinistral_exalt",
-        "omen_dextral_exalt"
-       ],
-       "status": "confirmed_if",
-       "template": "T14_breach_quality",
-       "op": "catalyst_exalt",
-       "rule_status": "game_text",
-       "source": "Gold Ring with double rarity, two resistances and your damage type (https://poexile.com/news/2026-12-25-seoks-rarity-ring/)",
-       "on_success": "목표면 다음 칸",
-       "on_fail": "다른 옵션 → 「한쪽만 고치기(말소·절사·소멸)」로 그 쪽만 고치고 기폭제부터 다시"
-      },
-      {
-       "do": "촉진 찬미를 다 끝낸 뒤에, 마지막으로 핵심 옵션 종류의 기폭제로 품질을 다시 채워요. 먼저 채우면 촉진 찬미가 전부 써 버려요.",
-       "use": [
-        "catalyst"
-       ],
-       "omen": [],
-       "status": "confirmed_if",
-       "template": "T14_breach_quality",
-       "op": "catalyst",
-       "rule_status": "game_text",
-       "source": "Gold Ring with double rarity, two resistances and your damage type (https://poexile.com/news/2026-12-25-seoks-rarity-ring/)",
-       "on_success": "끝"
-      },
-      {
        "do": "카오스로 한 줄만 계속 굴리기: 분열 옵션 + 옵션 1개만 남을 때까지 소멸의 오브로 비워요.",
        "use": [
         "annul"
@@ -18977,6 +20176,71 @@
        "on_success": "목표 옵션이 나오면 즉시 멈춤. 그 뒤로는 보호 없는 카오스·소멸 금지",
        "on_fail": "목표가 안 나옴 → 정한 예산까지 반복 / 예산 초과 → 그 옵션이 분열된 베이스 값과 비교해서 사기",
        "possible_losses": "그 한 줄"
+      },
+      {
+       "do": "균열의 에센스 + 기폭제로 핵심 수치 키우기(반지·목걸이): 붙이고 싶은 종류의 기폭제로 품질을 올리고, 촉진하는 찬미의 징조 + 완벽한 엑잘티드 오브. 품질이 전부 소모되면서 그 종류가 더 잘 나와요.",
+       "use": [
+        "catalyst",
+        "perfect_exalt"
+       ],
+       "omen": [
+        "omen_catalysing_exalt",
+        "omen_sinistral_exalt",
+        "omen_dextral_exalt"
+       ],
+       "status": "confirmed_if",
+       "template": "T14_breach_quality",
+       "op": "catalyst_exalt",
+       "rule_status": "game_text",
+       "source": "Gold Ring with double rarity, two resistances and your damage type (https://poexile.com/news/2026-12-25-seoks-rarity-ring/)",
+       "on_success": "목표면 다음 칸",
+       "on_fail": "다른 옵션 → 「한쪽만 고치기(말소·절사·소멸)」로 그 쪽만 고치고 기폭제부터 다시",
+       "unconfirmed": [
+        "촉진하는 찬미가 확률을 얼마나 올리는지 공개값 없음"
+       ]
+      },
+      {
+       "do": "촉진 찬미를 다 끝낸 뒤에, 마지막으로 핵심 옵션 종류의 기폭제로 품질을 다시 채워요. 먼저 채우면 촉진 찬미가 전부 써 버려요.",
+       "use": [
+        "catalyst"
+       ],
+       "omen": [],
+       "status": "confirmed_if",
+       "template": "T14_breach_quality",
+       "op": "catalyst",
+       "rule_status": "game_text",
+       "source": "Gold Ring with double rarity, two resistances and your damage type (https://poexile.com/news/2026-12-25-seoks-rarity-ring/)",
+       "on_success": "끝"
+      },
+      {
+       "do": "빈칸 채우기 + 마지막 칸 예약: 마지막에 쓸 칸(훼손 옵션이 붙을 쪽)을 먼저 정하고 그 쪽 1칸을 비워 둬요. 그 쪽이 이미 꽉 찼으면 반대쪽 1칸을 비워요. 다음이 분열의 오브(「분열의 오브로 핵심 옵션 잠그기」)면 옵션 4개에서 멈춰요.",
+       "use": [],
+       "omen": [],
+       "status": "confirmed_if",
+       "template": "T04_exalt_fill_reserve",
+       "op": "reserve",
+       "rule_status": "game_text",
+       "source": "Gold Ring with double rarity, two resistances and your damage type (https://poexile.com/news/2026-12-25-seoks-rarity-ring/)",
+       "on_success": "예약 칸 말고 빈칸이 있으면 2단계",
+       "on_fail": "예약 칸만 남음 → 엑잘을 쓰지 말고 바로 훼손(「훼손으로 마지막 칸 채우기」)"
+      },
+      {
+       "do": "채울 쪽을 징조로 고정하고 완벽한 엑잘티드 오브를 써요. 두 칸을 채울 땐 상위 찬미의 징조로 한 번에.",
+       "use": [
+        "perfect_exalt"
+       ],
+       "omen": [
+        "omen_sinistral_exalt",
+        "omen_dextral_exalt",
+        "omen_greater_exalt"
+       ],
+       "status": "confirmed_if",
+       "template": "T04_exalt_fill_reserve",
+       "op": "exalt_fill",
+       "rule_status": "game_text",
+       "source": "Gold Ring with double rarity, two resistances and your damage type (https://poexile.com/news/2026-12-25-seoks-rarity-ring/)",
+       "on_success": "목표 옵션이면 반복",
+       "on_fail": "쓸모없는 옵션 → 「한쪽만 고치기(말소·절사·소멸)」로 그 쪽만 다시. 아직 분열 옵션이 없고 분열의 오브를 쓸 계획도 없으면 「제련의 징표로 꽝 옵션 한꺼번에 바꾸기」으로 징표 표시. 예약 칸은 그대로"
       },
       {
        "do": "한쪽만 고치기(말소·절사·소멸): 지울 줄의 쪽과 옵션 레벨을 적어요. 지울 줄이 전체에서 레벨이 가장 낮은 단 하나면 절사가 안전해요.",
@@ -19009,6 +20273,43 @@
        "on_success": "목표면 끝",
        "on_fail": "또 꽝 → 새로 붙은 줄이 다시 최저 레벨인지 확인하고 반복",
        "possible_losses": "옵션 레벨이 가장 낮은 줄(같은 레벨이면 그중 무작위)"
+      },
+      {
+       "do": "2B. 좌/우측 말소의 징조 + 카오스 오브: 고른 쪽에서만 지워요. 새 줄은 빈칸이 있으면 반대쪽에도 붙을 수 있으니 양쪽이 꽉 찼을 때 써요.",
+       "use": [
+        "chaos"
+       ],
+       "omen": [
+        "omen_sinistral_erasure",
+        "omen_dextral_erasure"
+       ],
+       "status": "confirmed_if",
+       "template": "T08_side_repair",
+       "op": "repair",
+       "rule_status": "official",
+       "source": "Gold Ring with double rarity, two resistances and your damage type (https://poexile.com/news/2026-12-25-seoks-rarity-ring/)",
+       "on_success": "목표면 끝",
+       "on_fail": "좋은 줄이 지워짐 → 그 쪽 목표 수를 다시 세고 예산 확인",
+       "possible_losses": "고른 쪽 옵션 1개 무작위"
+      },
+      {
+       "do": "2C. 좌/우측 소멸 징조 + 소멸의 오브로 지운 뒤 「빈칸 채우기 + 마지막 칸 예약」로 다시 붙여요. 새 옵션 등급을 완벽한 엑잘로 고를 수 있어요.",
+       "use": [
+        "annul",
+        "perfect_exalt"
+       ],
+       "omen": [
+        "omen_sinistral_annul",
+        "omen_dextral_annul"
+       ],
+       "status": "confirmed_if",
+       "template": "T08_side_repair",
+       "op": "repair",
+       "rule_status": "official",
+       "source": "Gold Ring with double rarity, two resistances and your damage type (https://poexile.com/news/2026-12-25-seoks-rarity-ring/)",
+       "on_success": "「빈칸 채우기 + 마지막 칸 예약」로",
+       "on_fail": "좋은 줄이 지워짐 → 그 줄은 「빈칸 채우기 + 마지막 칸 예약」로 다시. 같은 쪽에 좋은 줄이 둘 이상 남아 있으면 더 지우지 말고 값을 비교",
+       "possible_losses": "고른 쪽 옵션 1개 무작위"
       },
       {
        "do": "훼손으로 마지막 칸 채우기: 붙일 쪽을 강령술 징조로 고정해요. 무기·장신구면 원하는 군주의 징조도 같이 켜요. 방어구에는 군주 징조가 안 들어요.",
@@ -19211,7 +20512,8 @@
      "bone": "Ancient Collarbone",
      "lord_omen": "Omen of the Blackblooded",
      "mark": "Eternal Gold"
-    }
+    },
+    "blocked": {}
    }
   },
   {
@@ -19391,38 +20693,6 @@
        ]
       },
       {
-       "do": "붙이고 싶은 종류의 기폭제로 품질을 올리고, 촉진하는 찬미의 징조 + 완벽한 엑잘티드 오브. 품질이 전부 소모되면서 그 종류가 더 잘 나와요.",
-       "use": [
-        "catalyst",
-        "perfect_exalt"
-       ],
-       "omen": [
-        "omen_catalysing_exalt",
-        "omen_sinistral_exalt",
-        "omen_dextral_exalt"
-       ],
-       "status": "confirmed_if",
-       "template": "T14_breach_quality",
-       "op": "catalyst_exalt",
-       "rule_status": "game_text",
-       "source": "Gold Ring with double rarity, two resistances and your damage type (https://poexile.com/news/2026-12-25-seoks-rarity-ring/)",
-       "on_success": "목표면 다음 칸",
-       "on_fail": "다른 옵션 → 「한쪽만 고치기(말소·절사·소멸)」로 그 쪽만 고치고 기폭제부터 다시"
-      },
-      {
-       "do": "촉진 찬미를 다 끝낸 뒤에, 마지막으로 핵심 옵션 종류의 기폭제로 품질을 다시 채워요. 먼저 채우면 촉진 찬미가 전부 써 버려요.",
-       "use": [
-        "catalyst"
-       ],
-       "omen": [],
-       "status": "confirmed_if",
-       "template": "T14_breach_quality",
-       "op": "catalyst",
-       "rule_status": "game_text",
-       "source": "Gold Ring with double rarity, two resistances and your damage type (https://poexile.com/news/2026-12-25-seoks-rarity-ring/)",
-       "on_success": "끝"
-      },
-      {
        "do": "카오스로 한 줄만 계속 굴리기: 분열 옵션 + 옵션 1개만 남을 때까지 소멸의 오브로 비워요.",
        "use": [
         "annul"
@@ -19450,6 +20720,71 @@
        "on_success": "목표 옵션이 나오면 즉시 멈춤. 그 뒤로는 보호 없는 카오스·소멸 금지",
        "on_fail": "목표가 안 나옴 → 정한 예산까지 반복 / 예산 초과 → 그 옵션이 분열된 베이스 값과 비교해서 사기",
        "possible_losses": "그 한 줄"
+      },
+      {
+       "do": "균열의 에센스 + 기폭제로 핵심 수치 키우기(반지·목걸이): 붙이고 싶은 종류의 기폭제로 품질을 올리고, 촉진하는 찬미의 징조 + 완벽한 엑잘티드 오브. 품질이 전부 소모되면서 그 종류가 더 잘 나와요.",
+       "use": [
+        "catalyst",
+        "perfect_exalt"
+       ],
+       "omen": [
+        "omen_catalysing_exalt",
+        "omen_sinistral_exalt",
+        "omen_dextral_exalt"
+       ],
+       "status": "confirmed_if",
+       "template": "T14_breach_quality",
+       "op": "catalyst_exalt",
+       "rule_status": "game_text",
+       "source": "Gold Ring with double rarity, two resistances and your damage type (https://poexile.com/news/2026-12-25-seoks-rarity-ring/)",
+       "on_success": "목표면 다음 칸",
+       "on_fail": "다른 옵션 → 「한쪽만 고치기(말소·절사·소멸)」로 그 쪽만 고치고 기폭제부터 다시",
+       "unconfirmed": [
+        "촉진하는 찬미가 확률을 얼마나 올리는지 공개값 없음"
+       ]
+      },
+      {
+       "do": "촉진 찬미를 다 끝낸 뒤에, 마지막으로 핵심 옵션 종류의 기폭제로 품질을 다시 채워요. 먼저 채우면 촉진 찬미가 전부 써 버려요.",
+       "use": [
+        "catalyst"
+       ],
+       "omen": [],
+       "status": "confirmed_if",
+       "template": "T14_breach_quality",
+       "op": "catalyst",
+       "rule_status": "game_text",
+       "source": "Gold Ring with double rarity, two resistances and your damage type (https://poexile.com/news/2026-12-25-seoks-rarity-ring/)",
+       "on_success": "끝"
+      },
+      {
+       "do": "빈칸 채우기 + 마지막 칸 예약: 마지막에 쓸 칸(훼손 옵션이 붙을 쪽)을 먼저 정하고 그 쪽 1칸을 비워 둬요. 그 쪽이 이미 꽉 찼으면 반대쪽 1칸을 비워요. 다음이 분열의 오브(「분열의 오브로 핵심 옵션 잠그기」)면 옵션 4개에서 멈춰요.",
+       "use": [],
+       "omen": [],
+       "status": "confirmed_if",
+       "template": "T04_exalt_fill_reserve",
+       "op": "reserve",
+       "rule_status": "game_text",
+       "source": "Gold Ring with double rarity, two resistances and your damage type (https://poexile.com/news/2026-12-25-seoks-rarity-ring/)",
+       "on_success": "예약 칸 말고 빈칸이 있으면 2단계",
+       "on_fail": "예약 칸만 남음 → 엑잘을 쓰지 말고 바로 훼손(「훼손으로 마지막 칸 채우기」)"
+      },
+      {
+       "do": "채울 쪽을 징조로 고정하고 완벽한 엑잘티드 오브를 써요. 두 칸을 채울 땐 상위 찬미의 징조로 한 번에.",
+       "use": [
+        "perfect_exalt"
+       ],
+       "omen": [
+        "omen_sinistral_exalt",
+        "omen_dextral_exalt",
+        "omen_greater_exalt"
+       ],
+       "status": "confirmed_if",
+       "template": "T04_exalt_fill_reserve",
+       "op": "exalt_fill",
+       "rule_status": "game_text",
+       "source": "Gold Ring with double rarity, two resistances and your damage type (https://poexile.com/news/2026-12-25-seoks-rarity-ring/)",
+       "on_success": "목표 옵션이면 반복",
+       "on_fail": "쓸모없는 옵션 → 「한쪽만 고치기(말소·절사·소멸)」로 그 쪽만 다시. 아직 분열 옵션이 없고 분열의 오브를 쓸 계획도 없으면 「제련의 징표로 꽝 옵션 한꺼번에 바꾸기」으로 징표 표시. 예약 칸은 그대로"
       },
       {
        "do": "한쪽만 고치기(말소·절사·소멸): 지울 줄의 쪽과 옵션 레벨을 적어요. 지울 줄이 전체에서 레벨이 가장 낮은 단 하나면 절사가 안전해요.",
@@ -19482,6 +20817,43 @@
        "on_success": "목표면 끝",
        "on_fail": "또 꽝 → 새로 붙은 줄이 다시 최저 레벨인지 확인하고 반복",
        "possible_losses": "옵션 레벨이 가장 낮은 줄(같은 레벨이면 그중 무작위)"
+      },
+      {
+       "do": "2B. 좌/우측 말소의 징조 + 카오스 오브: 고른 쪽에서만 지워요. 새 줄은 빈칸이 있으면 반대쪽에도 붙을 수 있으니 양쪽이 꽉 찼을 때 써요.",
+       "use": [
+        "chaos"
+       ],
+       "omen": [
+        "omen_sinistral_erasure",
+        "omen_dextral_erasure"
+       ],
+       "status": "confirmed_if",
+       "template": "T08_side_repair",
+       "op": "repair",
+       "rule_status": "official",
+       "source": "Gold Ring with double rarity, two resistances and your damage type (https://poexile.com/news/2026-12-25-seoks-rarity-ring/)",
+       "on_success": "목표면 끝",
+       "on_fail": "좋은 줄이 지워짐 → 그 쪽 목표 수를 다시 세고 예산 확인",
+       "possible_losses": "고른 쪽 옵션 1개 무작위"
+      },
+      {
+       "do": "2C. 좌/우측 소멸 징조 + 소멸의 오브로 지운 뒤 「빈칸 채우기 + 마지막 칸 예약」로 다시 붙여요. 새 옵션 등급을 완벽한 엑잘로 고를 수 있어요.",
+       "use": [
+        "annul",
+        "perfect_exalt"
+       ],
+       "omen": [
+        "omen_sinistral_annul",
+        "omen_dextral_annul"
+       ],
+       "status": "confirmed_if",
+       "template": "T08_side_repair",
+       "op": "repair",
+       "rule_status": "official",
+       "source": "Gold Ring with double rarity, two resistances and your damage type (https://poexile.com/news/2026-12-25-seoks-rarity-ring/)",
+       "on_success": "「빈칸 채우기 + 마지막 칸 예약」로",
+       "on_fail": "좋은 줄이 지워짐 → 그 줄은 「빈칸 채우기 + 마지막 칸 예약」로 다시. 같은 쪽에 좋은 줄이 둘 이상 남아 있으면 더 지우지 말고 값을 비교",
+       "possible_losses": "고른 쪽 옵션 1개 무작위"
       },
       {
        "do": "훼손으로 마지막 칸 채우기: 붙일 쪽을 강령술 징조로 고정해요. 무기·장신구면 원하는 군주의 징조도 같이 켜요. 방어구에는 군주 징조가 안 들어요.",
@@ -19682,7 +21054,8 @@
      "chaos": "Chaos Orb",
      "bone": "Ancient Collarbone",
      "mark": "Eternal Gold"
-    }
+    },
+    "blocked": {}
    }
   },
   {
@@ -19960,7 +21333,8 @@
      "essence": "Greater Essence of Insulation",
      "essence_ko": "상위 절연의 에센스",
      "essence_gives": "화염 저항 +(31-35)%"
-    }
+    },
+    "blocked": {}
    }
   },
   {
@@ -20322,7 +21696,8 @@
      "essence": "Greater Essence of Insulation",
      "essence_ko": "상위 절연의 에센스",
      "essence_gives": "화염 저항 +(31-35)%"
-    }
+    },
+    "blocked": {}
    }
   },
   {
@@ -20502,38 +21877,6 @@
        ]
       },
       {
-       "do": "붙이고 싶은 종류의 기폭제로 품질을 올리고, 촉진하는 찬미의 징조 + 완벽한 엑잘티드 오브. 품질이 전부 소모되면서 그 종류가 더 잘 나와요.",
-       "use": [
-        "catalyst",
-        "perfect_exalt"
-       ],
-       "omen": [
-        "omen_catalysing_exalt",
-        "omen_sinistral_exalt",
-        "omen_dextral_exalt"
-       ],
-       "status": "confirmed_if",
-       "template": "T14_breach_quality",
-       "op": "catalyst_exalt",
-       "rule_status": "game_text",
-       "source": "Gold Ring with double rarity, two resistances and your damage type (https://poexile.com/news/2026-12-25-seoks-rarity-ring/)",
-       "on_success": "목표면 다음 칸",
-       "on_fail": "다른 옵션 → 「한쪽만 고치기(말소·절사·소멸)」로 그 쪽만 고치고 기폭제부터 다시"
-      },
-      {
-       "do": "촉진 찬미를 다 끝낸 뒤에, 마지막으로 핵심 옵션 종류의 기폭제로 품질을 다시 채워요. 먼저 채우면 촉진 찬미가 전부 써 버려요.",
-       "use": [
-        "catalyst"
-       ],
-       "omen": [],
-       "status": "confirmed_if",
-       "template": "T14_breach_quality",
-       "op": "catalyst",
-       "rule_status": "game_text",
-       "source": "Gold Ring with double rarity, two resistances and your damage type (https://poexile.com/news/2026-12-25-seoks-rarity-ring/)",
-       "on_success": "끝"
-      },
-      {
        "do": "카오스로 한 줄만 계속 굴리기: 분열 옵션 + 옵션 1개만 남을 때까지 소멸의 오브로 비워요.",
        "use": [
         "annul"
@@ -20561,6 +21904,71 @@
        "on_success": "목표 옵션이 나오면 즉시 멈춤. 그 뒤로는 보호 없는 카오스·소멸 금지",
        "on_fail": "목표가 안 나옴 → 정한 예산까지 반복 / 예산 초과 → 그 옵션이 분열된 베이스 값과 비교해서 사기",
        "possible_losses": "그 한 줄"
+      },
+      {
+       "do": "균열의 에센스 + 기폭제로 핵심 수치 키우기(반지·목걸이): 붙이고 싶은 종류의 기폭제로 품질을 올리고, 촉진하는 찬미의 징조 + 완벽한 엑잘티드 오브. 품질이 전부 소모되면서 그 종류가 더 잘 나와요.",
+       "use": [
+        "catalyst",
+        "perfect_exalt"
+       ],
+       "omen": [
+        "omen_catalysing_exalt",
+        "omen_sinistral_exalt",
+        "omen_dextral_exalt"
+       ],
+       "status": "confirmed_if",
+       "template": "T14_breach_quality",
+       "op": "catalyst_exalt",
+       "rule_status": "game_text",
+       "source": "Gold Ring with double rarity, two resistances and your damage type (https://poexile.com/news/2026-12-25-seoks-rarity-ring/)",
+       "on_success": "목표면 다음 칸",
+       "on_fail": "다른 옵션 → 「한쪽만 고치기(말소·절사·소멸)」로 그 쪽만 고치고 기폭제부터 다시",
+       "unconfirmed": [
+        "촉진하는 찬미가 확률을 얼마나 올리는지 공개값 없음"
+       ]
+      },
+      {
+       "do": "촉진 찬미를 다 끝낸 뒤에, 마지막으로 핵심 옵션 종류의 기폭제로 품질을 다시 채워요. 먼저 채우면 촉진 찬미가 전부 써 버려요.",
+       "use": [
+        "catalyst"
+       ],
+       "omen": [],
+       "status": "confirmed_if",
+       "template": "T14_breach_quality",
+       "op": "catalyst",
+       "rule_status": "game_text",
+       "source": "Gold Ring with double rarity, two resistances and your damage type (https://poexile.com/news/2026-12-25-seoks-rarity-ring/)",
+       "on_success": "끝"
+      },
+      {
+       "do": "빈칸 채우기 + 마지막 칸 예약: 마지막에 쓸 칸(훼손 옵션이 붙을 쪽)을 먼저 정하고 그 쪽 1칸을 비워 둬요. 그 쪽이 이미 꽉 찼으면 반대쪽 1칸을 비워요. 다음이 분열의 오브(「분열의 오브로 핵심 옵션 잠그기」)면 옵션 4개에서 멈춰요.",
+       "use": [],
+       "omen": [],
+       "status": "confirmed_if",
+       "template": "T04_exalt_fill_reserve",
+       "op": "reserve",
+       "rule_status": "game_text",
+       "source": "Gold Ring with double rarity, two resistances and your damage type (https://poexile.com/news/2026-12-25-seoks-rarity-ring/)",
+       "on_success": "예약 칸 말고 빈칸이 있으면 2단계",
+       "on_fail": "예약 칸만 남음 → 엑잘을 쓰지 말고 바로 훼손(「훼손으로 마지막 칸 채우기」)"
+      },
+      {
+       "do": "채울 쪽을 징조로 고정하고 완벽한 엑잘티드 오브를 써요. 두 칸을 채울 땐 상위 찬미의 징조로 한 번에.",
+       "use": [
+        "perfect_exalt"
+       ],
+       "omen": [
+        "omen_sinistral_exalt",
+        "omen_dextral_exalt",
+        "omen_greater_exalt"
+       ],
+       "status": "confirmed_if",
+       "template": "T04_exalt_fill_reserve",
+       "op": "exalt_fill",
+       "rule_status": "game_text",
+       "source": "Gold Ring with double rarity, two resistances and your damage type (https://poexile.com/news/2026-12-25-seoks-rarity-ring/)",
+       "on_success": "목표 옵션이면 반복",
+       "on_fail": "쓸모없는 옵션 → 「한쪽만 고치기(말소·절사·소멸)」로 그 쪽만 다시. 아직 분열 옵션이 없고 분열의 오브를 쓸 계획도 없으면 「제련의 징표로 꽝 옵션 한꺼번에 바꾸기」으로 징표 표시. 예약 칸은 그대로"
       },
       {
        "do": "한쪽만 고치기(말소·절사·소멸): 지울 줄의 쪽과 옵션 레벨을 적어요. 지울 줄이 전체에서 레벨이 가장 낮은 단 하나면 절사가 안전해요.",
@@ -20593,6 +22001,43 @@
        "on_success": "목표면 끝",
        "on_fail": "또 꽝 → 새로 붙은 줄이 다시 최저 레벨인지 확인하고 반복",
        "possible_losses": "옵션 레벨이 가장 낮은 줄(같은 레벨이면 그중 무작위)"
+      },
+      {
+       "do": "2B. 좌/우측 말소의 징조 + 카오스 오브: 고른 쪽에서만 지워요. 새 줄은 빈칸이 있으면 반대쪽에도 붙을 수 있으니 양쪽이 꽉 찼을 때 써요.",
+       "use": [
+        "chaos"
+       ],
+       "omen": [
+        "omen_sinistral_erasure",
+        "omen_dextral_erasure"
+       ],
+       "status": "confirmed_if",
+       "template": "T08_side_repair",
+       "op": "repair",
+       "rule_status": "official",
+       "source": "Gold Ring with double rarity, two resistances and your damage type (https://poexile.com/news/2026-12-25-seoks-rarity-ring/)",
+       "on_success": "목표면 끝",
+       "on_fail": "좋은 줄이 지워짐 → 그 쪽 목표 수를 다시 세고 예산 확인",
+       "possible_losses": "고른 쪽 옵션 1개 무작위"
+      },
+      {
+       "do": "2C. 좌/우측 소멸 징조 + 소멸의 오브로 지운 뒤 「빈칸 채우기 + 마지막 칸 예약」로 다시 붙여요. 새 옵션 등급을 완벽한 엑잘로 고를 수 있어요.",
+       "use": [
+        "annul",
+        "perfect_exalt"
+       ],
+       "omen": [
+        "omen_sinistral_annul",
+        "omen_dextral_annul"
+       ],
+       "status": "confirmed_if",
+       "template": "T08_side_repair",
+       "op": "repair",
+       "rule_status": "official",
+       "source": "Gold Ring with double rarity, two resistances and your damage type (https://poexile.com/news/2026-12-25-seoks-rarity-ring/)",
+       "on_success": "「빈칸 채우기 + 마지막 칸 예약」로",
+       "on_fail": "좋은 줄이 지워짐 → 그 줄은 「빈칸 채우기 + 마지막 칸 예약」로 다시. 같은 쪽에 좋은 줄이 둘 이상 남아 있으면 더 지우지 말고 값을 비교",
+       "possible_losses": "고른 쪽 옵션 1개 무작위"
       },
       {
        "do": "훼손으로 마지막 칸 채우기: 붙일 쪽을 강령술 징조로 고정해요. 무기·장신구면 원하는 군주의 징조도 같이 켜요. 방어구에는 군주 징조가 안 들어요.",
@@ -20793,7 +22238,8 @@
      "chaos": "Chaos Orb",
      "bone": "Ancient Collarbone",
      "mark": "Eternal Gold"
-    }
+    },
+    "blocked": {}
    }
   },
   {
@@ -20973,38 +22419,6 @@
        ]
       },
       {
-       "do": "붙이고 싶은 종류의 기폭제로 품질을 올리고, 촉진하는 찬미의 징조 + 완벽한 엑잘티드 오브. 품질이 전부 소모되면서 그 종류가 더 잘 나와요.",
-       "use": [
-        "catalyst",
-        "perfect_exalt"
-       ],
-       "omen": [
-        "omen_catalysing_exalt",
-        "omen_sinistral_exalt",
-        "omen_dextral_exalt"
-       ],
-       "status": "confirmed_if",
-       "template": "T14_breach_quality",
-       "op": "catalyst_exalt",
-       "rule_status": "game_text",
-       "source": "+4 spell skills, spirit, cast speed amulet (fractured +3, breach quality) (https://mobalytics.gg/poe-2/guides/4-spells-spirit-amulet-crafting-guide) / Gold amulet: fractured key mod, +4 melee, 50 spirit, life, all resistances (same path for spell and minion) (https://unstoppablepoe.com/en/guides/craft-amulets/)",
-       "on_success": "목표면 다음 칸",
-       "on_fail": "다른 옵션 → 「한쪽만 고치기(말소·절사·소멸)」로 그 쪽만 고치고 기폭제부터 다시"
-      },
-      {
-       "do": "촉진 찬미를 다 끝낸 뒤에, 마지막으로 핵심 옵션 종류의 기폭제로 품질을 다시 채워요. 먼저 채우면 촉진 찬미가 전부 써 버려요.",
-       "use": [
-        "catalyst"
-       ],
-       "omen": [],
-       "status": "confirmed_if",
-       "template": "T14_breach_quality",
-       "op": "catalyst",
-       "rule_status": "game_text",
-       "source": "+4 spell skills, spirit, cast speed amulet (fractured +3, breach quality) (https://mobalytics.gg/poe-2/guides/4-spells-spirit-amulet-crafting-guide) / Gold amulet: fractured key mod, +4 melee, 50 spirit, life, all resistances (same path for spell and minion) (https://unstoppablepoe.com/en/guides/craft-amulets/)",
-       "on_success": "끝"
-      },
-      {
        "do": "카오스로 한 줄만 계속 굴리기: 분열 옵션 + 옵션 1개만 남을 때까지 소멸의 오브로 비워요.",
        "use": [
         "annul"
@@ -21032,6 +22446,71 @@
        "on_success": "목표 옵션이 나오면 즉시 멈춤. 그 뒤로는 보호 없는 카오스·소멸 금지",
        "on_fail": "목표가 안 나옴 → 정한 예산까지 반복 / 예산 초과 → 그 옵션이 분열된 베이스 값과 비교해서 사기",
        "possible_losses": "그 한 줄"
+      },
+      {
+       "do": "균열의 에센스 + 기폭제로 핵심 수치 키우기(반지·목걸이): 붙이고 싶은 종류의 기폭제로 품질을 올리고, 촉진하는 찬미의 징조 + 완벽한 엑잘티드 오브. 품질이 전부 소모되면서 그 종류가 더 잘 나와요.",
+       "use": [
+        "catalyst",
+        "perfect_exalt"
+       ],
+       "omen": [
+        "omen_catalysing_exalt",
+        "omen_sinistral_exalt",
+        "omen_dextral_exalt"
+       ],
+       "status": "confirmed_if",
+       "template": "T14_breach_quality",
+       "op": "catalyst_exalt",
+       "rule_status": "game_text",
+       "source": "+4 spell skills, spirit, cast speed amulet (fractured +3, breach quality) (https://mobalytics.gg/poe-2/guides/4-spells-spirit-amulet-crafting-guide) / Gold amulet: fractured key mod, +4 melee, 50 spirit, life, all resistances (same path for spell and minion) (https://unstoppablepoe.com/en/guides/craft-amulets/)",
+       "on_success": "목표면 다음 칸",
+       "on_fail": "다른 옵션 → 「한쪽만 고치기(말소·절사·소멸)」로 그 쪽만 고치고 기폭제부터 다시",
+       "unconfirmed": [
+        "촉진하는 찬미가 확률을 얼마나 올리는지 공개값 없음"
+       ]
+      },
+      {
+       "do": "촉진 찬미를 다 끝낸 뒤에, 마지막으로 핵심 옵션 종류의 기폭제로 품질을 다시 채워요. 먼저 채우면 촉진 찬미가 전부 써 버려요.",
+       "use": [
+        "catalyst"
+       ],
+       "omen": [],
+       "status": "confirmed_if",
+       "template": "T14_breach_quality",
+       "op": "catalyst",
+       "rule_status": "game_text",
+       "source": "+4 spell skills, spirit, cast speed amulet (fractured +3, breach quality) (https://mobalytics.gg/poe-2/guides/4-spells-spirit-amulet-crafting-guide) / Gold amulet: fractured key mod, +4 melee, 50 spirit, life, all resistances (same path for spell and minion) (https://unstoppablepoe.com/en/guides/craft-amulets/)",
+       "on_success": "끝"
+      },
+      {
+       "do": "빈칸 채우기 + 마지막 칸 예약: 마지막에 쓸 칸(훼손 옵션이 붙을 쪽)을 먼저 정하고 그 쪽 1칸을 비워 둬요. 그 쪽이 이미 꽉 찼으면 반대쪽 1칸을 비워요. 다음이 분열의 오브(「분열의 오브로 핵심 옵션 잠그기」)면 옵션 4개에서 멈춰요.",
+       "use": [],
+       "omen": [],
+       "status": "confirmed_if",
+       "template": "T04_exalt_fill_reserve",
+       "op": "reserve",
+       "rule_status": "game_text",
+       "source": "+4 spell skills, spirit, cast speed amulet (fractured +3, breach quality) (https://mobalytics.gg/poe-2/guides/4-spells-spirit-amulet-crafting-guide) / Gold amulet: fractured key mod, +4 melee, 50 spirit, life, all resistances (same path for spell and minion) (https://unstoppablepoe.com/en/guides/craft-amulets/)",
+       "on_success": "예약 칸 말고 빈칸이 있으면 2단계",
+       "on_fail": "예약 칸만 남음 → 엑잘을 쓰지 말고 바로 훼손(「훼손으로 마지막 칸 채우기」)"
+      },
+      {
+       "do": "채울 쪽을 징조로 고정하고 완벽한 엑잘티드 오브를 써요. 두 칸을 채울 땐 상위 찬미의 징조로 한 번에.",
+       "use": [
+        "perfect_exalt"
+       ],
+       "omen": [
+        "omen_sinistral_exalt",
+        "omen_dextral_exalt",
+        "omen_greater_exalt"
+       ],
+       "status": "confirmed_if",
+       "template": "T04_exalt_fill_reserve",
+       "op": "exalt_fill",
+       "rule_status": "game_text",
+       "source": "+4 spell skills, spirit, cast speed amulet (fractured +3, breach quality) (https://mobalytics.gg/poe-2/guides/4-spells-spirit-amulet-crafting-guide) / Gold amulet: fractured key mod, +4 melee, 50 spirit, life, all resistances (same path for spell and minion) (https://unstoppablepoe.com/en/guides/craft-amulets/)",
+       "on_success": "목표 옵션이면 반복",
+       "on_fail": "쓸모없는 옵션 → 「한쪽만 고치기(말소·절사·소멸)」로 그 쪽만 다시. 아직 분열 옵션이 없고 분열의 오브를 쓸 계획도 없으면 「제련의 징표로 꽝 옵션 한꺼번에 바꾸기」으로 징표 표시. 예약 칸은 그대로"
       },
       {
        "do": "한쪽만 고치기(말소·절사·소멸): 지울 줄의 쪽과 옵션 레벨을 적어요. 지울 줄이 전체에서 레벨이 가장 낮은 단 하나면 절사가 안전해요.",
@@ -21064,6 +22543,43 @@
        "on_success": "목표면 끝",
        "on_fail": "또 꽝 → 새로 붙은 줄이 다시 최저 레벨인지 확인하고 반복",
        "possible_losses": "옵션 레벨이 가장 낮은 줄(같은 레벨이면 그중 무작위)"
+      },
+      {
+       "do": "2B. 좌/우측 말소의 징조 + 카오스 오브: 고른 쪽에서만 지워요. 새 줄은 빈칸이 있으면 반대쪽에도 붙을 수 있으니 양쪽이 꽉 찼을 때 써요.",
+       "use": [
+        "chaos"
+       ],
+       "omen": [
+        "omen_sinistral_erasure",
+        "omen_dextral_erasure"
+       ],
+       "status": "confirmed_if",
+       "template": "T08_side_repair",
+       "op": "repair",
+       "rule_status": "official",
+       "source": "+4 spell skills, spirit, cast speed amulet (fractured +3, breach quality) (https://mobalytics.gg/poe-2/guides/4-spells-spirit-amulet-crafting-guide) / Gold amulet: fractured key mod, +4 melee, 50 spirit, life, all resistances (same path for spell and minion) (https://unstoppablepoe.com/en/guides/craft-amulets/)",
+       "on_success": "목표면 끝",
+       "on_fail": "좋은 줄이 지워짐 → 그 쪽 목표 수를 다시 세고 예산 확인",
+       "possible_losses": "고른 쪽 옵션 1개 무작위"
+      },
+      {
+       "do": "2C. 좌/우측 소멸 징조 + 소멸의 오브로 지운 뒤 「빈칸 채우기 + 마지막 칸 예약」로 다시 붙여요. 새 옵션 등급을 완벽한 엑잘로 고를 수 있어요.",
+       "use": [
+        "annul",
+        "perfect_exalt"
+       ],
+       "omen": [
+        "omen_sinistral_annul",
+        "omen_dextral_annul"
+       ],
+       "status": "confirmed_if",
+       "template": "T08_side_repair",
+       "op": "repair",
+       "rule_status": "official",
+       "source": "+4 spell skills, spirit, cast speed amulet (fractured +3, breach quality) (https://mobalytics.gg/poe-2/guides/4-spells-spirit-amulet-crafting-guide) / Gold amulet: fractured key mod, +4 melee, 50 spirit, life, all resistances (same path for spell and minion) (https://unstoppablepoe.com/en/guides/craft-amulets/)",
+       "on_success": "「빈칸 채우기 + 마지막 칸 예약」로",
+       "on_fail": "좋은 줄이 지워짐 → 그 줄은 「빈칸 채우기 + 마지막 칸 예약」로 다시. 같은 쪽에 좋은 줄이 둘 이상 남아 있으면 더 지우지 말고 값을 비교",
+       "possible_losses": "고른 쪽 옵션 1개 무작위"
       },
       {
        "do": "훼손으로 마지막 칸 채우기: 붙일 쪽을 강령술 징조로 고정해요. 무기·장신구면 원하는 군주의 징조도 같이 켜요. 방어구에는 군주 징조가 안 들어요.",
@@ -21270,7 +22786,8 @@
      "chaos": "Chaos Orb",
      "bone": "Ancient Collarbone",
      "mark": "Eternal Gold"
-    }
+    },
+    "blocked": {}
    }
   },
   {
@@ -21450,38 +22967,6 @@
        ]
       },
       {
-       "do": "붙이고 싶은 종류의 기폭제로 품질을 올리고, 촉진하는 찬미의 징조 + 완벽한 엑잘티드 오브. 품질이 전부 소모되면서 그 종류가 더 잘 나와요.",
-       "use": [
-        "catalyst",
-        "perfect_exalt"
-       ],
-       "omen": [
-        "omen_catalysing_exalt",
-        "omen_sinistral_exalt",
-        "omen_dextral_exalt"
-       ],
-       "status": "confirmed_if",
-       "template": "T14_breach_quality",
-       "op": "catalyst_exalt",
-       "rule_status": "game_text",
-       "source": "Gold amulet: fractured key mod, +4 melee, 50 spirit, life, all resistances (same path for spell and minion) (https://unstoppablepoe.com/en/guides/craft-amulets/)",
-       "on_success": "목표면 다음 칸",
-       "on_fail": "다른 옵션 → 「한쪽만 고치기(말소·절사·소멸)」로 그 쪽만 고치고 기폭제부터 다시"
-      },
-      {
-       "do": "촉진 찬미를 다 끝낸 뒤에, 마지막으로 핵심 옵션 종류의 기폭제로 품질을 다시 채워요. 먼저 채우면 촉진 찬미가 전부 써 버려요.",
-       "use": [
-        "catalyst"
-       ],
-       "omen": [],
-       "status": "confirmed_if",
-       "template": "T14_breach_quality",
-       "op": "catalyst",
-       "rule_status": "game_text",
-       "source": "Gold amulet: fractured key mod, +4 melee, 50 spirit, life, all resistances (same path for spell and minion) (https://unstoppablepoe.com/en/guides/craft-amulets/)",
-       "on_success": "끝"
-      },
-      {
        "do": "카오스로 한 줄만 계속 굴리기: 분열 옵션 + 옵션 1개만 남을 때까지 소멸의 오브로 비워요.",
        "use": [
         "annul"
@@ -21509,6 +22994,71 @@
        "on_success": "목표 옵션이 나오면 즉시 멈춤. 그 뒤로는 보호 없는 카오스·소멸 금지",
        "on_fail": "목표가 안 나옴 → 정한 예산까지 반복 / 예산 초과 → 그 옵션이 분열된 베이스 값과 비교해서 사기",
        "possible_losses": "그 한 줄"
+      },
+      {
+       "do": "균열의 에센스 + 기폭제로 핵심 수치 키우기(반지·목걸이): 붙이고 싶은 종류의 기폭제로 품질을 올리고, 촉진하는 찬미의 징조 + 완벽한 엑잘티드 오브. 품질이 전부 소모되면서 그 종류가 더 잘 나와요.",
+       "use": [
+        "catalyst",
+        "perfect_exalt"
+       ],
+       "omen": [
+        "omen_catalysing_exalt",
+        "omen_sinistral_exalt",
+        "omen_dextral_exalt"
+       ],
+       "status": "confirmed_if",
+       "template": "T14_breach_quality",
+       "op": "catalyst_exalt",
+       "rule_status": "game_text",
+       "source": "Gold amulet: fractured key mod, +4 melee, 50 spirit, life, all resistances (same path for spell and minion) (https://unstoppablepoe.com/en/guides/craft-amulets/)",
+       "on_success": "목표면 다음 칸",
+       "on_fail": "다른 옵션 → 「한쪽만 고치기(말소·절사·소멸)」로 그 쪽만 고치고 기폭제부터 다시",
+       "unconfirmed": [
+        "촉진하는 찬미가 확률을 얼마나 올리는지 공개값 없음"
+       ]
+      },
+      {
+       "do": "촉진 찬미를 다 끝낸 뒤에, 마지막으로 핵심 옵션 종류의 기폭제로 품질을 다시 채워요. 먼저 채우면 촉진 찬미가 전부 써 버려요.",
+       "use": [
+        "catalyst"
+       ],
+       "omen": [],
+       "status": "confirmed_if",
+       "template": "T14_breach_quality",
+       "op": "catalyst",
+       "rule_status": "game_text",
+       "source": "Gold amulet: fractured key mod, +4 melee, 50 spirit, life, all resistances (same path for spell and minion) (https://unstoppablepoe.com/en/guides/craft-amulets/)",
+       "on_success": "끝"
+      },
+      {
+       "do": "빈칸 채우기 + 마지막 칸 예약: 마지막에 쓸 칸(훼손 옵션이 붙을 쪽)을 먼저 정하고 그 쪽 1칸을 비워 둬요. 그 쪽이 이미 꽉 찼으면 반대쪽 1칸을 비워요. 다음이 분열의 오브(「분열의 오브로 핵심 옵션 잠그기」)면 옵션 4개에서 멈춰요.",
+       "use": [],
+       "omen": [],
+       "status": "confirmed_if",
+       "template": "T04_exalt_fill_reserve",
+       "op": "reserve",
+       "rule_status": "game_text",
+       "source": "Gold amulet: fractured key mod, +4 melee, 50 spirit, life, all resistances (same path for spell and minion) (https://unstoppablepoe.com/en/guides/craft-amulets/)",
+       "on_success": "예약 칸 말고 빈칸이 있으면 2단계",
+       "on_fail": "예약 칸만 남음 → 엑잘을 쓰지 말고 바로 훼손(「훼손으로 마지막 칸 채우기」)"
+      },
+      {
+       "do": "채울 쪽을 징조로 고정하고 완벽한 엑잘티드 오브를 써요. 두 칸을 채울 땐 상위 찬미의 징조로 한 번에.",
+       "use": [
+        "perfect_exalt"
+       ],
+       "omen": [
+        "omen_sinistral_exalt",
+        "omen_dextral_exalt",
+        "omen_greater_exalt"
+       ],
+       "status": "confirmed_if",
+       "template": "T04_exalt_fill_reserve",
+       "op": "exalt_fill",
+       "rule_status": "game_text",
+       "source": "Gold amulet: fractured key mod, +4 melee, 50 spirit, life, all resistances (same path for spell and minion) (https://unstoppablepoe.com/en/guides/craft-amulets/)",
+       "on_success": "목표 옵션이면 반복",
+       "on_fail": "쓸모없는 옵션 → 「한쪽만 고치기(말소·절사·소멸)」로 그 쪽만 다시. 아직 분열 옵션이 없고 분열의 오브를 쓸 계획도 없으면 「제련의 징표로 꽝 옵션 한꺼번에 바꾸기」으로 징표 표시. 예약 칸은 그대로"
       },
       {
        "do": "한쪽만 고치기(말소·절사·소멸): 지울 줄의 쪽과 옵션 레벨을 적어요. 지울 줄이 전체에서 레벨이 가장 낮은 단 하나면 절사가 안전해요.",
@@ -21541,6 +23091,43 @@
        "on_success": "목표면 끝",
        "on_fail": "또 꽝 → 새로 붙은 줄이 다시 최저 레벨인지 확인하고 반복",
        "possible_losses": "옵션 레벨이 가장 낮은 줄(같은 레벨이면 그중 무작위)"
+      },
+      {
+       "do": "2B. 좌/우측 말소의 징조 + 카오스 오브: 고른 쪽에서만 지워요. 새 줄은 빈칸이 있으면 반대쪽에도 붙을 수 있으니 양쪽이 꽉 찼을 때 써요.",
+       "use": [
+        "chaos"
+       ],
+       "omen": [
+        "omen_sinistral_erasure",
+        "omen_dextral_erasure"
+       ],
+       "status": "confirmed_if",
+       "template": "T08_side_repair",
+       "op": "repair",
+       "rule_status": "official",
+       "source": "Gold amulet: fractured key mod, +4 melee, 50 spirit, life, all resistances (same path for spell and minion) (https://unstoppablepoe.com/en/guides/craft-amulets/)",
+       "on_success": "목표면 끝",
+       "on_fail": "좋은 줄이 지워짐 → 그 쪽 목표 수를 다시 세고 예산 확인",
+       "possible_losses": "고른 쪽 옵션 1개 무작위"
+      },
+      {
+       "do": "2C. 좌/우측 소멸 징조 + 소멸의 오브로 지운 뒤 「빈칸 채우기 + 마지막 칸 예약」로 다시 붙여요. 새 옵션 등급을 완벽한 엑잘로 고를 수 있어요.",
+       "use": [
+        "annul",
+        "perfect_exalt"
+       ],
+       "omen": [
+        "omen_sinistral_annul",
+        "omen_dextral_annul"
+       ],
+       "status": "confirmed_if",
+       "template": "T08_side_repair",
+       "op": "repair",
+       "rule_status": "official",
+       "source": "Gold amulet: fractured key mod, +4 melee, 50 spirit, life, all resistances (same path for spell and minion) (https://unstoppablepoe.com/en/guides/craft-amulets/)",
+       "on_success": "「빈칸 채우기 + 마지막 칸 예약」로",
+       "on_fail": "좋은 줄이 지워짐 → 그 줄은 「빈칸 채우기 + 마지막 칸 예약」로 다시. 같은 쪽에 좋은 줄이 둘 이상 남아 있으면 더 지우지 말고 값을 비교",
+       "possible_losses": "고른 쪽 옵션 1개 무작위"
       },
       {
        "do": "훼손으로 마지막 칸 채우기: 붙일 쪽을 강령술 징조로 고정해요. 무기·장신구면 원하는 군주의 징조도 같이 켜요. 방어구에는 군주 징조가 안 들어요.",
@@ -21747,7 +23334,8 @@
      "chaos": "Chaos Orb",
      "bone": "Ancient Collarbone",
      "mark": "Eternal Gold"
-    }
+    },
+    "blocked": {}
    }
   },
   {
@@ -22109,7 +23697,8 @@
      "essence": "Greater Essence of the Body",
      "essence_ko": "상위 육신의 에센스",
      "essence_gives": "생명력 최대치 +(100-119)"
-    }
+    },
+    "blocked": {}
    }
   },
   {
@@ -22289,38 +23878,6 @@
        ]
       },
       {
-       "do": "붙이고 싶은 종류의 기폭제로 품질을 올리고, 촉진하는 찬미의 징조 + 완벽한 엑잘티드 오브. 품질이 전부 소모되면서 그 종류가 더 잘 나와요.",
-       "use": [
-        "catalyst",
-        "perfect_exalt"
-       ],
-       "omen": [
-        "omen_catalysing_exalt",
-        "omen_sinistral_exalt",
-        "omen_dextral_exalt"
-       ],
-       "status": "confirmed_if",
-       "template": "T14_breach_quality",
-       "op": "catalyst_exalt",
-       "rule_status": "game_text",
-       "source": "Projectile +3 / Spirit amulet: two reforged prefixes, then alloy <-> desecrate loop with no Omen of Light (https://gall.dcinside.com/mgallery/board/view/?id=pathofexile&no=1344456) / Fractured +3 projectile amulet: chaos for T1 spirit, global defences, defence prefix (https://unstoppablepoe.com/en/guides/craft-amulets/)",
-       "on_success": "목표면 다음 칸",
-       "on_fail": "다른 옵션 → 「한쪽만 고치기(말소·절사·소멸)」로 그 쪽만 고치고 기폭제부터 다시"
-      },
-      {
-       "do": "촉진 찬미를 다 끝낸 뒤에, 마지막으로 핵심 옵션 종류의 기폭제로 품질을 다시 채워요. 먼저 채우면 촉진 찬미가 전부 써 버려요.",
-       "use": [
-        "catalyst"
-       ],
-       "omen": [],
-       "status": "confirmed_if",
-       "template": "T14_breach_quality",
-       "op": "catalyst",
-       "rule_status": "game_text",
-       "source": "Projectile +3 / Spirit amulet: two reforged prefixes, then alloy <-> desecrate loop with no Omen of Light (https://gall.dcinside.com/mgallery/board/view/?id=pathofexile&no=1344456) / Fractured +3 projectile amulet: chaos for T1 spirit, global defences, defence prefix (https://unstoppablepoe.com/en/guides/craft-amulets/)",
-       "on_success": "끝"
-      },
-      {
        "do": "카오스로 한 줄만 계속 굴리기: 분열 옵션 + 옵션 1개만 남을 때까지 소멸의 오브로 비워요.",
        "use": [
         "annul"
@@ -22348,6 +23905,71 @@
        "on_success": "목표 옵션이 나오면 즉시 멈춤. 그 뒤로는 보호 없는 카오스·소멸 금지",
        "on_fail": "목표가 안 나옴 → 정한 예산까지 반복 / 예산 초과 → 그 옵션이 분열된 베이스 값과 비교해서 사기",
        "possible_losses": "그 한 줄"
+      },
+      {
+       "do": "균열의 에센스 + 기폭제로 핵심 수치 키우기(반지·목걸이): 붙이고 싶은 종류의 기폭제로 품질을 올리고, 촉진하는 찬미의 징조 + 완벽한 엑잘티드 오브. 품질이 전부 소모되면서 그 종류가 더 잘 나와요.",
+       "use": [
+        "catalyst",
+        "perfect_exalt"
+       ],
+       "omen": [
+        "omen_catalysing_exalt",
+        "omen_sinistral_exalt",
+        "omen_dextral_exalt"
+       ],
+       "status": "confirmed_if",
+       "template": "T14_breach_quality",
+       "op": "catalyst_exalt",
+       "rule_status": "game_text",
+       "source": "Projectile +3 / Spirit amulet: two reforged prefixes, then alloy <-> desecrate loop with no Omen of Light (https://gall.dcinside.com/mgallery/board/view/?id=pathofexile&no=1344456) / Fractured +3 projectile amulet: chaos for T1 spirit, global defences, defence prefix (https://unstoppablepoe.com/en/guides/craft-amulets/)",
+       "on_success": "목표면 다음 칸",
+       "on_fail": "다른 옵션 → 「한쪽만 고치기(말소·절사·소멸)」로 그 쪽만 고치고 기폭제부터 다시",
+       "unconfirmed": [
+        "촉진하는 찬미가 확률을 얼마나 올리는지 공개값 없음"
+       ]
+      },
+      {
+       "do": "촉진 찬미를 다 끝낸 뒤에, 마지막으로 핵심 옵션 종류의 기폭제로 품질을 다시 채워요. 먼저 채우면 촉진 찬미가 전부 써 버려요.",
+       "use": [
+        "catalyst"
+       ],
+       "omen": [],
+       "status": "confirmed_if",
+       "template": "T14_breach_quality",
+       "op": "catalyst",
+       "rule_status": "game_text",
+       "source": "Projectile +3 / Spirit amulet: two reforged prefixes, then alloy <-> desecrate loop with no Omen of Light (https://gall.dcinside.com/mgallery/board/view/?id=pathofexile&no=1344456) / Fractured +3 projectile amulet: chaos for T1 spirit, global defences, defence prefix (https://unstoppablepoe.com/en/guides/craft-amulets/)",
+       "on_success": "끝"
+      },
+      {
+       "do": "빈칸 채우기 + 마지막 칸 예약: 마지막에 쓸 칸(훼손 옵션이 붙을 쪽)을 먼저 정하고 그 쪽 1칸을 비워 둬요. 그 쪽이 이미 꽉 찼으면 반대쪽 1칸을 비워요. 다음이 분열의 오브(「분열의 오브로 핵심 옵션 잠그기」)면 옵션 4개에서 멈춰요.",
+       "use": [],
+       "omen": [],
+       "status": "confirmed_if",
+       "template": "T04_exalt_fill_reserve",
+       "op": "reserve",
+       "rule_status": "game_text",
+       "source": "Projectile +3 / Spirit amulet: two reforged prefixes, then alloy <-> desecrate loop with no Omen of Light (https://gall.dcinside.com/mgallery/board/view/?id=pathofexile&no=1344456) / Fractured +3 projectile amulet: chaos for T1 spirit, global defences, defence prefix (https://unstoppablepoe.com/en/guides/craft-amulets/)",
+       "on_success": "예약 칸 말고 빈칸이 있으면 2단계",
+       "on_fail": "예약 칸만 남음 → 엑잘을 쓰지 말고 바로 훼손(「훼손으로 마지막 칸 채우기」)"
+      },
+      {
+       "do": "채울 쪽을 징조로 고정하고 완벽한 엑잘티드 오브를 써요. 두 칸을 채울 땐 상위 찬미의 징조로 한 번에.",
+       "use": [
+        "perfect_exalt"
+       ],
+       "omen": [
+        "omen_sinistral_exalt",
+        "omen_dextral_exalt",
+        "omen_greater_exalt"
+       ],
+       "status": "confirmed_if",
+       "template": "T04_exalt_fill_reserve",
+       "op": "exalt_fill",
+       "rule_status": "game_text",
+       "source": "Projectile +3 / Spirit amulet: two reforged prefixes, then alloy <-> desecrate loop with no Omen of Light (https://gall.dcinside.com/mgallery/board/view/?id=pathofexile&no=1344456) / Fractured +3 projectile amulet: chaos for T1 spirit, global defences, defence prefix (https://unstoppablepoe.com/en/guides/craft-amulets/)",
+       "on_success": "목표 옵션이면 반복",
+       "on_fail": "쓸모없는 옵션 → 「한쪽만 고치기(말소·절사·소멸)」로 그 쪽만 다시. 아직 분열 옵션이 없고 분열의 오브를 쓸 계획도 없으면 「제련의 징표로 꽝 옵션 한꺼번에 바꾸기」으로 징표 표시. 예약 칸은 그대로"
       },
       {
        "do": "한쪽만 고치기(말소·절사·소멸): 지울 줄의 쪽과 옵션 레벨을 적어요. 지울 줄이 전체에서 레벨이 가장 낮은 단 하나면 절사가 안전해요.",
@@ -22380,6 +24002,43 @@
        "on_success": "목표면 끝",
        "on_fail": "또 꽝 → 새로 붙은 줄이 다시 최저 레벨인지 확인하고 반복",
        "possible_losses": "옵션 레벨이 가장 낮은 줄(같은 레벨이면 그중 무작위)"
+      },
+      {
+       "do": "2B. 좌/우측 말소의 징조 + 카오스 오브: 고른 쪽에서만 지워요. 새 줄은 빈칸이 있으면 반대쪽에도 붙을 수 있으니 양쪽이 꽉 찼을 때 써요.",
+       "use": [
+        "chaos"
+       ],
+       "omen": [
+        "omen_sinistral_erasure",
+        "omen_dextral_erasure"
+       ],
+       "status": "confirmed_if",
+       "template": "T08_side_repair",
+       "op": "repair",
+       "rule_status": "official",
+       "source": "Projectile +3 / Spirit amulet: two reforged prefixes, then alloy <-> desecrate loop with no Omen of Light (https://gall.dcinside.com/mgallery/board/view/?id=pathofexile&no=1344456) / Fractured +3 projectile amulet: chaos for T1 spirit, global defences, defence prefix (https://unstoppablepoe.com/en/guides/craft-amulets/)",
+       "on_success": "목표면 끝",
+       "on_fail": "좋은 줄이 지워짐 → 그 쪽 목표 수를 다시 세고 예산 확인",
+       "possible_losses": "고른 쪽 옵션 1개 무작위"
+      },
+      {
+       "do": "2C. 좌/우측 소멸 징조 + 소멸의 오브로 지운 뒤 「빈칸 채우기 + 마지막 칸 예약」로 다시 붙여요. 새 옵션 등급을 완벽한 엑잘로 고를 수 있어요.",
+       "use": [
+        "annul",
+        "perfect_exalt"
+       ],
+       "omen": [
+        "omen_sinistral_annul",
+        "omen_dextral_annul"
+       ],
+       "status": "confirmed_if",
+       "template": "T08_side_repair",
+       "op": "repair",
+       "rule_status": "official",
+       "source": "Projectile +3 / Spirit amulet: two reforged prefixes, then alloy <-> desecrate loop with no Omen of Light (https://gall.dcinside.com/mgallery/board/view/?id=pathofexile&no=1344456) / Fractured +3 projectile amulet: chaos for T1 spirit, global defences, defence prefix (https://unstoppablepoe.com/en/guides/craft-amulets/)",
+       "on_success": "「빈칸 채우기 + 마지막 칸 예약」로",
+       "on_fail": "좋은 줄이 지워짐 → 그 줄은 「빈칸 채우기 + 마지막 칸 예약」로 다시. 같은 쪽에 좋은 줄이 둘 이상 남아 있으면 더 지우지 말고 값을 비교",
+       "possible_losses": "고른 쪽 옵션 1개 무작위"
       },
       {
        "do": "훼손으로 마지막 칸 채우기: 붙일 쪽을 강령술 징조로 고정해요. 무기·장신구면 원하는 군주의 징조도 같이 켜요. 방어구에는 군주 징조가 안 들어요.",
@@ -22592,7 +24251,8 @@
      "chaos": "Chaos Orb",
      "bone": "Ancient Collarbone",
      "mark": "Eternal Gold"
-    }
+    },
+    "blocked": {}
    }
   },
   {
@@ -22772,38 +24432,6 @@
        ]
       },
       {
-       "do": "붙이고 싶은 종류의 기폭제로 품질을 올리고, 촉진하는 찬미의 징조 + 완벽한 엑잘티드 오브. 품질이 전부 소모되면서 그 종류가 더 잘 나와요.",
-       "use": [
-        "catalyst",
-        "perfect_exalt"
-       ],
-       "omen": [
-        "omen_catalysing_exalt",
-        "omen_sinistral_exalt",
-        "omen_dextral_exalt"
-       ],
-       "status": "confirmed_if",
-       "template": "T14_breach_quality",
-       "op": "catalyst_exalt",
-       "rule_status": "game_text",
-       "source": "Gold amulet: fractured key mod, +4 melee, 50 spirit, life, all resistances (same path for spell and minion) (https://unstoppablepoe.com/en/guides/craft-amulets/)",
-       "on_success": "목표면 다음 칸",
-       "on_fail": "다른 옵션 → 「한쪽만 고치기(말소·절사·소멸)」로 그 쪽만 고치고 기폭제부터 다시"
-      },
-      {
-       "do": "촉진 찬미를 다 끝낸 뒤에, 마지막으로 핵심 옵션 종류의 기폭제로 품질을 다시 채워요. 먼저 채우면 촉진 찬미가 전부 써 버려요.",
-       "use": [
-        "catalyst"
-       ],
-       "omen": [],
-       "status": "confirmed_if",
-       "template": "T14_breach_quality",
-       "op": "catalyst",
-       "rule_status": "game_text",
-       "source": "Gold amulet: fractured key mod, +4 melee, 50 spirit, life, all resistances (same path for spell and minion) (https://unstoppablepoe.com/en/guides/craft-amulets/)",
-       "on_success": "끝"
-      },
-      {
        "do": "카오스로 한 줄만 계속 굴리기: 분열 옵션 + 옵션 1개만 남을 때까지 소멸의 오브로 비워요.",
        "use": [
         "annul"
@@ -22831,6 +24459,71 @@
        "on_success": "목표 옵션이 나오면 즉시 멈춤. 그 뒤로는 보호 없는 카오스·소멸 금지",
        "on_fail": "목표가 안 나옴 → 정한 예산까지 반복 / 예산 초과 → 그 옵션이 분열된 베이스 값과 비교해서 사기",
        "possible_losses": "그 한 줄"
+      },
+      {
+       "do": "균열의 에센스 + 기폭제로 핵심 수치 키우기(반지·목걸이): 붙이고 싶은 종류의 기폭제로 품질을 올리고, 촉진하는 찬미의 징조 + 완벽한 엑잘티드 오브. 품질이 전부 소모되면서 그 종류가 더 잘 나와요.",
+       "use": [
+        "catalyst",
+        "perfect_exalt"
+       ],
+       "omen": [
+        "omen_catalysing_exalt",
+        "omen_sinistral_exalt",
+        "omen_dextral_exalt"
+       ],
+       "status": "confirmed_if",
+       "template": "T14_breach_quality",
+       "op": "catalyst_exalt",
+       "rule_status": "game_text",
+       "source": "Gold amulet: fractured key mod, +4 melee, 50 spirit, life, all resistances (same path for spell and minion) (https://unstoppablepoe.com/en/guides/craft-amulets/)",
+       "on_success": "목표면 다음 칸",
+       "on_fail": "다른 옵션 → 「한쪽만 고치기(말소·절사·소멸)」로 그 쪽만 고치고 기폭제부터 다시",
+       "unconfirmed": [
+        "촉진하는 찬미가 확률을 얼마나 올리는지 공개값 없음"
+       ]
+      },
+      {
+       "do": "촉진 찬미를 다 끝낸 뒤에, 마지막으로 핵심 옵션 종류의 기폭제로 품질을 다시 채워요. 먼저 채우면 촉진 찬미가 전부 써 버려요.",
+       "use": [
+        "catalyst"
+       ],
+       "omen": [],
+       "status": "confirmed_if",
+       "template": "T14_breach_quality",
+       "op": "catalyst",
+       "rule_status": "game_text",
+       "source": "Gold amulet: fractured key mod, +4 melee, 50 spirit, life, all resistances (same path for spell and minion) (https://unstoppablepoe.com/en/guides/craft-amulets/)",
+       "on_success": "끝"
+      },
+      {
+       "do": "빈칸 채우기 + 마지막 칸 예약: 마지막에 쓸 칸(훼손 옵션이 붙을 쪽)을 먼저 정하고 그 쪽 1칸을 비워 둬요. 그 쪽이 이미 꽉 찼으면 반대쪽 1칸을 비워요. 다음이 분열의 오브(「분열의 오브로 핵심 옵션 잠그기」)면 옵션 4개에서 멈춰요.",
+       "use": [],
+       "omen": [],
+       "status": "confirmed_if",
+       "template": "T04_exalt_fill_reserve",
+       "op": "reserve",
+       "rule_status": "game_text",
+       "source": "Gold amulet: fractured key mod, +4 melee, 50 spirit, life, all resistances (same path for spell and minion) (https://unstoppablepoe.com/en/guides/craft-amulets/)",
+       "on_success": "예약 칸 말고 빈칸이 있으면 2단계",
+       "on_fail": "예약 칸만 남음 → 엑잘을 쓰지 말고 바로 훼손(「훼손으로 마지막 칸 채우기」)"
+      },
+      {
+       "do": "채울 쪽을 징조로 고정하고 완벽한 엑잘티드 오브를 써요. 두 칸을 채울 땐 상위 찬미의 징조로 한 번에.",
+       "use": [
+        "perfect_exalt"
+       ],
+       "omen": [
+        "omen_sinistral_exalt",
+        "omen_dextral_exalt",
+        "omen_greater_exalt"
+       ],
+       "status": "confirmed_if",
+       "template": "T04_exalt_fill_reserve",
+       "op": "exalt_fill",
+       "rule_status": "game_text",
+       "source": "Gold amulet: fractured key mod, +4 melee, 50 spirit, life, all resistances (same path for spell and minion) (https://unstoppablepoe.com/en/guides/craft-amulets/)",
+       "on_success": "목표 옵션이면 반복",
+       "on_fail": "쓸모없는 옵션 → 「한쪽만 고치기(말소·절사·소멸)」로 그 쪽만 다시. 아직 분열 옵션이 없고 분열의 오브를 쓸 계획도 없으면 「제련의 징표로 꽝 옵션 한꺼번에 바꾸기」으로 징표 표시. 예약 칸은 그대로"
       },
       {
        "do": "한쪽만 고치기(말소·절사·소멸): 지울 줄의 쪽과 옵션 레벨을 적어요. 지울 줄이 전체에서 레벨이 가장 낮은 단 하나면 절사가 안전해요.",
@@ -22863,6 +24556,43 @@
        "on_success": "목표면 끝",
        "on_fail": "또 꽝 → 새로 붙은 줄이 다시 최저 레벨인지 확인하고 반복",
        "possible_losses": "옵션 레벨이 가장 낮은 줄(같은 레벨이면 그중 무작위)"
+      },
+      {
+       "do": "2B. 좌/우측 말소의 징조 + 카오스 오브: 고른 쪽에서만 지워요. 새 줄은 빈칸이 있으면 반대쪽에도 붙을 수 있으니 양쪽이 꽉 찼을 때 써요.",
+       "use": [
+        "chaos"
+       ],
+       "omen": [
+        "omen_sinistral_erasure",
+        "omen_dextral_erasure"
+       ],
+       "status": "confirmed_if",
+       "template": "T08_side_repair",
+       "op": "repair",
+       "rule_status": "official",
+       "source": "Gold amulet: fractured key mod, +4 melee, 50 spirit, life, all resistances (same path for spell and minion) (https://unstoppablepoe.com/en/guides/craft-amulets/)",
+       "on_success": "목표면 끝",
+       "on_fail": "좋은 줄이 지워짐 → 그 쪽 목표 수를 다시 세고 예산 확인",
+       "possible_losses": "고른 쪽 옵션 1개 무작위"
+      },
+      {
+       "do": "2C. 좌/우측 소멸 징조 + 소멸의 오브로 지운 뒤 「빈칸 채우기 + 마지막 칸 예약」로 다시 붙여요. 새 옵션 등급을 완벽한 엑잘로 고를 수 있어요.",
+       "use": [
+        "annul",
+        "perfect_exalt"
+       ],
+       "omen": [
+        "omen_sinistral_annul",
+        "omen_dextral_annul"
+       ],
+       "status": "confirmed_if",
+       "template": "T08_side_repair",
+       "op": "repair",
+       "rule_status": "official",
+       "source": "Gold amulet: fractured key mod, +4 melee, 50 spirit, life, all resistances (same path for spell and minion) (https://unstoppablepoe.com/en/guides/craft-amulets/)",
+       "on_success": "「빈칸 채우기 + 마지막 칸 예약」로",
+       "on_fail": "좋은 줄이 지워짐 → 그 줄은 「빈칸 채우기 + 마지막 칸 예약」로 다시. 같은 쪽에 좋은 줄이 둘 이상 남아 있으면 더 지우지 말고 값을 비교",
+       "possible_losses": "고른 쪽 옵션 1개 무작위"
       },
       {
        "do": "훼손으로 마지막 칸 채우기: 붙일 쪽을 강령술 징조로 고정해요. 무기·장신구면 원하는 군주의 징조도 같이 켜요. 방어구에는 군주 징조가 안 들어요.",
@@ -23069,7 +24799,8 @@
      "chaos": "Chaos Orb",
      "bone": "Ancient Collarbone",
      "mark": "Eternal Gold"
-    }
+    },
+    "blocked": {}
    }
   },
   {
@@ -23431,7 +25162,8 @@
      "essence": "Greater Essence of the Body",
      "essence_ko": "상위 육신의 에센스",
      "essence_gives": "생명력 최대치 +(100-119)"
-    }
+    },
+    "blocked": {}
    }
   },
   {
@@ -23793,7 +25525,8 @@
      "essence": "Greater Essence of the Body",
      "essence_ko": "상위 육신의 에센스",
      "essence_gives": "생명력 최대치 +(100-119)"
-    }
+    },
+    "blocked": {}
    }
   },
   {
@@ -23982,6 +25715,36 @@
        "possible_losses": "그 한 줄"
       },
       {
+       "do": "빈칸 채우기 + 마지막 칸 예약: 마지막에 쓸 칸(훼손 옵션이 붙을 쪽)을 먼저 정하고 그 쪽 1칸을 비워 둬요. 그 쪽이 이미 꽉 찼으면 반대쪽 1칸을 비워요. 다음이 분열의 오브(「분열의 오브로 핵심 옵션 잠그기」)면 옵션 4개에서 멈춰요.",
+       "use": [],
+       "omen": [],
+       "status": "confirmed_if",
+       "template": "T04_exalt_fill_reserve",
+       "op": "reserve",
+       "rule_status": "game_text",
+       "source": "Projectile +3 / Spirit amulet: two reforged prefixes, then alloy <-> desecrate loop with no Omen of Light (https://gall.dcinside.com/mgallery/board/view/?id=pathofexile&no=1344456) / +4 spell skills, spirit, cast speed amulet (fractured +3, breach quality) (https://mobalytics.gg/poe-2/guides/4-spells-spirit-amulet-crafting-guide) / Gold amulet: fractured key mod, +4 melee, 50 spirit, life, all resistances (same path for spell and minion) (https://unstoppablepoe.com/en/guides/craft-amulets/) / Fractured +3 projectile amulet: chaos for T1 spirit, global defences, defence prefix (https://unstoppablepoe.com/en/guides/craft-amulets/)",
+       "on_success": "예약 칸 말고 빈칸이 있으면 2단계",
+       "on_fail": "예약 칸만 남음 → 엑잘을 쓰지 말고 바로 훼손(「훼손으로 마지막 칸 채우기」)"
+      },
+      {
+       "do": "채울 쪽을 징조로 고정하고 완벽한 엑잘티드 오브를 써요. 두 칸을 채울 땐 상위 찬미의 징조로 한 번에.",
+       "use": [
+        "perfect_exalt"
+       ],
+       "omen": [
+        "omen_sinistral_exalt",
+        "omen_dextral_exalt",
+        "omen_greater_exalt"
+       ],
+       "status": "confirmed_if",
+       "template": "T04_exalt_fill_reserve",
+       "op": "exalt_fill",
+       "rule_status": "game_text",
+       "source": "Projectile +3 / Spirit amulet: two reforged prefixes, then alloy <-> desecrate loop with no Omen of Light (https://gall.dcinside.com/mgallery/board/view/?id=pathofexile&no=1344456) / +4 spell skills, spirit, cast speed amulet (fractured +3, breach quality) (https://mobalytics.gg/poe-2/guides/4-spells-spirit-amulet-crafting-guide) / Gold amulet: fractured key mod, +4 melee, 50 spirit, life, all resistances (same path for spell and minion) (https://unstoppablepoe.com/en/guides/craft-amulets/) / Fractured +3 projectile amulet: chaos for T1 spirit, global defences, defence prefix (https://unstoppablepoe.com/en/guides/craft-amulets/)",
+       "on_success": "목표 옵션이면 반복",
+       "on_fail": "쓸모없는 옵션 → 「한쪽만 고치기(말소·절사·소멸)」로 그 쪽만 다시. 아직 분열 옵션이 없고 분열의 오브를 쓸 계획도 없으면 「제련의 징표로 꽝 옵션 한꺼번에 바꾸기」으로 징표 표시. 예약 칸은 그대로"
+      },
+      {
        "do": "한쪽만 고치기(말소·절사·소멸): 지울 줄의 쪽과 옵션 레벨을 적어요. 지울 줄이 전체에서 레벨이 가장 낮은 단 하나면 절사가 안전해요.",
        "use": [],
        "omen": [],
@@ -24012,6 +25775,43 @@
        "on_success": "목표면 끝",
        "on_fail": "또 꽝 → 새로 붙은 줄이 다시 최저 레벨인지 확인하고 반복",
        "possible_losses": "옵션 레벨이 가장 낮은 줄(같은 레벨이면 그중 무작위)"
+      },
+      {
+       "do": "2B. 좌/우측 말소의 징조 + 카오스 오브: 고른 쪽에서만 지워요. 새 줄은 빈칸이 있으면 반대쪽에도 붙을 수 있으니 양쪽이 꽉 찼을 때 써요.",
+       "use": [
+        "chaos"
+       ],
+       "omen": [
+        "omen_sinistral_erasure",
+        "omen_dextral_erasure"
+       ],
+       "status": "confirmed_if",
+       "template": "T08_side_repair",
+       "op": "repair",
+       "rule_status": "official",
+       "source": "Projectile +3 / Spirit amulet: two reforged prefixes, then alloy <-> desecrate loop with no Omen of Light (https://gall.dcinside.com/mgallery/board/view/?id=pathofexile&no=1344456) / +4 spell skills, spirit, cast speed amulet (fractured +3, breach quality) (https://mobalytics.gg/poe-2/guides/4-spells-spirit-amulet-crafting-guide) / Gold amulet: fractured key mod, +4 melee, 50 spirit, life, all resistances (same path for spell and minion) (https://unstoppablepoe.com/en/guides/craft-amulets/) / Fractured +3 projectile amulet: chaos for T1 spirit, global defences, defence prefix (https://unstoppablepoe.com/en/guides/craft-amulets/)",
+       "on_success": "목표면 끝",
+       "on_fail": "좋은 줄이 지워짐 → 그 쪽 목표 수를 다시 세고 예산 확인",
+       "possible_losses": "고른 쪽 옵션 1개 무작위"
+      },
+      {
+       "do": "2C. 좌/우측 소멸 징조 + 소멸의 오브로 지운 뒤 「빈칸 채우기 + 마지막 칸 예약」로 다시 붙여요. 새 옵션 등급을 완벽한 엑잘로 고를 수 있어요.",
+       "use": [
+        "annul",
+        "perfect_exalt"
+       ],
+       "omen": [
+        "omen_sinistral_annul",
+        "omen_dextral_annul"
+       ],
+       "status": "confirmed_if",
+       "template": "T08_side_repair",
+       "op": "repair",
+       "rule_status": "official",
+       "source": "Projectile +3 / Spirit amulet: two reforged prefixes, then alloy <-> desecrate loop with no Omen of Light (https://gall.dcinside.com/mgallery/board/view/?id=pathofexile&no=1344456) / +4 spell skills, spirit, cast speed amulet (fractured +3, breach quality) (https://mobalytics.gg/poe-2/guides/4-spells-spirit-amulet-crafting-guide) / Gold amulet: fractured key mod, +4 melee, 50 spirit, life, all resistances (same path for spell and minion) (https://unstoppablepoe.com/en/guides/craft-amulets/) / Fractured +3 projectile amulet: chaos for T1 spirit, global defences, defence prefix (https://unstoppablepoe.com/en/guides/craft-amulets/)",
+       "on_success": "「빈칸 채우기 + 마지막 칸 예약」로",
+       "on_fail": "좋은 줄이 지워짐 → 그 줄은 「빈칸 채우기 + 마지막 칸 예약」로 다시. 같은 쪽에 좋은 줄이 둘 이상 남아 있으면 더 지우지 말고 값을 비교",
+       "possible_losses": "고른 쪽 옵션 1개 무작위"
       },
       {
        "do": "훼손으로 마지막 칸 채우기: 붙일 쪽을 강령술 징조로 고정해요. 무기·장신구면 원하는 군주의 징조도 같이 켜요. 방어구에는 군주 징조가 안 들어요.",
@@ -24240,7 +26040,8 @@
      "chaos": "Chaos Orb",
      "bone": "Ancient Collarbone",
      "mark": "Eternal Gold"
-    }
+    },
+    "blocked": {}
    }
   },
   {
@@ -24420,38 +26221,6 @@
        ]
       },
       {
-       "do": "붙이고 싶은 종류의 기폭제로 품질을 올리고, 촉진하는 찬미의 징조 + 완벽한 엑잘티드 오브. 품질이 전부 소모되면서 그 종류가 더 잘 나와요.",
-       "use": [
-        "catalyst",
-        "perfect_exalt"
-       ],
-       "omen": [
-        "omen_catalysing_exalt",
-        "omen_sinistral_exalt",
-        "omen_dextral_exalt"
-       ],
-       "status": "confirmed_if",
-       "template": "T14_breach_quality",
-       "op": "catalyst_exalt",
-       "rule_status": "game_text",
-       "source": "Gold amulet: fractured key mod, +4 melee, 50 spirit, life, all resistances (same path for spell and minion) (https://unstoppablepoe.com/en/guides/craft-amulets/)",
-       "on_success": "목표면 다음 칸",
-       "on_fail": "다른 옵션 → 「한쪽만 고치기(말소·절사·소멸)」로 그 쪽만 고치고 기폭제부터 다시"
-      },
-      {
-       "do": "촉진 찬미를 다 끝낸 뒤에, 마지막으로 핵심 옵션 종류의 기폭제로 품질을 다시 채워요. 먼저 채우면 촉진 찬미가 전부 써 버려요.",
-       "use": [
-        "catalyst"
-       ],
-       "omen": [],
-       "status": "confirmed_if",
-       "template": "T14_breach_quality",
-       "op": "catalyst",
-       "rule_status": "game_text",
-       "source": "Gold amulet: fractured key mod, +4 melee, 50 spirit, life, all resistances (same path for spell and minion) (https://unstoppablepoe.com/en/guides/craft-amulets/)",
-       "on_success": "끝"
-      },
-      {
        "do": "카오스로 한 줄만 계속 굴리기: 분열 옵션 + 옵션 1개만 남을 때까지 소멸의 오브로 비워요.",
        "use": [
         "annul"
@@ -24479,6 +26248,71 @@
        "on_success": "목표 옵션이 나오면 즉시 멈춤. 그 뒤로는 보호 없는 카오스·소멸 금지",
        "on_fail": "목표가 안 나옴 → 정한 예산까지 반복 / 예산 초과 → 그 옵션이 분열된 베이스 값과 비교해서 사기",
        "possible_losses": "그 한 줄"
+      },
+      {
+       "do": "균열의 에센스 + 기폭제로 핵심 수치 키우기(반지·목걸이): 붙이고 싶은 종류의 기폭제로 품질을 올리고, 촉진하는 찬미의 징조 + 완벽한 엑잘티드 오브. 품질이 전부 소모되면서 그 종류가 더 잘 나와요.",
+       "use": [
+        "catalyst",
+        "perfect_exalt"
+       ],
+       "omen": [
+        "omen_catalysing_exalt",
+        "omen_sinistral_exalt",
+        "omen_dextral_exalt"
+       ],
+       "status": "confirmed_if",
+       "template": "T14_breach_quality",
+       "op": "catalyst_exalt",
+       "rule_status": "game_text",
+       "source": "Gold amulet: fractured key mod, +4 melee, 50 spirit, life, all resistances (same path for spell and minion) (https://unstoppablepoe.com/en/guides/craft-amulets/)",
+       "on_success": "목표면 다음 칸",
+       "on_fail": "다른 옵션 → 「한쪽만 고치기(말소·절사·소멸)」로 그 쪽만 고치고 기폭제부터 다시",
+       "unconfirmed": [
+        "촉진하는 찬미가 확률을 얼마나 올리는지 공개값 없음"
+       ]
+      },
+      {
+       "do": "촉진 찬미를 다 끝낸 뒤에, 마지막으로 핵심 옵션 종류의 기폭제로 품질을 다시 채워요. 먼저 채우면 촉진 찬미가 전부 써 버려요.",
+       "use": [
+        "catalyst"
+       ],
+       "omen": [],
+       "status": "confirmed_if",
+       "template": "T14_breach_quality",
+       "op": "catalyst",
+       "rule_status": "game_text",
+       "source": "Gold amulet: fractured key mod, +4 melee, 50 spirit, life, all resistances (same path for spell and minion) (https://unstoppablepoe.com/en/guides/craft-amulets/)",
+       "on_success": "끝"
+      },
+      {
+       "do": "빈칸 채우기 + 마지막 칸 예약: 마지막에 쓸 칸(훼손 옵션이 붙을 쪽)을 먼저 정하고 그 쪽 1칸을 비워 둬요. 그 쪽이 이미 꽉 찼으면 반대쪽 1칸을 비워요. 다음이 분열의 오브(「분열의 오브로 핵심 옵션 잠그기」)면 옵션 4개에서 멈춰요.",
+       "use": [],
+       "omen": [],
+       "status": "confirmed_if",
+       "template": "T04_exalt_fill_reserve",
+       "op": "reserve",
+       "rule_status": "game_text",
+       "source": "Gold amulet: fractured key mod, +4 melee, 50 spirit, life, all resistances (same path for spell and minion) (https://unstoppablepoe.com/en/guides/craft-amulets/)",
+       "on_success": "예약 칸 말고 빈칸이 있으면 2단계",
+       "on_fail": "예약 칸만 남음 → 엑잘을 쓰지 말고 바로 훼손(「훼손으로 마지막 칸 채우기」)"
+      },
+      {
+       "do": "채울 쪽을 징조로 고정하고 완벽한 엑잘티드 오브를 써요. 두 칸을 채울 땐 상위 찬미의 징조로 한 번에.",
+       "use": [
+        "perfect_exalt"
+       ],
+       "omen": [
+        "omen_sinistral_exalt",
+        "omen_dextral_exalt",
+        "omen_greater_exalt"
+       ],
+       "status": "confirmed_if",
+       "template": "T04_exalt_fill_reserve",
+       "op": "exalt_fill",
+       "rule_status": "game_text",
+       "source": "Gold amulet: fractured key mod, +4 melee, 50 spirit, life, all resistances (same path for spell and minion) (https://unstoppablepoe.com/en/guides/craft-amulets/)",
+       "on_success": "목표 옵션이면 반복",
+       "on_fail": "쓸모없는 옵션 → 「한쪽만 고치기(말소·절사·소멸)」로 그 쪽만 다시. 아직 분열 옵션이 없고 분열의 오브를 쓸 계획도 없으면 「제련의 징표로 꽝 옵션 한꺼번에 바꾸기」으로 징표 표시. 예약 칸은 그대로"
       },
       {
        "do": "한쪽만 고치기(말소·절사·소멸): 지울 줄의 쪽과 옵션 레벨을 적어요. 지울 줄이 전체에서 레벨이 가장 낮은 단 하나면 절사가 안전해요.",
@@ -24511,6 +26345,43 @@
        "on_success": "목표면 끝",
        "on_fail": "또 꽝 → 새로 붙은 줄이 다시 최저 레벨인지 확인하고 반복",
        "possible_losses": "옵션 레벨이 가장 낮은 줄(같은 레벨이면 그중 무작위)"
+      },
+      {
+       "do": "2B. 좌/우측 말소의 징조 + 카오스 오브: 고른 쪽에서만 지워요. 새 줄은 빈칸이 있으면 반대쪽에도 붙을 수 있으니 양쪽이 꽉 찼을 때 써요.",
+       "use": [
+        "chaos"
+       ],
+       "omen": [
+        "omen_sinistral_erasure",
+        "omen_dextral_erasure"
+       ],
+       "status": "confirmed_if",
+       "template": "T08_side_repair",
+       "op": "repair",
+       "rule_status": "official",
+       "source": "Gold amulet: fractured key mod, +4 melee, 50 spirit, life, all resistances (same path for spell and minion) (https://unstoppablepoe.com/en/guides/craft-amulets/)",
+       "on_success": "목표면 끝",
+       "on_fail": "좋은 줄이 지워짐 → 그 쪽 목표 수를 다시 세고 예산 확인",
+       "possible_losses": "고른 쪽 옵션 1개 무작위"
+      },
+      {
+       "do": "2C. 좌/우측 소멸 징조 + 소멸의 오브로 지운 뒤 「빈칸 채우기 + 마지막 칸 예약」로 다시 붙여요. 새 옵션 등급을 완벽한 엑잘로 고를 수 있어요.",
+       "use": [
+        "annul",
+        "perfect_exalt"
+       ],
+       "omen": [
+        "omen_sinistral_annul",
+        "omen_dextral_annul"
+       ],
+       "status": "confirmed_if",
+       "template": "T08_side_repair",
+       "op": "repair",
+       "rule_status": "official",
+       "source": "Gold amulet: fractured key mod, +4 melee, 50 spirit, life, all resistances (same path for spell and minion) (https://unstoppablepoe.com/en/guides/craft-amulets/)",
+       "on_success": "「빈칸 채우기 + 마지막 칸 예약」로",
+       "on_fail": "좋은 줄이 지워짐 → 그 줄은 「빈칸 채우기 + 마지막 칸 예약」로 다시. 같은 쪽에 좋은 줄이 둘 이상 남아 있으면 더 지우지 말고 값을 비교",
+       "possible_losses": "고른 쪽 옵션 1개 무작위"
       },
       {
        "do": "훼손으로 마지막 칸 채우기: 붙일 쪽을 강령술 징조로 고정해요. 무기·장신구면 원하는 군주의 징조도 같이 켜요. 방어구에는 군주 징조가 안 들어요.",
@@ -24717,7 +26588,8 @@
      "chaos": "Chaos Orb",
      "bone": "Ancient Collarbone",
      "mark": "Eternal Gold"
-    }
+    },
+    "blocked": {}
    }
   },
   {
@@ -25081,7 +26953,8 @@
      "essence": "Greater Essence of Insulation",
      "essence_ko": "상위 절연의 에센스",
      "essence_gives": "화염 저항 +(31-35)%"
-    }
+    },
+    "blocked": {}
    }
   },
   {
@@ -25270,6 +27143,36 @@
        "possible_losses": "그 한 줄"
       },
       {
+       "do": "빈칸 채우기 + 마지막 칸 예약: 마지막에 쓸 칸(훼손 옵션이 붙을 쪽)을 먼저 정하고 그 쪽 1칸을 비워 둬요. 그 쪽이 이미 꽉 찼으면 반대쪽 1칸을 비워요. 다음이 분열의 오브(「분열의 오브로 핵심 옵션 잠그기」)면 옵션 4개에서 멈춰요.",
+       "use": [],
+       "omen": [],
+       "status": "confirmed_if",
+       "template": "T04_exalt_fill_reserve",
+       "op": "reserve",
+       "rule_status": "game_text",
+       "source": "+4 spell skills, spirit, cast speed amulet (fractured +3, breach quality) (https://mobalytics.gg/poe-2/guides/4-spells-spirit-amulet-crafting-guide)",
+       "on_success": "예약 칸 말고 빈칸이 있으면 2단계",
+       "on_fail": "예약 칸만 남음 → 엑잘을 쓰지 말고 바로 훼손(「훼손으로 마지막 칸 채우기」)"
+      },
+      {
+       "do": "채울 쪽을 징조로 고정하고 완벽한 엑잘티드 오브를 써요. 두 칸을 채울 땐 상위 찬미의 징조로 한 번에.",
+       "use": [
+        "perfect_exalt"
+       ],
+       "omen": [
+        "omen_sinistral_exalt",
+        "omen_dextral_exalt",
+        "omen_greater_exalt"
+       ],
+       "status": "confirmed_if",
+       "template": "T04_exalt_fill_reserve",
+       "op": "exalt_fill",
+       "rule_status": "game_text",
+       "source": "+4 spell skills, spirit, cast speed amulet (fractured +3, breach quality) (https://mobalytics.gg/poe-2/guides/4-spells-spirit-amulet-crafting-guide)",
+       "on_success": "목표 옵션이면 반복",
+       "on_fail": "쓸모없는 옵션 → 「한쪽만 고치기(말소·절사·소멸)」로 그 쪽만 다시. 아직 분열 옵션이 없고 분열의 오브를 쓸 계획도 없으면 「제련의 징표로 꽝 옵션 한꺼번에 바꾸기」으로 징표 표시. 예약 칸은 그대로"
+      },
+      {
        "do": "한쪽만 고치기(말소·절사·소멸): 지울 줄의 쪽과 옵션 레벨을 적어요. 지울 줄이 전체에서 레벨이 가장 낮은 단 하나면 절사가 안전해요.",
        "use": [],
        "omen": [],
@@ -25300,6 +27203,43 @@
        "on_success": "목표면 끝",
        "on_fail": "또 꽝 → 새로 붙은 줄이 다시 최저 레벨인지 확인하고 반복",
        "possible_losses": "옵션 레벨이 가장 낮은 줄(같은 레벨이면 그중 무작위)"
+      },
+      {
+       "do": "2B. 좌/우측 말소의 징조 + 카오스 오브: 고른 쪽에서만 지워요. 새 줄은 빈칸이 있으면 반대쪽에도 붙을 수 있으니 양쪽이 꽉 찼을 때 써요.",
+       "use": [
+        "chaos"
+       ],
+       "omen": [
+        "omen_sinistral_erasure",
+        "omen_dextral_erasure"
+       ],
+       "status": "confirmed_if",
+       "template": "T08_side_repair",
+       "op": "repair",
+       "rule_status": "official",
+       "source": "+4 spell skills, spirit, cast speed amulet (fractured +3, breach quality) (https://mobalytics.gg/poe-2/guides/4-spells-spirit-amulet-crafting-guide)",
+       "on_success": "목표면 끝",
+       "on_fail": "좋은 줄이 지워짐 → 그 쪽 목표 수를 다시 세고 예산 확인",
+       "possible_losses": "고른 쪽 옵션 1개 무작위"
+      },
+      {
+       "do": "2C. 좌/우측 소멸 징조 + 소멸의 오브로 지운 뒤 「빈칸 채우기 + 마지막 칸 예약」로 다시 붙여요. 새 옵션 등급을 완벽한 엑잘로 고를 수 있어요.",
+       "use": [
+        "annul",
+        "perfect_exalt"
+       ],
+       "omen": [
+        "omen_sinistral_annul",
+        "omen_dextral_annul"
+       ],
+       "status": "confirmed_if",
+       "template": "T08_side_repair",
+       "op": "repair",
+       "rule_status": "official",
+       "source": "+4 spell skills, spirit, cast speed amulet (fractured +3, breach quality) (https://mobalytics.gg/poe-2/guides/4-spells-spirit-amulet-crafting-guide)",
+       "on_success": "「빈칸 채우기 + 마지막 칸 예약」로",
+       "on_fail": "좋은 줄이 지워짐 → 그 줄은 「빈칸 채우기 + 마지막 칸 예약」로 다시. 같은 쪽에 좋은 줄이 둘 이상 남아 있으면 더 지우지 말고 값을 비교",
+       "possible_losses": "고른 쪽 옵션 1개 무작위"
       },
       {
        "do": "훼손으로 마지막 칸 채우기: 붙일 쪽을 강령술 징조로 고정해요. 무기·장신구면 원하는 군주의 징조도 같이 켜요. 방어구에는 군주 징조가 안 들어요.",
@@ -25512,7 +27452,8 @@
      "bone": "Ancient Collarbone",
      "lord_omen": "Omen of the Blackblooded",
      "mark": "Eternal Gold"
-    }
+    },
+    "blocked": {}
    }
   },
   {
@@ -25692,38 +27633,6 @@
        ]
       },
       {
-       "do": "붙이고 싶은 종류의 기폭제로 품질을 올리고, 촉진하는 찬미의 징조 + 완벽한 엑잘티드 오브. 품질이 전부 소모되면서 그 종류가 더 잘 나와요.",
-       "use": [
-        "catalyst",
-        "perfect_exalt"
-       ],
-       "omen": [
-        "omen_catalysing_exalt",
-        "omen_sinistral_exalt",
-        "omen_dextral_exalt"
-       ],
-       "status": "confirmed_if",
-       "template": "T14_breach_quality",
-       "op": "catalyst_exalt",
-       "rule_status": "game_text",
-       "source": "Gold amulet: fractured key mod, +4 melee, 50 spirit, life, all resistances (same path for spell and minion) (https://unstoppablepoe.com/en/guides/craft-amulets/) / Fractured +3 projectile amulet: chaos for T1 spirit, global defences, defence prefix (https://unstoppablepoe.com/en/guides/craft-amulets/)",
-       "on_success": "목표면 다음 칸",
-       "on_fail": "다른 옵션 → 「한쪽만 고치기(말소·절사·소멸)」로 그 쪽만 고치고 기폭제부터 다시"
-      },
-      {
-       "do": "촉진 찬미를 다 끝낸 뒤에, 마지막으로 핵심 옵션 종류의 기폭제로 품질을 다시 채워요. 먼저 채우면 촉진 찬미가 전부 써 버려요.",
-       "use": [
-        "catalyst"
-       ],
-       "omen": [],
-       "status": "confirmed_if",
-       "template": "T14_breach_quality",
-       "op": "catalyst",
-       "rule_status": "game_text",
-       "source": "Gold amulet: fractured key mod, +4 melee, 50 spirit, life, all resistances (same path for spell and minion) (https://unstoppablepoe.com/en/guides/craft-amulets/) / Fractured +3 projectile amulet: chaos for T1 spirit, global defences, defence prefix (https://unstoppablepoe.com/en/guides/craft-amulets/)",
-       "on_success": "끝"
-      },
-      {
        "do": "카오스로 한 줄만 계속 굴리기: 분열 옵션 + 옵션 1개만 남을 때까지 소멸의 오브로 비워요.",
        "use": [
         "annul"
@@ -25751,6 +27660,71 @@
        "on_success": "목표 옵션이 나오면 즉시 멈춤. 그 뒤로는 보호 없는 카오스·소멸 금지",
        "on_fail": "목표가 안 나옴 → 정한 예산까지 반복 / 예산 초과 → 그 옵션이 분열된 베이스 값과 비교해서 사기",
        "possible_losses": "그 한 줄"
+      },
+      {
+       "do": "균열의 에센스 + 기폭제로 핵심 수치 키우기(반지·목걸이): 붙이고 싶은 종류의 기폭제로 품질을 올리고, 촉진하는 찬미의 징조 + 완벽한 엑잘티드 오브. 품질이 전부 소모되면서 그 종류가 더 잘 나와요.",
+       "use": [
+        "catalyst",
+        "perfect_exalt"
+       ],
+       "omen": [
+        "omen_catalysing_exalt",
+        "omen_sinistral_exalt",
+        "omen_dextral_exalt"
+       ],
+       "status": "confirmed_if",
+       "template": "T14_breach_quality",
+       "op": "catalyst_exalt",
+       "rule_status": "game_text",
+       "source": "Gold amulet: fractured key mod, +4 melee, 50 spirit, life, all resistances (same path for spell and minion) (https://unstoppablepoe.com/en/guides/craft-amulets/) / Fractured +3 projectile amulet: chaos for T1 spirit, global defences, defence prefix (https://unstoppablepoe.com/en/guides/craft-amulets/)",
+       "on_success": "목표면 다음 칸",
+       "on_fail": "다른 옵션 → 「한쪽만 고치기(말소·절사·소멸)」로 그 쪽만 고치고 기폭제부터 다시",
+       "unconfirmed": [
+        "촉진하는 찬미가 확률을 얼마나 올리는지 공개값 없음"
+       ]
+      },
+      {
+       "do": "촉진 찬미를 다 끝낸 뒤에, 마지막으로 핵심 옵션 종류의 기폭제로 품질을 다시 채워요. 먼저 채우면 촉진 찬미가 전부 써 버려요.",
+       "use": [
+        "catalyst"
+       ],
+       "omen": [],
+       "status": "confirmed_if",
+       "template": "T14_breach_quality",
+       "op": "catalyst",
+       "rule_status": "game_text",
+       "source": "Gold amulet: fractured key mod, +4 melee, 50 spirit, life, all resistances (same path for spell and minion) (https://unstoppablepoe.com/en/guides/craft-amulets/) / Fractured +3 projectile amulet: chaos for T1 spirit, global defences, defence prefix (https://unstoppablepoe.com/en/guides/craft-amulets/)",
+       "on_success": "끝"
+      },
+      {
+       "do": "빈칸 채우기 + 마지막 칸 예약: 마지막에 쓸 칸(훼손 옵션이 붙을 쪽)을 먼저 정하고 그 쪽 1칸을 비워 둬요. 그 쪽이 이미 꽉 찼으면 반대쪽 1칸을 비워요. 다음이 분열의 오브(「분열의 오브로 핵심 옵션 잠그기」)면 옵션 4개에서 멈춰요.",
+       "use": [],
+       "omen": [],
+       "status": "confirmed_if",
+       "template": "T04_exalt_fill_reserve",
+       "op": "reserve",
+       "rule_status": "game_text",
+       "source": "Gold amulet: fractured key mod, +4 melee, 50 spirit, life, all resistances (same path for spell and minion) (https://unstoppablepoe.com/en/guides/craft-amulets/) / Fractured +3 projectile amulet: chaos for T1 spirit, global defences, defence prefix (https://unstoppablepoe.com/en/guides/craft-amulets/)",
+       "on_success": "예약 칸 말고 빈칸이 있으면 2단계",
+       "on_fail": "예약 칸만 남음 → 엑잘을 쓰지 말고 바로 훼손(「훼손으로 마지막 칸 채우기」)"
+      },
+      {
+       "do": "채울 쪽을 징조로 고정하고 완벽한 엑잘티드 오브를 써요. 두 칸을 채울 땐 상위 찬미의 징조로 한 번에.",
+       "use": [
+        "perfect_exalt"
+       ],
+       "omen": [
+        "omen_sinistral_exalt",
+        "omen_dextral_exalt",
+        "omen_greater_exalt"
+       ],
+       "status": "confirmed_if",
+       "template": "T04_exalt_fill_reserve",
+       "op": "exalt_fill",
+       "rule_status": "game_text",
+       "source": "Gold amulet: fractured key mod, +4 melee, 50 spirit, life, all resistances (same path for spell and minion) (https://unstoppablepoe.com/en/guides/craft-amulets/) / Fractured +3 projectile amulet: chaos for T1 spirit, global defences, defence prefix (https://unstoppablepoe.com/en/guides/craft-amulets/)",
+       "on_success": "목표 옵션이면 반복",
+       "on_fail": "쓸모없는 옵션 → 「한쪽만 고치기(말소·절사·소멸)」로 그 쪽만 다시. 아직 분열 옵션이 없고 분열의 오브를 쓸 계획도 없으면 「제련의 징표로 꽝 옵션 한꺼번에 바꾸기」으로 징표 표시. 예약 칸은 그대로"
       },
       {
        "do": "한쪽만 고치기(말소·절사·소멸): 지울 줄의 쪽과 옵션 레벨을 적어요. 지울 줄이 전체에서 레벨이 가장 낮은 단 하나면 절사가 안전해요.",
@@ -25783,6 +27757,43 @@
        "on_success": "목표면 끝",
        "on_fail": "또 꽝 → 새로 붙은 줄이 다시 최저 레벨인지 확인하고 반복",
        "possible_losses": "옵션 레벨이 가장 낮은 줄(같은 레벨이면 그중 무작위)"
+      },
+      {
+       "do": "2B. 좌/우측 말소의 징조 + 카오스 오브: 고른 쪽에서만 지워요. 새 줄은 빈칸이 있으면 반대쪽에도 붙을 수 있으니 양쪽이 꽉 찼을 때 써요.",
+       "use": [
+        "chaos"
+       ],
+       "omen": [
+        "omen_sinistral_erasure",
+        "omen_dextral_erasure"
+       ],
+       "status": "confirmed_if",
+       "template": "T08_side_repair",
+       "op": "repair",
+       "rule_status": "official",
+       "source": "Gold amulet: fractured key mod, +4 melee, 50 spirit, life, all resistances (same path for spell and minion) (https://unstoppablepoe.com/en/guides/craft-amulets/) / Fractured +3 projectile amulet: chaos for T1 spirit, global defences, defence prefix (https://unstoppablepoe.com/en/guides/craft-amulets/)",
+       "on_success": "목표면 끝",
+       "on_fail": "좋은 줄이 지워짐 → 그 쪽 목표 수를 다시 세고 예산 확인",
+       "possible_losses": "고른 쪽 옵션 1개 무작위"
+      },
+      {
+       "do": "2C. 좌/우측 소멸 징조 + 소멸의 오브로 지운 뒤 「빈칸 채우기 + 마지막 칸 예약」로 다시 붙여요. 새 옵션 등급을 완벽한 엑잘로 고를 수 있어요.",
+       "use": [
+        "annul",
+        "perfect_exalt"
+       ],
+       "omen": [
+        "omen_sinistral_annul",
+        "omen_dextral_annul"
+       ],
+       "status": "confirmed_if",
+       "template": "T08_side_repair",
+       "op": "repair",
+       "rule_status": "official",
+       "source": "Gold amulet: fractured key mod, +4 melee, 50 spirit, life, all resistances (same path for spell and minion) (https://unstoppablepoe.com/en/guides/craft-amulets/) / Fractured +3 projectile amulet: chaos for T1 spirit, global defences, defence prefix (https://unstoppablepoe.com/en/guides/craft-amulets/)",
+       "on_success": "「빈칸 채우기 + 마지막 칸 예약」로",
+       "on_fail": "좋은 줄이 지워짐 → 그 줄은 「빈칸 채우기 + 마지막 칸 예약」로 다시. 같은 쪽에 좋은 줄이 둘 이상 남아 있으면 더 지우지 말고 값을 비교",
+       "possible_losses": "고른 쪽 옵션 1개 무작위"
       },
       {
        "do": "훼손으로 마지막 칸 채우기: 붙일 쪽을 강령술 징조로 고정해요. 무기·장신구면 원하는 군주의 징조도 같이 켜요. 방어구에는 군주 징조가 안 들어요.",
@@ -25995,7 +28006,8 @@
      "chaos": "Chaos Orb",
      "bone": "Ancient Collarbone",
      "mark": "Eternal Gold"
-    }
+    },
+    "blocked": {}
    }
   },
   {
@@ -26267,7 +28279,8 @@
      "essence": "Greater Essence of Insulation",
      "essence_ko": "상위 절연의 에센스",
      "essence_gives": "화염 저항 +(31-35)%"
-    }
+    },
+    "blocked": {}
    }
   }
  ]
