@@ -54,7 +54,46 @@ BASE_KO = {'Armour': '방어도', 'Evasion': '회피', 'Energy Shield': '에너�
            'Block': '막기 확률', 'Spirit': '정신력', 'Physical Damage': '물리 피해', 'Elemental Damage': '원소 피해',
            'Critical Hit Chance': '치명타 확률', 'Attacks per Second': '초당 공격 횟수', 'Reload Time': '재장전 시간',
            'Charm Slots': '호신부 칸'}
-SKIP_TEXT = ('Item Level', 'Unique ID', 'Variant', 'Selected', 'Has ', 'Catalyst')
+SKIP_TEXT = ('Item Level', 'Unique ID', 'Variant', 'Selected', 'Has ', 'Catalyst', '--------', 'Requirements',
+             'Level:', 'Str:', 'Dex:', 'Int:', 'Sockets:', 'Stack Size', 'Weapon Range', 'Corrupted', 'Mirrored',
+             'Sanctified', 'Unidentified', 'Unmodifiable', 'Twice Corrupted', '# 미확인')
+KO_KIND = {'implicit': 'implicit', 'rune': 'rune', 'enchant': 'enchant', 'base': 'base', 'crafted': 'crafted',
+           'fractured': 'fractured', 'desecrated': 'desecrated'}
+_MARK_TAIL = re.compile(r'\s+\((?:고정|고정 속성|타락 고정|인챈트|룬|분열|분열됨|제작|제작됨|훼손|훼손됨|훼손된|모독|모독됨|모독된|'
+                        r'implicit|rune|enchant)\)$')
+_RANGE = re.compile(r'(?<=\d)\((?:[+-]?\d+(?:\.\d+)?)\s*[-~]\s*(?:[+-]?\d+(?:\.\d+)?)\)')
+
+
+def korean_lines(text: str):
+    """[(line, kind, in_calc)] straight from a Korean game copy, every mod line kept (2.7.2, user "옵션이 몇개 짤려서
+    보여"): lines with no English stay in Korean and say they are left out of the calculation. None = not Korean."""
+    from ..items import korean
+    if not korean.is_korean(text or ''):
+        return None
+    try:
+        tr = korean.translate(text)
+    except Exception:
+        return None
+    out = []
+    for line, kind, ok in tr.shown:
+        line = _RANGE.sub('', _MARK_TAIL.sub('', line)).strip()
+        out.append((line, KO_KIND.get(kind, ''), ok))
+    return out
+
+
+def registered_korean(slot: str, item) -> str:
+    """The Korean copy registered for this slot when it is the item drawn there (same base), else ''."""
+    try:
+        from .. import gear_store
+        from ..items import reader
+        v = gear_store.load().get(slot)
+        if not v:
+            return ''
+        it = reader.read(v['text'])
+        lines = [ln.strip() for ln in (getattr(item, 'text', '') or '').splitlines()]
+        return v['text'] if it.base and it.base in lines else ''
+    except Exception:
+        return ''
 
 
 def item_lines(text: str) -> list:
@@ -69,6 +108,10 @@ def item_lines(text: str) -> list:
         if not t or t.startswith(SKIP_TEXT):
             continue
         kind = next((k for k in ('rune', 'enchant', 'implicit') if k in tags), '')
+        mk = re.search(r'\s+\((implicit|rune|enchant|crafted|fractured|desecrated)\)$', t)
+        if mk:                                               # "… (implicit)" from a translated copy
+            kind = kind or (mk.group(1) if mk.group(1) in ('implicit', 'rune', 'enchant') else '')
+            t = t[:mk.start()]
         m = re.match(r'([A-Za-z ]+):\s*(.+)$', t)
         if m and m.group(1) in BASE_KO:                      # base numbers: "Evasion: 758"
             out.append((f'{BASE_KO[m.group(1)]}: {m.group(2)}', 'base'))
@@ -79,7 +122,8 @@ def item_lines(text: str) -> list:
 
 class ItemTip:
     """Game-like hover card for an equipped item: name in its rarity colour, then the mods in Korean."""
-    KIND_COL = {'implicit': '#8fb3ff', 'rune': '#a9a9ff', 'enchant': '#b4e3ff', 'base': '#c8ccd2', '': '#e6e9ee'}
+    KIND_COL = {'implicit': '#8fb3ff', 'rune': '#a9a9ff', 'enchant': '#b4e3ff', 'base': '#c8ccd2', '': '#e6e9ee',
+                'crafted': '#b9a2ff', 'fractured': '#d9c48c', 'desecrated': '#c58fd8'}
 
     def __init__(self, owner):
         self.owner, self.win, self.key = owner, None, None
@@ -116,16 +160,25 @@ class ItemTip:
                 tk.Label(box, text=text, bg='#10141b', fg=fg.get(kind, COLORS['dim']), font=(FONT[0], 9),
                          justify='center', wraplength=px(360)).pack(fill='x')
             tk.Frame(box, bg='#2a2f38', height=1).pack(fill='x', pady=4)
-        rows = item_lines(item.text)
+        ko = korean_lines(registered_korean(slot, item))
+        rows = [(t, k, True) for t, k in item_lines(item.text)] if ko is None else ko
         last = None
-        for text, kind in rows:
-            if last is not None and (kind == '') != (last == ''):
+        left_out = 0
+        for text, kind, ok in rows:
+            if last is not None and (kind in ('', 'crafted', 'fractured', 'desecrated')) != (
+                    last in ('', 'crafted', 'fractured', 'desecrated')):
                 tk.Frame(box, bg='#2a2f38', height=1).pack(fill='x', pady=3)
-            tk.Label(box, text=text, bg='#10141b', fg=self.KIND_COL.get(kind, '#e6e9ee'), font=(FONT[0], 10),
+            if not ok:
+                left_out += 1
+            tk.Label(box, text=text + ('  (계산 제외)' if not ok else ''), bg='#10141b',
+                     fg=self.KIND_COL.get(kind, '#e6e9ee') if ok else '#f0954a', font=(FONT[0], 10),
                      justify='center', wraplength=px(360)).pack(fill='x')
             last = kind
         if not rows:
             tk.Label(box, text='(옵션 정보 없음)', bg='#10141b', fg=COLORS['dim'], font=(FONT[0], 9)).pack(fill='x')
+        if left_out:
+            tk.Label(box, text=f'주황 {left_out}줄: 코치가 번역 못 해서 계산(PoB2)에 안 들어가요', bg='#10141b',
+                     fg='#f0954a', font=(FONT[0], 8), wraplength=px(360)).pack(fill='x', pady=(6, 0))
         tk.Label(box, text='오른쪽 클릭: 이 칸 빼고 계산', bg='#10141b', fg=COLORS['dim'],
                  font=(FONT[0], 8)).pack(fill='x', pady=(6, 0))
         self.win, self.key = w, slot

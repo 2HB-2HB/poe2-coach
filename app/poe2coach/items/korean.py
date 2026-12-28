@@ -67,6 +67,10 @@ class Translation:
     translated: int = 0
     unknown_lines: list = field(default_factory=list)
     notes: list = field(default_factory=list)
+    # every line of a Korean copy as the player sees it: (Korean line, kind, in_calc) with kind 'base' (armour,
+    # damage...), 'implicit' / 'rune' / 'enchant' / 'crafted' / 'fractured' / 'desecrated' / '' (other mods);
+    # in_calc False = no English for it, so PoB never sees it (2.7.2: shown anyway, nothing dropped silently)
+    shown: list = field(default_factory=list)
 
 
 def is_korean(text: str) -> bool:
@@ -79,6 +83,19 @@ def tables():
     stats = {}
     for src, dest in {**datastore.tablet_stats(), **datastore.ko_stats(), **EXTRA_RULES}.items():
         stats[clean(src).replace('+#', '#')] = dest
+    # unique-only lines (poe2db us/kr pairs, English -> Korean): used the other way round when nothing else knows
+    # the Korean line, e.g. "자수정의 유산" (Mage's Blood) was dropped from registered gear before 2.7.2
+    seen, clash = {}, set()
+    for en, ko in (datastore.load('unique_lines_ko.json') or {}).items():
+        if not isinstance(ko, str) or not isinstance(en, str) or re.search(r'[가-힣]', en) or not re.search(r'[가-힣]', ko):
+            continue
+        key = clean(re.sub(r'#\d', '#', ko)).replace('+#', '#')
+        if key in seen and seen[key] != en:
+            clash.add(key)
+        seen[key] = en
+    for key, en in seen.items():
+        if key not in clash and en.count('#') == key.count('#'):
+            stats.setdefault(key, en)
     affix = {}
     pob = datastore.pob_items()
     en_affix = {m['id']: m.get('affix') for m in pob['mods']}
@@ -259,6 +276,7 @@ def translate(text: str) -> Translation:
     else:
         out.append(base)
     translated = 0
+    shown = []
     affix_kind = None
     req_pending = False
     section = 0
@@ -295,6 +313,8 @@ def translate(text: str) -> Translation:
         if meta is not None:
             if meta[0] == 'Requirements:':
                 req_pending = True
+            elif meta[0].split(':')[0] in SHOWN_BASE:
+                shown.append((line, 'base', True))
             out.extend(meta)
             continue
         if req_pending:
@@ -310,13 +330,18 @@ def translate(text: str) -> Translation:
             continue
         sec = sections.setdefault(section, [0, []])
         sec[0] += 1
+        mk = re.search(r'\s+\(([^()]+)\)$', line)
+        kind = MARKS.get(mk.group(1).casefold(), '') if mk else ''
+        kind = kind or (affix_kind if affix_kind not in (None, 'explicit') else '')
         try:
             source = _rolled(line) if affix_kind else line
         except KoreanItemError:
             unknown.append(line)
             sec[1].append(line)
+            shown.append((line, kind, False))
             continue
         stat = translate_stat(source, t['stats'])
+        shown.append((line, kind, stat is not None))
         if stat is not None:
             if affix_kind in ('implicit', 'rune', 'enchant') and not stat.endswith(')'):
                 stat += f' ({affix_kind})'
@@ -326,10 +351,19 @@ def translate(text: str) -> Translation:
             unknown.append(line)
             sec[1].append(line)
             out.append('# 미확인: ' + line)
-    unknown = _not_description(rarity, sections, unknown, section)
+    kept = _not_description(rarity, sections, unknown, section)
+    flavour = set(unknown) - set(kept)                  # a unique's story text / a currency's how-to: not a mod
+    shown = [x for x in shown if not (not x[2] and x[0] in flavour)]
+    unknown = kept
     if not unknown:
         out = [ln for ln in out if not ln.startswith('# 미확인:')]
-    return Translation('\n'.join(out), 'ko', translated, unknown, notes)
+    return Translation('\n'.join(out), 'ko', translated, unknown, notes, shown)
+
+
+SHOWN_BASE = ('Quality', 'Armour', 'Evasion Rating', 'Evasion', 'Energy Shield', 'Ward', 'Block chance',
+              'Chance to Block', 'Block Chance', 'Spirit', 'Physical Damage', 'Elemental Damage', 'Fire Damage', 'Cold Damage',
+              'Lightning Damage', 'Chaos Damage', 'Critical Hit Chance', 'Attacks per Second', 'Reload Time',
+              'Charm Slots', 'Limited to', 'Radius')
 
 
 def _not_description(rarity, sections, unknown, last):
