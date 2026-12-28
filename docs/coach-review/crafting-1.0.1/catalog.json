@@ -1051,12 +1051,14 @@
         "특수 일시/험악/고유 슬롯 구분"
       ],
       "steps": [
-        "마법 2줄 → 제왕 → 엑잘 4줄",
-        "rare 액체 화폐 또는 원시 혈석은 조건별 별도: 지정 추가/무작위 제거 vs 선택 제거/랜덤 분열",
-        "보존된 두개골 훼손 빈자리/메아리/빛",
+        "마법 2줄 → 제왕으로 3줄; 목표 훼손이 필수이면 필요한 면의 빈자리 예약",
+        "필수 훼손이 없고 목표가 일반 접사이면 그때만 엑잘로 4줄 또는 3유효 중단",
+        "rare 액체/원시 혈석은 선택·무작위 제거/분열 위험 별도 비교",
+        "보존된 두개골: 올바른 면에 빈자리 있을 때만 안전 추가. 반대 면만 빈 경우 방향 징조가 찬 면의 기존 줄을 제거할 수 있어 중단",
+        "이미 2P2S 전체라면 훼손은 무작위 기존 접사 교체; 필수 줄 보존 경로가 없으면 중단. Echoes/Light는 훼손 후 후보만 재시도",
         "차선 3~4효율 옵션 종료"
       ],
-      "fail": "5번째 줄/중복 훼손/고유 장착 오류 금지",
+      "fail": "일반 5번째 줄 불가; 꽉 찬 주얼/잘못된 면의 Cranium을 안전 추가라고 안내 금지. 중복 훼손 및 소켓 종류 오류 금지.",
       "guarantee": "주얼 전용 규칙; 포텐트 액체의 특수 제작을 일반 5줄로 가정하지 않음",
       "sources": [
         "jewel_data",
@@ -3718,10 +3720,10 @@
       "steps": [
         "2유효 마법/저렴한 3~4줄 희귀",
         "Liquid Envy spell8~12 또는 Paranoia cast2~4의 side 검증",
-        "필요 Cranium 훼손",
+        "필요 면 빈자리 확인: Cranium은 안전 추가 조건에서만. 맞는 면이 차면 필수 줄 잠재 삭제를 비교하고 중단/여분 시도",
         "중단"
       ],
-      "failure": "사용자가 가진 spell12+chaos12+cast4는 이미 유효 3줄; 합산 증가와 실DPS 구분",
+      "failure": "사용자가 가진 spell12+chaos12+cast4는 이미 유효 3줄; 합산 증가와 실DPS 구분 올바른 면 빈 자리가 아닌 훼손은 기존 옵션 삭제 위험.",
       "sources": [
         "jewel_data",
         "jewel_guide",
@@ -3782,11 +3784,11 @@
       "steps": [
         "여러 cheap 희귀 구매",
         "Liquid Emotion 지정 한 줄 교체, 기존 필수 유지 여부 분류",
-        "살아남은 것 방향 Necromancy+Cranium",
+        "필요 면 빈자리 확인: Cranium은 안전 추가 조건에서만. 맞는 면이 차면 필수 줄 잠재 삭제를 비교하고 중단/여분 시도",
         "실패공개 재시도",
         "마감"
       ],
-      "failure": "12/25 시한: 5개 중 3개 필수 보존 실패, 2개 다음 단계, 4유효 성공 보고; 총 약3D 주장, 재시도 제외·현가격 아님",
+      "failure": "12/25 시한: 5개 중 3개 필수 보존 실패, 2개 다음 단계, 4유효 성공 보고; 총 약3D 주장, 재시도 제외·현가격 아님 올바른 면 빈 자리가 아닌 훼손은 기존 옵션 삭제 위험.",
       "sources": [
         "sihan_jewel",
         "sihan_video",
@@ -3816,10 +3818,10 @@
       "steps": [
         "나쁜 줄 Raw Bloodstone 표식",
         "재련 1회, 무작위 분열 검사",
-        "필요 Cranium 1개 / Light 반복",
+        "필요 면 빈자리 확인: Cranium은 안전 추가 조건에서만. 맞는 면이 차면 필수 줄 잠재 삭제를 비교하고 중단/여분 시도",
         "quality special 검증"
       ],
-      "failure": "Sevira Bloodstone 미출시. 기존 분열/표식·ordinary 4줄 제한 확인. +1 cap 특수 줄 자체가 fractured여서 일반 5 모드처럼 계산 금지",
+      "failure": "Sevira Bloodstone 미출시. 기존 분열/표식·ordinary 4줄 제한 확인. +1 cap 특수 줄 자체가 fractured여서 일반 5 모드처럼 계산 금지 올바른 면 빈 자리가 아닌 훼손은 기존 옵션 삭제 위험.",
       "sources": [
         "jewel_craft",
         "db_forgemark",
@@ -4155,5 +4157,8 @@
     "replay representative cases in crafting simulator with actual item states; record proof, no live crafting",
     "cross-check full Claude Duet independent research (not divide scope); diff, dedupe and preserve contradictions",
     "track missing categories incl current unique/special, all weapon subtypes; compare buy vs craft and PoB delta before production"
+  ],
+  "supplemental_review": [
+    "2026-12-28 09:20 KST: 보통 주얼 2P2S에 필요한 면 예약, 4줄 훼손의 삭제 위험 명시. 예산별 세부 사전 검토는 budget-checkpoint-01.md 참고."
   ]
 }
