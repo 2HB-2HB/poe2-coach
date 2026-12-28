@@ -393,7 +393,8 @@ def _use(item, what, rng, essence, omens, want=()):
             if sum(1 for r in trial if r.side == m.side) >= LIMIT['Rare']:
                 raise SimError('지워진 뒤에도 그 옵션이 들어갈 칸이 없어요. 반대쪽 옵션이 지워졌어요 (아이템은 그대로).')
             item.mods = trial
-            r = Rolled(m, [_roll_line(line, rng) for line in m.lines])
+            # Essence of the Breach: "a new guaranteed Fractured Crafted modifier" (poe2db) - it stays
+            r = Rolled(m, [_roll_line(line, rng) for line in m.lines], fractured=e.get('name') == 'Essence of the Breach')
             item.mods.append(r)
             item.used['essence'] = item.used.get('essence', 0) + 1
             line = f'{ko}: {_ko(gone)} 빠지고 → {_ko(r)}'

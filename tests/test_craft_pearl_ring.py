@@ -310,3 +310,26 @@ class SpecialEssences(unittest.TestCase):
         if perf:
             sim.use(item, 'essence', random.Random(1), essence=perf)
             self.assertEqual(len(item.mods), 4)
+
+
+class PoolContextAndBreach(unittest.TestCase):
+    """Review 3686518 / algorithm-design-06: Genesis-context mods are not in an ordinary ring's roll pool (but a
+    copied item that has one is still read); poe2db weight 1 = hidden; Breach essence adds a fractured line."""
+
+    def test_genesis_mods_not_rolled_but_recognised(self):
+        ids = {m.id for m, _w in moddb.weighted_pool('Pearl Ring')}
+        self.assertFalse(any(i.startswith(('SpellDamageRing', 'MinionLifeRing', 'CurseEffectiveness')) for i in ids))
+        m, _exact, _sure = moddb.match_detail('Pearl Ring', 'Spell Skills have 7% increased Area of Effect')
+        self.assertIsNotNone(m)
+
+    def test_weight_one_is_unknown(self):
+        real = moddb._real_weights()['weights']
+        self.assertFalse(any(v <= 1 for page in real.values() for v in page.values()))
+
+    def test_breach_line_is_fractured(self):
+        ess = [x for x in moddb.essences_for(moddb.base('Pearl Ring')) if x[0]['name'] == 'Essence of the Breach']
+        if not ess:
+            self.skipTest('no Breach essence for rings in data')
+        item = sim.from_copy(text(START))
+        sim.use(item, 'essence', random.Random(3), essence=ess[0])
+        self.assertTrue(any(r.fractured and r.mod.id == ess[0][1].id for r in item.mods))

@@ -50,11 +50,11 @@ BY_TYPE = {
     'Boots': ['move', 'life', 'res', 'defence', 'rarity'],
     'Helmet': ARMOUR + ['crit', 'skills'],
     'Gloves': ['life', 'res', 'attack_flat', 'aspd', 'crit', 'defence', 'skills'],
-    'Body Armour': ['life', 'defence', 'spirit', 'res', 'skills'],
+    'Body Armour': ['life', 'defence', 'spirit', 'res'],   # +skills only via Genesis context
     'Shield': ['life', 'res', 'defence'],
     'Amulet': ['skills', 'spirit', 'life', 'res', 'critdmg', 'crit', 'es', 'rarity'],
-    'Ring': ['attack_flat', 'life', 'res', 'cast', 'rarity', 'skills'],
-    'Belt': ['life', 'res', 'es'],
+    'Ring': ['attack_flat', 'life', 'res', 'cast', 'rarity'],   # +skills only via Genesis context
+    'Belt': ['life', 'res'],   # ES only via Genesis context
     'Bow': ['phys_pct', 'local_flat', 'skills', 'arrows', 'aspd', 'crit', 'critdmg', 'ele_attack'],
     'Crossbow': ['phys_pct', 'local_flat', 'skills', 'arrows', 'aspd', 'crit', 'critdmg', 'ele_attack'],
     'Quiver': ['skills', 'attack_flat', 'aspd', 'crit', 'critdmg', 'arrows', 'bow_dmg'],

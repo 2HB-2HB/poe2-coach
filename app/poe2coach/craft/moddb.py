@@ -101,17 +101,35 @@ def mod_by_id(mod_id: str):
     return None
 
 
+@lru_cache(maxsize=256)
+def context_pool(base_name: str) -> tuple:
+    """Mods that only roll with a Genesis tree context on this base (not in weighted_pool). Kept only so a real
+    copied item that has one is still recognised."""
+    b = base(base_name)
+    if not b or not any(t.startswith('genesis_') for t in b.tags):
+        return ()
+    plain = frozenset(t for t in b.tags if not t.startswith('genesis_'))
+    return tuple(m for m in _data()['mods'] if m.weight_for(b.tags) > 0 and m.weight_for(plain) <= 0)
+
+
 def pool(b: BaseDef) -> list:
     """Every prefix/suffix that can ever roll on this base (any item level)."""
     return [m for m, _ in weighted_pool(b.name)]
 
 
 @lru_cache(maxsize=1)
+@lru_cache(maxsize=1)
 def _real_weights():
+    """poe2db weights per class page. A weight of 1 is poe2db's stand-in for a hidden value (2026-12-28: ring
+    cast speed, life, resistances, +skill levels all show a bare number 1 while real rows show "1000"/"500"),
+    so it is dropped here and those mods count as unknown (median stand-in, no % claimed from them)."""
     try:
-        return datastore.load('mod_weights.json')
+        d = datastore.load('mod_weights.json')
     except (OSError, ValueError):
         return {'classes': {}, 'weights': {}}
+    d = dict(d)
+    d['weights'] = {page: {k: v for k, v in w.items() if v > 1} for page, w in d.get('weights', {}).items()}
+    return d
 
 
 def weight_class(b: BaseDef):
@@ -159,7 +177,10 @@ def weighted_pool(base_name: str) -> tuple:
     b = base(base_name)
     if not b:
         return ()
-    can = [m for m in _data()['mods'] if m.weight_for(b.tags) > 0]
+    # PoB2 puts 'genesis_tree_*' tags on rings/belts/some armour: those mods only roll when the Genesis tree
+    # grants that context, not on an ordinary item (review 3686518)
+    tags = frozenset(t for t in b.tags if not t.startswith('genesis_'))
+    can = [m for m in _data()['mods'] if m.weight_for(tags) > 0]
     page = weight_class(b)
     if not page:
         return tuple((m, 1) for m in can)
@@ -415,7 +436,8 @@ def match_detail(base_name: str, line: str, side: str | None = None, affix_name:
     t = template(line).casefold()
     vals = [float(x) for x in NUMBER_RE.findall(line)]
     candidates = []
-    for m in list(pool(b)) + list(desecrated_pool(base_name)) + [m for _a, m in alloys_for(b)]:
+    for m in list(pool(b)) + list(desecrated_pool(base_name)) + [m for _a, m in alloys_for(b)] + \
+            list(context_pool(b.name)):
         if side and m.side != side:
             continue
         for ml in m.lines:

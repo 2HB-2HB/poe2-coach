@@ -951,14 +951,14 @@ def _plan(state: State) -> Plan:
                 continue
             ko_name = e.get('ko') or datastore.ko_name(e['name'])
             if perfect:
-                def apply(slots, g, m=m, side=None):
+                def apply(slots, g, m=m, side=None, fr=e.get('name') == 'Essence of the Breach'):
                     if not _remove(slots, g, side):
                         return False
                     if any(s.mod and s.mod.group == m.group for s in slots):
                         return False
                     if sum(1 for s in slots if s.side == m.side) >= state.limits[0 if m.side == 'prefix' else 1]:
                         return False
-                    slots.append(Slot(m.side, m, m.text))
+                    slots.append(Slot(m.side, m, m.text, fractured=fr))
                     return True
             else:
                 def apply(slots, g, m=m):
