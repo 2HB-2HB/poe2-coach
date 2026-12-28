@@ -85,7 +85,12 @@ class State:
 
     @property
     def limits(self):
-        return rules()['affix_limits'].get(self.rarity, [0, 0])
+        lim = rules()['affix_limits'].get(self.rarity, [0, 0])
+        if self.rarity == 'Rare' and self.base is not None and self.base.type == 'Jewel':
+            # ordinary jewels stop at 2 prefixes + 2 suffixes (review crafting-1.0.1 D, 2026-12-28)
+            j = rules().get('limits_extra', {}).get('jewel_affixes', [2, 2])
+            lim = [min(lim[0], j[0]), min(lim[1], j[1])]
+        return lim
 
     def used(self, side):
         return sum(1 for s in self.slots if s.side == side)

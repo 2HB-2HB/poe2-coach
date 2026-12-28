@@ -112,3 +112,17 @@ class RemovalMap(unittest.TestCase):
         st, p = plan([SDF, P4, COLD, CRIT, INT, MREG])
         rows = appmod.craft_card_rows(p, coach.short(p), 'F10')
         self.assertTrue(any(s == 'rmap' for _t, s in rows))
+
+
+class JewelCap(unittest.TestCase):
+    """Review crafting-1.0.1 D (2026-12-28): ordinary rare jewels are 2 prefixes + 2 suffixes, not 3 + 3."""
+
+    def test_rare_jewel_full_at_two_two(self):
+        text = ('Item Class: Jewels\nRarity: Rare\nTest Gem\nSapphire\n--------\nItem Level: 82\n--------\n'
+                '{ Prefix Modifier "Annealed" (Tier: 1) }\n12% increased Spell Damage\n'
+                '{ Prefix Modifier "Pernicious" (Tier: 1) }\n12% increased Chaos Damage\n'
+                '{ Suffix Modifier "of Quickness" (Tier: 1) }\n4% increased Cast Speed\n')
+        st = coach.analyze(reader.read(text), [])
+        self.assertEqual(st.limits, [2, 2])
+        self.assertEqual(st.free('prefix'), 0)
+        self.assertEqual(st.free('suffix'), 1)
