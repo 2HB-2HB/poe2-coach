@@ -103,6 +103,7 @@ class BuildPage(ttk.Frame):
         self.calc_btn = button(row, '빌드 계산 (PoB2)', self.calc)
         self.calc_btn.pack(side='left')
         button(row, '📚 빌드 라이브러리', self.open_library).pack(side='left', padx=(6, 0))
+        button(row, '🎯 목표 vs 내 것', self.open_upgrades).pack(side='left', padx=(6, 0))
         ttk.Label(row, textvariable=self.head_var, font=FONT_B).pack(side='left', padx=10)
         srow = FlowFrame(self)
         srow.pack(fill='x', pady=(4, 0))
@@ -1161,6 +1162,19 @@ class BuildPage(ttk.Frame):
             except Exception as exc:
                 print(f'[tree] stage {i + 1} unread: {str(exc)[:80]}', flush=True)
         return out
+
+    def open_upgrades(self):
+        """The loaded build = the target; my registered gear/jewels/gems and read tree = mine (user 2026-12-28)."""
+        if not self.state.build_xml:
+            messagebox.showinfo('목표 vs 내 것', '먼저 목표로 삼을 빌드를 불러와 주세요.', parent=self)
+            return
+        from .upgrade_view import open_view
+        w = getattr(self, '_upgrades', None)
+        if w is not None and w.winfo_exists():
+            w.lift()
+            w.refresh()
+            return
+        self._upgrades = open_view(self.winfo_toplevel(), self.state)
 
     def calc(self, quiet=False):
         pv = self._preview

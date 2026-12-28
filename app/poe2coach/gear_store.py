@@ -245,9 +245,10 @@ def jewel_slot(sockets, text, this_round, build_names=None) -> str:
     return f'Jewel ?{n}'
 
 
-def apply(xml: bytes):
+def apply(xml: bytes, skip=()):
     """The build with my registered gear in its slots. Returns (xml, slots put, slots that could not be read).
-    Jewels go into their tree sockets (only sockets the build has taken; a loose jewel is kept, not calculated)."""
+    Jewels go into their tree sockets (only sockets the build has taken; a loose jewel is kept, not calculated).
+    skip = slots left as the build has them (목표 vs 내 것: "what if I took the build's item here")."""
     from .build import pob_code
     from .items import reader
     put, jewels, bad = {}, {}, []
@@ -257,6 +258,8 @@ def apply(xml: bytes):
     except Exception:
         pass
     for slot, v in load().items():
+        if slot in skip:
+            continue
         try:
             text = reader.english_for_pob(reader.read(v['text']))
         except Exception:

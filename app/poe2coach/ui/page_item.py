@@ -435,11 +435,17 @@ class ItemPage(ttk.Frame):
 
     def _gear_summary(self):
         g = gear_store.load()
+        try:
+            from .. import my_gems
+            n_gems = len(my_gems.load())
+        except Exception:                                   # noqa: BLE001
+            n_gems = 0
+        tail = f' · 내 젬 {n_gems}개' if n_gems else ''
         if not g:
-            self.gear_var.set('등록된 장비 없음')
+            self.gear_var.set('등록된 장비 없음' + tail)
             return
         names = [slot_ko(s) for s in g]
-        self.gear_var.set(f'등록된 장비 {len(g)}칸: ' + ', '.join(names))
+        self.gear_var.set(f'등록된 장비 {len(g)}칸: ' + ', '.join(names) + tail)
 
     def register(self, text, slot=None):
         """Save the copied item as the one I wear in its slot (the item-window slot it went to, if given).
@@ -560,6 +566,9 @@ class ItemPage(ttk.Frame):
         slot_in = from_window or (self._store(text, ev) if registering and ev.slots else None)
         if not from_window and not registering:
             self._remember(text)
+        self.last_gem = None
+        if self.registering.get() and not from_window and not from_recent and ev.item.rarity == 'Gem':
+            self._register_gem(text)                 # my own gems, apart from the build's (2.7.7)
         if registering:
             # a NEW copy (F7 or paste) while registering = the item I wear there. Clicking a slot of the item window
             # only shows it. This call went missing in 1.1.2, so nothing was ever saved (home 1.8.9).
@@ -587,9 +596,33 @@ class ItemPage(ttk.Frame):
             self.slot.set('')
         self._show_cards(ev, slot_in)
 
+    def _register_gem(self, text):
+        from .. import my_gems
+        try:
+            info = my_gems.put(text)
+        except my_gems.NotAGem as exc:
+            self.last_gem = {'error': str(exc)}
+            self.state.status(f'젬 등록 못 함: {exc}')
+            return
+        self.last_gem = info
+        self._gear_summary()
+        lv = f'레벨 {info["level"]}' if info['level'] is not None else '레벨 확인 필요'
+        q = f' · 품질 {info["quality"]}%' if info['quality'] else ''
+        self.state.status(f'내 젬 저장: {info["name"]} ({lv}{q}) · 내 빌드 탭 "목표 vs 내 것"에서 비교')
+
     def _show_cards(self, ev, slot_in):
         o = self.out
         o.clear()
+        lg = getattr(self, 'last_gem', None)
+        if lg:
+            b = o.card('saved', '내 젬 등록', COLORS['good'] if 'error' not in lg else COLORS['warn'])
+            if 'error' in lg:
+                o.line(b, f'젬으로 저장하지 못했어요: {lg["error"]}', 'warn')
+            else:
+                lv = f'레벨 {lg["level"]}' if lg['level'] is not None else '레벨 확인 필요 (복사본에 레벨 줄이 없어요)'
+                o.line(b, f'내 젬으로 저장: {lg["name"]} · {lv}' + (f' · 품질 {lg["quality"]}%' if lg['quality'] else ''),
+                       'good')
+                o.line(b, '빌드의 젬과 따로 보관해요. 내 빌드 탭 "목표 vs 내 것"에서 빌드 젬과 비교해요.', 'dim')
         it = ev.item
         verdict_style = (ev.value or {}).get('style') or 'gold'
         accent = {'good': COLORS['good'], 'bad': COLORS['bad'], 'warn': COLORS['warn']}.get(verdict_style, COLORS['gold'])

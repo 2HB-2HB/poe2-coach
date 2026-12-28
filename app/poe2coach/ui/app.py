@@ -1082,6 +1082,15 @@ class App:
         if name == 'item':
             page = self.show('아이템 평가', text)
             ev = page.ev
+            lg = getattr(page, 'last_gem', None)
+            if page.registering.get() and lg and ctx and self.state.settings.advice_card:
+                if 'error' in lg:
+                    self.card.show(ctx, [('젬 등록 못 함', 'warn'), (lg['error'][:80], 'body')], 5)
+                else:
+                    lv = f'레벨 {lg["level"]}' if lg['level'] is not None else '레벨 확인 필요'
+                    self.card.show(ctx, [(f'내 젬 저장: {lg["name"]}', 'title'), (lv, 'gold'),
+                                         ('빌드 젬과 따로 보관 · 내 빌드 탭에서 비교', 'dim')], 4)
+                return
             if page.registering.get() and ev and (ev.slots or ev.jewel) and ctx and self.state.settings.advice_card:
                 slot, count = getattr(page, 'last_registered', (None, 0))
                 from .page_item import slot_ko

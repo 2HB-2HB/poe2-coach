@@ -291,6 +291,7 @@ class AppState:
         self.gear_slots = []                   # which slots hold MY registered gear (the rest = the build's own items)
         self.stage_delta = delta
         self.claim_character(summary)
+        self.target_xml = xml                  # the build as loaded, before my gear: the target (목표 vs 내 것)
         if gear and self.settings.use_my_gear and xml:
             try:
                 from .. import gear_store

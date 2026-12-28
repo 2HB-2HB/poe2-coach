@@ -117,6 +117,10 @@ def collect(settings=None) -> dict:
     for key in gear_store.owners_with_gear():              # EVERY character's gear, by whose it is (home 12-28:
         for slot, v in gear_store.load_for(key).items():   # the Monk's wand never left the home PC)
             out[f'cgear/{key}/{slot}'] = v
+    from . import my_gems                                  # my own gems, per character (2.7.7)
+    for key in my_gems.owners():
+        for en, v in my_gems.load(key).items():
+            out[f'cgem/{key}/{en}'] = v
     for slot, text in (_read_json('item_window.json', {}) or {}).items():
         out[f'win/{slot}'] = text
     idx = builds_store.index()
@@ -169,6 +173,21 @@ def apply(changes: dict, settings=None, remote_owner=_UNCHECKED):
     groups = {}
     for k, v in changes.items():
         groups.setdefault(k.split('/', 1)[0], {})[k.split('/', 1)[-1]] = v
+    if 'cgem' in groups:                        # 'Class/Asc/<gem>' -> that character's own gem file
+        from . import my_gems
+        per = {}
+        for rest, v in groups['cgem'].items():
+            key, _, en = rest.rpartition('/')
+            if key and en:
+                per.setdefault(key, {})[en] = v
+        for key, gems in per.items():
+            d = my_gems.load(key)
+            for en, v in gems.items():
+                if v is None:
+                    d.pop(en, None)
+                else:
+                    d[en] = v
+            my_gems.save(d, key)
     if 'cgear' in groups:                       # 'Class/Asc/Slot' -> that character's own gear file
         per = {}
         for rest, v in groups['cgear'].items():
@@ -576,7 +595,7 @@ def fingerprint(settings=None) -> str:
     return _h(collect(settings))
 
 
-GROUP_KR = {'cgear': '장비', 'lib': '빌드 라이브러리', 'libinfo': '빌드 라이브러리', 'win': '아이템 창', 'gear': '장비', 'build': '빌드', 'build_current': '쓰는 빌드', 'tree': '패시브 트리', 'treefile': '패시브 트리',
+GROUP_KR = {'cgear': '장비', 'cgem': '내 젬', 'lib': '빌드 라이브러리', 'libinfo': '빌드 라이브러리', 'win': '아이템 창', 'gear': '장비', 'build': '빌드', 'build_current': '쓰는 빌드', 'tree': '패시브 트리', 'treefile': '패시브 트리',
             'craft': '제작 목표', 'file': '아틀라스·사원·가이드', 'map': '맵 기록', 'loot': '획득 기록', 'set': '설정'}
 
 
@@ -590,6 +609,12 @@ def label(key: str) -> str:
         cls, _, asc = who.partition('/')
         name = builds_store.asc_kr(asc) if asc else builds_store.CLASS_KR.get(cls, cls)
         return f'장비 · {name} · {pob_code.SLOT_KO.get(slot, slot)}'
+    if g == 'cgem':                                    # '내 젬 · 몽크 · Ice Shot'
+        from . import builds_store, datastore
+        who, _, en = rest.rpartition('/')
+        cls, _, asc = who.partition('/')
+        name = builds_store.asc_kr(asc) if asc else builds_store.CLASS_KR.get(cls, cls)
+        return f'내 젬 · {name} · {datastore.gem_names_now().get(en, en)}'
     if g in ('gear', 'win'):
         from .build import pob_code
         return f'{GROUP_KR[g]} · {pob_code.SLOT_KO.get(rest, rest)}'
