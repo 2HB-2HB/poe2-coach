@@ -100,9 +100,15 @@ class ItemView(tk.Frame):
         self.set(None)
 
     # ------------------------------------------------------------------ drawing
-    def _line(self, parent, text, fg, font=None, pady=0):
-        tk.Label(parent, text=text, bg=BG, fg=fg, font=font or (FONT[0], 10), justify='center',
-                 wraplength=px(420)).pack(fill='x', pady=pady)
+    def _line(self, parent, text, fg, font=None, pady=0, explain=False):
+        lab = tk.Label(parent, text=text, bg=BG, fg=fg, font=font or (FONT[0], 10), justify='center',
+                       wraplength=px(420))
+        lab.pack(fill='x', pady=pady)
+        if explain:                                 # game keyword lines: underline + hover card (game text)
+            from .keyword_tip import KeywordTip, attach
+            if getattr(self, '_kw', None) is None:
+                self._kw = KeywordTip(self)
+            attach(lab, text.lstrip('✔ '), self._kw)
 
     def _weapon_top(self, body, item):
         """Weapons: damage per hit, crit chance and attacks per second at the top, like the game tooltip."""
@@ -157,6 +163,8 @@ class ItemView(tk.Frame):
     def set(self, item, b=None, targets=None, note='', sides=None, defs=None):
         """targets: mod texts (English) that meet a wanted option, marked ✔. sides: mod text -> 'prefix'/'suffix'
         for copies without affix headers (the coach works the side out)."""
+        if getattr(self, '_kw', None) is not None:
+            self._kw.hide()
         for w in self.tip.winfo_children():
             w.destroy()
         if item is None:
@@ -211,7 +219,7 @@ class ItemView(tk.Frame):
         if lines:
             self._sep(body, frame)
             for t in lines:
-                self._line(body, t, IMPLICIT_COL)
+                self._line(body, t, IMPLICIT_COL, explain=True)
         exp = [m for m in item.mods if m.kind not in ('implicit', 'enchant', 'rune')]
         self._sep(body, frame)
         want = targets or set()
@@ -257,12 +265,12 @@ class ItemView(tk.Frame):
                 text = moddb.ko_line(m.text)
                 if d is not None:
                     text = with_ranges(text, m.text, d)
-                self._line(body, ('✔ ' if ok else '') + text, '#7fe0a0' if ok else MOD_COL)
+                self._line(body, ('✔ ' if ok else '') + text, '#7fe0a0' if ok else MOD_COL, explain=True)
                 for k, extra in enumerate(cont.get(id(m), []), start=1):
                     t2 = moddb.ko_line(extra.text)
                     if d is not None:
                         t2 = with_ranges(t2, extra.text, d, k)
-                    self._line(body, t2, '#7fe0a0' if ok else MOD_COL)
+                    self._line(body, t2, '#7fe0a0' if ok else MOD_COL, explain=True)
             if label and limit and (item.advanced or sides):
                 free = limit - len(group)
                 if free > 0:

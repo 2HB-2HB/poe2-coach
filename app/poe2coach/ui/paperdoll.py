@@ -125,15 +125,101 @@ class ItemTip:
     KIND_COL = {'implicit': '#8fb3ff', 'rune': '#a9a9ff', 'enchant': '#b4e3ff', 'base': '#c8ccd2', '': '#e6e9ee',
                 'crafted': '#b9a2ff', 'fractured': '#d9c48c', 'desecrated': '#c58fd8'}
 
+    PIN_TAP = 0.35      # Alt shorter than this = stays pinned until the next Alt (no need to hold while reading)
+
     def __init__(self, owner):
         self.owner, self.win, self.key = owner, None, None
+        self.pinned = self.sticky = False
+        self._alt_down = None
+        self._args = None
+        from .keyword_tip import KeywordTip
+        self.kw = KeywordTip(owner)
+        top = owner.winfo_toplevel()
+        # Alt pins the card like the game's tooltip (Alt = hold, short tap = stays until the next tap); Esc or a
+        # click anywhere else in the coach lets go. Only while the coach window has the keyboard; the in-game card
+        # is click-through and untouched. 'break' keeps Alt from moving focus to a window menu.
+        for seq, fn in (('<KeyPress-Alt_L>', self._alt_press), ('<KeyPress-Alt_R>', self._alt_press),
+                        ('<KeyRelease-Alt_L>', self._alt_release), ('<KeyRelease-Alt_R>', self._alt_release),
+                        ('<Escape>', lambda _e: self.unpin()), ('<Button-1>', lambda _e: self.unpin())):
+            top.bind(seq, fn, add='+')
+        top.bind('<FocusOut>', lambda e: self._focus_out(e, top), add='+')
 
-    def hide(self):
+    def _focus_out(self, e, top):
+        if e.widget is not top:
+            return
+        self._alt_down = None                       # Alt+Tab etc.: the release never comes here
+        if self.pinned and not self.sticky:
+            self.unpin()
+
+    def _alt_press(self, _e=None):
+        if self._alt_down is not None:
+            return 'break'                          # key repeat while held
+        import time
+        self._alt_down = time.monotonic()
+        if self.win is None:
+            return None
+        if self.sticky:                             # second tap: let go
+            self._alt_down = None
+            self.unpin()
+            return 'break'
+        self._set_pin(True)
+        return 'break'
+
+    def _alt_release(self, _e=None):
+        import time
+        down, self._alt_down = self._alt_down, None
+        if not self.pinned or self.sticky:
+            return 'break' if self.win is not None else None
+        if down is not None and time.monotonic() - down < self.PIN_TAP:
+            self.sticky = True                      # a tap: stays pinned
+            self._footer()
+        else:
+            self.unpin()                            # held and let go: like the game
+        return 'break'
+
+    def _set_pin(self, on):
+        self.pinned = on
+        if not on:
+            self.sticky = False
+        if self.win is not None:
+            try:
+                self.win.configure(bg=COLORS['gold'] if on else self._col)
+            except tk.TclError:
+                pass
+            self._footer()
+
+    def unpin(self):
+        if not self.pinned:
+            return
+        self._set_pin(False)
+        self.kw.hide()
+        self.hide()
+
+    def hide(self, force=False):
+        if self.pinned and not force:
+            return                                  # pinned: the mouse may be on its way into the card
+        self.kw.hide()
         if self.win is not None:
             self.win.destroy()
         self.win, self.key = None, None
+        self.pinned = self.sticky = False
+
+    def _footer(self):
+        lab = getattr(self, '_foot', None)
+        if lab is None:
+            return
+        try:
+            if self.pinned:
+                lab.configure(text='📌 고정됨 · ' + ('Alt 한 번 더' if self.sticky else 'Alt 떼기') + ' / Esc / 바깥 클릭으로 풀기',
+                              fg=COLORS['gold'])
+            else:
+                lab.configure(text=self._foot_text, fg=COLORS['dim'])
+        except tk.TclError:
+            pass
 
     def show(self, slot, item, x, y, notes=None):
+        if self.pinned:
+            return                                  # pinned: other slots under the mouse don't replace it
         if self.key == slot and self.win is not None:
             self._place(x, y)
             return
@@ -147,6 +233,7 @@ class ItemTip:
         except tk.TclError:
             pass
         w.configure(bg=col)
+        self._col = col
         box = tk.Frame(w, bg='#10141b', padx=10, pady=8)
         box.pack(padx=1, pady=1)
         tk.Label(box, text=name, bg='#10141b', fg=col, font=(FONT[0], 11, 'bold'), justify='center').pack(fill='x')
@@ -167,15 +254,19 @@ class ItemTip:
         rows = [(t, k, True) for t, k in item_lines(item.text)] if ko is None else ko
         last = None
         left_out = 0
+        explained = 0
+        from .keyword_tip import attach
         for text, kind, ok in rows:
             if last is not None and (kind in ('', 'crafted', 'fractured', 'desecrated')) != (
                     last in ('', 'crafted', 'fractured', 'desecrated')):
                 tk.Frame(box, bg='#2a2f38', height=1).pack(fill='x', pady=3)
             if not ok:
                 left_out += 1
-            tk.Label(box, text=text + ('  (계산 제외)' if not ok else ''), bg='#10141b',
-                     fg=self.KIND_COL.get(kind, '#e6e9ee') if ok else '#f0954a', font=(FONT[0], 10),
-                     justify='center', wraplength=px(360)).pack(fill='x')
+            lab = tk.Label(box, text=text + ('  (계산 제외)' if not ok else ''), bg='#10141b',
+                           fg=self.KIND_COL.get(kind, '#e6e9ee') if ok else '#f0954a', font=(FONT[0], 10),
+                           justify='center', wraplength=px(360))
+            lab.pack(fill='x')
+            explained += attach(lab, text, self.kw, active=lambda: self.pinned)
             last = kind
         if not rows:
             tk.Label(box, text='(옵션 정보 없음)', bg='#10141b', fg=COLORS['dim'], font=(FONT[0], 9)).pack(fill='x')
@@ -185,6 +276,10 @@ class ItemTip:
         tk.Label(box, text='오른쪽 클릭: 이 쥬얼 등록 빼기' if str(slot).startswith('Jewel ') else '오른쪽 클릭: 이 칸 빼고 계산',
                  bg='#10141b', fg=COLORS['dim'],
                  font=(FONT[0], 8)).pack(fill='x', pady=(6, 0))
+        self._foot_text = ('Alt: 카드 고정 → 밑줄 옵션에 마우스를 올리면 게임 설명' if explained else
+                           'Alt: 카드 고정 (이 아이템엔 게임 설명이 붙은 옵션이 없어요)')
+        self._foot = tk.Label(box, text=self._foot_text, bg='#10141b', fg=COLORS['dim'], font=(FONT[0], 8))
+        self._foot.pack(fill='x')
         self.win, self.key = w, slot
         self._place(x, y)
 
@@ -354,7 +449,7 @@ class Paperdoll(tk.Canvas):
         slot = self._slot_at(e)
         if not self.on_remove:
             return
-        self.tip.hide()
+        self.tip.hide(force=True)
         m = tk.Menu(self, tearoff=0)
         if slot and self.items.get(slot) is not None:
             self.sel = slot
@@ -494,7 +589,7 @@ class JewelStrip(tk.Canvas):
         row = self._at(e)
         if row is None or not self.on_remove:
             return
-        self.tip.hide()
+        self.tip.hide(force=True)
         m = tk.Menu(self, tearoff=0)
         m.add_command(label='이 쥬얼 등록 빼기', command=lambda s=row[0]: self.on_remove(s))
         m.tk_popup(e.x_root, e.y_root)
