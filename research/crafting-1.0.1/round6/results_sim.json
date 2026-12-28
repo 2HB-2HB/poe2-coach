@@ -1,0 +1,1318 @@
+{
+ "note": "run counts are not odds",
+ "runs_per_plan": 600,
+ "steps": [
+  {
+   "method": "V01",
+   "case": "양손검, 제련 징표 2개",
+   "text": "written",
+   "ok_if_captions_are_right": true,
+   "ok_with_independent_rules_only": false,
+   "needs_unconfirmed_rules": [
+    "orb_after_mark",
+    "reforge_with_fracture"
+   ],
+   "independent_rules_used": [
+    "crafted_clears_desecrated",
+    "crafted_same_side"
+   ],
+   "refused": {},
+   "issues": {},
+   "planned_stops": [
+    "another line was fractured"
+   ]
+  },
+  {
+   "method": "V01",
+   "case": "양손검, 제련 1개 + 피 약병 1개",
+   "text": "written",
+   "ok_if_captions_are_right": true,
+   "ok_with_independent_rules_only": false,
+   "needs_unconfirmed_rules": [
+    "orb_after_mark",
+    "reforge_with_fracture"
+   ],
+   "independent_rules_used": [
+    "crafted_clears_desecrated",
+    "crafted_same_side"
+   ],
+   "refused": {},
+   "issues": {},
+   "planned_stops": [
+    "another line was fractured"
+   ]
+  },
+  {
+   "method": "V01",
+   "case": "한손 철퇴, 제련 징표 2개",
+   "text": "written",
+   "ok_if_captions_are_right": true,
+   "ok_with_independent_rules_only": false,
+   "needs_unconfirmed_rules": [
+    "orb_after_mark",
+    "reforge_with_fracture"
+   ],
+   "independent_rules_used": [
+    "crafted_clears_desecrated",
+    "crafted_same_side"
+   ],
+   "refused": {},
+   "issues": {},
+   "planned_stops": [
+    "another line was fractured"
+   ]
+  },
+  {
+   "method": "V02",
+   "case": "목걸이 접두(정신력)",
+   "text": "written",
+   "ok_if_captions_are_right": true,
+   "ok_with_independent_rules_only": true,
+   "needs_unconfirmed_rules": [],
+   "independent_rules_used": [
+    "crafted_clears_desecrated",
+    "crafted_same_side"
+   ],
+   "refused": {},
+   "issues": {},
+   "planned_stops": []
+  },
+  {
+   "method": "V02",
+   "case": "장갑 접미",
+   "text": "written",
+   "ok_if_captions_are_right": true,
+   "ok_with_independent_rules_only": true,
+   "needs_unconfirmed_rules": [],
+   "independent_rules_used": [
+    "crafted_clears_desecrated",
+    "crafted_same_side"
+   ],
+   "refused": {},
+   "issues": {},
+   "planned_stops": []
+  },
+  {
+   "method": "V02",
+   "case": "무기 접미",
+   "text": "written",
+   "ok_if_captions_are_right": true,
+   "ok_with_independent_rules_only": true,
+   "needs_unconfirmed_rules": [],
+   "independent_rules_used": [
+    "crafted_clears_desecrated",
+    "crafted_same_side"
+   ],
+   "refused": {},
+   "issues": {},
+   "planned_stops": []
+  },
+  {
+   "method": "V03",
+   "case": "+4 목걸이 접두",
+   "text": "written",
+   "ok_if_captions_are_right": true,
+   "ok_with_independent_rules_only": false,
+   "needs_unconfirmed_rules": [
+    "breach_eats_mark",
+    "reforge_with_fracture"
+   ],
+   "independent_rules_used": [],
+   "refused": {},
+   "issues": {},
+   "planned_stops": []
+  },
+  {
+   "method": "V03",
+   "case": "+4 목걸이 접두, 재련을 먼저 끝낸 목걸이에서 시작",
+   "text": "written",
+   "ok_if_captions_are_right": true,
+   "ok_with_independent_rules_only": true,
+   "needs_unconfirmed_rules": [],
+   "independent_rules_used": [
+    "breach_on_fractured"
+   ],
+   "refused": {},
+   "issues": {},
+   "planned_stops": []
+  },
+  {
+   "method": "V04",
+   "case": "단검 접미",
+   "text": "written",
+   "ok_if_captions_are_right": false,
+   "ok_with_independent_rules_only": false,
+   "needs_unconfirmed_rules": [
+    "whittle_revealed_desecrated"
+   ],
+   "independent_rules_used": [],
+   "refused": {},
+   "issues": {
+    "undeclared_loss bone": 324
+   },
+   "planned_stops": [
+    "a wanted line has a lower level: use Omen of Light"
+   ]
+  },
+  {
+   "method": "V04",
+   "case": "단검 접미",
+   "text": "corrected",
+   "ok_if_captions_are_right": true,
+   "ok_with_independent_rules_only": false,
+   "needs_unconfirmed_rules": [
+    "whittle_revealed_desecrated"
+   ],
+   "independent_rules_used": [],
+   "refused": {},
+   "issues": {},
+   "planned_stops": [
+    "a wanted line has a lower level: use Omen of Light"
+   ]
+  },
+  {
+   "method": "V05",
+   "case": "활 셋째 접두",
+   "text": "written",
+   "ok_if_captions_are_right": false,
+   "ok_with_independent_rules_only": false,
+   "needs_unconfirmed_rules": [],
+   "independent_rules_used": [],
+   "refused": {},
+   "issues": {
+    "claim_broken step 3 says only the target slot changes; a parked suffix was removed": 242
+   },
+   "planned_stops": [
+    "budget"
+   ]
+  },
+  {
+   "method": "V05",
+   "case": "활 셋째 접두",
+   "text": "corrected",
+   "ok_if_captions_are_right": true,
+   "ok_with_independent_rules_only": true,
+   "needs_unconfirmed_rules": [],
+   "independent_rules_used": [],
+   "refused": {},
+   "issues": {},
+   "planned_stops": [
+    "the other free prefix was hit instead"
+   ]
+  },
+  {
+   "method": "V06",
+   "case": "양손검 마법 단계",
+   "text": "written",
+   "ok_if_captions_are_right": true,
+   "ok_with_independent_rules_only": false,
+   "needs_unconfirmed_rules": [
+    "annul_spares_mark",
+    "bloodmark_on_magic"
+   ],
+   "independent_rules_used": [],
+   "refused": {},
+   "issues": {},
+   "planned_stops": []
+  },
+  {
+   "method": "V07",
+   "case": "단검, 첫 징표는 피 약병",
+   "text": "written",
+   "ok_if_captions_are_right": true,
+   "ok_with_independent_rules_only": true,
+   "needs_unconfirmed_rules": [],
+   "independent_rules_used": [
+    "bone_can_take_mark",
+    "mark_on_desecrated"
+   ],
+   "refused": {},
+   "issues": {},
+   "planned_stops": []
+  },
+  {
+   "method": "V07",
+   "case": "장화",
+   "text": "written",
+   "ok_if_captions_are_right": true,
+   "ok_with_independent_rules_only": true,
+   "needs_unconfirmed_rules": [],
+   "independent_rules_used": [
+    "bone_can_take_mark",
+    "mark_on_desecrated"
+   ],
+   "refused": {},
+   "issues": {},
+   "planned_stops": []
+  },
+  {
+   "method": "V07",
+   "case": "접미가 이미 꽉 찬 장화",
+   "text": "written",
+   "ok_if_captions_are_right": true,
+   "ok_with_independent_rules_only": true,
+   "needs_unconfirmed_rules": [],
+   "independent_rules_used": [
+    "bone_can_take_mark",
+    "mark_on_desecrated"
+   ],
+   "refused": {},
+   "issues": {},
+   "planned_stops": []
+  },
+  {
+   "method": "V08",
+   "case": "집중구 레벨 33",
+   "text": "written",
+   "ok_if_captions_are_right": true,
+   "ok_with_independent_rules_only": false,
+   "needs_unconfirmed_rules": [
+    "upgrade_mark_on_desecrated"
+   ],
+   "independent_rules_used": [
+    "crafted_past_item_level",
+    "upgrade_mark_on_essence",
+    "upgrade_past_item_level"
+   ],
+   "refused": {},
+   "issues": {},
+   "planned_stops": []
+  },
+  {
+   "method": "V08",
+   "case": "셉터 레벨 35",
+   "text": "written",
+   "ok_if_captions_are_right": true,
+   "ok_with_independent_rules_only": false,
+   "needs_unconfirmed_rules": [
+    "upgrade_mark_on_desecrated"
+   ],
+   "independent_rules_used": [
+    "crafted_past_item_level",
+    "upgrade_past_item_level"
+   ],
+   "refused": {},
+   "issues": {},
+   "planned_stops": [
+    "no minion levels"
+   ]
+  },
+  {
+   "method": "V09",
+   "case": "단검 접두 3 + 접미 2",
+   "text": "written",
+   "ok_if_captions_are_right": true,
+   "ok_with_independent_rules_only": true,
+   "needs_unconfirmed_rules": [],
+   "independent_rules_used": [
+    "bone_takes_abyss_mark"
+   ],
+   "refused": {},
+   "issues": {},
+   "planned_stops": [
+    "another line was fractured"
+   ]
+  },
+  {
+   "method": "V09",
+   "case": "단검 접두 2 + 접미 3",
+   "text": "written",
+   "ok_if_captions_are_right": false,
+   "ok_with_independent_rules_only": false,
+   "needs_unconfirmed_rules": [],
+   "independent_rules_used": [
+    "bone_takes_abyss_mark",
+    "crystal_other_side"
+   ],
+   "refused": {},
+   "issues": {
+    "claim_broken the hidden desecrated line landed on the prefix side": 256
+   },
+   "planned_stops": [
+    "another line was fractured"
+   ]
+  },
+  {
+   "method": "V09",
+   "case": "단검 접두 2 + 접미 3",
+   "text": "corrected",
+   "ok_if_captions_are_right": true,
+   "ok_with_independent_rules_only": true,
+   "needs_unconfirmed_rules": [],
+   "independent_rules_used": [
+    "bone_takes_abyss_mark",
+    "crystal_other_side"
+   ],
+   "refused": {},
+   "issues": {},
+   "planned_stops": [
+    "another line was fractured"
+   ]
+  },
+  {
+   "method": "V10",
+   "case": "지팡이 + 천공의 합금",
+   "text": "written",
+   "ok_if_captions_are_right": true,
+   "ok_with_independent_rules_only": true,
+   "needs_unconfirmed_rules": [],
+   "independent_rules_used": [
+    "astrid_two_crafted",
+    "crystal_other_side"
+   ],
+   "refused": {},
+   "issues": {},
+   "planned_stops": []
+  },
+  {
+   "method": "V10",
+   "case": "막대 + 천공의 합금",
+   "text": "written",
+   "ok_if_captions_are_right": true,
+   "ok_with_independent_rules_only": true,
+   "needs_unconfirmed_rules": [],
+   "independent_rules_used": [
+    "astrid_two_crafted",
+    "crystal_other_side"
+   ],
+   "refused": {},
+   "issues": {},
+   "planned_stops": []
+  },
+  {
+   "method": "V10",
+   "case": "검 + 완벽한 마모의 에센스",
+   "text": "written",
+   "ok_if_captions_are_right": true,
+   "ok_with_independent_rules_only": true,
+   "needs_unconfirmed_rules": [],
+   "independent_rules_used": [
+    "crystal_other_side"
+   ],
+   "refused": {},
+   "issues": {},
+   "planned_stops": []
+  },
+  {
+   "method": "V11",
+   "case": "셉터",
+   "text": "written",
+   "ok_if_captions_are_right": true,
+   "ok_with_independent_rules_only": true,
+   "needs_unconfirmed_rules": [],
+   "independent_rules_used": [],
+   "refused": {},
+   "issues": {},
+   "planned_stops": []
+  },
+  {
+   "method": "V11",
+   "case": "장화",
+   "text": "written",
+   "ok_if_captions_are_right": true,
+   "ok_with_independent_rules_only": true,
+   "needs_unconfirmed_rules": [],
+   "independent_rules_used": [],
+   "refused": {},
+   "issues": {},
+   "planned_stops": []
+  },
+  {
+   "method": "V11",
+   "case": "단검",
+   "text": "written",
+   "ok_if_captions_are_right": true,
+   "ok_with_independent_rules_only": true,
+   "needs_unconfirmed_rules": [],
+   "independent_rules_used": [],
+   "refused": {},
+   "issues": {},
+   "planned_stops": []
+  },
+  {
+   "method": "V12",
+   "case": "+3 근접 목걸이",
+   "text": "written",
+   "ok_if_captions_are_right": true,
+   "ok_with_independent_rules_only": false,
+   "needs_unconfirmed_rules": [
+    "breach_eats_mark",
+    "reforge_with_fracture"
+   ],
+   "independent_rules_used": [],
+   "refused": {},
+   "issues": {},
+   "planned_stops": []
+  },
+  {
+   "method": "V13",
+   "case": "벨트, 저항 한 줄",
+   "text": "written",
+   "ok_if_captions_are_right": true,
+   "ok_with_independent_rules_only": true,
+   "needs_unconfirmed_rules": [],
+   "independent_rules_used": [],
+   "refused": {},
+   "issues": {},
+   "planned_stops": []
+  },
+  {
+   "method": "V13",
+   "case": "벨트, 저항 두 줄",
+   "text": "written",
+   "ok_if_captions_are_right": false,
+   "ok_with_independent_rules_only": false,
+   "needs_unconfirmed_rules": [],
+   "independent_rules_used": [],
+   "refused": {},
+   "issues": {
+    "flux_with_two_resistances 2": 600,
+    "claim_broken only 2 elemental resistances can appear, the text says all three": 600
+   },
+   "planned_stops": []
+  },
+  {
+   "method": "V14",
+   "case": "덫, 접미 없는 마법 베이스",
+   "text": "written",
+   "ok_if_captions_are_right": true,
+   "ok_with_independent_rules_only": true,
+   "needs_unconfirmed_rules": [],
+   "independent_rules_used": [
+    "astrid_two_crafted"
+   ],
+   "refused": {},
+   "issues": {},
+   "planned_stops": []
+  },
+  {
+   "method": "V14",
+   "case": "덫, 접미 있는 마법 베이스",
+   "text": "written",
+   "ok_if_captions_are_right": true,
+   "ok_with_independent_rules_only": true,
+   "needs_unconfirmed_rules": [],
+   "independent_rules_used": [
+    "astrid_two_crafted",
+    "crafted_same_side"
+   ],
+   "refused": {},
+   "issues": {},
+   "planned_stops": []
+  },
+  {
+   "method": "V15",
+   "case": "유산 벨트",
+   "text": "written",
+   "ok_if_captions_are_right": false,
+   "ok_with_independent_rules_only": false,
+   "needs_unconfirmed_rules": [],
+   "independent_rules_used": [
+    "bone_takes_abyss_mark",
+    "crystal_other_side"
+   ],
+   "refused": {
+    "second crafted modifier": 497
+   },
+   "issues": {},
+   "planned_stops": []
+  },
+  {
+   "method": "V15",
+   "case": "유산 벨트",
+   "text": "corrected",
+   "ok_if_captions_are_right": true,
+   "ok_with_independent_rules_only": true,
+   "needs_unconfirmed_rules": [],
+   "independent_rules_used": [
+    "bone_takes_abyss_mark",
+    "crystal_other_side"
+   ],
+   "refused": {},
+   "issues": {},
+   "planned_stops": []
+  }
+ ],
+ "rules": {
+  "mark_on_desecrated": {
+   "basis": "independent",
+   "text": "훼손 옵션에 제련의 징표를 찍을 수 있고, 그 뒤 다시 훼손할 수 있음",
+   "for": [
+    "https://gall.dcinside.com/mgallery/board/view/?id=pathofexile&no=1344269"
+   ],
+   "against": [],
+   "methods_that_stop": {
+    "V07": [
+     "rule:mark_on_desecrated"
+    ]
+   }
+  },
+  "bone_can_take_mark": {
+   "basis": "independent",
+   "text": "꽉 찬 쪽에 뼈를 쓰면 찍어 둔 징표가 지워질 수 있음",
+   "for": [
+    "https://poe2tools.net/en/guides/forgemarks/",
+    "https://poexile.com/factions/guide/reforging",
+    "https://gall.dcinside.com/mgallery/board/view/?id=pathofexile&no=1344269"
+   ],
+   "against": [],
+   "methods_that_stop": {
+    "V07": [
+     "rule:bone_can_take_mark"
+    ]
+   }
+  },
+  "crafted_same_side": {
+   "basis": "independent",
+   "text": "붙을 쪽이 꽉 찼으면 완벽한 에센스·합금은 그 쪽에서 지움",
+   "for": [
+    "https://gall.dcinside.com/mgallery/board/view/?id=pathofexile&no=1344456",
+    "https://unstoppablepoe.com/en/guides/craft-amulets/"
+   ],
+   "against": [],
+   "methods_that_stop": {
+    "V01": [
+     "rule:crafted_same_side"
+    ],
+    "V02": [
+     "rule:crafted_same_side"
+    ],
+    "V14": [
+     "rule:crafted_same_side"
+    ]
+   }
+  },
+  "crafted_clears_desecrated": {
+   "basis": "independent",
+   "text": "훼손 옵션이 지워지면 다시 훼손할 수 있음",
+   "for": [
+    "https://gall.dcinside.com/mgallery/board/view/?id=pathofexile&no=1344456",
+    "https://unstoppablepoe.com/en/guides/craft-amulets/"
+   ],
+   "against": [],
+   "methods_that_stop": {
+    "V01": [
+     "rule:crafted_clears_desecrated"
+    ],
+    "V02": [
+     "rule:crafted_clears_desecrated"
+    ]
+   }
+  },
+  "crystal_other_side": {
+   "basis": "independent",
+   "text": "결정화의 징조는 지우는 쪽만 정함. 새 줄은 반대쪽 빈칸에 붙을 수 있음",
+   "for": [
+    "https://gall.dcinside.com/mgallery/board/view/?id=pathofexile&no=1341314",
+    "https://gall.dcinside.com/mgallery/board/view/?id=pathofexile&no=1346676"
+   ],
+   "against": [],
+   "methods_that_stop": {
+    "V09": [
+     "rule:crystal_other_side"
+    ],
+    "V10": [
+     "rule:crystal_other_side"
+    ],
+    "V15": [
+     "rule:crystal_other_side"
+    ]
+   }
+  },
+  "bone_takes_abyss_mark": {
+   "basis": "independent",
+   "text": "뼈가 심연 군주의 표식 자리를 가져감",
+   "for": [
+    "https://conquestcapped.com/guides/path-of-exile-2/desecration-crafting/"
+   ],
+   "against": [],
+   "methods_that_stop": {
+    "V09": [
+     "rule:bone_takes_abyss_mark"
+    ],
+    "V15": [
+     "rule:bone_takes_abyss_mark"
+    ]
+   }
+  },
+  "breach_on_fractured": {
+   "basis": "independent",
+   "text": "분열의 오브로 잠근 목걸이에도 균열의 에센스가 들어감",
+   "for": [
+    "https://mobalytics.gg/poe-2/guides/4-spells-spirit-amulet-crafting-guide"
+   ],
+   "against": [],
+   "methods_that_stop": {
+    "V03": [
+     "rule:breach_on_fractured"
+    ]
+   }
+  },
+  "astrid_two_crafted": {
+   "basis": "independent",
+   "text": "아스트리드의 창의성 룬이 있으면 제작 옵션 2개",
+   "for": [
+    "https://gall.dcinside.com/mgallery/board/view/?id=pathofexile&no=1342519"
+   ],
+   "against": [],
+   "methods_that_stop": {
+    "V10": [
+     "rule:astrid_two_crafted"
+    ],
+    "V14": [
+     "rule:astrid_two_crafted"
+    ]
+   }
+  },
+  "upgrade_mark_on_essence": {
+   "basis": "independent",
+   "text": "등급 상승 징표를 상위 에센스 옵션에 찍고, 그 제작 칸이 비워짐",
+   "for": [
+    "https://gall.dcinside.com/mgallery/board/view/?id=poe2&no=471756"
+   ],
+   "against": [],
+   "methods_that_stop": {
+    "V08": [
+     "rule:upgrade_mark_on_essence"
+    ]
+   }
+  },
+  "upgrade_past_item_level": {
+   "basis": "independent",
+   "text": "등급 상승으로 아이템 레벨보다 높은 등급이 될 수 있음",
+   "for": [
+    "https://poexile.com/factions/guide/reforging (다른 제작자의 영상을 옮긴 글)"
+   ],
+   "against": [],
+   "methods_that_stop": {
+    "V08": [
+     "rule:upgrade_past_item_level"
+    ]
+   }
+  },
+  "crafted_past_item_level": {
+   "basis": "independent",
+   "text": "에센스·합금 옵션의 레벨이 아이템 레벨보다 높아도 붙음 (글은 장갑 합금 사례 하나)",
+   "for": [
+    "https://gall.dcinside.com/mgallery/board/view/?id=pathofexile&no=1339354"
+   ],
+   "against": [],
+   "methods_that_stop": {
+    "V08": [
+     "rule:crafted_past_item_level"
+    ]
+   }
+  },
+  "mark_on_magic": {
+   "basis": "disputed",
+   "text": "마법 아이템에 제련의 징표",
+   "for": [
+    "https://poe2tools.net/en/guides/forgemarks/",
+    "https://poexile.com/factions/guide/reforging",
+    "https://gall.dcinside.com/mgallery/board/view/?id=pathofexile&no=1342567"
+   ],
+   "against": [
+    "https://raiddex.com/en/path-of-exile-2/guides/forgemarks",
+    "https://gamingcy.com/blog/poe-2-forgemark-bloodmark-crafting-guide"
+   ],
+   "methods_that_stop": {}
+  },
+  "bloodmark_on_magic": {
+   "basis": "disputed",
+   "text": "마법 아이템에 피의 징표",
+   "for": [],
+   "against": [
+    "https://gamingcy.com/blog/poe-2-forgemark-bloodmark-crafting-guide"
+   ],
+   "methods_that_stop": {
+    "V06": [
+     "rule:bloodmark_on_magic"
+    ]
+   }
+  },
+  "orb_after_mark": {
+   "basis": "disputed",
+   "text": "징표를 찍은 채로 분열의 오브를 쓰고(징표도 네 줄에 들어감) 그 뒤 재련",
+   "for": [
+    "games.gg 2026-12-23 (증거 없는 글 하나)"
+   ],
+   "against": [
+    "https://gamingcy.com/blog/poe-2-forgemark-bloodmark-crafting-guide"
+   ],
+   "methods_that_stop": {
+    "V01": [
+     "rule:orb_after_mark"
+    ]
+   }
+  },
+  "reforge_with_fracture": {
+   "basis": "disputed",
+   "text": "징표를 먼저 찍었으면 그 뒤 분열 옵션이 생겨도 재련됨",
+   "for": [
+    "games.gg 2026-12-23 (증거 없는 글 하나)"
+   ],
+   "against": [
+    "https://gamingcy.com/blog/poe-2-forgemark-bloodmark-crafting-guide"
+   ],
+   "methods_that_stop": {
+    "V01": [
+     "rule:reforge_with_fracture"
+    ],
+    "V03": [
+     "rule:reforge_with_fracture"
+    ],
+    "V12": [
+     "rule:reforge_with_fracture"
+    ]
+   }
+  },
+  "annul_spares_mark": {
+   "basis": "contradicted",
+   "text": "소멸의 오브가 찍어 둔 징표를 지우지 않음",
+   "for": [],
+   "against": [
+    "https://poexile.com/factions/guide/reforging (소멸의 오브에 징표가 지워졌다는 유저 보고)"
+   ],
+   "methods_that_stop": {
+    "V06": [
+     "claim_broken annulment removed the bloodmark"
+    ]
+   }
+  },
+  "breach_eats_mark": {
+   "basis": "video",
+   "text": "균열의 에센스가 찍어 둔 징표를 지우고 들어감",
+   "for": [],
+   "against": [],
+   "methods_that_stop": {
+    "V03": [
+     "rule:breach_eats_mark"
+    ],
+    "V12": [
+     "rule:breach_eats_mark"
+    ]
+   }
+  },
+  "whittle_revealed_desecrated": {
+   "basis": "video",
+   "text": "절사가 공개된 훼손 옵션도 옵션 레벨대로 지움",
+   "for": [],
+   "against": [],
+   "methods_that_stop": {
+    "V04": [
+     "rule:whittle_revealed_desecrated"
+    ]
+   }
+  },
+  "upgrade_mark_on_desecrated": {
+   "basis": "video",
+   "text": "등급 상승 징표를 공개된 훼손 옵션에 찍음",
+   "for": [],
+   "against": [],
+   "methods_that_stop": {
+    "V08": [
+     "rule:upgrade_mark_on_desecrated"
+    ]
+   }
+  }
+ },
+ "broken_on_purpose": [
+  {
+   "broken": "분열의 오브 뒤에 징표를 찍음",
+   "method": "V01",
+   "expected": "mark on an item with a fractured modifier",
+   "caught": true,
+   "unbroken_is_quiet": true
+  },
+  {
+   "broken": "분열의 오브를 두 번",
+   "method": "V01",
+   "expected": "has a fractured modifier",
+   "caught": true,
+   "unbroken_is_quiet": true
+  },
+  {
+   "broken": "세 줄에서 분열의 오브",
+   "method": "V01",
+   "expected": "fracturing orb needs 4",
+   "caught": true,
+   "unbroken_is_quiet": true
+  },
+  {
+   "broken": "재련을 두 번",
+   "method": "V01",
+   "expected": "reforge without a mark",
+   "caught": true,
+   "unbroken_is_quiet": true
+  },
+  {
+   "broken": "레벨 82에 기본 징표",
+   "method": "V01",
+   "expected": "basic mark above item level 64",
+   "caught": true,
+   "unbroken_is_quiet": true
+  },
+  {
+   "broken": "피의 징표를 접두에",
+   "method": "V01",
+   "expected": "suffix only",
+   "caught": true,
+   "unbroken_is_quiet": true
+  },
+  {
+   "broken": "피의 징표 두 개",
+   "method": "V01",
+   "expected": "one bloodmark",
+   "caught": true,
+   "unbroken_is_quiet": true
+  },
+  {
+   "broken": "지킬 줄에 징표",
+   "method": "V01",
+   "expected": "marked_a_wanted_line",
+   "caught": true,
+   "unbroken_is_quiet": true
+  },
+  {
+   "broken": "훼손 위에 또 훼손",
+   "method": "V02",
+   "expected": "second desecrated modifier",
+   "caught": true,
+   "unbroken_is_quiet": true
+  },
+  {
+   "broken": "목걸이에 없는 합금",
+   "method": "V02",
+   "expected": "does nothing on amulet",
+   "caught": true,
+   "unbroken_is_quiet": true
+  },
+  {
+   "broken": "장갑 접미를 접두에 붙는 합금으로 지움",
+   "method": "V02",
+   "expected": "undeclared_loss Sovereign Alloy",
+   "caught": true,
+   "unbroken_is_quiet": true
+  },
+  {
+   "broken": "제작 옵션을 하나 더 얹음",
+   "method": "V02",
+   "expected": "second crafted modifier",
+   "caught": true,
+   "unbroken_is_quiet": true
+  },
+  {
+   "broken": "공개 안 한 줄에 징표",
+   "method": "V07",
+   "expected": "unrevealed",
+   "caught": true,
+   "unbroken_is_quiet": true
+  },
+  {
+   "broken": "꽝마다 바로 재련",
+   "method": "V07",
+   "expected": "mark on an item with a fractured modifier",
+   "caught": true,
+   "unbroken_is_quiet": true
+  },
+  {
+   "broken": "레벨 82에 갉아먹힌 뼈",
+   "method": "V07",
+   "expected": "gnawed bone above item level 64",
+   "caught": true,
+   "unbroken_is_quiet": true
+  },
+  {
+   "broken": "뼈 없이 공개",
+   "method": "V07",
+   "expected": "nothing to reveal",
+   "caught": true,
+   "unbroken_is_quiet": true
+  },
+  {
+   "broken": "말소의 징조를 빼먹음",
+   "method": "V03",
+   "expected": "undeclared_loss chaos",
+   "caught": true,
+   "unbroken_is_quiet": true
+  },
+  {
+   "broken": "절사의 징조를 빼먹음",
+   "method": "V04",
+   "expected": "undeclared_loss chaos",
+   "caught": true,
+   "unbroken_is_quiet": true
+  },
+  {
+   "broken": "희귀로 만든 뒤 상위 에센스",
+   "method": "V06",
+   "expected": "essence: item is Rare, needs Magic",
+   "caught": true,
+   "unbroken_is_quiet": true
+  },
+  {
+   "broken": "레벨 82 베이스에 등급 상승 징표",
+   "method": "V08",
+   "expected": "upgrading mark above item level 35",
+   "caught": true,
+   "unbroken_is_quiet": true
+  },
+  {
+   "broken": "최고 등급 줄에 등급 상승 징표",
+   "method": "V08",
+   "expected": "cannot be upgraded",
+   "caught": true,
+   "unbroken_is_quiet": true
+  },
+  {
+   "broken": "레벨 35에 완벽한 엑잘",
+   "method": "V08",
+   "expected": "currency needs item level 50",
+   "caught": true,
+   "unbroken_is_quiet": true
+  },
+  {
+   "broken": "심연의 에센스 없이 다섯 줄을 분열",
+   "method": "V09",
+   "expected": "fracture_with_more_than_4",
+   "caught": true,
+   "unbroken_is_quiet": true
+  },
+  {
+   "broken": "심연의 에센스를 좋은 접두 쪽에",
+   "method": "V09",
+   "expected": "undeclared_loss Essence of the Abyss",
+   "caught": true,
+   "unbroken_is_quiet": true
+  },
+  {
+   "broken": "아스트리드 룬 없이 두 번째 제작 옵션",
+   "method": "V10",
+   "expected": "second crafted modifier",
+   "caught": true,
+   "unbroken_is_quiet": true
+  },
+  {
+   "broken": "결정화의 징조를 빼먹음",
+   "method": "V10",
+   "expected": "undeclared_loss Celestial Alloy",
+   "caught": true,
+   "unbroken_is_quiet": true
+  },
+  {
+   "broken": "접미를 안 채우고 뼈",
+   "method": "V11",
+   "expected": "bone went to a suffix",
+   "caught": true,
+   "unbroken_is_quiet": true
+  },
+  {
+   "broken": "결정화의 징조 방향이 반대",
+   "method": "V12",
+   "expected": "undeclared_loss Essence of the Breach",
+   "caught": true,
+   "unbroken_is_quiet": true
+  },
+  {
+   "broken": "바꿀 저항이 없는데 유동체",
+   "method": "V13",
+   "expected": "flux has no resistance to change",
+   "caught": true,
+   "unbroken_is_quiet": true
+  },
+  {
+   "broken": "같은 종류 줄이 있는 베이스에 에센스",
+   "method": "V14",
+   "expected": "the item already has LocalPhysicalDamage",
+   "caught": true,
+   "unbroken_is_quiet": true
+  },
+  {
+   "broken": "덫에 아스트리드 룬을 안 끼움",
+   "method": "V14",
+   "expected": "second crafted modifier",
+   "caught": true,
+   "unbroken_is_quiet": true
+  },
+  {
+   "broken": "소켓 없는 벨트에 룬",
+   "method": "V15",
+   "expected": "no augment socket",
+   "caught": true,
+   "unbroken_is_quiet": true
+  },
+  {
+   "broken": "타락시킨 뒤 계속 만듦",
+   "method": "V11",
+   "expected": "corrupted",
+   "caught": true,
+   "unbroken_is_quiet": true
+  }
+ ],
+ "pob": {
+  "version": "0.28.1",
+  "items_pasted": 1740,
+  "rows": [
+   {
+    "method": "V01",
+    "case": "양손검, 제련 징표 2개",
+    "base": "Balanced Longsword",
+    "items_pasted": 60,
+    "essences_found": [],
+    "problems": {}
+   },
+   {
+    "method": "V01",
+    "case": "양손검, 제련 1개 + 피 약병 1개",
+    "base": "Balanced Longsword",
+    "items_pasted": 60,
+    "essences_found": [],
+    "problems": {}
+   },
+   {
+    "method": "V01",
+    "case": "한손 철퇴, 제련 징표 2개",
+    "base": "Fortified Hammer",
+    "items_pasted": 60,
+    "essences_found": [],
+    "problems": {}
+   },
+   {
+    "method": "V02",
+    "case": "목걸이 접두(정신력)",
+    "base": "Enriched Crimson Amulet",
+    "items_pasted": 60,
+    "essences_found": [],
+    "problems": {}
+   },
+   {
+    "method": "V02",
+    "case": "장갑 접미",
+    "base": "Runeforged Polished Bracers",
+    "items_pasted": 60,
+    "essences_found": [],
+    "problems": {}
+   },
+   {
+    "method": "V02",
+    "case": "무기 접미",
+    "base": "Balanced Longsword",
+    "items_pasted": 60,
+    "essences_found": [],
+    "problems": {}
+   },
+   {
+    "method": "V03",
+    "case": "+4 목걸이 접두",
+    "base": "Enriched Crimson Amulet",
+    "items_pasted": 60,
+    "essences_found": [
+     "Essence of the Breach"
+    ],
+    "problems": {}
+   },
+   {
+    "method": "V03",
+    "case": "+4 목걸이 접두, 재련을 먼저 끝낸 목걸이에서 시작",
+    "base": "Enriched Crimson Amulet",
+    "items_pasted": 60,
+    "essences_found": [
+     "Essence of the Breach"
+    ],
+    "problems": {}
+   },
+   {
+    "method": "V04",
+    "case": "단검 접미",
+    "base": "Crescent Dagger",
+    "items_pasted": 60,
+    "essences_found": [],
+    "problems": {}
+   },
+   {
+    "method": "V05",
+    "case": "활 셋째 접두",
+    "base": "Fanatic Bow",
+    "items_pasted": 60,
+    "essences_found": [],
+    "problems": {}
+   },
+   {
+    "method": "V06",
+    "case": "양손검 마법 단계",
+    "base": "Balanced Longsword",
+    "items_pasted": 60,
+    "essences_found": [
+     "Greater Essence of Abrasion"
+    ],
+    "problems": {}
+   },
+   {
+    "method": "V07",
+    "case": "단검, 첫 징표는 피 약병",
+    "base": "Crescent Dagger",
+    "items_pasted": 60,
+    "essences_found": [],
+    "problems": {}
+   },
+   {
+    "method": "V07",
+    "case": "장화",
+    "base": "Runeforged Drakeskin Boots",
+    "items_pasted": 60,
+    "essences_found": [],
+    "problems": {}
+   },
+   {
+    "method": "V07",
+    "case": "접미가 이미 꽉 찬 장화",
+    "base": "Runeforged Drakeskin Boots",
+    "items_pasted": 60,
+    "essences_found": [],
+    "problems": {}
+   },
+   {
+    "method": "V08",
+    "case": "집중구 레벨 33",
+    "base": "Voodoo Focus",
+    "items_pasted": 60,
+    "essences_found": [],
+    "problems": {}
+   },
+   {
+    "method": "V08",
+    "case": "셉터 레벨 35",
+    "base": "Devouring Sceptre",
+    "items_pasted": 60,
+    "essences_found": [
+     "Greater Essence of Command"
+    ],
+    "problems": {}
+   },
+   {
+    "method": "V09",
+    "case": "단검 접두 3 + 접미 2",
+    "base": "Crescent Dagger",
+    "items_pasted": 60,
+    "essences_found": [],
+    "problems": {}
+   },
+   {
+    "method": "V09",
+    "case": "단검 접두 2 + 접미 3",
+    "base": "Crescent Dagger",
+    "items_pasted": 60,
+    "essences_found": [],
+    "problems": {}
+   },
+   {
+    "method": "V10",
+    "case": "지팡이 + 천공의 합금",
+    "base": "Ravenous Staff",
+    "items_pasted": 60,
+    "essences_found": [],
+    "problems": {}
+   },
+   {
+    "method": "V10",
+    "case": "막대 + 천공의 합금",
+    "base": "Dueling Wand",
+    "items_pasted": 60,
+    "essences_found": [],
+    "problems": {}
+   },
+   {
+    "method": "V10",
+    "case": "검 + 완벽한 마모의 에센스",
+    "base": "Molten Shortsword",
+    "items_pasted": 60,
+    "essences_found": [
+     "Perfect Essence of Abrasion"
+    ],
+    "problems": {}
+   },
+   {
+    "method": "V11",
+    "case": "셉터",
+    "base": "Hallowed Sceptre",
+    "items_pasted": 60,
+    "essences_found": [
+     "Greater Essence of Command"
+    ],
+    "problems": {}
+   },
+   {
+    "method": "V11",
+    "case": "장화",
+    "base": "Tasalian Greaves",
+    "items_pasted": 60,
+    "essences_found": [
+     "Greater Essence of Thawing"
+    ],
+    "problems": {}
+   },
+   {
+    "method": "V11",
+    "case": "단검",
+    "base": "Crescent Dagger",
+    "items_pasted": 60,
+    "essences_found": [
+     "Greater Essence of Haste"
+    ],
+    "problems": {}
+   },
+   {
+    "method": "V12",
+    "case": "+3 근접 목걸이",
+    "base": "Enriched Crimson Amulet",
+    "items_pasted": 60,
+    "essences_found": [
+     "Essence of the Breach"
+    ],
+    "problems": {}
+   },
+   {
+    "method": "V13",
+    "case": "벨트, 저항 한 줄",
+    "base": "Fine Belt",
+    "items_pasted": 60,
+    "essences_found": [],
+    "problems": {}
+   },
+   {
+    "method": "V14",
+    "case": "덫, 접미 없는 마법 베이스",
+    "base": "Mechanised Trap",
+    "items_pasted": 60,
+    "essences_found": [
+     "Greater Essence of Abrasion",
+     "Perfect Essence of Battle"
+    ],
+    "problems": {}
+   },
+   {
+    "method": "V14",
+    "case": "덫, 접미 있는 마법 베이스",
+    "base": "Mechanised Trap",
+    "items_pasted": 60,
+    "essences_found": [
+     "Greater Essence of Abrasion",
+     "Perfect Essence of Battle"
+    ],
+    "problems": {}
+   },
+   {
+    "method": "V15",
+    "case": "유산 벨트",
+    "base": "Fine Belt",
+    "items_pasted": 60,
+    "essences_found": [],
+    "problems": {}
+   }
+  ],
+  "not_in_pob_data": [
+   "Celestial Alloy",
+   "unrevealed desecrated modifier"
+  ]
+ }
+}

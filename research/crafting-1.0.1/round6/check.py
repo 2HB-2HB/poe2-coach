@@ -33,6 +33,16 @@ for x in M:
 for i in re.findall(r'watch\?v=([\w-]{11})', text):
     if i not in V:
         bad.append(('README', 'unknown video', i))
+S = json.loads((D / 'results_sim.json').read_text(encoding='utf-8'))['steps']          # what the text says about the simulation = what the simulation said
+for x in M:
+    mine = [r for r in S if r['method'] == x['id'].split('_')[0]]
+    if x['simulation']['rules'] == 'confirmed':
+        # two cases are exceptions the text names: V13 with two resistances is taken out, V03 started from a V12 amulet needs V12's rules
+        ok = all(any(r['case'] == c and r['ok_with_independent_rules_only'] for r in mine) or c in ('벨트, 저항 두 줄', '+4 목걸이 접두') for c in {r['case'] for r in mine})
+    else:
+        ok = any(r['needs_unconfirmed_rules'] for r in mine) and ('annul_spares_mark' in sum((r['needs_unconfirmed_rules'] for r in mine), [])) == (x['simulation']['rules'] == 'contradicted')
+    if not mine or not ok:
+        bad.append((x['id'], 'simulation remark does not match results_sim.json'))
 print(f'{len(V)} videos, {len(M)} methods, {len(A)} answers, {len(bad)} problems')
 for b in bad:
     print(' ', *b)
