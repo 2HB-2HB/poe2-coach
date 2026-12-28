@@ -1295,7 +1295,8 @@ class CraftPage(ttk.Frame):
                     continue
                 o.line(f'· [{side}] {t.label}' + (f'  ({side} 칸이 꽉 차서 지금 바로는 못 써요: 먼저 한 줄 비우기)'
                                                  if row['full'] else ''), 'warn' if row['full'] else '')
-                parts = [f'{names[k]} {v * 100:.1f}%' if v is not None else f'{names[k]} 확률 미검증'
+                parts = [f'{names[k]} 못 씀 (아이템 레벨 낮음)' if k in row.get('unusable', ()) else
+                         f'{names[k]} {v * 100:.1f}%' if v is not None else f'{names[k]} 확률 미검증'
                          for k, v in p.items()]
                 tail = f'  → {names[best]} 평균 {1 / p[best]:.0f}개' if best else '  (순위 없음: 가중치 확인 부족)'
                 o.line('    ' + ' · '.join(parts) + tail, 'good' if best and p[best] >= 0.1 else '')

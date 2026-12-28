@@ -224,3 +224,25 @@ class GreaterExaltationKeepsLordSlot(unittest.TestCase):
         self.assertIn('남겨요', o.note)
         keys = [x.key for x in p.options]
         self.assertLess(keys.index('perfect_exalt'), keys.index('perfect_exalt+greater_exaltation'))
+
+
+class RouteTableMinLevel(unittest.TestCase):
+    """Review dd4528a: the detail table uses the same min-level rule as the real add."""
+
+    def row(self, lines, ilvl=75):
+        st = coach.analyze(reader.read(text(lines, ilvl)), targets())
+        return next(r for r in coach.route_table(st) if r['target'].group == 'ItemFoundRarityIncreasePrefix'), st
+
+    def test_perfect_keeps_rarity_in_table(self):
+        r, st = self.row(START)
+        self.assertNotEqual(r['p']['perfect_exalt'], 0.0)       # a % or 'unverified' (None), never a flat 0
+        self.assertFalse(r['unusable'])
+        self.assertNotEqual(r['why'], 'level')
+        ids = {m.id for m, _w in coach._pool(st, st.slots, 'prefix', 50)
+               if r['target'].met_by(st.base.name, m)}
+        self.assertTrue(ids)
+
+    def test_ilvl49_perfect_unusable_not_zero(self):
+        r, _st = self.row(START, ilvl=49)
+        self.assertIn('perfect_exalt', r['unusable'])
+        self.assertIsNone(r['p']['perfect_exalt'])
