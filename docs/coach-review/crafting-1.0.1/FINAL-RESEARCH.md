@@ -1,5 +1,7 @@
 # POE2 1.0.1 제작법 독립 조사 최종본 (7차)
 
+> **2026-12-28 Claude 교차검토 1차 정정(최신):** [6개 오류 원출처 검증·수정 및 이견](RECIPE-REVIEW-RESPONSE-01.md). 현재 [catalog.json](catalog.json)과 [final-catalog.json](final-catalog.json)이 수정본이며, 아래 독립 조사 수량/고정 커밋은 정정 이전 역사적 스냅샷이다. A03/A11/A14/W22/B04/U03 수정; crafted 두 번째 사용 기본 차단, 개별 플래그 실게임 검증 보류. 196개 자본별 후보 보존. 현재 출처 236 고유 URL + 1 사용자 사례, seed 슬롯 28개(장비 26개; 한손검은 05-10/05-11에 유지).
+
 **확정 기준: 2026-12-28 KST.** 코치에 넣을 연구 자료이지 실제 장비에 바로 적용할 자동 제작법 DB가 아니다. 사용자 요청에 따라 일일 조사를 마감하고, 비교 전 원본을 별도 브랜치에 고정한다. 타 연구 브랜치의 1차 개요를 일찍 읽은 사실은 기존 README에 기록했으며, 이후 자체 자료에 근거한 검토로 진행했다. 이번 파일에 다른 쪽 최종 결과는 합치지 않았다. 기본 브랜치와 실게임 장비는 변경하지 않았다.
 
 ## 1. 조사 결과 및 수량의 의미
@@ -57,7 +59,7 @@
 2. **액션 조건:** Lesser/일반/Greater Essence의 현행 개별 문구는 Magic→Rare. Perfect/해당 타락 에센스는 Rare에서 랜덤 삭제+지정줄 추가; 흰 장비 직행/희귀 반복 금지. 군주=Weapon or Jewellery, Focus/Shield/Quiver 회색 구간 보류. Gnawed≤64, Ancient≥40, 기본 표식 최대64, Greater/Perfect modifier 최소35/50, Raw Bloodstone 예외. [에센스](https://poe2db.tw/us/Essence) · [훼손](https://poe2db.tw/us/Desecrated_Modifiers) · [제련](https://poe2db.tw/us/Forgemarks).
 3. **정확한 슬롯:** 일반 희귀3P3S, 일반 주얼2P2S, 마법 유틸1P1S. 특별 Dusk/Gloam/Penumbra/Tenebrous 및 Potent Contempt, Serle/Astrid 예외는 별도 검증된 cap만 적용. 조건 모르면 차단. 분열 Orbs는 분열 가능 후보 4개 이상, 훼손은 제외. 일반3+훼손1은 분열 대상 부족이다.
 4. **보호선:** 정확한 ID, 개별 수치 또는 최소 허용 수치, 잠금/출처, 필수 옵션과 신규 목표 분리. 같은 그룹/티어라는 이유로 37%→35% 손실을 안전으로 세면 안 된다. 샘플 결과 loss=0은 위험 없음 증명이 아니다. [보호 게이트](protected-affix-gate-07.md), [합성 fixture](protected-affix-fixtures-07.json).
-5. **craft/fracture 별개:** [Breach 에센스](https://poe2db.tw/us/Essence_of_the_Breach)는 반지/목걸이 +20% 최대 품질 **접두**, crafted와 fractured 동시. [Crafted](https://poe2db.tw/us/Crafted_Modifiers)의 기본 한도 1. 두 플래그를 따로 읽고 저장. 다른 확정 에센스 모두 crafted로 단정 금지; 실제 액션/플래그로 판단. Greater Sorcery에 crafted 플래그가 있다고 이름만으로 가정한 이전 서술도 수정. 축성·타락은 마지막, 이미 고정된 수치를 바꿀 수 있다고 가정 금지.
+5. **craft/fracture 별개:** [Breach 에센스](https://poe2db.tw/us/Essence_of_the_Breach)는 반지/목걸이 +20% 최대 품질 **접두**, crafted와 fractured 동시. [Crafted](https://poe2db.tw/us/Crafted_Modifiers)의 기본 한도 1. 두 플래그를 따로 읽고 저장. 다른 확정 에센스 모두 crafted로 단정 금지; 실제 액션/플래그로 판단. Greater Sorcery에 crafted 플래그가 있다고 이름만으로 가정한 이전 서술도 수정. 축성·타락은 마지막, 이미 고정된 수치를 바꿀 수 있다고 가정 금지. 1차 정정: 일반/상위 에센스 및 합금 후 두 번째 확정 제작은 기본 차단, 검증된 비-crafted 표시 또는 실제 추가 crafted 슬롯 허용만 예외.
 6. **실제 가격:** 공개 시장 시세의 리그, 단위, 집계 시점 기록. 확인 못 한 호가·가중치=null. 2차의 상위 마모 2.28Ex, 분열3D와 6차 제작자 비용은 당시 참고값, 현재 보장가/평균이 아니다. 지팡이 8D+일부 Chaos 사례는 제작자의 비용 보고이며 전 단계 비용/완성 +7을 검증한 값이 아님.
 
 ## 5. 코치 제작 알고리즘 — 추천은 계산 이전에 합법성부터
