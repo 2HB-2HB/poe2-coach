@@ -1,5 +1,7 @@
 # POE2 1.0.1 범용 제작 연구 — 1차 체크포인트 (2026-12-28)
 
+> **양쪽 최종 교차검증:** [비교 결과/코치 반영 우선순위](CROSS-REVIEW.md) · [비교 카탈로그](comparison-catalog.json) · [고정 커밋 451208c](https://github.com/2HB-2HB/poe2-coach/commit/451208c6840f2ec912272d7f1ddab0f9d23a1dec). 공통 bare 접사 ID1,696 그룹·면·레벨 일치, 196 자본대 후보와 304 Claude 레시피 인접 매핑. 자동 합병 및 실제 게임 검증 아님.
+
 > **2026-12-28 독립 최종 (7차)**: [최종 보고서](FINAL-RESEARCH.md) · [기계 판독 카탈로그](final-catalog.json) · [동결 커밋 c65e98c](https://github.com/2HB-2HB/poe2-coach/commit/c65e98c16c824e773f75ac6a07f448a2a43d54a8). 91 초기 경로, 49×4 자본 후보, 2,508 접사 ID, 230 고유 출처 URL. 게임 실기·동등 완제품 시세 미검증. 최종 규칙 및 후속 실제 테스트 기준은 최종본 우선. Claude 비교는 이 동결본 이후 별도 기록.
 
 
