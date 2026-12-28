@@ -1,0 +1,1111 @@
+{
+ "legend": {
+  "real_craft": "실제 제작",
+  "author_guide": "글 가이드",
+  "simulation": "계산기",
+  "theory": "이론",
+  "none": "사례 없음(설계안)",
+  "n/a": "해당 없음"
+ },
+ "by_level": {
+  "low": {
+   "author_guide": 42,
+   "none": 96,
+   "simulation": 5,
+   "real_craft": 11,
+   "theory": 15
+  },
+  "mid": {
+   "real_craft": 29,
+   "simulation": 13,
+   "none": 82,
+   "author_guide": 43,
+   "theory": 2
+  },
+  "high": {
+   "simulation": 13,
+   "none": 108,
+   "author_guide": 20,
+   "real_craft": 16,
+   "theory": 6,
+   "n/a": 6
+  },
+  "mirror": {
+   "simulation": 3,
+   "none": 141,
+   "real_craft": 3,
+   "author_guide": 7,
+   "n/a": 15
+  }
+ },
+ "slots": {
+  "bow": {
+   "physical_attack": {
+    "low": "author_guide",
+    "mid": "real_craft",
+    "high": "simulation",
+    "mirror": "simulation"
+   },
+   "critical_attack": {
+    "low": "author_guide",
+    "mid": "simulation",
+    "high": "none",
+    "mirror": "none"
+   },
+   "fire_attack": {
+    "low": "none",
+    "mid": "none",
+    "high": "none",
+    "mirror": "none"
+   },
+   "cold_attack": {
+    "low": "none",
+    "mid": "author_guide",
+    "high": "none",
+    "mirror": "none"
+   },
+   "lightning_attack": {
+    "low": "author_guide",
+    "mid": "none",
+    "high": "none",
+    "mirror": "none"
+   },
+   "elemental_mixed_attack": {
+    "low": "author_guide",
+    "mid": "author_guide",
+    "high": "none",
+    "mirror": "none"
+   },
+   "chaos_ailment_attack": {
+    "low": "none",
+    "mid": "simulation",
+    "high": "none",
+    "mirror": "none"
+   }
+  },
+  "crossbow": {
+   "physical_attack": {
+    "low": "author_guide",
+    "mid": "author_guide",
+    "high": "simulation",
+    "mirror": "none"
+   },
+   "critical_attack": {
+    "low": "none",
+    "mid": "simulation",
+    "high": "simulation",
+    "mirror": "none"
+   },
+   "fire_attack": {
+    "low": "none",
+    "mid": "none",
+    "high": "none",
+    "mirror": "none"
+   },
+   "cold_attack": {
+    "low": "none",
+    "mid": "none",
+    "high": "none",
+    "mirror": "none"
+   },
+   "lightning_attack": {
+    "low": "none",
+    "mid": "none",
+    "high": "none",
+    "mirror": "none"
+   },
+   "elemental_mixed_attack": {
+    "low": "none",
+    "mid": "none",
+    "high": "none",
+    "mirror": "none"
+   },
+   "chaos_ailment_attack": {
+    "low": "none",
+    "mid": "simulation",
+    "high": "none",
+    "mirror": "none"
+   },
+   "grenade": {
+    "low": "none",
+    "mid": "author_guide",
+    "high": "simulation",
+    "mirror": "none"
+   }
+  },
+  "trap": {
+   "physical_attack": {
+    "low": "author_guide",
+    "mid": "simulation",
+    "high": "simulation",
+    "mirror": "none"
+   },
+   "critical_attack": {
+    "low": "none",
+    "mid": "none",
+    "high": "none",
+    "mirror": "none"
+   },
+   "fire_attack": {
+    "low": "none",
+    "mid": "none",
+    "high": "none",
+    "mirror": "none"
+   },
+   "cold_attack": {
+    "low": "none",
+    "mid": "none",
+    "high": "none",
+    "mirror": "none"
+   },
+   "lightning_attack": {
+    "low": "none",
+    "mid": "none",
+    "high": "none",
+    "mirror": "none"
+   },
+   "elemental_mixed_attack": {
+    "low": "none",
+    "mid": "none",
+    "high": "none",
+    "mirror": "none"
+   },
+   "trap_utility": {
+    "low": "none",
+    "mid": "none",
+    "high": "none",
+    "mirror": "none"
+   }
+  },
+  "dagger": {
+   "physical_attack": {
+    "low": "author_guide",
+    "mid": "real_craft",
+    "high": "simulation",
+    "mirror": "none"
+   },
+   "critical_attack": {
+    "low": "none",
+    "mid": "author_guide",
+    "high": "none",
+    "mirror": "none"
+   },
+   "fire_attack": {
+    "low": "none",
+    "mid": "none",
+    "high": "none",
+    "mirror": "none"
+   },
+   "cold_attack": {
+    "low": "none",
+    "mid": "none",
+    "high": "none",
+    "mirror": "none"
+   },
+   "lightning_attack": {
+    "low": "none",
+    "mid": "none",
+    "high": "none",
+    "mirror": "none"
+   },
+   "elemental_mixed_attack": {
+    "low": "none",
+    "mid": "none",
+    "high": "none",
+    "mirror": "none"
+   },
+   "chaos_ailment_attack": {
+    "low": "none",
+    "mid": "real_craft",
+    "high": "none",
+    "mirror": "none"
+   }
+  },
+  "one_hand_sword": {
+   "physical_attack": {
+    "low": "author_guide",
+    "mid": "real_craft",
+    "high": "author_guide",
+    "mirror": "none"
+   },
+   "critical_attack": {
+    "low": "none",
+    "mid": "none",
+    "high": "author_guide",
+    "mirror": "none"
+   },
+   "fire_attack": {
+    "low": "none",
+    "mid": "none",
+    "high": "none",
+    "mirror": "none"
+   },
+   "cold_attack": {
+    "low": "none",
+    "mid": "none",
+    "high": "none",
+    "mirror": "none"
+   },
+   "lightning_attack": {
+    "low": "none",
+    "mid": "none",
+    "high": "none",
+    "mirror": "none"
+   },
+   "elemental_mixed_attack": {
+    "low": "none",
+    "mid": "none",
+    "high": "none",
+    "mirror": "none"
+   },
+   "chaos_ailment_attack": {
+    "low": "none",
+    "mid": "none",
+    "high": "none",
+    "mirror": "none"
+   }
+  },
+  "one_hand_mace": {
+   "physical_attack": {
+    "low": "author_guide",
+    "mid": "author_guide",
+    "high": "none",
+    "mirror": "none"
+   },
+   "critical_attack": {
+    "low": "none",
+    "mid": "author_guide",
+    "high": "none",
+    "mirror": "none"
+   },
+   "fire_attack": {
+    "low": "none",
+    "mid": "none",
+    "high": "none",
+    "mirror": "none"
+   },
+   "cold_attack": {
+    "low": "none",
+    "mid": "none",
+    "high": "none",
+    "mirror": "none"
+   },
+   "lightning_attack": {
+    "low": "none",
+    "mid": "none",
+    "high": "none",
+    "mirror": "none"
+   },
+   "elemental_mixed_attack": {
+    "low": "none",
+    "mid": "none",
+    "high": "none",
+    "mirror": "none"
+   },
+   "slam": {
+    "low": "none",
+    "mid": "none",
+    "high": "none",
+    "mirror": "none"
+   }
+  },
+  "spear": {
+   "physical_attack": {
+    "low": "author_guide",
+    "mid": "author_guide",
+    "high": "none",
+    "mirror": "none"
+   },
+   "critical_attack": {
+    "low": "none",
+    "mid": "author_guide",
+    "high": "none",
+    "mirror": "none"
+   },
+   "fire_attack": {
+    "low": "none",
+    "mid": "none",
+    "high": "none",
+    "mirror": "none"
+   },
+   "cold_attack": {
+    "low": "none",
+    "mid": "none",
+    "high": "none",
+    "mirror": "none"
+   },
+   "lightning_attack": {
+    "low": "simulation",
+    "mid": "none",
+    "high": "none",
+    "mirror": "none"
+   },
+   "elemental_mixed_attack": {
+    "low": "simulation",
+    "mid": "none",
+    "high": "none",
+    "mirror": "none"
+   },
+   "chaos_ailment_attack": {
+    "low": "none",
+    "mid": "simulation",
+    "high": "none",
+    "mirror": "none"
+   }
+  },
+  "two_hand_sword": {
+   "physical_attack": {
+    "low": "real_craft",
+    "mid": "real_craft",
+    "high": "author_guide",
+    "mirror": "simulation"
+   },
+   "critical_attack": {
+    "low": "author_guide",
+    "mid": "none",
+    "high": "author_guide",
+    "mirror": "simulation"
+   },
+   "fire_attack": {
+    "low": "none",
+    "mid": "none",
+    "high": "none",
+    "mirror": "none"
+   },
+   "cold_attack": {
+    "low": "none",
+    "mid": "none",
+    "high": "none",
+    "mirror": "none"
+   },
+   "lightning_attack": {
+    "low": "none",
+    "mid": "none",
+    "high": "none",
+    "mirror": "none"
+   },
+   "elemental_mixed_attack": {
+    "low": "none",
+    "mid": "none",
+    "high": "none",
+    "mirror": "none"
+   },
+   "chaos_ailment_attack": {
+    "low": "none",
+    "mid": "none",
+    "high": "none",
+    "mirror": "none"
+   }
+  },
+  "two_hand_mace": {
+   "physical_attack": {
+    "low": "real_craft",
+    "mid": "real_craft",
+    "high": "simulation",
+    "mirror": "none"
+   },
+   "critical_attack": {
+    "low": "none",
+    "mid": "none",
+    "high": "none",
+    "mirror": "none"
+   },
+   "fire_attack": {
+    "low": "none",
+    "mid": "real_craft",
+    "high": "none",
+    "mirror": "none"
+   },
+   "cold_attack": {
+    "low": "none",
+    "mid": "real_craft",
+    "high": "none",
+    "mirror": "none"
+   },
+   "lightning_attack": {
+    "low": "none",
+    "mid": "real_craft",
+    "high": "none",
+    "mirror": "none"
+   },
+   "elemental_mixed_attack": {
+    "low": "none",
+    "mid": "none",
+    "high": "none",
+    "mirror": "none"
+   },
+   "slam": {
+    "low": "simulation",
+    "mid": "none",
+    "high": "simulation",
+    "mirror": "none"
+   }
+  },
+  "quarterstaff": {
+   "physical_attack": {
+    "low": "author_guide",
+    "mid": "real_craft",
+    "high": "simulation",
+    "mirror": "none"
+   },
+   "critical_attack": {
+    "low": "simulation",
+    "mid": "none",
+    "high": "real_craft",
+    "mirror": "none"
+   },
+   "fire_attack": {
+    "low": "theory",
+    "mid": "real_craft",
+    "high": "none",
+    "mirror": "none"
+   },
+   "cold_attack": {
+    "low": "theory",
+    "mid": "real_craft",
+    "high": "none",
+    "mirror": "none"
+   },
+   "lightning_attack": {
+    "low": "simulation",
+    "mid": "real_craft",
+    "high": "real_craft",
+    "mirror": "none"
+   },
+   "elemental_mixed_attack": {
+    "low": "none",
+    "mid": "none",
+    "high": "none",
+    "mirror": "none"
+   }
+  },
+  "talisman": {
+   "physical_attack": {
+    "low": "author_guide",
+    "mid": "author_guide",
+    "high": "none",
+    "mirror": "none"
+   },
+   "critical_attack": {
+    "low": "none",
+    "mid": "none",
+    "high": "none",
+    "mirror": "none"
+   },
+   "fire_attack": {
+    "low": "theory",
+    "mid": "none",
+    "high": "none",
+    "mirror": "none"
+   },
+   "cold_attack": {
+    "low": "theory",
+    "mid": "none",
+    "high": "none",
+    "mirror": "none"
+   },
+   "lightning_attack": {
+    "low": "theory",
+    "mid": "none",
+    "high": "none",
+    "mirror": "none"
+   },
+   "elemental_mixed_attack": {
+    "low": "none",
+    "mid": "none",
+    "high": "none",
+    "mirror": "none"
+   },
+   "shapeshift": {
+    "low": "author_guide",
+    "mid": "author_guide",
+    "high": "none",
+    "mirror": "none"
+   },
+   "companion": {
+    "low": "none",
+    "mid": "none",
+    "high": "none",
+    "mirror": "none"
+   }
+  },
+  "staff": {
+   "all_spell": {
+    "low": "real_craft",
+    "mid": "author_guide",
+    "high": "author_guide",
+    "mirror": "real_craft"
+   },
+   "fire_spell": {
+    "low": "real_craft",
+    "mid": "author_guide",
+    "high": "none",
+    "mirror": "real_craft"
+   },
+   "cold_spell": {
+    "low": "author_guide",
+    "mid": "author_guide",
+    "high": "author_guide",
+    "mirror": "real_craft"
+   },
+   "lightning_spell": {
+    "low": "author_guide",
+    "mid": "author_guide",
+    "high": "none",
+    "mirror": "none"
+   },
+   "chaos_spell": {
+    "low": "author_guide",
+    "mid": "none",
+    "high": "author_guide",
+    "mirror": "none"
+   },
+   "physical_spell": {
+    "low": "author_guide",
+    "mid": "none",
+    "high": "none",
+    "mirror": "none"
+   },
+   "mana_spell": {
+    "low": "none",
+    "mid": "none",
+    "high": "none",
+    "mirror": "none"
+   }
+  },
+  "wand": {
+   "all_spell": {
+    "low": "author_guide",
+    "mid": "author_guide",
+    "high": "author_guide",
+    "mirror": "none"
+   },
+   "fire_spell": {
+    "low": "author_guide",
+    "mid": "none",
+    "high": "simulation",
+    "mirror": "none"
+   },
+   "cold_spell": {
+    "low": "author_guide",
+    "mid": "none",
+    "high": "none",
+    "mirror": "none"
+   },
+   "lightning_spell": {
+    "low": "author_guide",
+    "mid": "none",
+    "high": "none",
+    "mirror": "none"
+   },
+   "chaos_spell": {
+    "low": "author_guide",
+    "mid": "none",
+    "high": "none",
+    "mirror": "none"
+   },
+   "physical_spell": {
+    "low": "author_guide",
+    "mid": "none",
+    "high": "none",
+    "mirror": "none"
+   },
+   "mana_spell": {
+    "low": "none",
+    "mid": "none",
+    "high": "none",
+    "mirror": "none"
+   }
+  },
+  "sceptre": {
+   "minion": {
+    "low": "real_craft",
+    "mid": "simulation",
+    "high": "author_guide",
+    "mirror": "none"
+   },
+   "ally_attack": {
+    "low": "author_guide",
+    "mid": "simulation",
+    "high": "simulation",
+    "mirror": "none"
+   },
+   "aura_spirit": {
+    "low": "author_guide",
+    "mid": "simulation",
+    "high": "simulation",
+    "mirror": "none"
+   }
+  },
+  "quiver": {
+   "physical_bow": {
+    "low": "none",
+    "mid": "none",
+    "high": "none",
+    "mirror": "none"
+   },
+   "fire_bow": {
+    "low": "none",
+    "mid": "none",
+    "high": "none",
+    "mirror": "none"
+   },
+   "cold_bow": {
+    "low": "none",
+    "mid": "none",
+    "high": "none",
+    "mirror": "none"
+   },
+   "lightning_bow": {
+    "low": "none",
+    "mid": "none",
+    "high": "none",
+    "mirror": "none"
+   },
+   "crit_bow": {
+    "low": "none",
+    "mid": "author_guide",
+    "high": "author_guide",
+    "mirror": "none"
+   },
+   "extra_arrow": {
+    "low": "none",
+    "mid": "simulation",
+    "high": "none",
+    "mirror": "none"
+   }
+  },
+  "focus": {
+   "spell_es": {
+    "low": "author_guide",
+    "mid": "author_guide",
+    "high": "theory",
+    "mirror": "none"
+   },
+   "defence_es": {
+    "low": "theory",
+    "mid": "author_guide",
+    "high": "theory",
+    "mirror": "none"
+   },
+   "minion": {
+    "low": "theory",
+    "mid": "author_guide",
+    "high": "none",
+    "mirror": "none"
+   },
+   "mana": {
+    "low": "none",
+    "mid": "none",
+    "high": "none",
+    "mirror": "none"
+   }
+  },
+  "shield": {
+   "defence_res": {
+    "low": "theory",
+    "mid": "author_guide",
+    "high": "author_guide",
+    "mirror": "none"
+   },
+   "block": {
+    "low": "theory",
+    "mid": "theory",
+    "high": "none",
+    "mirror": "none"
+   },
+   "max_res": {
+    "low": "theory",
+    "mid": "none",
+    "high": "theory",
+    "mirror": "none"
+   }
+  },
+  "body_armour": {
+   "life_defence": {
+    "low": "theory",
+    "mid": "real_craft",
+    "high": "theory",
+    "mirror": "none"
+   },
+   "spirit": {
+    "low": "none",
+    "mid": "author_guide",
+    "high": "theory",
+    "mirror": "none"
+   },
+   "pure_defence": {
+    "low": "theory",
+    "mid": "real_craft",
+    "high": "theory",
+    "mirror": "none"
+   }
+  },
+  "helmet": {
+   "defence_res": {
+    "low": "real_craft",
+    "mid": "author_guide",
+    "high": "none",
+    "mirror": "none"
+   },
+   "rarity": {
+    "low": "real_craft",
+    "mid": "author_guide",
+    "high": "none",
+    "mirror": "none"
+   },
+   "minion": {
+    "low": "real_craft",
+    "mid": "simulation",
+    "high": "none",
+    "mirror": "none"
+   },
+   "critical": {
+    "low": "theory",
+    "mid": "author_guide",
+    "high": "none",
+    "mirror": "none"
+   },
+   "mana_caster": {
+    "low": "none",
+    "mid": "none",
+    "high": "none",
+    "mirror": "none"
+   }
+  },
+  "gloves": {
+   "physical_attack": {
+    "low": "none",
+    "mid": "none",
+    "high": "none",
+    "mirror": "none"
+   },
+   "fire_attack": {
+    "low": "none",
+    "mid": "none",
+    "high": "none",
+    "mirror": "none"
+   },
+   "cold_attack": {
+    "low": "none",
+    "mid": "none",
+    "high": "none",
+    "mirror": "none"
+   },
+   "lightning_attack": {
+    "low": "none",
+    "mid": "none",
+    "high": "none",
+    "mirror": "none"
+   },
+   "melee_level": {
+    "low": "real_craft",
+    "mid": "simulation",
+    "high": "none",
+    "mirror": "none"
+   },
+   "life_res": {
+    "low": "author_guide",
+    "mid": "simulation",
+    "high": "simulation",
+    "mirror": "none"
+   },
+   "rarity": {
+    "low": "author_guide",
+    "mid": "none",
+    "high": "author_guide",
+    "mirror": "none"
+   },
+   "caster": {
+    "low": "none",
+    "mid": "none",
+    "high": "author_guide",
+    "mirror": "none"
+   }
+  },
+  "boots": {
+   "speed_defence": {
+    "low": "author_guide",
+    "mid": "real_craft",
+    "high": "real_craft",
+    "mirror": "none"
+   },
+   "rarity": {
+    "low": "none",
+    "mid": "real_craft",
+    "high": "real_craft",
+    "mirror": "none"
+   },
+   "spirit": {
+    "low": "none",
+    "mid": "none",
+    "high": "none",
+    "mirror": "none"
+   }
+  },
+  "ring": {
+   "physical_attack": {
+    "low": "none",
+    "mid": "real_craft",
+    "high": "real_craft",
+    "mirror": "none"
+   },
+   "fire_attack": {
+    "low": "none",
+    "mid": "real_craft",
+    "high": "author_guide",
+    "mirror": "none"
+   },
+   "fire_spell": {
+    "low": "none",
+    "mid": "real_craft",
+    "high": "author_guide",
+    "mirror": "none"
+   },
+   "cold_attack": {
+    "low": "none",
+    "mid": "real_craft",
+    "high": "author_guide",
+    "mirror": "none"
+   },
+   "cold_spell": {
+    "low": "none",
+    "mid": "real_craft",
+    "high": "author_guide",
+    "mirror": "none"
+   },
+   "lightning_attack": {
+    "low": "none",
+    "mid": "real_craft",
+    "high": "author_guide",
+    "mirror": "none"
+   },
+   "lightning_spell": {
+    "low": "none",
+    "mid": "real_craft",
+    "high": "author_guide",
+    "mirror": "none"
+   },
+   "chaos_spell": {
+    "low": "author_guide",
+    "mid": "real_craft",
+    "high": "real_craft",
+    "mirror": "none"
+   },
+   "rarity": {
+    "low": "author_guide",
+    "mid": "author_guide",
+    "high": "real_craft",
+    "mirror": "none"
+   },
+   "life_res": {
+    "low": "real_craft",
+    "mid": "real_craft",
+    "high": "real_craft",
+    "mirror": "none"
+   },
+   "mana": {
+    "low": "author_guide",
+    "mid": "author_guide",
+    "high": "none",
+    "mirror": "none"
+   },
+   "minion": {
+    "low": "none",
+    "mid": "author_guide",
+    "high": "author_guide",
+    "mirror": "none"
+   }
+  },
+  "amulet": {
+   "spell_level": {
+    "low": "none",
+    "mid": "author_guide",
+    "high": "real_craft",
+    "mirror": "author_guide"
+   },
+   "melee_level": {
+    "low": "none",
+    "mid": "author_guide",
+    "high": "real_craft",
+    "mirror": "author_guide"
+   },
+   "projectile_level": {
+    "low": "none",
+    "mid": "real_craft",
+    "high": "real_craft",
+    "mirror": "author_guide"
+   },
+   "minion_level": {
+    "low": "none",
+    "mid": "author_guide",
+    "high": "real_craft",
+    "mirror": "none"
+   },
+   "trap_level": {
+    "low": "none",
+    "mid": "none",
+    "high": "none",
+    "mirror": "none"
+   },
+   "spirit": {
+    "low": "author_guide",
+    "mid": "real_craft",
+    "high": "real_craft",
+    "mirror": "author_guide"
+   },
+   "rarity": {
+    "low": "none",
+    "mid": "none",
+    "high": "real_craft",
+    "mirror": "author_guide"
+   },
+   "critical": {
+    "low": "none",
+    "mid": "none",
+    "high": "none",
+    "mirror": "author_guide"
+   },
+   "energy_shield": {
+    "low": "none",
+    "mid": "real_craft",
+    "high": "real_craft",
+    "mirror": "author_guide"
+   },
+   "life_res": {
+    "low": "author_guide",
+    "mid": "theory",
+    "high": "real_craft",
+    "mirror": "none"
+   }
+  },
+  "belt": {
+   "life_res": {
+    "low": "real_craft",
+    "mid": "author_guide",
+    "high": "none",
+    "mirror": "none"
+   },
+   "flask": {
+    "low": "none",
+    "mid": "none",
+    "high": "none",
+    "mirror": "none"
+   },
+   "charm": {
+    "low": "none",
+    "mid": "author_guide",
+    "high": "none",
+    "mirror": "none"
+   },
+   "mana": {
+    "low": "author_guide",
+    "mid": "none",
+    "high": "none",
+    "mirror": "none"
+   },
+   "thorns": {
+    "low": "none",
+    "mid": "none",
+    "high": "none",
+    "mirror": "none"
+   }
+  },
+  "jewel": {
+   "attack": {
+    "low": "theory",
+    "mid": "author_guide",
+    "high": "none",
+    "mirror": "n/a"
+   },
+   "minion_life": {
+    "low": "none",
+    "mid": "author_guide",
+    "high": "none",
+    "mirror": "n/a"
+   },
+   "projectile": {
+    "low": "theory",
+    "mid": "none",
+    "high": "none",
+    "mirror": "n/a"
+   },
+   "lightning": {
+    "low": "none",
+    "mid": "author_guide",
+    "high": "none",
+    "mirror": "n/a"
+   },
+   "spell": {
+    "low": "author_guide",
+    "mid": "author_guide",
+    "high": "none",
+    "mirror": "n/a"
+   },
+   "cold": {
+    "low": "none",
+    "mid": "author_guide",
+    "high": "none",
+    "mirror": "n/a"
+   },
+   "chaos": {
+    "low": "none",
+    "mid": "none",
+    "high": "none",
+    "mirror": "n/a"
+   },
+   "minion": {
+    "low": "none",
+    "mid": "author_guide",
+    "high": "none",
+    "mirror": "n/a"
+   },
+   "energy_shield": {
+    "low": "author_guide",
+    "mid": "author_guide",
+    "high": "none",
+    "mirror": "n/a"
+   }
+  },
+  "flask": {
+   "life": {
+    "low": "author_guide",
+    "mid": "author_guide",
+    "high": "n/a",
+    "mirror": "n/a"
+   },
+   "life_instant": {
+    "low": "author_guide",
+    "mid": "author_guide",
+    "high": "n/a",
+    "mirror": "n/a"
+   },
+   "mana": {
+    "low": "author_guide",
+    "mid": "author_guide",
+    "high": "n/a",
+    "mirror": "n/a"
+   }
+  },
+  "charm": {
+   "guard": {
+    "low": "none",
+    "mid": "none",
+    "high": "n/a",
+    "mirror": "n/a"
+   },
+   "duration": {
+    "low": "none",
+    "mid": "none",
+    "high": "n/a",
+    "mirror": "n/a"
+   },
+   "recovery": {
+    "low": "author_guide",
+    "mid": "none",
+    "high": "n/a",
+    "mirror": "n/a"
+   }
+  }
+ }
+}

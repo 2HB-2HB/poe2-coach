@@ -1,0 +1,7 @@
+{"status": "제안(검토 필요)", "unit": "divine", "basis_note": "아래 경계는 날짜가 있는 실제 비용·계산기 평균에서 제가 잡은 제안이에요. 공식 구분이 아니에요.",
+ "levels": [
+  {"level": "low", "ko": "저자본", "max_divine": 5, "why": "1.0 직접 제작 기록이 여기에 몰려 있어요.", "sources": ["helm-armour-arkk-01 (2~3, 12-14)", "helm-es-fredrik-01 (시도당 약 2, 12-15)", "w2-body-warlord-arkk-01 (15개 합쳐 약 5, 12-15)", "martial-2h-arkk-regal-battle (4~5, 12-14)"]},
+  {"level": "mid", "ko": "중자본", "min_divine": 5, "max_divine": 30, "why": "좋은 반제품 1개 + 재료 1~3회.", "sources": ["bow-phys-fubgun-budget-01 (10~12, 12-20)", "sword2h-ronarray-mid-01 (20 미만, 12-19)", "boot-es-horror-roguemonk-01 (약 10, 12-22)", "sword-carn-mid-01 (약 10, 12-22)", "w2-xbow-starter-solver-02 (계산 평균 32, 12-23)"]},
+  {"level": "high", "ko": "고자본", "min_divine": 30, "max_divine": 600, "why": "핵심 1줄을 분열로 잠그고 반복하는 구간. 폭이 넓어서 30~150 / 150~600으로 한 번 더 나눌 수도 있어요.", "sources": ["amulet-melee4-spirit-life-real-01 (약 60, 12-23)", "ring-breach-triple-ele-01 (계획 95, 12-22)", "w2-gloves-attack-strong-solver-01 (계산 평균 117)", "ring-solver-strong-01 (계산 평균 136)", "ko-weapon-spree-170div-01 (약 170, 12-25)", "w2-xbow-strong-solver-01 (계산 평균 437)", "bow-high-solver-1_0-01 (계산 평균 605)"]},
+  {"level": "mirror", "ko": "미러급", "min_divine": 600, "why": "전 옵션 1등급. 1.0.1에서는 계산기 평균만 있고 글로 읽을 수 있는 실제 완성 기록은 지팡이 1건뿐이에요. 칼란드라의 거울 1개가 약 2,600디바인(12-28).", "sources": ["staff-allspell-mirror-01 (2단계만 약 5,000카오스)", "bow-mirror-solver-1_0-01 (계산 평균 4,520)", "w2-sword2h-mirror-solver-01 (계산 평균 5,346)"]}
+ ]}
