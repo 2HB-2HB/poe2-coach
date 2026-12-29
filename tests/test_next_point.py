@@ -117,6 +117,9 @@ class Window(unittest.TestCase):
             def evaluate(self, xmls):
                 if self.mode == 'boom':
                     raise RuntimeError('PoB2 멈춤')
+                if self.mode == 'none':                                       # review 9fc1ae9: neither axis measured
+                    return [{'stats': {'CombinedDPS': 100, 'TotalEHP': 1000}}, {'stats': {'Life': 900}}] + \
+                        [{'error': 'BUILD'}] * (len(xmls) - 2)
                 rows = [{'stats': {'CombinedDPS': 100, 'TotalEHP': 1000}},
                         {'stats': {'TotalEHP': 1050}}]                       # DPS not measured
                 return rows + [{'error': 'BUILD'}] * (len(xmls) - 2)
@@ -165,6 +168,7 @@ class Window(unittest.TestCase):
                 self.assertIn('딜: 계산된 값이 없어요', text)
                 self.assertIn('실패', text)
                 self.assertIn('생존', w.next_var.get())
+                self.assertIn('계산된 범위 안에서', w.next_var.get())   # partial run: the headline says so
                 self.assertTrue(w.c.find_withtag('nextpt'))
                 eng.mode = 'boom'
                 w.next_point()
@@ -175,8 +179,25 @@ class Window(unittest.TestCase):
                 before = set(w.plan)
                 w.take_ranked()                                       # nothing old left to take
                 self.assertEqual(w.plan, before)
+                eng.mode = 'none'
+                w.next_point()
+                self.assertEqual(w.rank_lb.size(), 0)                 # an unmeasured row is never a pick
+                self.assertFalse(w.c.find_withtag('nextpt'))
+                self.assertIn('계산된 값 없음', w.next_var.get())
+                self.assertNotIn('늘어나는 노드 없음', w.next_var.get())
             finally:
                 root.destroy()
+
+
+class Unmeasured(unittest.TestCase):
+    def test_row_with_no_numbers_is_not_a_candidate(self):
+        res = [{'stats': {'CombinedDPS': 100, 'TotalEHP': 1000}}, {'stats': {'Life': 900}}, {'error': 'BUILD'},
+               {'stats': {'CombinedDPS': 100, 'TotalEHP': 1000}}]
+        b = P.best_single(res, ['a', 'b', 'c'])
+        self.assertEqual([r[0] for r in b['rows']], ['c'])
+        self.assertEqual(b['unmeasured'], 1)
+        self.assertEqual(b['valid'], {'dps': 1, 'ehp': 1})
+        self.assertIsNone(b['dps'])                         # measured and equal: no gain, said only for 'c'
 
 
 class Jewels(unittest.TestCase):

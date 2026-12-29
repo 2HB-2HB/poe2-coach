@@ -8,7 +8,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'app'))
 from poe2coach.evaluate import decide   # noqa: E402
 
 
-def uses(wear=('', 'dim'), craft=('판단 못 해요', 'dim'), sell=('이 부위에서 값나가는 옵션이 거의 없어요 (상점·재료)', 'dim')):
+def uses(wear=('', 'dim'), craft=('빈 칸 없음: 바꾸려면 지우기부터 (비싸요)', 'warn'), sell=('이 부위에서 값나가는 옵션이 거의 없어요 (상점·재료)', 'dim')):
     return [('장착', *wear), ('제작', *craft), ('판매', *sell)]
 
 
@@ -53,6 +53,15 @@ class Decide(unittest.TestCase):
         self.assertEqual(d['pick'], 'hold')
         d = decide(uses(sell=('비싼 옵션 3개', 'good')), {'style': 'bad', 'short': 'x', 'mine': False}, True, True)
         self.assertEqual(d['pick'], 'sell')                 # a valuable mod is still worth selling
+
+    def test_unknown_price_or_craft_is_hold(self):
+        # review 9fc1ae9: a worse item with no price data / unread craft lines is not "버릴 것"
+        bad = {'style': 'bad', 'short': '지금 장비가 더 좋아요', 'mine': True}
+        for craft in (('빈 칸을 알아보지 못했어요', 'dim'), ('빈 칸 확인 불가: 번역 안 된 줄', 'dim'),
+                      ('미확인 아이템: 먼저 감정하세요', 'warn'), ('판단 못 해요', 'dim')):
+            self.assertEqual(decide(uses(craft=craft), bad, True, True)['pick'], 'hold', craft)
+        d = decide(uses(sell=('이 부위 값나가는 옵션 정보가 없어요', 'dim')), bad, True, True)
+        self.assertEqual(d['pick'], 'hold')
 
     def test_mine_compare_keeps_clear_answers(self):
         d = decide(uses(), {'style': 'bad', 'short': '지금 장비가 더 좋아요', 'mine': True}, True, True)

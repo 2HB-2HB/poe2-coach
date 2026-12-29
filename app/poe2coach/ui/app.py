@@ -1000,7 +1000,8 @@ class App:
         from .page_waystone import card_rows
         page = self.show('경로석', text)
         bs = getattr(self.state, 'build_stats', None)
-        res = page.res or waystone.check(text, stats=(bs.get('stats') if isinstance(bs, dict) else None) or None)
+        res = page.res or waystone.check(text, stats=(bs.get('stats') if isinstance(bs, dict) else None) or None,
+                                         stats_mine=self.state.gear_is_mine())
         print(f'[waystone] tier={res["tier"]} mods={res["mods"]} verdict={res["verdict"]} hits={len(res["hits"])}',
               flush=True)
         if ctx and self.state.settings.advice_card:

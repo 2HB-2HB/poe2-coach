@@ -59,7 +59,23 @@ class Cost(unittest.TestCase):
         self.assertIn('미확인', ' '.join(r[1] for r in cv['rows']))
         self.assertEqual(coach.cost_bars(plan(real=False), 1), [])
 
+    def test_old_prices_never_give_a_sure_answer(self):
+        # review 9fc1ae9: bundled / day-old prices are history, not "사는 게 싸요"
+        avg_div = self.per * 4 / self.dc
+        rows = coach.craft_vs_buy(plan(), buy_div=avg_div / 2)['rows']
+        self.assertNotIn('사는 게 싸요', rows[-1][1])
+        self.assertIn('단정 안 해요', rows[-1][1])
+        self.assertIn('옛 시세로는 사는 쪽', rows[-1][1])
+        self.assertEqual(rows[-1][2], 'warn')
+
+    def test_certain_non_essence_step_has_no_log_zero(self):
+        cv = coach.craft_vs_buy(plan(p=1.0))
+        self.assertIsNone(cv['n_bad'])                 # p = 1 without an essence: one try known, no 1/p maths
+
     def test_buy_price_compared(self):
+        from unittest import mock
+        mock.patch.object(coach, 'prices_fresh', return_value=True).start()
+        self.addCleanup(mock.patch.stopall)
         bad_div = self.per * 9 / self.dc
         avg_div = self.per * 4 / self.dc
         rows = coach.craft_vs_buy(plan(), buy_div=avg_div / 2)['rows']
@@ -132,6 +148,23 @@ class LivePrices(unittest.TestCase):
         coach.set_price_league('Nobody')
         _t, _r, note = coach.material_cost(('greater_exalt',))
         self.assertIn('12/16 시세 (코치에 들어 있는 값', note)
+
+    def test_swapped_league_and_freshness(self):
+        coach.set_price_league('Std', 'Test')          # 시세 tab asked poe.ninja for 'Test' instead of the setting
+        total, rows, note = coach.material_cost(('greater_exalt',))
+        self.assertAlmostEqual(rows[0][1], 4.0)
+        self.assertIn('설정 Std 대신', note)
+        from unittest import mock
+        with mock.patch.object(coach.time, 'time', return_value=self.at + 2 * 86400):
+            _t0, _r0, old = coach.material_cost(('greater_exalt',))
+            self.assertIn('하루 넘은 값', old)
+            self.assertFalse(coach.prices_fresh())
+        with mock.patch.object(coach.time, 'time', return_value=self.at + 3600):
+            coach.material_cost(('greater_exalt',))
+            self.assertTrue(coach.prices_fresh())
+        import time as _t
+        self.assertTrue(coach.prices_fresh({_t.time() - 60}))
+        self.assertFalse(coach.prices_fresh({_t.time() - 60, 'bundled'}))
 
     def test_live_price_and_date_used(self):
         total, rows, note = coach.material_cost(('greater_exalt',))

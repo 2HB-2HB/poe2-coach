@@ -205,8 +205,11 @@ def personal(hit: dict, stats: dict) -> tuple:
     return 0, ''
 
 
-def check(text: str, first_boss=False, build_fit=None, stats=None) -> dict:
+def check(text: str, first_boss=False, build_fit=None, stats=None, stats_mine=False) -> dict:
     """Danger check of a copied waystone for the build (rules are Ice Shot Deadeye's, research note).
+
+    stats_mine: the numbers are MY character's (build ticked 내 캐릭터, not a guide file). Reference-build numbers
+    may only make a line MORE dangerous, never open the green light or calm a line (review 9fc1ae9).
 
     verdict: 'go' (들어가도 돼) / 'care' (부활 여유 확인) / 'stop' (들어가지 마 / 낮춰) ; plus clear-speed warning."""
     lines = mod_lines(text)
@@ -222,14 +225,20 @@ def check(text: str, first_boss=False, build_fit=None, stats=None) -> dict:
                              'line': korean(line)})
                 seen.add(r['id'])
                 break
+    who = '내 빌드' if stats_mine else '참고 빌드'
     if stats:                                  # my build's own numbers move each line up or down (and say why)
         for h in hits:
             d, why = personal(h, stats)
+            if not stats_mine and d < 0:       # a guide's numbers never make MY run look safer
+                d, why = 0, ''
+            if not stats_mine:
+                why = why.replace('내 ', '이 빌드 ')
             h['base_sev'] = h['sev']
             h['sev'] = max(0, h['sev'] + d)
             h['mine'] = why
+            h['who'] = who
             h['worse'] = d > 0
-        if build_fit is not True and complete(stats):
+        if stats_mine and build_fit is not True and complete(stats):
             build_fit = 'mine'
     lg = data().get('logic', {})
     surv = sum(h['sev'] for h in hits if h['cat'] == 'survival')
@@ -248,8 +257,11 @@ def check(text: str, first_boss=False, build_fit=None, stats=None) -> dict:
         notes.append('속성 줄을 못 읽었어요 (복사가 덜 됐을 수 있어요)')
     if unknown:
         notes.append(f'모르는 줄 {len(unknown)}개는 판정에 안 들어갔어요: 직접 확인')
-    if stats:
+    if stats and stats_mine:
         notes.append('내 빌드 숫자(PoB2: 저항·치명타·명중·한 방)로 위험도를 올리고 내렸어요. 점수 기준선은 연구 정리값(추정)')
+    elif stats:
+        notes.append('참고 빌드(가이드·남의 빌드) 숫자예요: 더 위험한 줄만 올렸고, 안전하다는 판단엔 안 썼어요. '
+                     '내 빌드 탭에서 "내 캐릭터"로 표시한 빌드여야 내 숫자로 봐요')
     elif build_fit is False:
         notes.append('지금 빌드는 이 기준(아이스 샷 데드아이)과 달라요: 참고만')
     elif build_fit is None:
@@ -270,7 +282,7 @@ def check(text: str, first_boss=False, build_fit=None, stats=None) -> dict:
     return {'tier': tier(text), 'mods': n_mods, 'lines': [korean(x) for x in lines], 'hits': hits,
             'survival': surv, 'clear': clear, 'clear_warn': clear >= lg.get('clear_warn', 4), 'verdict': verdict,
             'notes': notes, 'six': six, 'revives': revives, 'unknown': unknown, 'build_fit': build_fit,
-            'mine': bool(stats),
+            'mine': bool(stats) and bool(stats_mine), 'ref_stats': bool(stats) and not stats_mine,
             'quantity': _prop(text, '아이템 수량', 'Item Quantity'), 'rarity': _prop(text, '아이템 희귀도', 'Item Rarity'),
             'corrupted': bool(re.search(r'^(타락|Corrupted)\s*$', text or '', re.M))}
 
@@ -280,10 +292,11 @@ VERDICT_KR = {'go': '알아본 옵션엔 위험 없음', 'check': '직접 확인
 VERDICT_STYLE = {'go': 'good', 'check': 'dim', 'care': 'warn', 'stop': 'bad'}
 BASIS = '아이스 샷 데드아이 기준 · 알아본 옵션만 본 추정'
 BASIS_MINE = '내 빌드 숫자(PoB2) 반영 · 알아본 옵션만 본 추정'
+BASIS_REF = '참고 빌드 숫자(PoB2)는 위험 쪽만 반영 · 알아본 옵션만 본 추정'
 
 
 def basis(res) -> str:
-    return BASIS_MINE if res.get('mine') else BASIS
+    return BASIS_MINE if res.get('mine') else (BASIS_REF if res.get('ref_stats') else BASIS)
 
 
 def build_fit(xml) -> bool | None:

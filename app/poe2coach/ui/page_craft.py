@@ -988,9 +988,12 @@ class CraftPage(ttk.Frame):
         return v if v > 0 else None
 
     def _buy_sig(self):
-        """What a typed asking price was for: the chosen targets and the item level."""
+        """What a typed asking price was for: league, item level, corrupted or not, and the chosen targets with
+        꼭/선택 (review 9fc1ae9: another league's or another target set's price is not this one)."""
         lv = int(getattr(self.item, 'item_level', 0) or 0) if self.item else 0
-        return [lv] + sorted(f'{g}|{s}|{t}' for (g, s), t in self.chosen.items())
+        flags = sorted(getattr(self.item, 'flags', ()) or ()) if self.item else []
+        return [str(getattr(self.state.settings, 'league', '') or ''), lv, '+'.join(flags)] + \
+            sorted(f'{g}|{s}|{t}|{"opt" if (g, s) in self.optional else "must"}' for (g, s), t in self.chosen.items())
 
     def _buy_changed(self):
         if getattr(self, '_buy_seen', None) == self.buy_div():
@@ -1072,7 +1075,9 @@ class CraftPage(ttk.Frame):
             if pick is not None:
                 self.recipe_pick.current(self.recipe_list.index(pick) + 1)
                 self._recipe_changed(run=False)
-        coach.set_price_league(getattr(self.state.settings, 'league', None))   # craft costs: this league's prices only
+        lg = getattr(self.state.settings, 'league', None)       # craft costs: the league the 시세 tab fetched for it
+        from ..market import prices as _prices
+        coach.set_price_league(lg, _prices.known_league(lg))
         state = coach.analyze(self.item, self.targets(), None)   # owned list dropped: common first, rare apart (💎)
         plan = coach.plan(state)
         r = self._recipe()

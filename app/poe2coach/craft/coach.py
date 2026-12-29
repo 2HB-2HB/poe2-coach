@@ -13,6 +13,7 @@ Rules marked unverified in data/craft_rules.json are shown as 미확인.
 from __future__ import annotations
 
 import random
+import time
 import re
 from dataclasses import dataclass, field
 from functools import lru_cache
@@ -1624,14 +1625,26 @@ def rare_reason(keys) -> str:
 
 BUNDLED_PRICE_DATE = '12/16'
 _LIVE = {'sig': None, 'table': {}, 'divine': None, 'at': 0}
-PRICE = {'league': None}
+PRICE = {'league': None, 'chosen': None, 'last': set()}
+FRESH_HOURS = 24        # live prices older than this are "옛 시세": shown, but no sure cheaper-way answer
 
 
-def set_price_league(league):
-    """The league whose saved prices the craft costs use (the 시세 tab's own league setting)."""
-    if league != PRICE['league']:
-        PRICE['league'] = league
+def set_price_league(league, used=None):
+    """league = the setting; used = the poe.ninja league the 시세 tab really fetched for it (an alias / unindexed
+    league is swapped there, review 9fc1ae9). The craft costs read only `used`'s saved files."""
+    used = used or league
+    PRICE['chosen'] = league
+    if used != PRICE['league']:
+        PRICE['league'] = used
         _LIVE['sig'] = None
+
+
+def prices_fresh(used=None) -> bool:
+    """Every price of the last cost came live from this league's 시세 tab within FRESH_HOURS (no bundled 12/16
+    value, no unknown)."""
+    used = PRICE['last'] if used is None else used
+    ats = [u for u in used if isinstance(u, (int, float))]
+    return bool(ats) and len(ats) == len(used) and time.time() - min(ats) <= FRESH_HOURS * 3600
 
 
 def _league_files(d, league):
@@ -1727,10 +1740,14 @@ def _price(entry: dict, live: dict) -> tuple:
 
 def price_note(used) -> str:
     """Where the prices came from, with their date."""
+    PRICE['last'] = set(used)
     ats = [u for u in used if isinstance(u, (int, float))]
     parts = []
     if ats:
-        parts.append(f'{PRICE["league"]} {_date(min(ats))} 시세 (시세 탭에서 받은 값)')
+        swap = (f' (설정 {PRICE["chosen"]} 대신 시세 탭이 받은 리그)'
+                if PRICE['chosen'] and PRICE['chosen'] != PRICE['league'] else '')
+        old = ' · 하루 넘은 값' if time.time() - min(ats) > FRESH_HOURS * 3600 else ''
+        parts.append(f'{PRICE["league"]}{swap} {_date(min(ats))} 시세{old} (시세 탭에서 받은 값)')
     if 'bundled' in used:
         parts.append(f'{"일부 " if ats else ""}{BUNDLED_PRICE_DATE} 시세 (코치에 들어 있는 값' +
                      (')' if ats else ', 시세 탭을 열면 최신 값으로 바뀌어요)'))
@@ -1872,14 +1889,15 @@ def craft_vs_buy(plan: Plan, buy_div=None) -> dict:
                          '"거래소에서 비슷한 매물"로 호가를 보고 매물 값 칸에 적어 두면 여기서 같이 보여요.', 'blue'))
         return out
     total, _mats, note = option_cost(best)
-    out['per_try'], out['note'] = total, note
+    fresh = prices_fresh()
+    out['per_try'], out['note'], out['fresh'] = total, note, fresh
     p = best.p_progress if verified_odds(best) else None
     left = len(st.missing())
     scope = f'남은 목표 {left}개 중 다음 1줄만' if left > 1 else '마지막 목표 1줄'
     head = best.key.split('+')[0].replace('greater_', '').replace('perfect_', '')
     if p and p >= 0.995 and 'ess' in best.key:              # a real guarantee (essence), not a rounded 99.5%
         out.update(p=1.0, n_avg=1, n_bad=1)
-    elif p and p > 0 and repeatable(best):
+    elif p and 0 < p < 1 and repeatable(best):           # p = 1 would be log(0)
         import math
         out.update(p=p, n_avg=1 / p, n_bad=math.ceil(math.log(1 - UNLUCKY) / math.log(1 - p)))
     elif p and p > 0:
@@ -1908,6 +1926,10 @@ def craft_vs_buy(plan: Plan, buy_div=None) -> dict:
     buy_c = buy * dc if dc else None
     if out['avg'] is None or buy_c is None:
         rows.append(('완제품 사기', f'매물 호가 {buy:g} div (내가 적은 값) · 제작 쪽 횟수를 몰라서 어느 쪽이 싼지는 단정 안 해요', 'blue'))
+    elif not fresh:     # old / bundled / mixed prices: a guess from history, never a sure answer (review 9fc1ae9)
+        side = '사는 쪽' if buy_c <= out['avg'] else ('비슷해요' if buy_c <= out['bad'] else '제작 쪽')
+        rows.append(('완제품 사기', f'매물 호가 {buy:g} div (내가 적은 값) · 지금 시세가 아니라서 어느 쪽이 싼지 단정 안 해요 '
+                     f'(옛 시세로는 {side}{"" if side == "비슷해요" else "이 싸 보여요"}). 시세 탭을 열어 새로 받고 매물도 다시 확인', 'warn'))
     elif buy_c <= out['avg']:
         rows.append(('완제품 사기', f'매물 호가 {buy:g} div (내가 적은 값) ≤ 제작 보통 비용: 사는 게 싸요 (같은 옵션 매물인지는 직접 확인)', 'good'))
     elif buy_c <= out['bad']:

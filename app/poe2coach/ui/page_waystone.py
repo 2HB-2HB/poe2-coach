@@ -56,8 +56,9 @@ class WaystonePage(ttk.Frame):
     def _recheck(self):
         bs = getattr(self.state, 'build_stats', None)
         stats = (bs.get('stats') if isinstance(bs, dict) else None) or None     # my build's PoB2 numbers, if calculated
+        mine = bool(getattr(self.state, 'gear_is_mine', lambda: False)())   # numbers of MY character, not a guide
         self.res = (W.check(self.text, first_boss=self.first.get(), build_fit=W.build_fit(self.state.build_xml),
-                            stats=stats) if self.text else None)
+                            stats=stats, stats_mine=mine) if self.text else None)
         self.view.redraw()
 
     def paste(self):
@@ -600,7 +601,7 @@ class WaystonePage(ttk.Frame):
         for h in sorted(r['hits'], key=lambda h: (h['cat'] != 'survival', -h['sev'])):
             col = SEV_COL.get(h['sev'], COLORS['warn']) if h['cat'] == 'survival' else COLORS['blue']
             mark = '☠' if h['cat'] == 'survival' else '⏳'
-            label = f'{mark} {h["short"]} {"●" * h["sev"]}' + (' ▲내 빌드' if h.get('worse') else '')
+            label = f'{mark} {h["short"]} {"●" * h["sev"]}' + (f' ▲{h.get("who", "내 빌드")}' if h.get('worse') else '')
             tw = len(label) * px(9) + px(24)
             if x + tw > w - px(12):
                 x, y = px(12), y + px(30)
@@ -610,7 +611,7 @@ class WaystonePage(ttk.Frame):
             rows = [(h['short'], 'gold'), (h['line'], 'body'),
                     (('죽을 위험' if h['cat'] == 'survival' else '클리어가 느려짐') + f' · 위험도 {h["sev"]}', 'dim')]
             if h.get('mine'):
-                rows.append(('내 빌드: ' + h['mine'], 'warn' if h.get('worse') else 'good'))
+                rows.append((h.get('who', '내 빌드') + ': ' + h['mine'], 'warn' if h.get('worse') else 'good'))
             if h.get('note'):
                 rows.append((h['note'], 'dim'))
             c.tag_bind(tag, '<Enter>', lambda e, rows=rows: self.view.show_tip(e, rows))
@@ -618,7 +619,8 @@ class WaystonePage(ttk.Frame):
             x = right + px(8)
         y += px(34)
         for h in [h for h in r['hits'] if h.get('worse')]:      # why it is deadly for MY build, one line each
-            _wrap(c, px(12), y, f'▲ {h["short"]}: {h["mine"]}', w - px(24), SMALL,
+            _wrap(c, px(12), y, f'▲ {h["short"]}: {h["mine"]}' + ('' if h.get('who', '내 빌드') == '내 빌드'
+                                                                  else ' (참고 빌드 숫자)'), w - px(24), SMALL,
                   COLORS['bad'] if h['cat'] == 'survival' else COLORS['warn'], 'nw', 'left')
             y += px(20)
         if any(h.get('worse') for h in r['hits']):
@@ -637,8 +639,9 @@ class WaystonePage(ttk.Frame):
             _wrap(c, px(12), y + px(2), '모르는 줄: ' + ' / '.join(r['unknown']), w - px(24), SMALL, COLORS['dim'], 'nw',
                   'left')
             y += px(22)
-        tail = ('' if r.get('mine')
-                else '내 빌드 숫자는 아직 안 봐요: 내 빌드 탭에서 계산하면 반영돼요.')
+        tail = ('' if r.get('mine') else
+                ('지금 빌드는 참고 빌드라 내 숫자가 아니에요: 내 빌드 탭에서 "내 캐릭터"로 표시하면 내 숫자로 봐요.'
+                 if r.get('ref_stats') else '내 빌드 숫자는 아직 안 봐요: 내 빌드 탭에서 계산하면 반영돼요.'))
         _wrap(c, px(12), y + px(2), W.basis(r) + '. 점수 기준선과 6속성 부활 0번은 연구 정리값이에요 (게임 숫자 확인 전). '
               + tail, w - px(24), SMALL, COLORS['dim'], 'nw', 'left')
         return y + px(22)
@@ -715,7 +718,7 @@ def card_rows(res: dict, sp: dict | None = None) -> list:
         rows.append(('☠ ' + ' · '.join(f'{h["short"]}{"●" * h["sev"]}' for h in sorted(surv, key=lambda h: -h['sev'])),
                      'bad' if res['survival'] >= 5 else 'warn'))
     for h in [h for h in res['hits'] if h.get('worse')][:3]:     # deadly for MY build: said on the game card
-        rows.append((f'▲ {h["short"]}: {h["mine"]}', 'bad' if h['cat'] == 'survival' else 'warn'))
+        rows.append((f'▲ {h["short"]}: {h["mine"]}' + ('' if h.get('who', '내 빌드') == '내 빌드' else ' (참고 빌드)'), 'bad' if h['cat'] == 'survival' else 'warn'))
     if clear:
         rows.append(('⏳ ' + ' · '.join(h['short'] for h in clear) + (' → 수익용 비추' if res['clear_warn'] else ''), 'dim'))
     if not res['hits'] and not res.get('unknown') and res['lines']:

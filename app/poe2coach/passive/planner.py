@@ -165,7 +165,7 @@ def same_effect(tree, keys) -> dict:
 def best_single(results, keys) -> dict:
     """results = engine rows for [base] + one per key. {'rows': [(key, dps%, ehp%)], 'dps': key|None,
     'ehp': key|None}; a best is only named when it really adds something (> 0.05%)."""
-    out = {'rows': [], 'dps': None, 'ehp': None, 'valid': {'dps': 0, 'ehp': 0}}
+    out = {'rows': [], 'dps': None, 'ehp': None, 'valid': {'dps': 0, 'ehp': 0}, 'unmeasured': 0}
     if not results or results[0].get('error'):
         return out
     base = results[0].get('stats') or {}
@@ -173,8 +173,11 @@ def best_single(results, keys) -> dict:
         if not r or r.get('error'):
             continue
         s = r.get('stats') or {}
-        out['rows'].append((k, pct(s.get('CombinedDPS'), base.get('CombinedDPS')),
-                            pct(s.get('TotalEHP'), base.get('TotalEHP'))))
+        row = (k, pct(s.get('CombinedDPS'), base.get('CombinedDPS')), pct(s.get('TotalEHP'), base.get('TotalEHP')))
+        if row[1] is None and row[2] is None:      # nothing measured: not a pick (review 9fc1ae9)
+            out['unmeasured'] = out.get('unmeasured', 0) + 1
+            continue
+        out['rows'].append(row)
     for what, i in (('dps', 1), ('ehp', 2)):
         out['valid'][what] = sum(1 for r in out['rows'] if r[i] is not None)   # measured on this axis
         got = [r for r in out['rows'] if r[i] is not None and r[i] > 0.05]

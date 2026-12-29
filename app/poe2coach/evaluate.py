@@ -184,6 +184,11 @@ def three_uses(ev: Evaluation, swap: dict | None = None, has_build: bool = False
     return out
 
 
+def craft_unknown(text: str) -> bool:
+    """The craft line says the coach could not read the item (not 'no room', not 'can't change')."""
+    return any(k in (text or '') for k in ('확인 불가', '알아보지 못했어요', '판단 못 해요', '미확인'))
+
+
 DECIDE_ICON = {'equip': '🛡', 'sell': '💰', 'drop': '🗑', 'hold': '⏸', 'pending': '⏳', 'craft': '🔨'}
 
 
@@ -229,6 +234,10 @@ def decide(uses: list, swap: dict | None = None, has_build: bool = False, slot_o
         return out('hold', '보류', '이 종류는 코치가 값을 판단하지 못해요 (시세 탭에서 확인)', 'dim')
     if slot_ok and not has_build:
         return out('hold', '보류', '빌드가 없어서 낄지는 몰라요. 팔 만한 옵션은 없어요.', 'dim')
+    if craft_unknown(craft_t):          # unidentified / unread lines / unknown base: not a sure "nothing here"
+        return out('hold', '보류', craft_t or '제작 쪽을 판단하지 못했어요', 'dim')
+    if sell_s == 'dim' and '정보가 없어요' in sell_t:  # review 9fc1ae9: no price data is not "worthless"
+        return out('hold', '보류', '이 부위 값은 코치가 판단하지 못해요 (시세 탭·거래소에서 확인)', 'dim')
     return out('drop', '버릴 것', '내 빌드에 안 맞고 값나가는 옵션도 없어요 (상점·재료)', 'dim')
 
 

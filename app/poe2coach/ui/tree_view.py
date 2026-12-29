@@ -1488,11 +1488,16 @@ class TreeWindow:
             o = self.out
             o.clear()
             if not best['rows']:
+                if best['unmeasured']:          # PoB2 answered but gave neither DPS nor EHP for any candidate
+                    self._clear_next('🎯 계산된 값 없음 (확인 필요)')
+                    o.line(f'PoB2가 후보 {best["unmeasured"]}가지에 딜·생존 값을 안 줬어요. 추천할 수 없어요 (확인 필요)',
+                           'warn')
+                    return
                 self._clear_next('🎯 계산 실패 (추천 없음)')
                 o.line('계산 실패: ' + str((res[0] if res else {}).get('error') or '결과 없음'), 'warn')
                 return
             n_ok = {'dps': best['valid']['dps'], 'ehp': best['valid']['ehp']}
-            failed = len(reps) - len(best['rows'])
+            failed = len(reps) - len(best['rows'])          # errors + candidates with no number at all
             o.line(f'1점으로 닿는 노드 {len(keys)}개 · 효과가 다른 것 {len(reps)}가지를 PoB2로 계산했어요. '
                    f'딜 계산 {n_ok["dps"]}가지 · 생존 계산 {n_ok["ehp"]}가지'
                    + (f' · 실패 {failed}가지 (목록에서 빠짐)' if failed else ''), 'dim')
@@ -1501,6 +1506,7 @@ class TreeWindow:
                 k = best[what]
                 if not n_ok[what]:
                     o.line(f'{word}: 계산된 값이 없어요 (확인 필요)', 'warn')
+                    heads.append(f'{word} 미확인')
                     continue
                 if k is None:
                     o.line(f'{word}: 계산된 {n_ok[what]}가지 중 1점으로 늘어나는 노드가 없어요', 'dim')
@@ -1519,7 +1525,15 @@ class TreeWindow:
                 self.rank_lb.insert('end', f'{label} (1점): 딜 {_pct(d)} · EHP {_pct(e)}')
             o.line('목록은 딜 순서예요 (- = 계산 못 함). 두 번 클릭하면 계획에 넣어요.', 'dim')
             o.line(self._input_note() + ' · 젬·스킬 설정: 불러온 빌드 것', 'dim')
-            self.next_var.set('🎯 ' + (' · '.join(heads) or '1점으로 늘어나는 노드 없음'))
+            whole = all(n_ok[w] == len(reps) for w in ('dps', 'ehp'))   # every effect measured on both axes
+            if best['dps'] is None and best['ehp'] is None:
+                head = ('1점으로 늘어나는 노드 없음' if whole
+                        else f'계산된 범위(딜 {n_ok["dps"]}·생존 {n_ok["ehp"]}/{len(reps)}가지)에선 늘어나는 노드 없음')
+                if not (n_ok['dps'] and n_ok['ehp']):
+                    head += ' · ' + ' · '.join(h for h in heads if h.endswith('미확인'))
+            else:
+                head = ' · '.join(heads) + ('' if whole else f' (계산된 범위 안에서, {len(reps)}가지 중)')
+            self.next_var.set('🎯 ' + head)
             if not self.next_lb.winfo_manager():
                 self.next_lb.pack(anchor='w', pady=(0, 4), after=self.next_btn)
             self._focus_keys([k for k in (best['dps'], best['ehp']) if k in self.items])   # the evaluated ones

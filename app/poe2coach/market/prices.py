@@ -117,6 +117,14 @@ EXCHANGE_TYPES = ('Currency', 'Fragments', 'Ritual', 'Essences', 'Abyss', 'Breac
 UNIT_KO = {'divine': '디바인', 'exalted': '엑잘', 'chaos': '카오스'}
 
 
+_RESOLVED = {}          # chosen league -> the poe.ninja league its prices were really asked for (this run)
+
+
+def known_league(league: str) -> str:
+    """ninja_league's last answer for this setting, without any network call (craft costs read saved prices)."""
+    return _RESOLVED.get(league, league)
+
+
 def ninja_league(league: str) -> str:
     """The league to ask poe.ninja for: the chosen one if poe.ninja indexes it, else the current trade league
     (the default 'Standard' is not indexed, so prices came back empty)."""
@@ -127,9 +135,11 @@ def ninja_league(league: str) -> str:
         return league
     for x in leagues:
         if league and league.lower() in (str(x.get('name', '')).lower(), str(x.get('url', '')).lower()) and x.get('indexed'):
+            _RESOLVED[league] = x['name']
             return x['name']
     for x in leagues:
         if x.get('indexed') and not x.get('hardcore'):
+            _RESOLVED[league] = x['name']
             return x['name']
     return league
 
