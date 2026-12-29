@@ -63,12 +63,44 @@ def merge(old, taken, visible=()) -> set:
     return (old - visible) | taken
 
 
+def load_sets(cls):
+    """My weapon-set split: {'1': nodes, '2': nodes} (the rest of my tree is shared), or None when this tree was
+    never split (trees saved before 2.9.1 stay unsplit: nothing is put in a set by guessing)."""
+    e = _entry(_read(), cls)
+    s = e.get('sets')
+    if not isinstance(s, dict):
+        return None
+    return {ws: _keys(s.get(ws)) for ws in ('1', '2')}
+
+
+def save_sets(cls, sets):
+    """Store the split (None = back to 'not split'). Only nodes of my saved tree can be in a set; a node is in
+    one set at most."""
+    if not cls:
+        return
+    d = _read()
+    e = dict(_entry(d, cls))
+    if sets is None:
+        e.pop('sets', None)
+    else:
+        have = _keys(e.get('nodes'))
+        one = _keys(sets.get('1')) & have
+        two = (_keys(sets.get('2')) & have) - one
+        e['sets'] = {'1': sorted(one, key=int), '2': sorted(two, key=int)}
+    d['classes'][cls.strip()] = e
+    _write(d)
+
+
 def save(cls, nodes, read=True, edited=False):
     if not cls:
         return
     d = _read()
     e = dict(_entry(d, cls))
     e['nodes'] = sorted(_keys(nodes), key=int)
+    if isinstance(e.get('sets'), dict):            # a refunded node leaves its weapon set too
+        have = set(e['nodes'])
+        e['sets'] = {ws: [n for n in _keys(e['sets'].get(ws)) if n in have] for ws in ('1', '2')}
+        e['sets'] = {ws: sorted(v, key=int) for ws, v in e['sets'].items()}
     e['updated'] = int(time.time())
     if read:
         e['reads'] = int(e.get('reads', 0)) + 1

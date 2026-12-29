@@ -117,7 +117,7 @@ local function doEval()
 			local env = b.calcsTab.mainEnv
 			local skillId, skillName = mainSkill(env)
 			return {
-				skill = skillName, skill_id = skillId,
+				skill = skillName, skill_id = skillId, weapon_set = env.weaponSet,
 				tree_version = b.spec.treeVersion,
 				level = b.characterLevel,
 				stats = pickStats(b.calcsTab.mainOutput),

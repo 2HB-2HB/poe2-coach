@@ -32,10 +32,16 @@ def parts(g):
     return act, [x for x in g.gems if x.support]
 
 
+WS_COL = {1: '#e0604f', 2: '#a9cf4a'}       # weapon set I / II, like the game's red I and green II
+
+
 class SkillBoard(ttk.Frame):
-    def __init__(self, parent, on_click=None, on_hover=None, on_right=None, empty='빌드를 불러오면 스킬 젬이 여기 나와요.'):
+    def __init__(self, parent, on_click=None, on_hover=None, on_right=None, empty='빌드를 불러오면 스킬 젬이 여기 나와요.',
+                 on_weapon=None):
         super().__init__(parent)
         self.on_click, self.on_hover, self.on_right, self.empty = on_click, on_hover, on_right, empty
+        self.on_weapon = on_weapon      # click on a skill's weapon-set chip (user 2026-12-29 "무기 패시브")
+        self.mine_sets = {}             # skill group -> my own weapon-set choice (chip drawn gold)
         self.rows = []              # (y0, y1, group number): a click anywhere in a skill's box picks that skill
         self.groups, self.main, self.sel = [], None, (None, None)
         self.cv = tk.Canvas(self, bg=COLORS['bg'], highlightthickness=0)
@@ -78,6 +84,12 @@ class SkillBoard(ttk.Frame):
         return None
 
     def _click(self, e):
+        x, y = self.cv.canvasx(e.x), self.cv.canvasy(e.y)
+        for it in reversed(self.cv.find_overlapping(x - 2, y - 2, x + 2, y + 2)):
+            gi = getattr(self, 'ws_hits', {}).get(it)
+            if gi is not None and self.on_weapon:
+                self.on_weapon(gi)
+                return
         hit = self._item_at(e)
         if hit and self.on_click:
             self.on_click(*hit)
@@ -116,6 +128,7 @@ class SkillBoard(ttk.Frame):
         c = self.cv
         c.delete('all')
         self.hits = {}
+        self.ws_hits = {}
         self.rows = []
         groups = [g for g in self.groups if any(not x.support for x in g.gems)]
         if not groups:
@@ -152,6 +165,18 @@ class SkillBoard(ttk.Frame):
             lv = f'레벨 {act.level}' + (f' · 품질 {act.quality}' if act and act.quality else '') if act else ''
             c.create_text(s(72), y + s(38), anchor='w', text=lv + ('   ★ 주 스킬' if g.index == main else ''),
                           fill=COLORS['dim'], font=FONT)
+            if self.on_weapon:          # which weapon set this skill is used with: I red, II green (game colours)
+                ws = getattr(g, 'weapon_set', None)
+                txt, col = {1: ('무기 I', WS_COL[1]), 2: ('무기 II', WS_COL[2])}.get(ws, ('무기 I·II 공용', COLORS['dim']))
+                mine = g.index in self.mine_sets
+                x1 = width - s(16)
+                t = c.create_text(x1 - s(8), y + s(20), anchor='e', text=txt + (' ✓' if mine else ''), fill=col,
+                                  font=FONT_B if mine else FONT)
+                bx = c.bbox(t)
+                r_ = c.create_rectangle(bx[0] - s(6), bx[1] - s(3), bx[2] + s(6), bx[3] + s(3),
+                                        outline=COLORS['gold'] if mine else COLORS['line'], fill=COLORS['panel'])
+                c.tag_raise(t)
+                self.ws_hits[t] = self.ws_hits[r_] = g.index
             # support sockets under it
             sx = s(72)
             for si in range(1, gem_fit.MAX_SUPPORTS + 1):

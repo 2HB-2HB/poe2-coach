@@ -1465,6 +1465,38 @@ def _option_matches_step(o: Option, step: dict) -> bool:
 
 
 def follow_recipe(plan: Plan, recipe: dict | None, tier: str) -> int:
+    """_follow_recipe, then one more check: an item that already has a fractured line can't take a forgemark, so a
+    recipe whose next mark step is still ahead (or whose place on the route is unknown) says so plainly instead of
+    only "outside the recipe" (user 2026-12-29 "코치에 경고 ... 넣어")."""
+    now = _follow_recipe(plan, recipe, tier)
+    from . import recipes as R
+    st = plan.state
+    if not recipe or not any(s.fractured for s in st.slots):
+        return now
+    rt = plan.recipe_route or {}
+    if rt.get('check') in ('reveal', 'unknown_side'):
+        return now
+    t = next((x for x in recipe.get('tiers', []) if x.get('tier') == tier), None)
+    steps = (t or {}).get('steps') or []
+    item = {'base_type': st.base.type, 'ilvl': st.ilvl, 'fractured': True}
+    for i, step in enumerate(steps):
+        if i < now:
+            continue                                  # a mark step the route already passed: nothing to say
+        block = [x for k, x in R.mark_warn(step, item) if k == 'block' and '제련의 징표' in x]
+        if not block:
+            continue
+        if now >= 0:
+            # the step the item is at still works: keep it, and say now that the mark step ahead can't be done
+            plan.recipe_route = dict(rt, mark_ahead={'step': i, 'text': block[0]})
+            return now
+        # the coach's own options never hold a forgemark here (_forgemark_options needs no fractured line)
+        plan.recipe_route = dict(rt, now=-1, check='mark_fractured', step=step, mark_step=i, matched=False,
+                                 mark_text=block[0])
+        return -1
+    return now
+
+
+def _follow_recipe(plan: Plan, recipe: dict | None, tier: str) -> int:
     """One answer for the top card and the recipe steps: the recipe step the item is at decides which coach option
     comes first when the coach has an option for it; otherwise the step that matches the coach's best option is
     marked. Returns the 0-based step index that is "now" (-1 = the coach's answer is outside this recipe)."""

@@ -486,5 +486,65 @@
   ],
   "verified": true,
   "source": "https://poe2db.tw/us/Forgemarks"
+ },
+ "bloodvial": {
+  "_note": "피 약병 4종 (정복자 리그). poe2db us/kr 아이템 페이지 + Forgemarks 2026-12-29 확인: 최소 속성 레벨 65, 고른 접미어 1줄 자리에 피의 징표(Bloodmark)를 표시, 재련하면 전용 '피로 벼린' 옵션으로 바뀜, 아이템당 피의 징표 1개, 제련의 징표와 '똑같이 동작'. 분열 옵션이 이미 있는 아이템에 쓸 수 있는지는 poe2db에 따로 안 적혀 있어서 미확인 (fractured_ok = null). 제련의 징표와 같은 재련에 같이 되는지도 미확인. 세비라는 설명 줄(목걸이·허리띠)과 사용법 줄(목걸이·반지)이 달라서 목걸이만 확실.",
+  "min_mod_level": 65,
+  "side": "suffix",
+  "per_item": 1,
+  "fractured_ok": null,
+  "with_forgemarks": null,
+  "items": [
+   {
+    "id": "bloodvial_komaki",
+    "ko": "코마키의 피 약병",
+    "en": "Bloodvial of Komaki",
+    "slots": [
+     "weapon",
+     "quiver"
+    ],
+    "slots_unsure": []
+   },
+   {
+    "id": "bloodvial_eldra",
+    "ko": "엘드라의 피 약병",
+    "en": "Bloodvial of Eldra",
+    "slots": [
+     "armour",
+     "belt"
+    ],
+    "slots_unsure": []
+   },
+   {
+    "id": "bloodvial_rithva",
+    "ko": "리트바의 피 약병",
+    "en": "Bloodvial of Rithva",
+    "slots": [
+     "amulet",
+     "ring"
+    ],
+    "slots_unsure": []
+   },
+   {
+    "id": "bloodvial_sevira",
+    "ko": "세비라의 피 약병",
+    "en": "Bloodvial of Sevira",
+    "slots": [
+     "amulet"
+    ],
+    "slots_unsure": [
+     "belt",
+     "ring"
+    ]
+   }
+  ],
+  "verified": true,
+  "source": [
+   "https://poe2db.tw/us/Bloodvial_of_Komaki",
+   "https://poe2db.tw/us/Bloodvial_of_Eldra",
+   "https://poe2db.tw/us/Bloodvial_of_Rithva",
+   "https://poe2db.tw/us/Bloodvial_of_Sevira",
+   "https://poe2db.tw/us/Forgemarks"
+  ]
  }
 }

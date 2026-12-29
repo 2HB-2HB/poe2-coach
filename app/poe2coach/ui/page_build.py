@@ -203,7 +203,8 @@ class BuildPage(ttk.Frame):
         sk = ttk.Frame(vis)
         vis.add(sk, weight=3)
         ttk.Label(sk, text='스킬 (누르면 젬 화면에서 바꿔 볼 수 있어요)', font=FONT_B).pack(anchor='w')
-        self.skills = SkillBoard(sk, on_click=self._skill_clicked, on_hover=self._skill_hover)
+        self.skills = SkillBoard(sk, on_click=self._skill_clicked, on_hover=self._skill_hover,
+                                 on_weapon=self._skill_weapon)
         self.skills.pack(fill='both', expand=True)
         self.skill_hint = ttk.Label(sk, text='', foreground='#9a978f')
         self.skill_hint.pack(anchor='w')
@@ -827,6 +828,7 @@ class BuildPage(ttk.Frame):
             o.line(f'※ 이 빌드는 예전 패시브 트리({s.tree_version.replace("_", ".")})로 저장돼 있어요. PoB2 계산은 그 트리로 '
                    '하지만, 패시브 길(게임 화살표)은 1.0 트리 기준이라 일부 노드가 다를 수 있어요. '
                    'PoB2에서 트리를 1.0으로 바꿔 다시 복사하면 가장 정확해요.', 'warn')
+        self.skills.mine_sets = dict(getattr(self.state, 'skill_sets', {}) or {})
         self.skills.set(s.groups, s.main_group)
         self.doll.set(s.items)
         if self.doll.removed:
@@ -1018,6 +1020,27 @@ class BuildPage(ttk.Frame):
             _act, sups = parts(g)
             gem_page._pick(gi, si if si else min(len(sups) + 1, 5))
 
+    def _skill_weapon(self, gi):
+        """Chip on a skill: 빌드대로 -> 무기 I -> 무기 II -> 빌드대로. Saved per build; PoB2 then calculates that skill
+        with that weapon set's weapons and weapon-set passives."""
+        from .. import builds_store, skill_sets
+        cur = builds_store.current()
+        if not cur or not self.state.target_xml:
+            self.state.status('저장된 빌드에서만 스킬 무기 세트를 고를 수 있어요.')
+            return
+        now = (getattr(self.state, 'skill_sets', {}) or {}).get(gi)
+        nxt = {None: 1, 1: 2, 2: None}[now]
+        skill_sets.choose(cur['id'], gi, nxt)
+        from ..build import pob_code
+        xml = self.state.target_xml
+        self.state.set_build(xml, pob_code.summary(xml), from_screen=self.state.tree_from_screen)
+        g = self.skills.group(gi)
+        name = g.title if g else f'스킬 {gi}'
+        self.state.status(f'{name}: ' + ({1: '무기 세트 I로 계산', 2: '무기 세트 II로 계산', None: '빌드에 적힌 무기 세트대로 계산'}[nxt])
+                          + (' · 세트 II 무기가 빌드·내 장비에 없으면 무기 없이 계산돼요' if nxt == 2 else ''))
+        self.show_summary()
+        self.calc(quiet=True)
+
     def _skill_hover(self, hit):
         if not hit:
             self.skill_hint.configure(text='')
@@ -1208,6 +1231,13 @@ class BuildPage(ttk.Frame):
             return
         self.state.build_stats = res
         self.show_summary(res.get('stats'))
+        b = self.state.build
+        want = (getattr(self.state, 'skill_sets', None) or {}).get(getattr(b, 'main_group', None))
+        got = res.get('weapon_set')
+        if want and got and want != got:      # PoB2 falls back when the chosen set has no usable weapon
+            self.out.line(f'주 스킬을 무기 세트 {"I" if want == 1 else "II"}로 골랐지만 그 세트에 쓸 수 있는 무기가 없어서 '
+                          f'PoB2가 세트 {"I" if got == 1 else "II"}로 계산했어요. 그 세트 무기를 내 장비로 등록하면 맞게 계산돼요.',
+                          'warn')
 
     def _engine_box(self, show):
         box = getattr(self, 'eng_box', None)

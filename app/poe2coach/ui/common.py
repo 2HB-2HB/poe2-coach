@@ -303,6 +303,19 @@ class AppState:
                     self.gear_slots = list(put) if hasattr(put, '__iter__') else []
             except Exception:
                 traceback.print_exc()
+        self.skill_sets = {}                   # my weapon-set choice per skill of this build (none = the build's own)
+        if xml:
+            try:
+                from .. import builds_store, skill_sets
+                from ..build import pob_code
+                cur = builds_store.current()
+                choices = skill_sets.load(cur['id']) if cur else {}
+                if choices:
+                    xml = pob_code.with_skill_sets(xml, choices)
+                    summary = pob_code.summary(xml)
+                    self.skill_sets = choices
+            except Exception:
+                traceback.print_exc()
         self.tree_from_screen = from_screen
         self.build_xml, self.build, self.build_stats = xml, summary, None
         for fn in list(self.listeners):

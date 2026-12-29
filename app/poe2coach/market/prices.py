@@ -506,15 +506,28 @@ def trade_query(item: Item, keep=0.9, filters=None, korean=False):
 
 def target_query(base_name: str, targets, ilvl=None, korean=False):
     """Finished items with the wanted mods (any tier unless a minimum tier was chosen): for "buy instead"."""
-    filters = []
+    return target_search(base_name, targets, korean)[0]
+
+
+def target_search(base_name: str, targets, korean=False):
+    """(query, missing) for "buy instead": only the 꼭 (must) targets are required (AND); 선택 (optional) ones are
+    left out so a finished item with just the must lines counts (review 37b1cfe). missing = labels of must targets
+    the trade search can't express (desecrated / no stat id): the player has to check those lines by eye."""
+    filters, missing = [], []
     for t in targets:
+        if getattr(t, 'optional', False):
+            continue
+        label = getattr(t, 'label', '') or t.group
         if t.group.startswith('훼손:'):
+            missing.append(label)
             continue
         tiers = moddb.tiers(base_name).get((t.group, t.side)) or []
         if not tiers:
+            missing.append(label)
             continue
         pick = tiers[min(len(tiers), t.min_tier) - 1] if t.min_tier else tiers[-1]
         if not pick.hashes:
+            missing.append(label)
             continue
         f = {'id': 'explicit.stat_' + pick.hashes[0], 'disabled': False}
         lows = [float(a) for a in re.findall(r'\((-?[\d.]+)-', pick.lines[0])] if pick.lines else []
@@ -523,13 +536,19 @@ def target_query(base_name: str, targets, ilvl=None, korean=False):
         filters.append(f)
     query = {'status': {'option': 'online'}, 'type': _local(base_name, korean),
              'stats': [{'type': 'and', 'filters': filters}]}
-    return {'query': query, 'sort': {'price': 'asc'}}
+    return {'query': query, 'sort': {'price': 'asc'}}, missing
 
 
 def target_url(base_name: str, targets, league: str, korean=False):
+    return target_link(base_name, targets, league, korean)[0]
+
+
+def target_link(base_name: str, targets, league: str, korean=False):
+    """(url, missing must labels) of the "buy instead" search."""
     base = TRADE_KR if korean else TRADE
-    q = json.dumps(target_query(base_name, targets, korean=korean), ensure_ascii=False, separators=(',', ':'))
-    return base + urllib.parse.quote(league) + '?q=' + urllib.parse.quote(q)
+    query, missing = target_search(base_name, targets, korean)
+    q = json.dumps(query, ensure_ascii=False, separators=(',', ':'))
+    return base + urllib.parse.quote(league) + '?q=' + urllib.parse.quote(q), missing
 
 
 def trade_url(item: Item, league: str, korean=False, keep=0.9, filters=None):

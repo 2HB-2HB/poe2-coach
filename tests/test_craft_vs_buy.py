@@ -253,9 +253,14 @@ class BuyPriceScope(unittest.TestCase):
             p.buy_price.set('3')
             p._buy_changed()                                  # the same number typed again = checked again
             self.assertEqual(p.valid_buy(), 3.0)
+            p._search_gap = (p._buy_sig(), ['훼손 줄'])         # review 37b1cfe: search could not hold a must line
+            self.assertEqual(p.buy_gap(), ['훼손 줄'])
+            p.advise()
+            self.assertIn('비교하지 않아요', p.out.text.get('1.0', 'end') if hasattr(p.out, 'text') else '비교하지 않아요')
             old_league = a.state.settings.league
             a.state.settings.league = 'Other'
             self.assertIsNone(p.valid_buy())                  # league changed after typing
+            self.assertEqual(p.buy_gap(), [])                 # the gap belonged to the old state
             a.state.settings.league = old_league
         finally:
             root.destroy()

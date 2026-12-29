@@ -82,6 +82,7 @@ class SkillGroup:
     enabled: bool
     gems: list
     slot: str = ''
+    weapon_set: int | None = None   # 1 / 2 = only with that weapon set (PoB2 set1/set2), None = both
 
     @property
     def title(self):
@@ -109,6 +110,7 @@ class BuildSummary:
     items: dict = field(default_factory=dict)        # slot -> EquippedItem
     stats: dict = field(default_factory=dict)        # PlayerStat values saved in the file
     jewels: dict = field(default_factory=dict)       # tree jewel socket node id -> EquippedItem (active spec)
+    weapon_sets: dict = field(default_factory=dict)  # '1' / '2' -> node ids taken for that weapon set only
 
     @property
     def main_skill(self):
@@ -205,10 +207,13 @@ def summary(xml: bytes) -> BuildSummary:
     spec = _active_spec(root.find('Tree'))
     nodes = [n for n in (spec.get('nodes', '') if spec is not None else '').split(',') if n.strip()]
     weapon_nodes = []
+    weapon_sets = {}
     if spec is not None:
         for ws in list(spec):
             if ws.tag.startswith('WeaponSet'):
-                weapon_nodes += [n for n in ws.get('nodes', '').split(',') if n.strip()]
+                ids = [n for n in ws.get('nodes', '').split(',') if n.strip()]
+                weapon_nodes += ids
+                weapon_sets[ws.tag[len('WeaponSet'):]] = ids
     groups = []
     for gi, skill in enumerate(_active_skill_set(root.find('Skills')), 1):
         gems = []
@@ -218,7 +223,7 @@ def summary(xml: bytes) -> BuildSummary:
                             _int(gem.get('quality'), 0), gem.get('enabled', 'true') != 'false',
                             'SupportGem' in gid or gem.get('skillId', '').startswith('Support'), ii))
         groups.append(SkillGroup(gi, skill.get('label', '') or '', skill.get('enabled', 'true') == 'true',
-                                 gems, skill.get('slot', '') or ''))
+                                 gems, skill.get('slot', '') or '', skill_weapon_set(skill)))
     items = {}
     items_node = root.find('Items')
     if items_node is not None:
@@ -246,7 +251,34 @@ def summary(xml: bytes) -> BuildSummary:
         class_name=b.get('className', ''), ascendancy=b.get('ascendClassName', '') or '',
         level=_int(b.get('level'), 1), main_group=_int(b.get('mainSocketGroup'), 1),
         tree_version=spec.get('treeVersion', '') if spec is not None else '',
-        nodes=nodes, weapon_nodes=weapon_nodes, groups=groups, items=items, stats=stats, jewels=jewels)
+        nodes=nodes, weapon_nodes=weapon_nodes, groups=groups, items=items, stats=stats, jewels=jewels,
+        weapon_sets=weapon_sets)
+
+
+def skill_weapon_set(skill) -> int | None:
+    """PoB2 Skill set1/set2: a missing attribute counts as 'on' (SkillsTab.LoadSkill / GetSocketGroupWeaponSet)."""
+    on = {i: skill.get(f'set{i}') != 'false' for i in (1, 2)}
+    if on[1] and not on[2]:
+        return 1
+    if on[2] and not on[1]:
+        return 2
+    return None
+
+
+def with_skill_sets(xml: bytes, choices: dict) -> bytes:
+    """choices = {skill group index (1-based, active skill set): 1 | 2 | None}. 1/2 = that skill is used with
+    that weapon set only (PoB2 then calculates it with that set's weapons and weapon-set passives); None = leave
+    the build's own setting."""
+    if not choices:
+        return xml
+    root = ET.fromstring(xml)
+    for gi, skill in enumerate(_active_skill_set(root.find('Skills')), 1):
+        ws = choices.get(gi)
+        if ws in (1, 2):
+            skill.set('set1', 'true' if ws == 1 else 'false')
+            skill.set('set2', 'true' if ws == 2 else 'false')
+            skill.set('set3', 'false')
+    return ET.tostring(root, encoding='utf-8')
 
 
 def _clean_item_text(text):
@@ -346,13 +378,26 @@ def with_nodes(xml: bytes, extra_nodes) -> bytes:
     return ET.tostring(root, encoding='utf-8')
 
 
-def with_node_set(xml: bytes, nodes) -> bytes:
-    """Replace the active spec's allocated nodes (e.g. with the tree read from the game screen)."""
+def with_node_set(xml: bytes, nodes, sets=None) -> bytes:
+    """Replace the active spec's allocated nodes (e.g. with the tree read from the game screen).
+    sets = {'1': ids, '2': ids}: my own weapon-set split, written as PoB2's WeaponSet1/2 (every node stays in
+    'nodes'; the WeaponSetN list marks the ones that count only with that set). None = not split: the build's
+    own WeaponSet lists are kept as they are."""
     root = ET.fromstring(xml)
     spec = _active_spec(root.find('Tree'))
     if spec is None:
         raise ValueError('빌드에 패시브 트리가 없어요.')
-    spec.set('nodes', ','.join(str(n) for n in nodes))
+    ids = [str(n) for n in nodes]
+    spec.set('nodes', ','.join(ids))
+    if sets is not None:
+        have = set(ids)
+        for el in [x for x in list(spec) if x.tag.startswith('WeaponSet')]:
+            spec.remove(el)
+        for ws in ('1', '2'):
+            part = sorted((str(n) for n in sets.get(ws, ()) if str(n) in have), key=lambda v: int(v) if v.isdigit() else 0)
+            if part:
+                el = ET.Element(f'WeaponSet{ws}', {'nodes': ','.join(part)})
+                spec.insert(0, el)
     return ET.tostring(root, encoding='utf-8')
 
 

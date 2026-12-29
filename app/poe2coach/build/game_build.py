@@ -223,7 +223,7 @@ def _class_for(tree, gb: GameBuild, keys):
 
 
 WEAPON_SET_NOTE = ('게임 빌드 파일에는 스킬이 어느 무기 세트에 붙는지 정보가 없어서 모든 스킬을 무기 세트 1로 계산했어요. '
-                   '무기 세트 2를 쓰는 빌드는 DPS·비교를 참고로만 보세요 (실제 PoB2 코드로 불러오면 정확해요).')
+                   '무기 세트 2로 쓰는 스킬은 내 빌드 탭 스킬 칸 오른쪽 "무기" 표시를 눌러 바꾸면 그 세트로 계산해요.')
 
 
 def to_pob_xml(gb: GameBuild, tree, level: int | None = None) -> tuple:

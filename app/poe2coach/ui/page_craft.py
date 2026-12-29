@@ -36,6 +36,14 @@ def _load_saved(kind='real'):
         return {}
 
 
+def item_facts(state):
+    """What the recipe step checks need to know about the item (R.mark_warn); None = no item read."""
+    if state is None or getattr(state, 'base', None) is None:
+        return None
+    return {'base_type': state.base.type, 'ilvl': int(state.ilvl or 0),
+            'fractured': any(s.fractured for s in state.slots)}
+
+
 def datastore_ko(name):
     return _ko_name(name) or name or '?'
 
@@ -46,6 +54,9 @@ ROUTE_STATE = {
               '채우는 중인지). 맞는 단계를 직접 보고 하세요.',
     'fracture_miss': '분열이 원하는 줄에 안 붙었어요: 이 제작법대로는 계속할 수 없어요. 지금 상태로 쓰거나, 팔거나, '
                      '목표를 바꾸거나, 새 베이스로 가요.',
+    'mark_fractured': '이 아이템엔 분열된 옵션이 있어서 제련의 징표를 못 써요 (poe2db: 분열 옵션이 있는 아이템엔 징표 불가). '
+                      '이 제작법의 징표 단계는 할 수 없어요: 징표 없이 갈 수 있는 다른 제작법을 고르거나, 지금 상태로 쓰거나, 팔거나, '
+                      '새 베이스로 가요. 이 제작법으로 이미 재련을 끝낸 아이템이면 그 단계는 지나간 거예요.',
     'reveal': '공개 안 된 훼손 옵션이 있어요: 제작법 다음 단계는 영혼의 우물에서 공개하고 다시 복사한 뒤에 정해요.',
     'unknown_side': '접두인지 접미인지 모르는 옵션이 있어요: 제작법 단계를 정할 수 없어요. 고급 복사(Ctrl+Alt+C)로 다시 '
                     '읽어 주세요.',
@@ -671,7 +682,8 @@ class CraftPage(ttk.Frame):
         why = ROUTE_STATE.get((getattr(getattr(self, 'last_plan', None), 'recipe_route', None) or {}).get('check'))
         if why:
             o.line('  ' + why, 'warn')
-        for sv in (R.steps_view(r, tier, None, getattr(self, '_recipe_base', '')) if steps else []):
+        facts = item_facts(getattr(getattr(self, 'last_plan', None), 'state', None))
+        for sv in (R.steps_view(r, tier, None, getattr(self, '_recipe_base', ''), None, facts) if steps else []):
             sv.now = sv.index - 1 == now
             mark = '▶' if sv.now else f'{sv.index}.'
             o.line(f'  {mark} {sv.text}' + ('   ← 지금' if sv.now else ''), 'gold' if sv.now else ())
@@ -993,6 +1005,11 @@ class CraftPage(ttk.Frame):
         return [str(getattr(self.state.settings, 'league', '') or ''), lv, '+'.join(flags)] + \
             sorted(f'{g}|{s}|{t}|{"opt" if (g, s) in self.optional else "must"}' for (g, s), t in self.chosen.items())
 
+    def buy_gap(self):
+        """Must targets the last trade search for THIS state could not include ([] = all checked or no search)."""
+        g = getattr(self, '_search_gap', None)
+        return list(g[1]) if g and g[0] == self._buy_sig() else []
+
     def valid_buy(self):
         """The asking price, only while it still belongs to what is on screen: same league, item level, flags and
         꼭/선택 targets as when it was typed, and less than a day old. Checked every time it is compared
@@ -1029,8 +1046,14 @@ class CraftPage(ttk.Frame):
         if not b:
             return
         s = self.state.settings
-        webbrowser.open(prices.target_url(b.name, self.targets(), s.league, korean=s.korean_trade))
-        self.state.status('거래소에 원하는 옵션이 붙은 같은 베이스 매물을 열었어요 (호가 = 파는 사람이 부른 값).')
+        url, missing = prices.target_link(b.name, self.targets(), s.league, korean=s.korean_trade)
+        webbrowser.open(url)
+        self._search_gap = (self._buy_sig(), list(missing))     # what that search could not check (review 37b1cfe)
+        if missing:
+            self.state.status(f'거래소 검색을 열었어요. 꼭 목표 중 {", ".join(missing)}은(는) 검색 조건에 못 넣었어요: '
+                              '매물에 그 줄이 있는지 직접 확인하세요. 선택 목표는 검색에서 뺐어요.')
+        else:
+            self.state.status('거래소에 꼭 목표가 붙은 같은 베이스 매물을 열었어요 (선택 목표는 뺌 · 호가 = 파는 사람이 부른 값).')
 
     def targets(self):
         label = {(r['group'], r['side']): r['text'] for r in self.rows}
@@ -1144,6 +1167,14 @@ class CraftPage(ttk.Frame):
                      'breach_stuck': '균열의 에센스를 쓸 수 없는 상태'}[rt['check']]
             a.update(now=short, why=ROUTE_STATE[rt['check']], uses=[], odds='', ok='', fail='', rare='')
             return
+        if rt and rt.get('check') == 'mark_fractured' and not a.get('done'):
+            n = rt.get('mark_step', -1) + 1
+            a.update(now=f'제련의 징표 못 씀: 분열된 옵션이 있어요 (제작법 {n}단계)', why=ROUTE_STATE['mark_fractured'],
+                     uses=[], odds='', ok='', fail='', rare='')
+            return
+        if rt and rt.get('mark_ahead') and not a.get('done'):
+            ma = rt['mark_ahead']
+            a['fail'] = (a['fail'] + ' / ' if a.get('fail') else '') + f"⚠ 제작법 {ma['step'] + 1}단계: {ma['text']}"
         if rt and rt.get('check') == 'reveal':
             return                                        # the coach's own "reveal first" card stays as it is
         if R.recorded(r) and rt and not a.get('done') and rt.get('check') == 'unknown_side':
@@ -1183,7 +1214,7 @@ class CraftPage(ttk.Frame):
         head = f'제작법 {n}단계: {step["do"]}'
         if rt.get('check'):
             head = f'체크 통과 → {head}'
-        warn = R.step_warn(step, rt.get('free'))
+        warn = R.step_warn(step, rt.get('free'), item_facts(plan.state))
         a['why'] = head + ('\n⚠ ' + warn if warn else '') + ('\n' + a['why'] if a.get('why') else '')
         extra = [x for x in (step.get('on_success'), ('멈춤: ' + step['stop_or_buy']) if step.get('stop_or_buy')
                              else '') if x]
@@ -1399,7 +1430,8 @@ class CraftPage(ttk.Frame):
             met = len(st.met()) if st is not None else 0
             socks = len(str((st.item.properties or {}).get('Sockets') or '').split()) if st is not None else 0
             t_steps = next((x for x in r['tiers'] if x['tier'] == tier), {}).get('steps', [])
-            for sv in R.steps_view(r, tier, None, getattr(page, '_recipe_base', ''), rt.get('free')):
+            facts = item_facts(st)
+            for sv in R.steps_view(r, tier, None, getattr(page, '_recipe_base', ''), rt.get('free'), facts):
                 i = sv.index - 1
                 # an item picked up / bought did not go through the earlier steps: no ✔ for them, and a check
                 # it does not meet says so (home 1.7.3: "생명력 또는 공속" ✔ on gloves without either)
@@ -1418,6 +1450,8 @@ class CraftPage(ttk.Frame):
                     tail += f'   (이미 홈 {socks}개)'
                 o.line(f'{mark} {sv.index}. {sv.text}' + tail, tag)
                 if i != now:
+                    for kind, text in (R.mark_warn(t_steps[i], facts) if i < len(t_steps) else []):
+                        o.line(f'     {"⛔" if kind == "block" else "⚠"} {text}', 'bad' if kind == 'block' else 'warn')
                     continue
                 if sv.on_success and not failed:
                     o.line(f'     되면: {sv.on_success}', 'good')
@@ -1559,7 +1593,9 @@ class CraftPage(ttk.Frame):
                    + (f', {R.price_date(r, tier)} 시세' if R.price_date(r, tier) else '')
                    + f') · 신뢰도 {r.get("confidence", "")}', 'dim')
             now = getattr(self, 'recipe_now', -1)
-            for sv in R.steps_view(r, tier, None, getattr(self, '_recipe_base', '')):
+            facts = item_facts(state)
+            t_steps = next((x for x in r['tiers'] if x['tier'] == tier), {}).get('steps', [])
+            for sv in R.steps_view(r, tier, None, getattr(self, '_recipe_base', ''), None, facts):
                 i = sv.index - 1
                 if now >= 0 and i < now:
                     o.line(f'  ✔ {sv.text}', 'dim')
@@ -1578,7 +1614,13 @@ class CraftPage(ttk.Frame):
                     o.line('      ' + ' · '.join(bits), 'blue' if i == now else 'dim')
                 if sv.on_fail and i == now:
                     o.line('      실패하면: ' + sv.on_fail, 'bad')
-            if now < 0 and plan.options:
+                if not (now >= 0 and i < now):          # a forgemark / bloodvial this item can't take (still ahead)
+                    for kind, text in (R.mark_warn(t_steps[i], facts) if i < len(t_steps) else []):
+                        o.line(f'      {"⛔" if kind == "block" else "⚠"} {text}', 'bad' if kind == 'block' else 'warn')
+            check = (plan.recipe_route or {}).get('check')
+            if now < 0 and ROUTE_STATE.get(check):
+                o.line('  ' + ROUTE_STATE[check], 'warn')
+            elif now < 0 and plan.options:
                 o.line('  (코치 추천은 이 제작법 밖의 방법이에요: 위 카드대로 하세요)', 'warn')
             if r.get('finish'):
                 o.line('  ○ 마무리: ' + ' → '.join(f['do'] for f in r['finish']))
@@ -1597,6 +1639,11 @@ class CraftPage(ttk.Frame):
         if self.buy_div() is not None and self.valid_buy() is None:
             self._drop_buy()                    # never compare with a price typed for another state
         buy = self.valid_buy()
+        gap = self.buy_gap()
+        if buy is not None and gap:            # the search could not check every must line: show, never compare
+            o.line(f'  매물 값 {buy:g} div: 거래소 검색에 꼭 목표 {", ".join(gap)}을(를) 못 넣어서 비교하지 않아요 '
+                   '(그 줄이 붙은 매물인지 직접 확인)', 'warn')
+            buy = None
         stop = coach.stop_check(plan, buy)
         if stop:
             bars = coach.cost_bars(plan, buy)

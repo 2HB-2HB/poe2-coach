@@ -170,10 +170,15 @@ def gems(summary, mine: dict) -> list:
     return out
 
 
-def passives(tree, target_nodes, my_nodes) -> dict:
-    """Taken in the target but not in my read tree (and the other way), notables named."""
+def passives(tree, target_nodes, my_nodes, target_sets=None, my_sets=None) -> dict:
+    """Taken in the target but not in my read tree (and the other way), notables named.
+    Weapon sets (user 2026-12-29 "무기 패시브"): 'sets' = per set I / II, the target's nodes for that set that I don't
+    have in the same set ('missing') and mine there that the target doesn't put in it ('extra'); 'moved' = nodes we
+    both have but in another set (or shared). None when my tree was never split (nothing compared by guessing)."""
     t, m = set(map(str, target_nodes or [])), set(map(str, my_nodes or []))
     missing, extra = t - m, m - t
+    tsets = {ws: set(map(str, (target_sets or {}).get(ws, ()))) for ws in ('1', '2')}
+    msets = None if my_sets is None else {ws: set(map(str, my_sets.get(ws, ()))) & m for ws in ('1', '2')}
 
     def named(ids):
         out = []
@@ -182,5 +187,14 @@ def passives(tree, target_nodes, my_nodes) -> dict:
             if node is not None and (getattr(node, 'notable', False) or getattr(node, 'keystone', False)):
                 out.append(getattr(node, 'label', None) or n)
         return sorted(out)
+    sets, moved = None, 0
+    if msets is not None and m:
+        sets = {ws: {'target': len(tsets[ws]), 'mine': len(msets[ws]),
+                     'missing': len(tsets[ws] - msets[ws]), 'extra': len(msets[ws] - tsets[ws])} for ws in ('1', '2')}
+
+        def where(ss, n):
+            return next((ws for ws in ('1', '2') if n in ss[ws]), None)
+        moved = sum(1 for n in t & m if where(tsets, n) != where(msets, n))
     return {'missing': len(missing), 'extra': len(extra), 'missing_named': named(missing),
-            'extra_named': named(extra), 'known': bool(m)}
+            'extra_named': named(extra), 'known': bool(m), 'sets': sets, 'moved': moved,
+            'target_split': bool(tsets['1'] or tsets['2'])}

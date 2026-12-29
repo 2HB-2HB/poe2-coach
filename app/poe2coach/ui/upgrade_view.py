@@ -123,9 +123,10 @@ class UpgradeView(tk.Toplevel):
             pp = st.app.pages.get('패시브 길') if getattr(st, 'app', None) else None
             key = pp.tree_key() if pp is not None else None
             my_nodes = my_tree_store.load(key) if key else set()
+            my_sets = my_tree_store.load_sets(key) if key else None
         except Exception:                                   # noqa: BLE001
-            pass
-        self._draw_tree(U.passives(tree, s.nodes, my_nodes))
+            my_sets = None
+        self._draw_tree(U.passives(tree, s.nodes, my_nodes, getattr(s, 'weapon_sets', None), my_sets))
         self._steps_msg('PoB2로 계산 중... (장비 칸마다 한 번)')
         try:
             eng = st.engine()
@@ -280,6 +281,24 @@ class UpgradeView(tk.Toplevel):
         if p['extra_named']:
             tk.Label(self.tree_box, text='목표에 없는 내 주요 노드: ' + ', '.join(p['extra_named'][:6]), bg=COLORS['panel'],
                      fg=COLORS['dim'], font=(FONT[0], 9), wraplength=px(420), justify='left').pack(anchor='w')
+        ss = p.get('sets')
+        if ss is None:
+            if p.get('target_split'):
+                tk.Label(self.tree_box, text='무기 세트 I·II: 내 트리를 아직 안 나눠서 세트별 비교는 못 해요 '
+                         '(패시브 트리 창 → "무기 세트 나누기")', bg=COLORS['panel'], fg=COLORS['dim'],
+                         font=(FONT[0], 9), wraplength=px(420), justify='left').pack(anchor='w')
+            return
+        row = tk.Frame(self.tree_box, bg=COLORS['panel'])
+        row.pack(anchor='w', pady=(2, 0))
+        for ws, col, name in (('1', '#e8433a', '무기 I'), ('2', '#a5d13c', '무기 II')):
+            x = ss[ws]
+            tk.Label(row, text=f'{name}: 목표 {x["target"]} · 내 것 {x["mine"]}'
+                     + (f' · 더 찍을 것 {x["missing"]}' if x['missing'] else '')
+                     + (f' · 목표에 없음 {x["extra"]}' if x['extra'] else ''),
+                     bg=COLORS['panel'], fg=col, font=(FONT[0], 9)).pack(side='left', padx=(0, 10))
+        if p.get('moved'):
+            tk.Label(self.tree_box, text=f'둘 다 찍었지만 무기 세트가 다른 노드 {p["moved"]}개', bg=COLORS['panel'],
+                     fg='#f0b050', font=(FONT[0], 9)).pack(anchor='w')
 
 
 def open_view(master, state):

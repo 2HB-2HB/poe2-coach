@@ -917,8 +917,9 @@ class PassivePage(ttk.Frame):
                 '화면에서 일부만 읽었다면(트리 끝까지 다 안 봤다면) 실제로 찍은 노드도 빠질 수 있어요.\n'
                 '트리를 옮겨 가며 F6으로 다 읽었을 때만 적용하세요. 그래도 적용할까요?', parent=self):
             return
-        xml = pob_code.with_node_set(self.state.build_xml,
-                                     tplan.full_nodes(t, b.nodes, self.read_nodes))
+        xml = pob_code.with_node_set(self.state.build_xml, tplan.full_nodes(t, b.nodes, self.read_nodes),
+                                     sets=my_tree_store.load_sets(self._saved_cls or self.tree_key()))
+        # sets None = my tree not split yet: the build's own WeaponSet lists stay (nothing guessed)
         self.state.set_build(xml, pob_code.summary(xml), from_screen=True)
         self.state.status(f'게임에서 읽은 트리(노드 {len(self.read_nodes)}개)로 바꿨어요.')
         page = self.state.app.pages.get('빌드') if self.state.app else None

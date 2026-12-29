@@ -250,10 +250,96 @@ def roll_runes() -> set:
 IRREVERSIBLE = ('vaal',)
 
 
-def step_warn(step: dict, free_slots=None) -> str:
-    """Fixed warnings for a step: Vaal is never undone; a roll rune with no empty slot does nothing."""
-    use = set(step.get('use', []))
+# forgemark materials (craft_rules forgemark + upgrading marks): none can go on an item with a fractured line
+# (poe2db Forgemarks: "you cannot Forgemark an item that already has a Fractured Modifier"; upgrading marks are a
+# type of Forgemark)
+FORGEMARK_IDS = frozenset({'crimson_iron', 'sanguine_iron', 'sovereign_iron', 'scarlet_hide', 'incurable_hide',
+                           'undying_hide', 'vermilion_gold', 'auric_gold', 'eternal_gold', 'raw_bloodstone',
+                           'crimson_copper', 'crimson_leather', 'crimson_silver'})
+
+
+def bloodvials() -> dict:
+    """id -> bloodvial facts from craft_rules.json (poe2db, 2026-12-29)."""
+    bv = datastore.load('craft_rules.json').get('bloodvial') or {}
+    return {x['id']: dict(x, min_mod_level=bv.get('min_mod_level', 65), fractured_ok=bv.get('fractured_ok'))
+            for x in bv.get('items', [])}
+
+
+def bloodvial_slot(base_type: str) -> str:
+    """The word a bloodvial's 'slots' use for this base type ('' = no bloodvial names it)."""
+    from .stages import slot_kind
+    if base_type in ('Quiver', 'Belt', 'Ring', 'Amulet'):
+        return base_type.lower()
+    k = slot_kind(base_type)
+    return k if k in ('weapon', 'armour') else ''
+
+
+def bloodvial_fit(vid: str, base_type: str) -> str:
+    """'yes' / 'unsure' / 'no' / '' (unknown vial or base)."""
+    v = bloodvials().get(vid)
+    slot = bloodvial_slot(base_type)
+    if not v or not slot:
+        return '' if not v else 'no'
+    if slot in v['slots']:
+        return 'yes'
+    return 'unsure' if slot in v.get('slots_unsure', []) else 'no'
+
+
+def shown_vials(use: list, base_type: str) -> list:
+    """The step's bloodvials worth naming for this base: a step that lists several (one per slot) keeps the ones that
+    fit; a step with only wrong ones keeps them, so the warning can say so."""
+    vs = [u for u in use if u in bloodvials()]
+    if not base_type:
+        return vs
+    ok = [u for u in vs if bloodvial_fit(u, base_type) != 'no']
+    return ok or vs
+
+
+SLOT_KO = {'weapon': '무기', 'quiver': '화살통', 'armour': '방어구', 'belt': '허리띠', 'amulet': '목걸이', 'ring': '반지'}
+
+
+def mark_warn(step: dict, item: dict | None) -> list:
+    """What stops a forgemark / bloodvial step on this item: [(kind, text)], kind 'block' (can't be done) or
+    'unsure' (not confirmed). item = {'base_type', 'ilvl', 'fractured'}; None = nothing known, no warning."""
+    if not item:
+        return []
+    use = list(step.get('use', []))
     out = []
+    marks = [u for u in use if u in FORGEMARK_IDS]
+    if marks and item.get('fractured'):
+        out.append(('block', '분열된 옵션이 있는 아이템이라 제련의 징표(' + ', '.join(name_of(u) for u in marks)
+                    + ')를 못 써요 (poe2db). 이 제작법으로 이미 재련을 끝낸 거라면 이 단계는 지나간 거예요.'))
+    vials = bloodvials()
+    ilvl, bt = int(item.get('ilvl') or 0), item.get('base_type') or ''
+    shown = shown_vials(use, bt)
+    low = [vials[u] for u in shown if ilvl and ilvl < vials[u]['min_mod_level']]
+    if low:
+        # poe2db Minimum_Modifier_Level: currency can't be used on an item whose level is below its minimum
+        out.append(('block', f"{', '.join(v['ko'] for v in low)}: 최소 속성 레벨 {low[0]['min_mod_level']}이라 "
+                    f'아이템 레벨 {ilvl}엔 못 써요.'))
+    for u in shown:
+        v = vials[u]
+        fit = bloodvial_fit(u, bt) if bt else ''
+        where = '·'.join(SLOT_KO.get(x, x) for x in v['slots'])
+        right = [x['ko'] for k, x in vials.items() if bloodvial_fit(k, bt) == 'yes'] if bt else []
+        if fit == 'no':
+            out.append(('block', f"{v['ko']}은(는) {where}용이라 이 아이템엔 못 써요"
+                        + (f" (이 부위는 {', '.join(right)})." if right else '.')))
+        elif fit == 'unsure':
+            out.append(('unsure', f"{v['ko']}이(가) 이 부위에 되는지 확인 필요: poe2db 설명과 사용법 줄이 서로 달라요."))
+    frac = [vials[u]['ko'] for u in shown
+            if item.get('fractured') and vials[u].get('fractured_ok') is not True]
+    if frac:
+        out.append(('unsure', f"{', '.join(frac)}: 분열된 옵션이 있는 아이템에 쓸 수 있는지 미확인이에요 "
+                    '(poe2db엔 피의 징표가 제련의 징표와 "똑같이 동작"한다고만 나와요). 게임에서 확인하세요.'))
+    return out
+
+
+def step_warn(step: dict, free_slots=None, item: dict | None = None) -> str:
+    """Fixed warnings for a step: Vaal is never undone; a roll rune with no empty slot does nothing; a forgemark /
+    bloodvial the item can't take (mark_warn)."""
+    use = set(step.get('use', []))
+    out = [t for _, t in mark_warn(step, item)]
     if use & set(IRREVERSIBLE):
         out.append('되돌릴 수 없음: 바알 타락 결과는 랜덤이고, 그 뒤엔 일반 재화를 못 써요')
         if '소켓' in step.get('do', '') or '홈' in step.get('do', ''):
@@ -434,7 +520,8 @@ def _route_marked(steps, kinds, checks, optional, free, met, wanted, marks):
     return (adds[-1], 'stop') if adds else (-1, None)
 
 
-def steps_view(recipe: dict, tier: str, state=None, base_type: str = '', free_slots=None) -> list:
+def steps_view(recipe: dict, tier: str, state=None, base_type: str = '', free_slots=None,
+               item: dict | None = None) -> list:
     t = next((x for x in recipe['tiers'] if x['tier'] == tier), None)
     if not t:
         return []
@@ -452,10 +539,12 @@ def steps_view(recipe: dict, tier: str, state=None, base_type: str = '', free_sl
         src = s.get('source', '')
         if isinstance(src, list):
             src = ' / '.join(src)
-        out.append(StepView(i + 1, s['do'], [name_of(u) for u in s.get('use', []) if _bone_fits(u, kind)],
+        vials = set(shown_vials(s.get('use', []), base_type))
+        out.append(StepView(i + 1, s['do'], [name_of(u) for u in s.get('use', []) if _bone_fits(u, kind)
+                                             and (u in vials or u not in bloodvials())],
                             [name_of(o) for o in s.get('omen', [])], s.get('if', ''), s.get('on_fail', ''),
                             src, i == now, s.get('on_success', ''), s.get('stop_or_buy', ''),
-                            s.get('possible_losses', ''), step_warn(s, free_slots), is_check(s)))
+                            s.get('possible_losses', ''), step_warn(s, free_slots, item), is_check(s)))
     return out
 
 

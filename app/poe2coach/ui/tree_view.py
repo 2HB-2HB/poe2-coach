@@ -33,6 +33,7 @@ C_OFF_JEWEL = '#3d5a6e'
 C_OFF_ATTR = '#3b4656'
 C_GUIDE_HI = '#5fbf72'    # guide path still to take (overlay view)
 C_ASC = C_GUIDE_HI        # ascendancy: the build's picks, not read from the game
+C_WS = {'1': '#e8433a', '2': '#a5d13c'}   # weapon set I (red) / II (green), like the game's I / II marks
 # 갈래길 (branches of the take order, user 2026-12-20): one colour each, neighbours in the order never alike
 BRANCH_NEAR = 1500                # tree units: branches closer than this try not to share a colour
 # 11 clearly different hues (the old 12 had look-alike pairs: two pinks, two cyans, two greens, two oranges)
@@ -101,6 +102,9 @@ class TreeWindow:
         self.key = page.tree_key() if hasattr(page, 'tree_key') else self.cls    # saved per build profile
         saved = my_tree_store.load_plan(self.key)
         self.plan = tplan.connected(tree, self.cls, saved) if saved else set(self.real)
+        # weapon sets (user 2026-12-29 "무기 패시브"): the build's own split, and mine (None = not split yet)
+        self.build_sets = {ws: set(v) for ws, v in (getattr(b, 'weapon_sets', None) or {}).items() if ws in ('1', '2')}
+        self.sets = None if self.from_build else my_tree_store.load_sets(self.key)
         self.mode = tk.StringVar(value='plan')
         # default = the build's plan only: the tree read with F6 is not exact yet (user 2026-12-21 "패시브 트리 계획만
         # 보이게", "냉정하게 지금 정확하게 읽질 못해"); the player's choice is kept (settings.tree_show)
@@ -184,7 +188,7 @@ class TreeWindow:
         self.colour_off = tk.BooleanVar(value=False)
         ttk.Checkbutton(side, text='안 찍은 노드도 색으로 (힘·민첩·지능)', variable=self.colour_off,
                         command=self.recolor).pack(anchor='w', pady=(0, 4))
-        legend = tk.Canvas(side, height=76, bg=BG, highlightthickness=0)
+        legend = tk.Canvas(side, height=94, bg=BG, highlightthickness=0)
         legend.pack(fill='x')
         for i, (col, txt, outline) in enumerate(((C_REAL, '게임에서 찍은 노드 (내 트리)', None),
                                                  (C_NEW, '계획: 새로 찍을 노드', None),
@@ -193,6 +197,11 @@ class TreeWindow:
             y = 10 + i * 18
             legend.create_oval(6, y - 6, 18, y + 6, fill=col, outline=outline or col, width=2)
             legend.create_text(26, y, text=txt, anchor='w', fill='#e8edf3', font=FONT)
+        y = 10 + 4 * 18                         # weapon sets: one line, two dots
+        legend.create_oval(6, y - 6, 18, y + 6, fill=C_WS['1'], outline=C_WS['1'], width=2)
+        legend.create_text(26, y, text='무기 세트 I', anchor='w', fill='#e8edf3', font=FONT)
+        legend.create_oval(116, y - 6, 128, y + 6, fill=C_WS['2'], outline=C_WS['2'], width=2)
+        legend.create_text(136, y, text='무기 세트 II (나머지는 공용)', anchor='w', fill='#e8edf3', font=FONT)
         ttk.Label(side, text='보여줄 트리:', font=FONT_B).pack(anchor='w', pady=(6, 0))
         sv = ttk.Frame(side)
         sv.pack(fill='x')
@@ -208,6 +217,11 @@ class TreeWindow:
         if reading:
             ttk.Radiobutton(side, text='내 트리 고치기 (잘못 읽은 노드)', value='fix',
                             variable=self.mode).pack(anchor='w')
+            ttk.Radiobutton(side, text='무기 세트 나누기 (누를 때마다 공용 → I → II)', value='wset',
+                            variable=self.mode).pack(anchor='w')
+            self.ws_var = tk.StringVar(value='')
+            ttk.Label(side, textvariable=self.ws_var, foreground=COLORS['dim'], wraplength=px(290)).pack(anchor='w')
+            button(side, '빌드에 적힌 무기 세트대로 나누기', self.sets_from_build).pack(fill='x', pady=(2, 0))
         self.count_var = tk.StringVar()
         ttk.Label(side, textvariable=self.count_var, font=FONT_B, foreground=C_REAL,
                   wraplength=px(290)).pack(anchor='w', pady=(6, 2))
@@ -628,9 +642,11 @@ class TreeWindow:
         for k, it in self.items.items():
             bc = self._branch_colour(k) if by_branch and k in self.guide else None
             if bc and k in self.plan:
-                self._set(k, bc, bc, 'on', bc)
+                wc = self._ws_col(k)
+                self._set(k, bc, wc or bc, 'on', wc or bc)
             elif k in self.real and k in self.plan:
-                self._set(k, C_REAL, C_REAL, 'on', '')
+                wc = self._ws_col(k)
+                self._set(k, wc or C_REAL, wc or C_REAL, 'on', wc or '')
             elif k in self.plan:
                 self._set(k, C_NEW, C_NEW, 'path', C_NEW)
             elif k in self.real:
@@ -649,6 +665,8 @@ class TreeWindow:
                 col = C_REAL if a in have_real and b in have_real else C_NEW
                 if by_branch:
                     col = self._edge_branch_colour(a, b) or col
+                if col == C_REAL or by_branch:
+                    col = self._ws_col(a) or self._ws_col(b) or col     # the line into a weapon-set node
             elif a in have_real and b in have_real:
                 col = C_DROP
             elif both and a in self.guide | have_real and b in self.guide | have_real:
@@ -680,6 +698,7 @@ class TreeWindow:
             self.count_var.set(f'내 트리 미등록 · 참고 빌드 트리 {len(self.real)}점 · 계획 {len(self.plan)}점')
         else:
             self.count_var.set(f'내 트리 {len(self.real)}점 · 계획 {len(self.plan)}점 (새로 {add} · 환불 {drop})')
+        self._ws_note()
         if self.from_build:
             self.src_var.set('게임에서 읽은 내 트리가 아직 없어서 빌드(가이드) 트리로 시작했어요. '
                              '게임에서 화살표를 맞추고 F6을 누르면 내 트리가 저장돼요.')
@@ -694,17 +713,19 @@ class TreeWindow:
         have = self.guide | {self.start}
         for k, it in self.items.items():
             bc = self._branch_colour(k) if k in self.guide else None
+            wc = self._ws_col(k, build=True)
             if bc:
-                self._set(k, bc, bc, 'on', bc)
+                self._set(k, bc, wc or bc, 'on', wc or bc)
             elif k in have:
-                self._set(k, C_REAL, C_REAL, 'on', '')
+                self._set(k, wc or C_REAL, wc or C_REAL, 'on', wc or '')
             else:
                 oc = self._off(k)
                 self._set(k, oc, oc, 'off', '')
         lit = set()
         for (a, b), it in self.edges.items():
             on = a in have and b in have
-            col = ((self._edge_branch_colour(a, b) or C_REAL) if on else C_OFF_LINE)
+            col = ((self._ws_col(a, build=True) or self._ws_col(b, build=True) or self._edge_branch_colour(a, b)
+                    or C_REAL) if on else C_OFF_LINE)
             if on:
                 lit.add((a, b))
             if self.raster:
@@ -724,11 +745,77 @@ class TreeWindow:
         for it in self.pins.values():
             c.tag_raise(it)
         self.refresh_order()
+        self._ws_note(build=True)
         if self.from_build:          # my tree not read: real is only the build standing in (review 99b58f5)
             self.count_var.set(f'내 트리 미등록 · 불러온 빌드 트리 {len(self.guide)}점')
         else:
             self.count_var.set(f'불러온 빌드 트리 {len(self.guide)}점 · 내 트리와 겹침 {len(self.guide & self.real)}점 '
                                f'· 더 찍을 것 {len(self.guide - self.real)}점')
+
+    # ------------------------------------------------------------------ weapon sets
+    def _ws_of(self, k, build=False):
+        """'1' / '2' when node k counts only with that weapon set; None = shared or not split."""
+        sets = self.build_sets if (build or self.from_build) else (self.sets or {})
+        return next((ws for ws in ('1', '2') if k in sets.get(ws, ())), None)
+
+    def _ws_col(self, k, build=False):
+        ws = self._ws_of(k, build)
+        return C_WS[ws] if ws else None
+
+    def _ws_note(self, build=False):
+        if not hasattr(self, 'ws_var'):
+            return
+        if build or self.from_build:
+            b1, b2 = len(self.build_sets.get('1', ())), len(self.build_sets.get('2', ()))
+            self.ws_var.set(f'빌드의 무기 세트: I {b1}점 · II {b2}점 (빨강 I · 초록 II)' if b1 or b2 else
+                            '빌드에 무기 세트 전용 노드 없음')
+        elif self.sets is None:
+            self.ws_var.set('내 트리 무기 세트: 아직 안 나눔. 계산은 빌드에 적힌 세트를 써요 (나머지는 공용)')
+        else:
+            n1, n2 = len(self.sets['1'] & self.real), len(self.sets['2'] & self.real)
+            self.ws_var.set(f'내 트리 무기 세트: I {n1}점 · II {n2}점 · 공용 {len(self.real) - n1 - n2}점 (빨강 I · 초록 II)')
+
+    def ws_click(self, k):
+        n = self.t.nodes.get(k)
+        if k not in self.real:
+            self.hover_var.set('무기 세트는 내 트리에 찍힌 노드만 나눌 수 있어요.')
+            return
+        if n is not None and (n.keystone or n.socket):     # PoB2: keystones / jewel sockets are always shared
+            self.hover_var.set(f'{n.label}: 핵심 노드·쥬얼 소켓은 무기 세트로 못 나눠요 (게임·PoB2 규칙, 항상 공용).')
+            return
+        sets = self.sets if self.sets is not None else {'1': set(), '2': set()}
+        now = '1' if k in sets['1'] else ('2' if k in sets['2'] else None)
+        nxt = {None: '1', '1': '2', '2': None}[now]
+        sets['1'].discard(k)
+        sets['2'].discard(k)
+        if nxt:
+            sets[nxt].add(k)
+        self.sets = sets
+        my_tree_store.save_sets(self.key, sets)
+        self.hover_var.set(f'{n.label if n else k}: ' + {None: '공용', '1': '무기 세트 I', '2': '무기 세트 II'}[nxt])
+
+    def sets_from_build(self):
+        """Copy the loaded build's WeaponSet1/2 marks onto my tree (only nodes I have), after asking."""
+        if self.from_build:
+            messagebox.showinfo('무기 세트', '내 트리가 아직 없어요. F6으로 내 트리를 읽은 뒤에 나눌 수 있어요.', parent=self.win)
+            return
+        if not self.build_sets:
+            messagebox.showinfo('무기 세트', '불러온 빌드에 무기 세트 전용 노드가 없어요.', parent=self.win)
+            return
+        mine = bool(getattr(self.state, 'gear_is_mine', lambda: False)())
+        if not messagebox.askyesno(
+                '무기 세트',
+                ('불러온 빌드는 내 캐릭터 빌드예요. ' if mine else '불러온 빌드는 참고 빌드예요: 내 캐릭터와 다를 수 있어요. ')
+                + '빌드에 적힌 무기 세트 I·II 표시를 내 트리의 같은 노드에 붙일까요?\n(내 트리에 없는 노드는 건너뛰고, '
+                '나머지는 공용이 돼요. 나중에 "무기 세트 나누기"로 하나씩 바꿀 수 있어요)', parent=self.win):
+            return
+        self.sets = {ws: set(self.build_sets.get(ws, ())) & self.real for ws in ('1', '2')}
+        my_tree_store.save_sets(self.key, self.sets)
+        self.recolor()
+
+    def calc_sets(self):
+        """My split for PoB2 (None = not split: the build's own WeaponSet lists stay)."""
+        return None if self.from_build else self.sets
 
     def _off(self, k):
         """Untaken node: quiet grey (default), or its dimmed stat colour when asked for."""
@@ -946,11 +1033,16 @@ class TreeWindow:
         if self.mode.get() == 'view':
             self.show_details(k)
             return
+        if self.mode.get() == 'wset':
+            self.ws_click(k)
+            self.recolor()
+            return
         if self.mode.get() == 'fix':
             self.real ^= {k}
             self.real = tplan.connected(t, self.cls, self.real) | ({k} & self.real)
             self.from_build = False
             my_tree_store.save(self.key, self.real, read=False, edited=True)
+            self.sets = my_tree_store.load_sets(self.key)      # a refunded node leaves its weapon set
             self.page.read_nodes = set(self.real)
             self.page._saved_cls = self.key
             self.page._saved_label()
@@ -1343,7 +1435,7 @@ class TreeWindow:
     def _xml(self, nodes):
         from ..build import pob_code
         return pob_code.with_node_set(self.state.build_xml,
-                                      tplan.full_nodes(self.t, self.state.build.nodes, nodes))
+                                      tplan.full_nodes(self.t, self.state.build.nodes, nodes), sets=self.calc_sets())
 
     def _engine_ready(self):
         if not self.state.build_xml:
@@ -1360,7 +1452,9 @@ class TreeWindow:
         gear = self.state.gear_put
         return ('계산 입력 · 패시브: ' + ('게임에서 읽은 내 트리' if not self.from_build else '빌드(가이드) 트리')
                 + ' · 장비: ' + (f'내 장비 {gear}칸 + 빌드 장비' if gear else '빌드 장비')
-                + ' · 전직 노드는 빌드 것 그대로')
+                + ' · 전직 노드는 빌드 것 그대로'
+                + (' · 무기 세트: 내가 나눈 대로' if self.calc_sets() is not None else
+                   ' · 무기 세트: 내 트리는 아직 안 나눔 (빌드에 적힌 세트대로)'))
 
     def compare(self):
         if not self._engine_ready():

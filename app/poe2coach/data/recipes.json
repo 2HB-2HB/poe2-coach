@@ -3373,7 +3373,10 @@
         "sovereign_iron",
         "undying_hide",
         "eternal_gold",
-        "bloodvial_komaki"
+        "bloodvial_komaki",
+        "bloodvial_eldra",
+        "bloodvial_rithva",
+        "bloodvial_sevira"
        ],
        "status": "luck",
        "possible_losses": [
@@ -5175,7 +5178,7 @@
        "do": "쓰레기 줄에 완벽 징표 표시 + 접미 1줄 피약병",
        "use": [
         "undying_hide",
-        "bloodvial_komaki"
+        "bloodvial_eldra"
        ],
        "status": "confirmed_if",
        "if": "균열 옵션 없음",

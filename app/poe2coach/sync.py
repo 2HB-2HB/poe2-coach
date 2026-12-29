@@ -32,7 +32,8 @@ API = 'https://api.github.com'
 VERSION = 1
 SETTINGS_KEYS = ('char_level', 'last_build_code', 'use_my_gear', 'build_is_mine', 'tips_done_by', 'craft_owned',
                  'craft_budget', 'passive_goal', 'league', 'league_auto', 'trade_profile', 'client_log_name')
-WHOLE_FILES = ('atlas_progress.json', 'temple.json', 'atlas_plan.json', 'guide_done.json', 'characters.json')
+WHOLE_FILES = ('atlas_progress.json', 'temple.json', 'atlas_plan.json', 'guide_done.json', 'characters.json',
+               'skill_weapon_sets.json')
 REPO_RE = re.compile(r'^[A-Za-z0-9-]{1,39}/[A-Za-z0-9._-]{1,100}$')
 
 
