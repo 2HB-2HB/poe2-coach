@@ -1639,6 +1639,14 @@ def set_price_league(league, used=None):
         _LIVE['sig'] = None
 
 
+def same_league() -> bool:
+    """The material prices are from the league the player chose (an asking price there is the same economy).
+    A swap by the 시세 tab (unindexed / alias league) is another economy: shown, never compared (review 2b33660)."""
+    def norm(x):
+        return re.sub(r'[^0-9a-z]', '', str(x or '').lower())
+    return PRICE['chosen'] is None or norm(PRICE['chosen']) == norm(PRICE['league'])
+
+
 def prices_fresh(used=None) -> bool:
     """Every price of the last cost came live from this league's 시세 tab within FRESH_HOURS (no bundled 12/16
     value, no unknown)."""
@@ -1840,7 +1848,7 @@ def cost_bars(plan: Plan, buy_div=None, width=20) -> list:
         return []
     vals = ([('제작 확정', cv['avg'] / dc, 'good')] if cv['p'] == 1.0 else
             [('제작 보통', cv['avg'] / dc, 'good'), ('운 나쁘면', cv['bad'] / dc, 'warn')])
-    if buy_div:
+    if buy_div and cv.get('comparable'):         # an asking price from another economy / old prices: no bar
         vals.append(('매물', float(buy_div), 'blue'))
     top = max(v for _l, v, _s in vals) or 1
     return [(lab, '█' * max(1, round(v / top * width)), f'{v:.2f} div' if v >= 0.1 else f'{v * dc:.3g} 카오스', st)
@@ -1890,7 +1898,9 @@ def craft_vs_buy(plan: Plan, buy_div=None) -> dict:
         return out
     total, _mats, note = option_cost(best)
     fresh = prices_fresh()
+    same = same_league()
     out['per_try'], out['note'], out['fresh'] = total, note, fresh
+    out['comparable'] = fresh and same          # the asking price may be set against these costs
     p = best.p_progress if verified_odds(best) else None
     left = len(st.missing())
     scope = f'남은 목표 {left}개 중 다음 1줄만' if left > 1 else '마지막 목표 1줄'
@@ -1926,6 +1936,9 @@ def craft_vs_buy(plan: Plan, buy_div=None) -> dict:
     buy_c = buy * dc if dc else None
     if out['avg'] is None or buy_c is None:
         rows.append(('완제품 사기', f'매물 호가 {buy:g} div (내가 적은 값) · 제작 쪽 횟수를 몰라서 어느 쪽이 싼지는 단정 안 해요', 'blue'))
+    elif not same:      # materials priced in another league than the asking price: two economies (review 2b33660)
+        rows.append(('완제품 사기', f'매물 호가 {buy:g} div ({PRICE["chosen"]}, 내가 적은 값) · 재료값은 {PRICE["league"]} '
+                     '시세라서 서로 비교하지 않아요. 같은 리그 시세가 생기면 비교해요', 'dim'))
     elif not fresh:     # old / bundled / mixed prices: a guess from history, never a sure answer (review 9fc1ae9)
         side = '사는 쪽' if buy_c <= out['avg'] else ('비슷해요' if buy_c <= out['bad'] else '제작 쪽')
         rows.append(('완제품 사기', f'매물 호가 {buy:g} div (내가 적은 값) · 지금 시세가 아니라서 어느 쪽이 싼지 단정 안 해요 '

@@ -554,6 +554,8 @@ class CraftPage(ttk.Frame):
         self.rows = coach.possible_targets(b.name, item.item_level)
         if same:
             self._fill_recipes(b, keep=True)                     # item level may differ: ★ again, pick kept
+            if self.buy_div() is not None and self.valid_buy() is None:
+                self._drop_buy()                                 # other level / corrupted / a day old (review 2b33660)
         else:
             self._fill_recipes(b)
             saved = _load_saved(kind).get(b.name)
@@ -567,6 +569,8 @@ class CraftPage(ttk.Frame):
             # starts empty instead of comparing with an old number
             fresh = sv.get('buy_for') == self._buy_sig() and time.time() - float(sv.get('buy_at') or 0) < 86400
             self.buy_price.set(str(sv.get('buy_div') or '') if fresh else '')
+            self._buy_meta = (self._buy_sig(), float(sv.get('buy_at') or 0), sv.get('buy_div')) if fresh else None
+            self._buy_seen = self.buy_div()
         self.fill_targets()
         self._show_item_card(item, b)
         if auto_advise or not self.chosen:
@@ -964,16 +968,10 @@ class CraftPage(ttk.Frame):
         data = _load_saved(kind)
         data[self.item.base] = {'targets': [[g, s, t] + (['optional'] if (g, s) in self.optional else [])
                                             for (g, s), t in self.chosen.items()]}
-        old = (_load_saved(kind).get(self.item.base) or {})
-        if (self.buy_div() is not None and old.get('buy_for') and old.get('buy_for') != self._buy_sig()
-                and old.get('buy_div') == self.buy_div()):
-            self.buy_price.set('')                   # targets changed: the old asking price was for other lines
-            self._buy_seen = None
-        if self.buy_div() is not None:
-            sig = self._buy_sig()
-            same = old.get('buy_div') == self.buy_div() and old.get('buy_for') == sig
-            data[self.item.base].update(buy_div=self.buy_div(), buy_for=sig,
-                                        buy_at=old.get('buy_at') if same and old.get('buy_at') else time.time())
+        if self.buy_div() is not None and self.valid_buy() is None:
+            self._drop_buy()                         # targets changed: the old asking price was for other lines
+        if self.valid_buy() is not None:          # saved with the time it was typed (not refreshed by saving)
+            data[self.item.base].update(buy_div=self.buy_div(), buy_for=self._buy_sig(), buy_at=self._buy_meta[1])
         try:
             _targets_file(kind).write_text(json.dumps(data, ensure_ascii=False), encoding='utf-8')
         except OSError:
@@ -995,10 +993,27 @@ class CraftPage(ttk.Frame):
         return [str(getattr(self.state.settings, 'league', '') or ''), lv, '+'.join(flags)] + \
             sorted(f'{g}|{s}|{t}|{"opt" if (g, s) in self.optional else "must"}' for (g, s), t in self.chosen.items())
 
+    def valid_buy(self):
+        """The asking price, only while it still belongs to what is on screen: same league, item level, flags and
+        꼭/선택 targets as when it was typed, and less than a day old. Checked every time it is compared
+        (review 2b33660), not only when the item is read."""
+        v = self.buy_div()
+        meta = getattr(self, '_buy_meta', None)
+        if v is None or not meta or meta[2] != v or meta[0] != self._buy_sig() or time.time() - meta[1] >= 86400:
+            return None
+        return v
+
+    def _drop_buy(self):
+        self.buy_price.set('')
+        self._buy_seen = None
+        self._buy_meta = None
+        self.state.status('매물 값을 비웠어요: 적은 뒤에 아이템·목표·리그가 바뀌었거나 하루가 지났어요. 거래소에서 다시 보고 적어 주세요.')
+
     def _buy_changed(self):
         if getattr(self, '_buy_seen', None) == self.buy_div():
             return
         self._buy_seen = self.buy_div()
+        self._buy_meta = (self._buy_sig(), time.time(), self.buy_div()) if self.buy_div() is not None else None
         self.save_targets()
         if self.item and self.chosen:
             self.advise()
@@ -1579,9 +1594,12 @@ class CraftPage(ttk.Frame):
         self._section('아이템 상태', lambda: self.show_item(state, clear=False))
         for p in state.problems[:2]:
             o.line('! ' + p, 'warn')
-        stop = coach.stop_check(plan, self.buy_div())
+        if self.buy_div() is not None and self.valid_buy() is None:
+            self._drop_buy()                    # never compare with a price typed for another state
+        buy = self.valid_buy()
+        stop = coach.stop_check(plan, buy)
         if stop:
-            bars = coach.cost_bars(plan, self.buy_div())
+            bars = coach.cost_bars(plan, buy)
 
             def w_stop():
                 for label, bar, val, style in bars:      # 제작 vs 구매 at a glance, numbers below
@@ -1589,7 +1607,7 @@ class CraftPage(ttk.Frame):
                     o.write(bar + ' ', style)
                     o.line(val, 'dim')
                 if bars:
-                    o.line('  재료값: ' + coach.craft_vs_buy(plan, self.buy_div())['note'], 'dim')
+                    o.line('  재료값: ' + coach.craft_vs_buy(plan, buy)['note'], 'dim')
                 for name, text, style in stop:
                     o.write(f'  {name}: ', 'bold')
                     o.line(text, style)

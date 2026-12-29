@@ -86,6 +86,9 @@ class Cost(unittest.TestCase):
         self.assertIn('제작이 싸요', rows[-1][1])
 
     def test_bars(self):
+        from unittest import mock
+        mock.patch.object(coach, 'prices_fresh', return_value=True).start()
+        self.addCleanup(mock.patch.stopall)
         bars = coach.cost_bars(plan(), buy_div=self.per * 9 / self.dc * 2)
         self.assertEqual([b[0] for b in bars], ['제작 보통', '운 나쁘면', '매물'])
         self.assertEqual(len(bars[2][1]), 20)
@@ -186,6 +189,31 @@ class LivePrices(unittest.TestCase):
         self.assertIn('12/16 시세 (코치에 들어 있는 값', note)
 
 
+def _now():
+    import time as _t
+    return _t.time()
+
+
+class OtherEconomy(unittest.TestCase):
+    def test_materials_from_a_swapped_league_are_never_compared(self):
+        from unittest import mock
+        dc = coach.divine_chaos()
+        per = coach.material_cost(('greater_chaos',))[0]
+        if not dc or per is None:
+            self.skipTest('no price snapshot')
+        mock.patch.object(coach, 'prices_fresh', return_value=True).start()
+        self.addCleanup(mock.patch.stopall)
+        self.addCleanup(coach.set_price_league, None)
+        coach.set_price_league('A League', 'B League')
+        cv = coach.craft_vs_buy(plan(), buy_div=per * 4 / dc / 2)
+        self.assertFalse(cv['comparable'])
+        self.assertNotIn('사는 게 싸요', cv['rows'][-1][1])
+        self.assertIn('서로 비교하지 않아요', cv['rows'][-1][1])
+        self.assertNotIn('매물', [b[0] for b in coach.cost_bars(plan(), per * 4 / dc / 2)])
+        coach.set_price_league('a-league', 'A League')         # the same league spelt as its url: one economy
+        self.assertTrue(coach.craft_vs_buy(plan(), buy_div=1)['comparable'])
+
+
 class BuyPriceScope(unittest.TestCase):
     """Review b3e5c92: an asking price is kept only for the same targets / item level, for a day."""
 
@@ -204,7 +232,7 @@ class BuyPriceScope(unittest.TestCase):
             p.receive(COPY)
             p.chosen = {('LocalPhysicalDamagePercent', 'prefix'): None}
             p.buy_price.set('2.5')
-            p.save_targets()
+            p._buy_changed()                                  # typed (Enter / focus out) -> saved with its time
             saved = page_craft._load_saved('real')['Gemini Bow']
             self.assertEqual(saved['buy_div'], 2.5)
             self.assertEqual(saved['buy_for'], p._buy_sig())
@@ -212,5 +240,22 @@ class BuyPriceScope(unittest.TestCase):
             p.save_targets()
             self.assertEqual(p.buy_price.get(), '')
             self.assertNotIn('buy_div', page_craft._load_saved('real')['Gemini Bow'])
+            # review 2b33660: every comparison re-checks the price against what is on screen now
+            p.buy_price.set('3')
+            p._buy_changed()
+            self.assertEqual(p.valid_buy(), 3.0)
+            from unittest import mock
+            with mock.patch.object(page_craft.time, 'time', return_value=_now() + 86400 + 5):
+                self.assertIsNone(p.valid_buy())              # a day on the same open screen
+            p.receive(COPY.replace('Item Level: 82', 'Item Level: 83'))   # same base, other item level
+            self.assertEqual(p.buy_price.get(), '')
+            self.assertIsNone(p.valid_buy())
+            p.buy_price.set('3')
+            p._buy_changed()                                  # the same number typed again = checked again
+            self.assertEqual(p.valid_buy(), 3.0)
+            old_league = a.state.settings.league
+            a.state.settings.league = 'Other'
+            self.assertIsNone(p.valid_buy())                  # league changed after typing
+            a.state.settings.league = old_league
         finally:
             root.destroy()
