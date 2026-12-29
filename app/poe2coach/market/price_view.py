@@ -206,6 +206,10 @@ def with_price(view: dict, r: dict, item=None) -> dict:
             parts.append(REL_KO[rel])
             box['rel'] = rel
         box['sub'] = ' · '.join(parts) or box['unit_ko']
+    from .board import trend
+    tr = trend(r.get('change'), r.get('spark'))
+    if tr:
+        box['trend'] = tr['text']
     v['value'] = box
     if item is not None and r.get('mods'):
         rolls = roll_pcts(item, r['mods'])

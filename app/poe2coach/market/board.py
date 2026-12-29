@@ -321,6 +321,33 @@ def month_change(hist: dict, league: str, row, today=None):
     return (d[-1][1] / d[0][1] - 1) * 100, pts
 
 
+TREND_FLAT = 5.0       # |7-day change| under this = 거의 그대로 (our threshold, not poe.ninja's)
+TREND_TURN = 3.0       # last day moved this much against the week = 꺾임
+
+
+def trend(change, spark=None) -> dict | None:
+    """시세 흐름 (user list 2026-12-29 #6) in words from poe.ninja's 7-day change and daily sparkline points:
+    {'dir': 'up'|'down'|'flat', 'turn': bool, 'text', 'style'}; None when there is no change number."""
+    if not isinstance(change, (int, float)):
+        return None
+    sp = [x for x in (spark or []) if isinstance(x, (int, float))]
+    last = None
+    if len(sp) >= 2 and 1 + sp[-2] / 100 > 0:
+        last = ((1 + sp[-1] / 100) / (1 + sp[-2] / 100) - 1) * 100
+    if abs(change) < TREND_FLAT:
+        d, text, style = 'flat', f'― 거의 그대로 (7일 {change:+.0f}%)', 'dim'
+    elif change > 0:
+        d, text, style = 'up', f'▲ 오르는 중 (7일 {change:+.0f}%)', 'up'
+    else:
+        d, text, style = 'down', f'▼ 내리는 중 (7일 {change:+.0f}%)', 'down'
+    turn = last is not None and ((d == 'up' and last <= -TREND_TURN) or (d == 'down' and last >= TREND_TURN))
+    if turn:
+        text += f' · 마지막 하루는 {last:+.0f}% {"내림" if d == "up" else "오름"}'
+    elif d == 'flat' and last is not None and abs(last) >= TREND_TURN:
+        text += f' · 마지막 하루 {last:+.0f}%'
+    return {'dir': d, 'turn': turn, 'last': last, 'text': text, 'style': style}
+
+
 def week_points(row) -> list:
     """poe.ninja's 7-day sparkline as relative points (1.0 = a week ago)."""
     return [1 + x / 100 for x in row.get('spark') or []]
@@ -607,7 +634,8 @@ def card(row: dict) -> dict:
     lines = {'name': row.get('ko') or t.get('ko') or row['en'], 'en': row['en'],
              'kind': t.get('kind') or CAT_KO.get(row['cat'], ''), 'ex': a, 'dv': b,
              'stock': (f'{row.get("stock_kind", "거래량")} {st:,}' if isinstance(st, int) else ''),
-             'effect': _no_stat_ids(t.get('effect') or []), 'use': t.get('use') or '', 'image': row.get('image', '')}
+             'effect': _no_stat_ids(t.get('effect') or []), 'use': t.get('use') or '', 'image': row.get('image', ''),
+             'trend': trend(row.get('week'), row.get('spark'))}
     if row['cat'] == 'unique':
         base = row.get('base') or ''
         lines['kind'] = (datastore.ko_name(base) if base else '') or '고유 아이템'

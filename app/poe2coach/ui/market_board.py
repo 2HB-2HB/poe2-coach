@@ -993,6 +993,10 @@ class MarketBoard(tk.Frame):
         tk.Label(pr, text=f'{d["dv"]} 디바인', bg='#121a29', fg=COLORS['fg'], font=FONT_B, anchor='e').pack(anchor='e')
         if d['stock']:
             tk.Label(pr, text=d['stock'], bg='#121a29', fg=COLORS['dim'], font=FONT, anchor='e').pack(anchor='e')
+        tr = d.get('trend')
+        if tr:                                       # 시세 흐름 in words, under the price
+            tk.Label(pr, text=tr['text'], bg='#121a29', font=FONT_B, anchor='e',
+                     fg={'up': COLORS['good'], 'down': COLORS['bad']}.get(tr['style'], COLORS['dim'])).pack(anchor='e')
         for title, body in (('효과', '\n'.join(d['effect'])), ('사용 방법', d['use'])):
             if not body:
                 continue

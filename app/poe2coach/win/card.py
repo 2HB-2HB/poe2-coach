@@ -287,7 +287,7 @@ class Card:
                          font=f(13, 'bold')).pack(side='left', padx=(4, 0))
             sub = val.get('sub', '')
             if val.get('change') is not None:
-                sub += ('  ·  ' if sub else '') + '7일 변화'
+                sub += ('  ·  ' if sub else '') + (val.get('trend') or '7일 변화')
             rel = val.get('rel')
             tk.Label(box, text=sub, bg=VPANEL, fg=REL_COL.get(rel, VC['sub']), font=f(13),
                      wraplength=card_w - 4 * px).pack(pady=(0, int(2 * scale)))
