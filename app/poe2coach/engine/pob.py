@@ -156,10 +156,19 @@ class Engine:
             raise err
         return result
 
+    BATCH = 25
+
     def evaluate(self, xmls: list[bytes]) -> list[dict]:
         """Stats for each build XML (same order). Each entry: {'skill','stats'} or {'error'}."""
         if not xmls:
             return []
+        if len(xmls) > self.BATCH:
+            # one bridge run with ~100 builds came back as a bare read failure (2.8.6 next-point test); runs of
+            # 25 work, so big lists go in pieces (same results, same order)
+            out = []
+            for i in range(0, len(xmls), self.BATCH):
+                out += self.evaluate(xmls[i:i + self.BATCH])
+            return out
         xmls = [self.prepare(x) for x in xmls]
         parts = [b'eval\n', f'{len(xmls)}\n'.encode()]
         for x in xmls:

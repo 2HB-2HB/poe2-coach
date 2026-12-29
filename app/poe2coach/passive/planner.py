@@ -125,6 +125,54 @@ def full_nodes(tree, build_nodes, normal_nodes):
     return out
 
 
+def frontier(tree, cls, nodes, limit=None) -> list:
+    """Every tree node one point away from these nodes (adjacent to the part joined to the class start), not
+    taken yet: the choices for the NEXT single passive point (user list 2026-12-29 #3). Sorted by key."""
+    start = tree.start_of(cls)
+    walls = set(tree.starts.values())
+    have = tree.reachable_allocated(cls, nodes)
+    out = set()
+    for n in have:
+        for m in tree.adj.get(n, ()):
+            if m not in have and m not in walls and m != start and m in tree.normal and m in tree.nodes:
+                out.add(m)
+    return sorted(out, key=lambda k: int(k) if str(k).isdigit() else 0)[:limit]   # limit None = all
+
+
+def same_effect(tree, keys) -> dict:
+    """{representative key: [keys with exactly the same stat lines]}: one PoB2 run answers for all of them
+    (159 neighbours of a level-90 tree are ~100 different effects)."""
+    out, by = {}, {}
+    for k in keys:
+        sig = tuple(tree.nodes[k].stats) if k in tree.nodes else (k,)
+        if not sig:
+            sig = ('<empty>', bool(tree.nodes[k].socket))
+        rep = by.setdefault(sig, k)
+        out.setdefault(rep, []).append(k)
+    return out
+
+
+def best_single(results, keys) -> dict:
+    """results = engine rows for [base] + one per key. {'rows': [(key, dps%, ehp%)], 'dps': key|None,
+    'ehp': key|None}; a best is only named when it really adds something (> 0.05%)."""
+    out = {'rows': [], 'dps': None, 'ehp': None}
+    if not results or results[0].get('error'):
+        return out
+    base = results[0].get('stats') or {}
+    for k, r in zip(keys, results[1:]):
+        if not r or r.get('error'):
+            continue
+        s = r.get('stats') or {}
+        out['rows'].append((k, pct(s.get('CombinedDPS'), base.get('CombinedDPS')),
+                            pct(s.get('TotalEHP'), base.get('TotalEHP'))))
+    for what, i in (('dps', 1), ('ehp', 2)):
+        got = [r for r in out['rows'] if r[i] is not None and r[i] > 0.05]
+        if got:
+            out[what] = max(got, key=lambda r: r[i])[0]
+    out['rows'].sort(key=lambda r: -(r[1] or 0))
+    return out
+
+
 def candidates(tree, cls, plan, max_cost=6, limit=24):
     """Notables / keystones not taken yet, nearest first: [(key, path)]. One BFS from the plan."""
     start = tree.start_of(cls)

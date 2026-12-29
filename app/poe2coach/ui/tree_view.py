@@ -11,7 +11,7 @@ from .. import my_tree_store
 from ..passive import planner as tplan
 from . import tree_art as tart
 from . import tree_raster as traster
-from .common import px, TextBox, button, run_bg, side_panel, FONT, FONT_B, place_tip, pointer_left, tree_search_box, tree_note, next_hit
+from .common import COLORS, px, TextBox, button, run_bg, side_panel, FONT, FONT_B, place_tip, pointer_left, tree_search_box, tree_note, next_hit
 
 BG = '#141820'
 C_REAL = '#f2cf5b'        # taken in game (and still in the plan): bright yellow like the website
@@ -213,6 +213,11 @@ class TreeWindow:
             button(v, txt, cmd, width=0).grid(row=0, column=i, sticky='ew', padx=(0 if i == 0 else 4, 0))
             v.columnconfigure(i, weight=1, uniform='viewbtn')
         button(side, 'PoB2로 계산: 지금 트리 vs 계획', self.compare).pack(fill='x', pady=2)
+        self.next_btn = button(side, '🎯 다음 한 점 (PoB2로 바로 옆 노드 전부)', self.next_point)
+        self.next_btn.pack(fill='x', pady=2)
+        self.next_var = tk.StringVar(value='')
+        self.next_lb = ttk.Label(side, textvariable=self.next_var, font=FONT_B, foreground=COLORS['gold'],
+                                 wraplength=px(290))
         button(side, '다음 노드 추천 (PoB2, 점당 딜)', self.recommend).pack(fill='x', pady=2)
         button(side, '계획을 게임 화살표로', self.to_overlay).pack(fill='x', pady=2)
         button(side, '계획 = 내 트리로 되돌리기', self.reset_plan).pack(fill='x', pady=2)
@@ -1420,6 +1425,92 @@ class TreeWindow:
             o.line(self._input_note(), 'dim')
         run_bg(self.win, lambda: eng.evaluate(xmls), done, state=self.state,
                busy=f'PoB2로 다음 노드 {len(cands)}개 계산 중...')
+
+    def next_point(self):
+        """다음 노드 추천 (user list 2026-12-29 #3): every node one point from MY tree (else the plan), each
+        calculated with PoB2; the best for damage and the best for survival are ringed on the tree."""
+        if not self._engine_ready():
+            return
+        t = self.t
+        base = set(self.real) if self.real else set(self.plan)
+        keys = tplan.frontier(t, self.cls, base)
+        if not keys:
+            self.out.clear()
+            self.out.line('바로 옆에 찍을 수 있는 노드가 없어요.', 'dim')
+            return
+        groups = tplan.same_effect(t, keys)
+        reps = list(groups)
+        try:
+            xmls = [self._xml(base)] + [self._xml(base | {k}) for k in reps]
+        except ValueError as exc:
+            messagebox.showwarning('트리 계산', str(exc), parent=self.win)
+            return
+        eng = self.state.engine()
+
+        def done(res):
+            best = tplan.best_single(res, reps)
+            self.c.delete('nextpt')
+            o = self.out
+            o.clear()
+            if not best['rows']:
+                o.line('계산 실패: ' + str((res[0] if res else {}).get('error') or '결과 없음'), 'warn')
+                return
+            o.line(f'지금 트리에서 1점으로 닿는 노드 {len(keys)}개 (효과가 다른 것 {len(reps)}가지)를 PoB2로 하나씩 '
+                   '계산했어요.', 'dim')
+            rings = []
+            for what, col, word in (('dps', COLORS['gold'], '딜'), ('ehp', COLORS['good'], '생존')):
+                k = best[what]
+                if k is None:
+                    o.line(f'{word}: 1점으로 늘어나는 노드가 없어요 (계산상 0%)', 'dim')
+                    continue
+                row = next(r for r in best['rows'] if r[0] == k)
+                more = len(groups.get(k, [])) - 1
+                o.line(f'{word}에 제일: {t.nodes[k].label or k} · 딜 {row[1] or 0:+.2f}% · EHP {row[2] or 0:+.2f}%'
+                       + (f' (같은 효과 노드 {more}개 더)' if more > 0 else ''), 'gold' if what == 'dps' else 'good')
+                rings += [(x, col, word) for x in groups.get(k, [k])]
+            self.ranked = [((t.nodes[x].label or x, 1, d, e, x), [x]) for k, d, e in best['rows'] for x in groups[k]]
+            self.rank_lb.delete(0, 'end')
+            for (label, _c, d, e, _k), _p in self.ranked:
+                self.rank_lb.insert('end', f'{label} (1점): 딜 {d or 0:+.2f}% · EHP {e or 0:+.2f}%')
+            o.line('목록은 딜 순서예요. 두 번 클릭하면 계획에 넣어요.', 'dim')
+            o.line(self._input_note(), 'dim')
+            heads = []
+            for what, word in (('dps', '딜'), ('ehp', '생존')):
+                k = best[what]
+                if k is not None:
+                    row = next(r for r in best['rows'] if r[0] == k)
+                    heads.append(f'{word}: {t.nodes[k].label or k} {row[1 if what == "dps" else 2]:+.2f}%')
+            self.next_var.set('🎯 ' + (' · '.join(heads) or '1점으로 늘어나는 노드 없음'))
+            if not self.next_lb.winfo_manager():
+                self.next_lb.pack(anchor='w', pady=(0, 4), after=self.next_btn)
+            self._focus_keys([k for k in (best['dps'], best['ehp']) if k in self.items])   # the evaluated ones
+            for k, col, word in rings:                  # drawn after the zoom so they keep their size
+                if k not in self.items:
+                    continue
+                x0, y0, x1, y1 = self._box(k)
+                pad = 9
+                self.c.create_oval(x0 - pad, y0 - pad, x1 + pad, y1 + pad, outline=col, width=4, tags=('nextpt',))
+                self.c.create_text((x0 + x1) / 2, y0 - pad - 4, text=word, fill=col, font=FONT_B, anchor='s',
+                                   tags=('nextpt',))
+        run_bg(self.win, lambda: eng.evaluate(xmls), done, state=self.state,
+               busy=f'PoB2로 바로 옆 노드 {len(keys)}개 ({len(reps)}가지 효과) 계산 중...')
+
+    def _focus_keys(self, keys):
+        """Zoom so these nodes sit in the middle with some tree around them (the next-point rings)."""
+        t, c = self.t, self.c
+        keys = [k for k in keys if k in t.nodes]
+        if not keys:
+            return
+        w, h = max(200, c.winfo_width()), max(200, c.winfo_height())
+        xs = [t.nodes[k].x for k in keys]
+        ys = [t.nodes[k].y for k in keys]
+        span = max(max(xs) - min(xs), max(ys) - min(ys), 2200) * 1.4
+        self.zoom((min(w, h) / span) / self.scale, 0, 0)
+        cx, cy = (min(xs) + max(xs)) / 2 * self.scale, (min(ys) + max(ys)) / 2 * self.scale
+        bx, by = self._origin()
+        c.move('all', w / 2 - (cx + bx), h / 2 - (cy + by))
+        self._render()
+        self._apply_art()
 
     def take_ranked(self):
         sel = self.rank_lb.curselection()
