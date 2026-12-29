@@ -2420,6 +2420,14 @@ def craft_card_rows(plan, a, key='F7'):
         rows.append((a['why'], 'body'))
     if a['left']:
         rows.append(('남은 목표: ' + ', '.join(a['left'][:4]), 'dim'))
+    try:
+        from ..craft import coach as _cc
+        cv = _cc.craft_vs_buy(plan)
+        dc = _cc.divine_chaos()
+        if cv['avg'] is not None and dc and cv['p'] != 1.0:
+            rows.append((f'제작 비용: 보통 {cv["avg"] / dc:.1f} div · 운 나쁘면 {cv["bad"] / dc:.1f} div (다음 1줄)', 'dim'))
+    except Exception:                                # noqa: BLE001 - a cost line must never break the card
+        pass
     caps = getattr(plan, 'level_caps', None) or []
     if caps:                                   # base level: the wanted tier can't roll at this item level
         from ..craft import coach as _coach

@@ -114,6 +114,15 @@ class CraftPage(ttk.Frame):
         self.other_btn = button(r, '다른 아이템', self._new_input)
         self.other_btn.pack(side='left', padx=4)
         button(r, '거래소에서 비슷한 매물', self.buy_similar).pack(side='left', padx=4)
+        bf = tk.Frame(r, bg=COLORS['bg'])          # 제작 vs 구매: the asking price the player saw (per base)
+        tk.Label(bf, text='매물 값', bg=COLORS['bg'], fg=COLORS['dim'], font=FONT).pack(side='left')
+        self.buy_price = tk.StringVar()
+        self.buy_entry = ttk.Entry(bf, textvariable=self.buy_price, width=6)
+        self.buy_entry.pack(side='left', padx=2)
+        tk.Label(bf, text='div', bg=COLORS['bg'], fg=COLORS['dim'], font=FONT).pack(side='left')
+        self.buy_entry.bind('<Return>', lambda _e: self._buy_changed())
+        self.buy_entry.bind('<FocusOut>', lambda _e: self._buy_changed())
+        bf.pack(side='left', padx=4)
         button(r, '🧪 이 아이템으로 연습', self.practice_this).pack(side='left', padx=4)
         self.owned_btn = button(r, '가진 징조·재료 ▾', self.edit_owned)    # not shown (user: not needed); kept
         self.owned_panel = None                                                  # for old settings / tests
@@ -552,6 +561,7 @@ class CraftPage(ttk.Frame):
             rows = (saved or {}).get('targets', [])
             self.chosen = {(r[0], r[1]): r[2] for r in rows}
             self.optional = {(r[0], r[1]) for r in rows if len(r) > 3 and r[3] == 'optional'}
+            self.buy_price.set(str((saved or {}).get('buy_div') or ''))
         self.fill_targets()
         self._show_item_card(item, b)
         if auto_advise or not self.chosen:
@@ -949,10 +959,28 @@ class CraftPage(ttk.Frame):
         data = _load_saved(kind)
         data[self.item.base] = {'targets': [[g, s, t] + (['optional'] if (g, s) in self.optional else [])
                                             for (g, s), t in self.chosen.items()]}
+        if self.buy_div() is not None:
+            data[self.item.base]['buy_div'] = self.buy_div()
         try:
             _targets_file(kind).write_text(json.dumps(data, ensure_ascii=False), encoding='utf-8')
         except OSError:
             pass
+
+    def buy_div(self):
+        """The asking price typed in 매물 값 (divine), None when empty or not a number."""
+        try:
+            v = float((self.buy_price.get() or '').replace(',', '.').strip())
+        except ValueError:
+            return None
+        return v if v > 0 else None
+
+    def _buy_changed(self):
+        if getattr(self, '_buy_seen', None) == self.buy_div():
+            return
+        self._buy_seen = self.buy_div()
+        self.save_targets()
+        if self.item and self.chosen:
+            self.advise()
 
     def buy_similar(self):
         """Open the official trade site for finished items of this base with the chosen mods (prices = asking)."""
@@ -1527,9 +1555,15 @@ class CraftPage(ttk.Frame):
         self._section('아이템 상태', lambda: self.show_item(state, clear=False))
         for p in state.problems[:2]:
             o.line('! ' + p, 'warn')
-        stop = coach.stop_check(plan)
+        stop = coach.stop_check(plan, self.buy_div())
         if stop:
+            bars = coach.cost_bars(plan, self.buy_div())
+
             def w_stop():
+                for label, bar, val, style in bars:      # 제작 vs 구매 at a glance, numbers below
+                    o.write(f'  {label:<6}', 'bold')
+                    o.write(bar + ' ', style)
+                    o.line(val, 'dim')
                 for name, text, style in stop:
                     o.write(f'  {name}: ', 'bold')
                     o.line(text, style)

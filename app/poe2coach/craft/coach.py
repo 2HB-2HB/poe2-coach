@@ -1648,6 +1648,23 @@ def material_cost(keys) -> tuple:
     return (total if rows else None), rows, note
 
 
+def option_cost(o) -> tuple:
+    """material_cost for an option; the generic 'essence' key is priced by the essence the option names."""
+    keys = list(o.keys or ())
+    if 'essence' not in keys:
+        return material_cost(keys)
+    try:
+        ess = {e.get('kr'): e for e in (datastore.load('recipes.json').get('essences') or {}).values()}
+    except (OSError, ValueError):
+        ess = {}
+    hit = next((ess[u] for u in (o.uses or ()) if u in ess), None)
+    total, rows, note = material_cost([k for k in keys if k != 'essence'])
+    price = hit.get('price_chaos') if hit else None
+    rows = [((hit or {}).get('kr') or '에센스', price)] + rows
+    total = None if price is None or (total is None and len(rows) > 1) else price + (total or 0)
+    return total, rows, note
+
+
 def _ko_key(k: str) -> str:
     try:
         return _omen(k)['ko']
@@ -1658,7 +1675,7 @@ def _ko_key(k: str) -> str:
             return k
 
 
-def stop_check(plan: Plan) -> list:
+def stop_check(plan: Plan, buy_div=None) -> list:
     """'여기서 멈출까?': [(choice, text, style)] for equip now / keep crafting / buy finished.
     Gains and losses of the next step are shown as they are; with unknown weights no %/expected cost is made up."""
     st = plan.state
@@ -1685,7 +1702,7 @@ def stop_check(plan: Plan) -> list:
                 else '잃을 수 있는 것: 이미 있는 원하는 속성은 안 지워져요')
         if best.penalty and best.penalty >= 1:
             loss += ' · 마지막 빈 칸이 원하지 않는 속성으로 막힐 수 있어요'
-        total, mats, note = material_cost(best.keys)
+        total, mats, note = option_cost(best)
         cost = ''
         if mats:
             parts = [f'{name} {p:g}c' if p is not None else f'{name} (가격 모름)' for name, p in mats]
@@ -1698,9 +1715,94 @@ def stop_check(plan: Plan) -> list:
                 tail = ' · 가격 미확인'
             cost = ('1회 재료비(재시도·남은 단계 비용 제외): ' + ', '.join(parts) + tail + f' ({note})')
         rows.append(('계속 제작', f'{best.title} · {gain} · {loss}' + (f' · {cost}' if cost else ''), 'gold'))
-    rows.append(('완제품 사기', '같은 리그 거래소에서 비슷한 매물 호가를 따로 확인해요 (아래 "거래소에서 비슷한 매물 보기"). '
-                 '위 재료비는 한 번 쓰는 값이라, 몇 번 더 해야 하는지 모르면 사는 게 나은지 단정하지 않아요.', 'blue'))
+    cv = craft_vs_buy(plan, buy_div)
+    rows += cv['rows']
     return rows
+
+
+def cost_bars(plan: Plan, buy_div=None, width=20) -> list:
+    """[(label, bar, value text, style)] comparing crafting (average / unlucky) with the asking price, in divine.
+    Empty unless the craft side is known (verified odds and prices) and at least one other bar exists."""
+    cv = craft_vs_buy(plan, buy_div)
+    dc = divine_chaos()
+    if cv['avg'] is None or not dc:
+        return []
+    vals = ([('제작 확정', cv['avg'] / dc, 'good')] if cv['p'] == 1.0 else
+            [('제작 보통', cv['avg'] / dc, 'good'), ('운 나쁘면', cv['bad'] / dc, 'warn')])
+    if buy_div:
+        vals.append(('매물', float(buy_div), 'blue'))
+    top = max(v for _l, v, _s in vals) or 1
+    return [(lab, '█' * max(1, round(v / top * width)), f'{v:.1f} div' if v >= 0.1 else f'{v * dc:g} 카오스', st)
+            for lab, v, st in vals]
+
+
+UNLUCKY = 0.9          # "운 나쁘면" = the try count that 9 out of 10 players finish within
+
+
+def divine_chaos():
+    """Chaos per divine from the same price snapshot as the materials (None = unknown)."""
+    try:
+        return (datastore.load('recipes.json').get('glossary') or {}).get('divine', {}).get('price_chaos')
+    except (OSError, ValueError):
+        return None
+
+
+def craft_vs_buy(plan: Plan, buy_div=None) -> dict:
+    """제작 vs 구매 (user list 2026-12-29 #4): cost of the NEXT wanted line by crafting, average and unlucky, next to
+    the asking price the player saw. Tries come only from verified odds (real weights); otherwise they stay 미확인
+    and no range is made up. Only this one step is costed, never the whole craft."""
+    out = {'per_try': None, 'p': None, 'avg': None, 'bad': None, 'n_avg': None, 'n_bad': None, 'rows': []}
+    st, best = plan.state, plan.best
+    dc = divine_chaos()
+    rows = out['rows']
+
+    def div(c):
+        return f'{c / dc:.1f} div' if dc and c / dc >= 0.1 else f'{c:g} 카오스'
+
+    buy = float(buy_div) if buy_div not in (None, '') else None
+    if not best or plan.verdict in ('완성', '중단', '베이스 교체', '희귀 재화 필요'):
+        if plan.verdict != '완성':
+            rows.append(('완제품 사기', f'매물 호가 {buy:g} div (내가 본 값)' if buy is not None else
+                         '"거래소에서 비슷한 매물"로 호가를 보고 매물 값 칸에 적어 두면 여기서 같이 보여요.', 'blue'))
+        return out
+    total, _mats, _note = option_cost(best)
+    out['per_try'] = total
+    p = best.p_progress if verified_odds(best) else None
+    left = len(st.missing())
+    scope = f'남은 목표 {left}개 중 다음 1줄만' if left > 1 else '마지막 목표 1줄'
+    if p and p >= 0.995:
+        out.update(p=1.0, n_avg=1, n_bad=1)
+    elif p and p > 0:
+        import math
+        out.update(p=p, n_avg=1 / p, n_bad=math.ceil(math.log(1 - UNLUCKY) / math.log(1 - p)))
+    if total is not None and out['p'] == 1.0:
+        out['avg'] = out['bad'] = total
+        rows.append(('제작 비용', f'{scope}: 확정 1번 = {div(total)} (재료값 12/16 시세)', 'gold'))
+    elif total is not None and out['n_avg']:
+        out['avg'], out['bad'] = total * out['n_avg'], total * out['n_bad']
+        txt = (f'{scope}: 보통 약 {out["n_avg"]:.0f}번 = {div(out["avg"])}, 운 나쁘면(10명 중 9명이 끝나는 선) '
+               f'{out["n_bad"]}번 = {div(out["bad"])}')
+        if best.p_loss:
+            txt += f' · 매번 {best.p_loss * 100:.0f}% 확률로 있던 줄을 잃어요 (되살리는 비용은 빠짐)'
+        rows.append(('제작 비용', txt + ' · 재료값 12/16 시세, 확률은 poe2db 가중치 추정', 'gold'))
+    elif total is not None:
+        rows.append(('제작 비용', f'{scope}: 1번에 {div(total)} · 몇 번 해야 할지는 미확인 (붙는 확률이 공개 안 됨)', 'dim'))
+    else:
+        rows.append(('제작 비용', f'{scope}: 미확인 (재료 가격 또는 확률을 몰라요)', 'dim'))
+    if buy is None:
+        rows.append(('완제품 사기', '"거래소에서 비슷한 매물"로 호가를 보고 매물 값 칸에 적으면 여기서 나란히 비교해요.', 'blue'))
+        return out
+    buy_c = buy * dc if dc else None
+    if out['avg'] is None or buy_c is None:
+        rows.append(('완제품 사기', f'매물 호가 {buy:g} div · 제작 쪽 비용을 몰라서 어느 쪽이 싼지는 단정 안 해요', 'blue'))
+    elif buy_c <= out['avg']:
+        rows.append(('완제품 사기', f'매물 호가 {buy:g} div ≤ 제작 보통 비용: 사는 게 싸요 (남은 단계까지 생각하면 더)', 'good'))
+    elif buy_c <= out['bad']:
+        rows.append(('완제품 사기', f'매물 호가 {buy:g} div: 제작이 보통은 싸지만 운 나쁘면 더 비싸요', 'warn'))
+    else:
+        rows.append(('완제품 사기', f'매물 호가 {buy:g} div > 운 나쁜 제작 비용: 이 줄은 제작이 싸요'
+                     + (f' (남은 목표 {left - 1}개는 따로)' if left > 1 else ''), 'gold'))
+    return out
 
 
 def expected_tries(p: float):
