@@ -139,6 +139,16 @@ def frontier(tree, cls, nodes, limit=None) -> list:
     return sorted(out, key=lambda k: int(k) if str(k).isdigit() else 0)[:limit]   # limit None = all
 
 
+def has_socketed_jewels(xml) -> bool:
+    """Does the build put a jewel in a tree socket? Radius jewels can change nodes near them, so two nodes with
+    the same text may then differ (review eb79b97): each is calculated on its own."""
+    import re
+    if not xml:
+        return False
+    text = xml.decode('utf-8', 'replace') if isinstance(xml, bytes) else str(xml)
+    return any(m != '0' for m in re.findall(r'<Socket\b[^>]*\bitemId="(\d+)"', text))
+
+
 def same_effect(tree, keys) -> dict:
     """{representative key: [keys with exactly the same stat lines]}: one PoB2 run answers for all of them
     (159 neighbours of a level-90 tree are ~100 different effects)."""
@@ -155,7 +165,7 @@ def same_effect(tree, keys) -> dict:
 def best_single(results, keys) -> dict:
     """results = engine rows for [base] + one per key. {'rows': [(key, dps%, ehp%)], 'dps': key|None,
     'ehp': key|None}; a best is only named when it really adds something (> 0.05%)."""
-    out = {'rows': [], 'dps': None, 'ehp': None}
+    out = {'rows': [], 'dps': None, 'ehp': None, 'valid': {'dps': 0, 'ehp': 0}}
     if not results or results[0].get('error'):
         return out
     base = results[0].get('stats') or {}
@@ -166,6 +176,7 @@ def best_single(results, keys) -> dict:
         out['rows'].append((k, pct(s.get('CombinedDPS'), base.get('CombinedDPS')),
                             pct(s.get('TotalEHP'), base.get('TotalEHP'))))
     for what, i in (('dps', 1), ('ehp', 2)):
+        out['valid'][what] = sum(1 for r in out['rows'] if r[i] is not None)   # measured on this axis
         got = [r for r in out['rows'] if r[i] is not None and r[i] > 0.05]
         if got:
             out[what] = max(got, key=lambda r: r[i])[0]

@@ -21,6 +21,11 @@ C_GUIDE = '#4f7a55'       # in the guide build, not taken
 C_OFF = '#2a313c'
 C_OFF_LINE = '#2c333e'
 C_HI = '#ffffff'
+
+
+def _pct(v) -> str:
+    """A change in %, or '-' when it was not calculated (never a made-up 0%)."""
+    return '-' if v is None else f'{v:+.2f}%'
 # nodes nobody took, by kind (dim, like the game's unlit tree)
 C_OFF_NOTABLE = '#6b5a35'
 C_OFF_KEYSTONE = '#7a4636'
@@ -1426,9 +1431,23 @@ class TreeWindow:
         run_bg(self.win, lambda: eng.evaluate(xmls), done, state=self.state,
                busy=f'PoB2로 다음 노드 {len(cands)}개 계산 중...')
 
+    def _clear_next(self, why=''):
+        """Forget the last next-point answer (rings, list, label) so a failed or new run never leaves an old,
+        clickable recommendation behind (review eb79b97)."""
+        self._next_req = getattr(self, '_next_req', 0) + 1
+        self.c.delete('nextpt')
+        self.ranked = []
+        self.rank_lb.delete(0, 'end')
+        self.next_var.set(why)
+        if why and not self.next_lb.winfo_manager():
+            self.next_lb.pack(anchor='w', pady=(0, 4), after=self.next_btn)
+        elif not why and self.next_lb.winfo_manager():
+            self.next_lb.pack_forget()
+
     def next_point(self):
         """다음 노드 추천 (user list 2026-12-29 #3): every node one point from MY tree (else the plan), each
         calculated with PoB2; the best for damage and the best for survival are ringed on the tree."""
+        self._clear_next()
         if not self._engine_ready():
             return
         t = self.t
@@ -1438,48 +1457,68 @@ class TreeWindow:
             self.out.clear()
             self.out.line('바로 옆에 찍을 수 있는 노드가 없어요.', 'dim')
             return
-        groups = tplan.same_effect(t, keys)
+        # nodes with the same text are the same effect, unless a socketed jewel may change nodes in its radius
+        groups = ({k: [k] for k in keys} if tplan.has_socketed_jewels(self.state.build_xml)
+                  else tplan.same_effect(t, keys))
         reps = list(groups)
         try:
             xmls = [self._xml(base)] + [self._xml(base | {k}) for k in reps]
         except ValueError as exc:
+            self._clear_next('🎯 계산 못 함 (빌드 만들기 실패)')
             messagebox.showwarning('트리 계산', str(exc), parent=self.win)
             return
         eng = self.state.engine()
+        req = self._next_req
+        want = (frozenset(base), self.cls, id(self.state.build_xml))
+
+        def stale():
+            now = (frozenset(set(self.real) if self.real else set(self.plan)), self.cls, id(self.state.build_xml))
+            return req != self._next_req or now != want
+
+        def fail(msg):
+            if req == self._next_req:
+                self._clear_next('🎯 계산 실패 (추천 없음)')
+                self.out.clear()
+                self.out.line('계산 실패: ' + str(msg)[:200], 'warn')
 
         def done(res):
+            if stale():                    # the tree or build changed while PoB2 ran: this answer is not for it
+                return
             best = tplan.best_single(res, reps)
-            self.c.delete('nextpt')
             o = self.out
             o.clear()
             if not best['rows']:
+                self._clear_next('🎯 계산 실패 (추천 없음)')
                 o.line('계산 실패: ' + str((res[0] if res else {}).get('error') or '결과 없음'), 'warn')
                 return
-            o.line(f'지금 트리에서 1점으로 닿는 노드 {len(keys)}개 (효과가 다른 것 {len(reps)}가지)를 PoB2로 하나씩 '
-                   '계산했어요.', 'dim')
-            rings = []
+            n_ok = {'dps': best['valid']['dps'], 'ehp': best['valid']['ehp']}
+            failed = len(reps) - len(best['rows'])
+            o.line(f'1점으로 닿는 노드 {len(keys)}개 · 효과가 다른 것 {len(reps)}가지를 PoB2로 계산했어요. '
+                   f'딜 계산 {n_ok["dps"]}가지 · 생존 계산 {n_ok["ehp"]}가지'
+                   + (f' · 실패 {failed}가지 (목록에서 빠짐)' if failed else ''), 'dim')
+            rings, heads = [], []
             for what, col, word in (('dps', COLORS['gold'], '딜'), ('ehp', COLORS['good'], '생존')):
                 k = best[what]
+                if not n_ok[what]:
+                    o.line(f'{word}: 계산된 값이 없어요 (확인 필요)', 'warn')
+                    continue
                 if k is None:
-                    o.line(f'{word}: 1점으로 늘어나는 노드가 없어요 (계산상 0%)', 'dim')
+                    o.line(f'{word}: 계산된 {n_ok[what]}가지 중 1점으로 늘어나는 노드가 없어요', 'dim')
                     continue
                 row = next(r for r in best['rows'] if r[0] == k)
                 more = len(groups.get(k, [])) - 1
-                o.line(f'{word}에 제일: {t.nodes[k].label or k} · 딜 {row[1] or 0:+.2f}% · EHP {row[2] or 0:+.2f}%'
-                       + (f' (같은 효과 노드 {more}개 더)' if more > 0 else ''), 'gold' if what == 'dps' else 'good')
+                o.line(f'{word}에 제일: {t.nodes[k].label or k} · 딜 {_pct(row[1])} · EHP {_pct(row[2])}'
+                       + (f' (같은 효과 노드 {more}개 더)' if more > 0 else '')
+                       + (f' · 계산된 {n_ok[what]}가지 중' if n_ok[what] < len(reps) else ''),
+                       'gold' if what == 'dps' else 'good')
+                heads.append(f'{word}: {t.nodes[k].label or k} {_pct(row[1 if what == "dps" else 2])}')
                 rings += [(x, col, word) for x in groups.get(k, [k])]
             self.ranked = [((t.nodes[x].label or x, 1, d, e, x), [x]) for k, d, e in best['rows'] for x in groups[k]]
             self.rank_lb.delete(0, 'end')
             for (label, _c, d, e, _k), _p in self.ranked:
-                self.rank_lb.insert('end', f'{label} (1점): 딜 {d or 0:+.2f}% · EHP {e or 0:+.2f}%')
-            o.line('목록은 딜 순서예요. 두 번 클릭하면 계획에 넣어요.', 'dim')
-            o.line(self._input_note(), 'dim')
-            heads = []
-            for what, word in (('dps', '딜'), ('ehp', '생존')):
-                k = best[what]
-                if k is not None:
-                    row = next(r for r in best['rows'] if r[0] == k)
-                    heads.append(f'{word}: {t.nodes[k].label or k} {row[1 if what == "dps" else 2]:+.2f}%')
+                self.rank_lb.insert('end', f'{label} (1점): 딜 {_pct(d)} · EHP {_pct(e)}')
+            o.line('목록은 딜 순서예요 (- = 계산 못 함). 두 번 클릭하면 계획에 넣어요.', 'dim')
+            o.line(self._input_note() + ' · 젬·스킬 설정: 불러온 빌드 것', 'dim')
             self.next_var.set('🎯 ' + (' · '.join(heads) or '1점으로 늘어나는 노드 없음'))
             if not self.next_lb.winfo_manager():
                 self.next_lb.pack(anchor='w', pady=(0, 4), after=self.next_btn)
@@ -1492,7 +1531,7 @@ class TreeWindow:
                 self.c.create_oval(x0 - pad, y0 - pad, x1 + pad, y1 + pad, outline=col, width=4, tags=('nextpt',))
                 self.c.create_text((x0 + x1) / 2, y0 - pad - 4, text=word, fill=col, font=FONT_B, anchor='s',
                                    tags=('nextpt',))
-        run_bg(self.win, lambda: eng.evaluate(xmls), done, state=self.state,
+        run_bg(self.win, lambda: eng.evaluate(xmls), done, state=self.state, fail=fail,
                busy=f'PoB2로 바로 옆 노드 {len(keys)}개 ({len(reps)}가지 효과) 계산 중...')
 
     def _focus_keys(self, keys):

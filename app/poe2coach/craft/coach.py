@@ -1624,6 +1624,23 @@ def rare_reason(keys) -> str:
 
 BUNDLED_PRICE_DATE = '12/16'
 _LIVE = {'sig': None, 'table': {}, 'divine': None, 'at': 0}
+PRICE = {'league': None}
+
+
+def set_price_league(league):
+    """The league whose saved prices the craft costs use (the 시세 tab's own league setting)."""
+    if league != PRICE['league']:
+        PRICE['league'] = league
+        _LIVE['sig'] = None
+
+
+def _league_files(d, league):
+    """market_cache files of THIS league only (board names them '<league>_<kind>' with non-alnum -> '_'); another
+    league's newer copy must never price this one (review eb79b97)."""
+    if not league:
+        return []
+    pre = ''.join(c if c.isalnum() else '_' for c in league) + '_'
+    return [f for f in sorted(d.glob('*.json')) if f.stem.startswith(pre) and '_' not in f.stem[len(pre):]]
 
 
 def live_prices() -> dict:
@@ -1634,8 +1651,8 @@ def live_prices() -> dict:
     from .. import paths
     try:
         d = paths.user_dir() / 'market_cache'
-        files = sorted(d.glob('*.json')) if d.is_dir() else []
-        sig = tuple((f.name, os.path.getmtime(f)) for f in files)
+        files = _league_files(d, PRICE['league']) if d.is_dir() else []
+        sig = (PRICE['league'],) + tuple((f.name, os.path.getmtime(f)) for f in files)
     except OSError:
         return {}
     if sig == _LIVE['sig']:
@@ -1713,7 +1730,7 @@ def price_note(used) -> str:
     ats = [u for u in used if isinstance(u, (int, float))]
     parts = []
     if ats:
-        parts.append(f'{_date(min(ats))} 시세 (시세 탭에서 받은 값)')
+        parts.append(f'{PRICE["league"]} {_date(min(ats))} 시세 (시세 탭에서 받은 값)')
     if 'bundled' in used:
         parts.append(f'{"일부 " if ats else ""}{BUNDLED_PRICE_DATE} 시세 (코치에 들어 있는 값' +
                      (')' if ats else ', 시세 탭을 열면 최신 값으로 바뀌어요)'))

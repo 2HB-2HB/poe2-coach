@@ -1072,6 +1072,7 @@ class CraftPage(ttk.Frame):
             if pick is not None:
                 self.recipe_pick.current(self.recipe_list.index(pick) + 1)
                 self._recipe_changed(run=False)
+        coach.set_price_league(getattr(self.state.settings, 'league', None))   # craft costs: this league's prices only
         state = coach.analyze(self.item, self.targets(), None)   # owned list dropped: common first, rare apart (💎)
         plan = coach.plan(state)
         r = self._recipe()

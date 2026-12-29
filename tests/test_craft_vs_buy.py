@@ -106,10 +106,32 @@ class LivePrices(unittest.TestCase):
                 'items': [], 'lines': [{'id': 'gex', 'primaryValue': 0.1}]}
         self.f = self.dir / 'Test_Currency.json'
         self.f.write_text(json.dumps({'at': self.at, 'data': data}), encoding='utf-8')
+        # another league, fetched LATER and dearer: must never price the Test league (review eb79b97)
+        other = {'core': {'primary': 'divine', 'rates': {'chaos': 100.0},
+                          'items': [{'id': 'gex', 'name': 'Greater Exalted Orb'}, {'id': 'pex', 'name': 'Perfect Exalted Orb'}]},
+                 'items': [], 'lines': [{'id': 'gex', 'primaryValue': 0.2}, {'id': 'pex', 'primaryValue': 1.0}]}
+        self.g = self.dir / 'Other_League_Currency.json'
+        self.g.write_text(json.dumps({'at': self.at + 3600, 'data': other}), encoding='utf-8')
+        coach.set_price_league('Test')
 
     def tearDown(self):
         self.f.unlink()
+        self.g.unlink()
+        coach.set_price_league(None)
         coach._LIVE['sig'] = None
+
+    def test_other_league_never_mixed_in(self):
+        total, rows, note = coach.material_cost(('greater_exalt', 'perfect_exalt'))
+        self.assertAlmostEqual(rows[0][1], 4.0)                # Test league, not the newer 20c
+        self.assertAlmostEqual(coach.divine_chaos(), 40.0)     # Test league's own rate
+        self.assertIn('일부 12/16', note)                       # perfect exalt only in the other league
+        coach.set_price_league('Other League')
+        total, rows, note = coach.material_cost(('greater_exalt',))
+        self.assertAlmostEqual(total, 20.0)
+        self.assertIn('Other League', note)
+        coach.set_price_league('Nobody')
+        _t, _r, note = coach.material_cost(('greater_exalt',))
+        self.assertIn('12/16 시세 (코치에 들어 있는 값', note)
 
     def test_live_price_and_date_used(self):
         total, rows, note = coach.material_cost(('greater_exalt',))

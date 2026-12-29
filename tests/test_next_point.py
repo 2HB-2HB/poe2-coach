@@ -86,3 +86,101 @@ class EngineBatches(unittest.TestCase):
         self.assertEqual(calls, [25, 25, 10])
         self.assertEqual(len(rows), 60)
         self.assertEqual(rows[25]['stats']['i'], 200)
+
+
+class Window(unittest.TestCase):
+    """Review eb79b97: unmeasured values stay '-', and a failed rerun leaves no old clickable advice."""
+
+    def test_partial_results_and_failed_rerun(self):
+        import os
+        import tempfile
+        from unittest import mock
+        t = load_tree()
+        if not t:
+            self.skipTest('tree data missing')
+        try:
+            import tkinter as tk
+            root = tk.Tk()
+        except Exception:
+            self.skipTest('no display')
+        from poe2coach.ui import tree_view as TV
+        real = set(t.path_to('Ranger', [], t.find('Heavy Buffer')[0].key)[:3])
+
+        class B:
+            class_name = 'Ranger'
+            nodes = sorted(real)
+            weapon_nodes = []
+
+        class Eng:
+            mode = 'partial'
+
+            def evaluate(self, xmls):
+                if self.mode == 'boom':
+                    raise RuntimeError('PoB2 멈춤')
+                rows = [{'stats': {'CombinedDPS': 100, 'TotalEHP': 1000}},
+                        {'stats': {'TotalEHP': 1050}}]                       # DPS not measured
+                return rows + [{'error': 'BUILD'}] * (len(xmls) - 2)
+
+        eng = Eng()
+
+        class S:
+            build = B()
+            build_xml = b'<PathOfBuilding2/>'
+            engine_ok = True
+            gear_put = 0
+
+            def status(self, _t):
+                pass
+
+            def engine(self):
+                return eng
+
+        class Page:
+            read_nodes = set(real)
+            _saved_cls = None
+
+            def winfo_toplevel(self):
+                return root
+
+            def _saved_label(self):
+                pass
+
+        def sync(_root, work, done, fail=None, **_k):
+            try:
+                res = work()
+            except Exception as exc:          # noqa: BLE001
+                return fail(str(exc))
+            done(res)
+        with tempfile.TemporaryDirectory() as tmp, mock.patch.dict(os.environ, {'LOCALAPPDATA': tmp}), \
+                mock.patch.object(TV, 'run_bg', sync):
+            try:
+                w = TV.TreeWindow(Page(), S(), t)
+                w._xml = lambda nodes: b'<x/>'
+                root.update()
+                w.next_point()
+                rows = w.rank_lb.get(0, 'end')
+                self.assertTrue(rows)
+                self.assertIn('딜 - · EHP +5.00%', rows[0])            # unmeasured DPS is '-', never +0%
+                text = w.out.text.get('1.0', 'end')
+                self.assertIn('딜: 계산된 값이 없어요', text)
+                self.assertIn('실패', text)
+                self.assertIn('생존', w.next_var.get())
+                self.assertTrue(w.c.find_withtag('nextpt'))
+                eng.mode = 'boom'
+                w.next_point()
+                self.assertEqual(w.rank_lb.size(), 0)
+                self.assertEqual(w.ranked, [])
+                self.assertFalse(w.c.find_withtag('nextpt'))
+                self.assertIn('실패', w.next_var.get())
+                before = set(w.plan)
+                w.take_ranked()                                       # nothing old left to take
+                self.assertEqual(w.plan, before)
+            finally:
+                root.destroy()
+
+
+class Jewels(unittest.TestCase):
+    def test_socketed_jewel_turns_grouping_off(self):
+        self.assertTrue(P.has_socketed_jewels(b'<Sockets><Socket nodeId="1" itemId="3"/></Sockets>'))
+        self.assertFalse(P.has_socketed_jewels(b'<Sockets><Socket nodeId="1" itemId="0"/></Sockets>'))
+        self.assertFalse(P.has_socketed_jewels(None))
