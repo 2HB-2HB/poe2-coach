@@ -39,7 +39,7 @@ class Code(unittest.TestCase):
         self.assertEqual(pob_code.summary(x).weapon_sets, {'1': ['2'], '2': ['3', '4']})
 
     def test_skill_choice(self):
-        x = pob_code.with_skill_sets(XML, {2: 2, 1: None})
+        x = pob_code.with_skill_sets(XML, {'g:Metadata/Items/Gems/SkillGemSnipe||1': 2, 'g:Metadata/Items/Gems/SkillGemIceShot||1': None})
         g = pob_code.summary(x).groups
         self.assertEqual([x.weapon_set for x in g], [1, 2])               # None = the build's own kept
         sk = ET.fromstring(x).find('Skills/SkillSet').findall('Skill')[1]
@@ -61,12 +61,13 @@ class Store(unittest.TestCase):
 
     def test_skill_choice_store(self):
         with tempfile.TemporaryDirectory() as tmp, mock.patch.dict(os.environ, {'LOCALAPPDATA': tmp}):
-            skill_sets.choose('b1', 1, 2)
-            skill_sets.choose('b1', 3, 1)
-            skill_sets.choose('b2', 1, 1)
-            self.assertEqual(skill_sets.load('b1'), {1: 2, 3: 1})
-            skill_sets.choose('b1', 1, None)
-            self.assertEqual(skill_sets.load('b1'), {3: 1})
+            skill_sets.choose('b1', 'g:Metadata/Items/Gems/SkillGemIceShot||1', 2)
+            skill_sets.choose('b1', 'g:Metadata/Items/Gems/SkillGemSnipe||1', 1)
+            skill_sets.choose('b2', 'g:Metadata/Items/Gems/SkillGemIceShot||1', 1)
+            skill_sets.choose('b1', 3, 1)                                   # a list number: not a skill key
+            self.assertEqual(skill_sets.load('b1'), {'g:Metadata/Items/Gems/SkillGemIceShot||1': 2, 'g:Metadata/Items/Gems/SkillGemSnipe||1': 1})
+            skill_sets.choose('b1', 'g:Metadata/Items/Gems/SkillGemIceShot||1', None)
+            self.assertEqual(skill_sets.load('b1'), {'g:Metadata/Items/Gems/SkillGemSnipe||1': 1})
             self.assertEqual(skill_sets.load('nope'), {})
 
 
@@ -88,7 +89,7 @@ class State(unittest.TestCase):
             from poe2coach import builds_store
             from poe2coach.ui.common import AppState
             bid = builds_store.save_code(pob_code.encode(XML), 't')
-            skill_sets.choose(bid, 2, 2)
+            skill_sets.choose(bid, 'g:Metadata/Items/Gems/SkillGemSnipe||1', 2)
             st = AppState.__new__(AppState)
             st.settings = mock.Mock(use_my_gear=False, build_is_mine=False)
             st.listeners = []
@@ -96,6 +97,44 @@ class State(unittest.TestCase):
             self.assertEqual(st.skill_sets, {2: 2})
             self.assertEqual(st.build.groups[1].weapon_set, 2)
             self.assertIs(st.target_xml, XML)                          # the target stays the build as loaded
+
+
+class Identity(unittest.TestCase):
+    """Review 9e3e310: a choice follows the skill (gem + slot), never its place in the list or another build."""
+    SWAPPED = XML.replace(b'<Skill enabled="true" set1="true" set2="false"><Gem nameSpec="Ice Shot" '
+                          b'gemId="Metadata/Items/Gems/SkillGemIceShot"/></Skill>\n'
+                          b'<Skill enabled="true"><Gem nameSpec="Snipe" gemId="Metadata/Items/Gems/SkillGemSnipe"/></Skill>',
+                          b'<Skill enabled="true"><Gem nameSpec="Snipe" gemId="Metadata/Items/Gems/SkillGemSnipe"/></Skill>\n'
+                          b'<Skill enabled="true" set1="true" set2="false"><Gem nameSpec="Ice Shot" '
+                          b'gemId="Metadata/Items/Gems/SkillGemIceShot"/></Skill>')
+
+    def test_keys_follow_the_gem(self):
+        self.assertNotEqual(self.SWAPPED, XML)
+        self.assertEqual(pob_code.skill_keys(XML), {1: 'g:Metadata/Items/Gems/SkillGemIceShot||1', 2: 'g:Metadata/Items/Gems/SkillGemSnipe||1'})
+        self.assertEqual(pob_code.skill_keys(self.SWAPPED), {1: 'g:Metadata/Items/Gems/SkillGemSnipe||1', 2: 'g:Metadata/Items/Gems/SkillGemIceShot||1'})
+        x = pob_code.with_skill_sets(self.SWAPPED, {'g:Metadata/Items/Gems/SkillGemSnipe||1': 2})               # Snipe is now first: it gets II
+        self.assertEqual([g.weapon_set for g in pob_code.summary(x).groups], [2, 1])
+        dup = XML.replace(b'</SkillSet>', b'<Skill enabled="true"><Gem nameSpec="Snipe" '
+                          b'gemId="Metadata/Items/Gems/SkillGemSnipe"/></Skill></SkillSet>')
+        self.assertEqual(pob_code.skill_keys(dup)[3], 'g:Metadata/Items/Gems/SkillGemSnipe||2')
+
+    def test_other_build_and_new_load_never_take_a_choice(self):
+        with tempfile.TemporaryDirectory() as tmp, mock.patch.dict(os.environ, {'LOCALAPPDATA': tmp}):
+            from poe2coach import builds_store
+            from poe2coach.ui.common import AppState
+            a = builds_store.save_code(pob_code.encode(XML), 'A')
+            skill_sets.choose(a, 'g:Metadata/Items/Gems/SkillGemSnipe||1', 2)
+            other = XML.replace(b'SkillGemSnipe', b'SkillGemRainOfArrows').replace(b'"Snipe"', b'"Rain of Arrows"')
+            st = AppState.__new__(AppState)
+            st.settings = mock.Mock(use_my_gear=False, build_is_mine=False)
+            st.listeners = []
+            st.set_build(other, pob_code.summary(other))                # A still current: no Snipe here
+            self.assertEqual(st.skill_sets, {})
+            st.set_build(XML, pob_code.summary(XML), build_id='')        # a build not saved yet: nothing applied
+            self.assertEqual(st.skill_sets, {})
+            st.set_build(self.SWAPPED, pob_code.summary(self.SWAPPED), build_id=a)   # A's other stage order
+            self.assertEqual(st.skill_sets, {1: 2})
+            self.assertEqual(st.build.groups[0].title, 'Snipe')
 
 
 class Window(unittest.TestCase):

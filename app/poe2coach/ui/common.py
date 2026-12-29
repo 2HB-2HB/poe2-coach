@@ -287,7 +287,9 @@ class AppState:
                 traceback.print_exc()
             gear_store.set_owner(key)
 
-    def set_build(self, xml, summary, gear=True, from_screen=False, delta=None):
+    def set_build(self, xml, summary, gear=True, from_screen=False, delta=None, build_id=None):
+        """build_id = the saved build this xml is (its skill weapon-set choices apply); None = the current saved
+        build. A caller loading a build that isn't saved yet passes '' so no other build's choices are used."""
         self.gear_put = 0
         self.gear_slots = []                   # which slots hold MY registered gear (the rest = the build's own items)
         self.gear_partial = {}                 # {slot: untranslated lines} of the gear in THIS calculation (review 4aacdae)
@@ -312,12 +314,15 @@ class AppState:
             try:
                 from .. import builds_store, skill_sets
                 from ..build import pob_code
-                cur = builds_store.current()
-                choices = skill_sets.load(cur['id']) if cur else {}
-                if choices:
+                if build_id is None:
+                    cur = builds_store.current()
+                    build_id = cur['id'] if cur else ''
+                choices = skill_sets.load(build_id) if build_id else {}
+                groups = skill_sets.for_groups(choices, pob_code.skill_keys(xml)) if choices else {}
+                if groups:                     # only skills this xml really has (review 9e3e310)
                     xml = pob_code.with_skill_sets(xml, choices)
                     summary = pob_code.summary(xml)
-                    self.skill_sets = choices
+                    self.skill_sets = groups
             except Exception:
                 traceback.print_exc()
         self.tree_from_screen = from_screen

@@ -573,12 +573,15 @@ class BuildPage(ttk.Frame):
         self.stage_note.set(f'단계 {len(st["specs"])}개' if len(st['specs']) > 1 else '')
         if save:
             self._mine_flag(False)             # a pasted code is a reference until ticked
-        self.state.set_build(xml, s)
+            # saved FIRST, so the skill weapon-set choices used are this build's, never the previous one's
+            # (review 9e3e310: set_build used to read builds_store.current() before the new id existed)
+            cls = CLASS_KO.get(s.class_name, s.class_name)
+            self.current_id = builds_store.save_code(self.code.get(), f'{cls} {s.ascendancy or ""} 레벨 {s.level}'.replace('  ', ' '))
+        cur = builds_store.current()
+        self.state.set_build(xml, s, build_id=self.current_id if save else (cur['id'] if cur else ''))
         self.state.settings.last_build_code = self.code.get()
         self.state.settings.save()
         if save:
-            cls = CLASS_KO.get(s.class_name, s.class_name)
-            self.current_id = builds_store.save_code(self.code.get(), f'{cls} {s.ascendancy or ""} 레벨 {s.level}'.replace('  ', ' '))
             builds_store.set_mine(self.current_id, self.state.settings.build_is_mine)
             self.fill_saved()
             self._to_cloud()
@@ -1035,10 +1038,14 @@ class BuildPage(ttk.Frame):
         if not cur or not self.state.target_xml:
             self.state.status('저장된 빌드에서만 스킬 무기 세트를 고를 수 있어요.')
             return
+        from ..build import pob_code
+        key = pob_code.skill_keys(self.state.target_xml).get(gi)
+        if not key:
+            self.state.status('이 스킬은 주 젬이 없어서 무기 세트를 고를 수 없어요.')
+            return
         now = (getattr(self.state, 'skill_sets', {}) or {}).get(gi)
         nxt = {None: 1, 1: 2, 2: None}[now]
-        skill_sets.choose(cur['id'], gi, nxt)
-        from ..build import pob_code
+        skill_sets.choose(cur['id'], key, nxt)
         xml = self.state.target_xml
         self.state.set_build(xml, pob_code.summary(xml), from_screen=self.state.tree_from_screen)
         g = self.skills.group(gi)

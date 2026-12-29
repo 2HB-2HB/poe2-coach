@@ -265,15 +265,41 @@ def skill_weapon_set(skill) -> int | None:
     return None
 
 
+def _skill_keys(skills) -> list:
+    """A key per skill of the active skill set that names the skill itself, not its place in the list (review
+    9e3e310): the main active gem's id (else its name), the socket slot, and which one it is when the same gem sits
+    in the same slot twice. 'g:<gem>|<slot>|<n>'; a group with no active gem gets ''."""
+    out, seen = [], {}
+    for skill in skills:
+        act = next((g for g in skill.findall('Gem') if g.get('enabled', 'true') != 'false'
+                    and 'SupportGem' not in (g.get('gemId') or '')
+                    and not (g.get('skillId') or '').startswith('Support')), None)
+        if act is None:
+            out.append('')
+            continue
+        gem = act.get('gemId') or act.get('skillId') or act.get('nameSpec') or ''
+        base = f"g:{gem}|{skill.get('slot', '') or ''}"
+        seen[base] = seen.get(base, 0) + 1
+        out.append(f'{base}|{seen[base]}')
+    return out
+
+
+def skill_keys(xml: bytes) -> dict:
+    """{group index (1-based, active skill set): stable skill key} (see _skill_keys)."""
+    root = ET.fromstring(xml)
+    return {gi: k for gi, k in enumerate(_skill_keys(_active_skill_set(root.find('Skills'))), 1) if k}
+
+
 def with_skill_sets(xml: bytes, choices: dict) -> bytes:
-    """choices = {skill group index (1-based, active skill set): 1 | 2 | None}. 1/2 = that skill is used with
-    that weapon set only (PoB2 then calculates it with that set's weapons and weapon-set passives); None = leave
-    the build's own setting."""
+    """choices = {stable skill key (skill_keys): 1 | 2 | None}. 1/2 = that skill is used with that weapon set only
+    (PoB2 then calculates it with that set's weapons and weapon-set passives); None = leave the build's own setting.
+    A key that no skill of this xml has is not applied (another build / stage never takes it over)."""
     if not choices:
         return xml
     root = ET.fromstring(xml)
-    for gi, skill in enumerate(_active_skill_set(root.find('Skills')), 1):
-        ws = choices.get(gi)
+    skills = _active_skill_set(root.find('Skills'))
+    for key, skill in zip(_skill_keys(skills), skills):
+        ws = choices.get(key) if key else None
         if ws in (1, 2):
             skill.set('set1', 'true' if ws == 1 else 'false')
             skill.set('set2', 'true' if ws == 2 else 'false')

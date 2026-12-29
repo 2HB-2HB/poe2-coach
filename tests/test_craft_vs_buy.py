@@ -253,14 +253,22 @@ class BuyPriceScope(unittest.TestCase):
             p.buy_price.set('3')
             p._buy_changed()                                  # the same number typed again = checked again
             self.assertEqual(p.valid_buy(), 3.0)
-            p._search_gap = (p._buy_sig(), ['훼손 줄'])         # review 37b1cfe: search could not hold a must line
-            self.assertEqual(p.buy_gap(), ['훼손 줄'])
-            p.advise()
-            self.assertIn('비교하지 않아요', p.out.text.get('1.0', 'end') if hasattr(p.out, 'text') else '비교하지 않아요')
+            from poe2coach.market import prices
+            self.assertEqual(p.buy_gap(), [])                 # phys % is searchable
+            # review 37b1cfe / 9e3e310: a must line the search can't hold blocks the comparison, worked out from the
+            # targets each time, so a restart or a price typed without searching keeps it
+            with mock.patch.object(prices, 'target_search', return_value=({}, ['훼손 줄'])):
+                self.assertEqual(p.buy_gap(), ['훼손 줄'])
+                p.advise()
+                self.assertIn('비교하지 않아요', p.out.text.get('1.0', 'end') if hasattr(p.out, 'text')
+                              else '비교하지 않아요')
+                p2 = a.show('제작 코치', COPY)
+                p2.item = None
+                p2.receive(COPY)                              # read again (as after a restart): price restored,
+                self.assertEqual(p2.buy_gap(), ['훼손 줄'])     # gap still there
             old_league = a.state.settings.league
             a.state.settings.league = 'Other'
             self.assertIsNone(p.valid_buy())                  # league changed after typing
-            self.assertEqual(p.buy_gap(), [])                 # the gap belonged to the old state
             a.state.settings.league = old_league
         finally:
             root.destroy()

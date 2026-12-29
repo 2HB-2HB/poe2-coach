@@ -1006,9 +1006,20 @@ class CraftPage(ttk.Frame):
             sorted(f'{g}|{s}|{t}|{"opt" if (g, s) in self.optional else "must"}' for (g, s), t in self.chosen.items())
 
     def buy_gap(self):
-        """Must targets the last trade search for THIS state could not include ([] = all checked or no search)."""
-        g = getattr(self, '_search_gap', None)
-        return list(g[1]) if g and g[0] == self._buy_sig() else []
+        """Must targets a trade search for what is on screen now can't include (desecrated / no stat id). Worked out
+        from the targets themselves every time, not from the last search: a price restored after a restart or typed
+        without searching has the same gap (review 9e3e310). [] = every must line is in the search."""
+        if not self.item or not self.chosen:
+            return []
+        b = moddb.base(self.item.base)
+        if not b:
+            return []
+        from ..market import prices
+        try:
+            _q, missing = prices.target_search(b.name, self.targets(), getattr(self.state.settings, 'korean_trade', False))
+        except Exception:
+            return ['검색 조건 확인 실패']               # unknown = not checked, never compared
+        return list(missing)
 
     def valid_buy(self):
         """The asking price, only while it still belongs to what is on screen: same league, item level, flags and
@@ -1048,7 +1059,6 @@ class CraftPage(ttk.Frame):
         s = self.state.settings
         url, missing = prices.target_link(b.name, self.targets(), s.league, korean=s.korean_trade)
         webbrowser.open(url)
-        self._search_gap = (self._buy_sig(), list(missing))     # what that search could not check (review 37b1cfe)
         if missing:
             self.state.status(f'거래소 검색을 열었어요. 꼭 목표 중 {", ".join(missing)}은(는) 검색 조건에 못 넣었어요: '
                               '매물에 그 줄이 있는지 직접 확인하세요. 선택 목표는 검색에서 뺐어요.')
