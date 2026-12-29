@@ -723,9 +723,13 @@ class ItemPage(ttk.Frame):
         if slot_in is None:
             slot_in = bool(ev.slots)
         o = self.out
-        u = o.card('uses', '쓸모 세 가지 · 장착 · 제작 · 판매', '#5a6478')
-        for label, text, style in evaluate.three_uses(ev, swap, has_build=bool(self.state.build_xml),
-                                                       slot_ok=bool(slot_in)):
+        has_build = bool(self.state.build_xml)
+        uses = evaluate.three_uses(ev, swap, has_build=has_build, slot_ok=bool(slot_in))
+        d = evaluate.decide(uses, swap, has_build=has_build, slot_ok=bool(slot_in))
+        accent = {'good': COLORS['good'], 'warn': COLORS['warn'], 'gold': COLORS['gold']}.get(d['style'], '#5a6478')
+        u = o.card('uses', '낄지 · 팔지 · 버릴지', accent)
+        o.line(u, f'{d["icon"]} {d["label"]}: {d["text"]}', d['style'] if d['style'] != 'dim' else 'bold', big=True)
+        for label, text, style in uses:
             o.line(u, f'{label}: {text}', style)
 
     def _compared(self, res):

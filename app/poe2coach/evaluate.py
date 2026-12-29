@@ -184,6 +184,46 @@ def three_uses(ev: Evaluation, swap: dict | None = None, has_build: bool = False
     return out
 
 
+DECIDE_ICON = {'equip': '🛡', 'sell': '💰', 'drop': '🗑', 'hold': '⏸', 'pending': '⏳', 'craft': '🔨'}
+
+
+def decide(uses: list, swap: dict | None = None, has_build: bool = False, slot_ok: bool = True) -> dict:
+    """낄지 · 팔지 · 버릴지: one answer from the three-uses lines (no second analysis): wear beats sell beats craft
+    beats drop, and anything unsure is "보류", never a confident drop. Returns {pick, label, text, style}.
+    pick = equip / sell / craft / drop / hold / pending (PoB2 compare still running)."""
+    u = {label: (text, style) for label, text, style in uses}
+    wear_t, wear_s = u.get('장착', ('', 'dim'))
+    craft_t, craft_s = u.get('제작', ('', 'dim'))
+    sell_t, sell_s = u.get('판매', ('', 'dim'))
+
+    def out(pick, label, text, style):
+        return {'pick': pick, 'label': label, 'text': text, 'style': style, 'icon': DECIDE_ICON[pick]}
+    if slot_ok and swap and swap.get('style') == 'good':
+        return out('equip', '낄 것', swap.get('short') or wear_t, 'good')
+    if slot_ok and has_build and swap is None:
+        if sell_s == 'good':
+            return out('pending', '장착 비교 전', '팔 만한 옵션은 있어요. 장착 비교(PoB2) 결과가 나오면 낄지 알려줘요.', 'dim')
+        return out('pending', '장착 비교 전', '장착 비교(PoB2) 결과가 나오면 낄지·팔지·버릴지 알려줘요.', 'dim')
+    if sell_s == 'good':
+        return out('sell', '팔 것', sell_t, 'good')
+    if sell_t.startswith('시세 버튼'):            # a unique: its price decides (not known here)
+        return out('hold', '시세 확인', '고유 아이템은 시세를 보고 팔지 정해요 (시세 버튼)', 'gold')
+    wear_unsure = slot_ok and swap is not None and swap.get('style') == 'warn'
+    if sell_s == 'warn' or wear_unsure:
+        why = sell_t if sell_s == 'warn' else (swap.get('short') or wear_t)
+        return out('hold', '보류', why, 'warn')
+    if sell_s == 'gold':
+        return out('sell', '팔 것', '쓸 만한 옵션은 있어요. 비싸진 않으니 싸게 팔기 (비교한 장비보다 약해요)'
+                   if slot_ok and swap else sell_t, 'gold')
+    if craft_s in ('good', 'gold'):
+        return out('craft', '제작 재료', craft_t, 'gold')
+    if not slot_ok and sell_s == 'dim' and '정보가 없어요' in sell_t:
+        return out('hold', '보류', '이 종류는 코치가 값을 판단하지 못해요 (시세 탭에서 확인)', 'dim')
+    if slot_ok and not has_build:
+        return out('hold', '보류', '빌드가 없어서 낄지는 몰라요. 팔 만한 옵션은 없어요.', 'dim')
+    return out('drop', '버릴 것', '내 빌드에 안 맞고 값나가는 옵션도 없어요 (상점·재료)', 'dim')
+
+
 def trade_link(item: Item, league: str, korean=False) -> str:
     return prices.trade_url(item, league, korean=korean)
 

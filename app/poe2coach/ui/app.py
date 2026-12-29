@@ -1995,6 +1995,12 @@ class App:
             ev = getattr(self.pages['아이템 평가'], 'ev', None)
             unread = len(ev.unknown) if ev else 0
             rows = compare_rows(res, unread) if res else [('PoB2 비교를 못 했어요 (아이템 평가 탭 참고)', 'dim')]
+            if ev is not None:                     # 낄지 · 팔지 · 버릴지 on top (same answer as the item tab)
+                from .. import evaluate
+                swap = evaluate.swap_verdict(res, unread) if res and any(
+                    r['key'] == 'CombinedDPS' for r in res.get('rows', [])) else {'style': 'warn', 'short': '판단 보류'}
+                d = evaluate.decide(evaluate.three_uses(ev, swap, True, bool(ev.slots)), swap, True, bool(ev.slots))
+                rows = [(f'{d["icon"]} {d["label"]}: {d["text"]}', d['style'] if d['style'] != 'dim' else 'body')] + rows
             if res:
                 src = self.state.input_summary()
                 if src:
@@ -2347,8 +2353,15 @@ def item_view(ev, comparing, league):
     rows = []
     if comparing:
         rows.append((COMPARE_WAIT, 'dim'))
-    elif ev.slots and ev.item.rarity in ('Rare', 'Magic'):
-        rows.append(('내 빌드와 비교: 앱 아이템 평가 탭 (PoB2)', 'dim'))
+    else:                                      # no PoB2 compare coming: 낄지 · 팔지 · 버릴지 from what is known
+        from .. import evaluate
+        try:
+            d = evaluate.decide(evaluate.three_uses(ev, None, False, bool(ev.slots)), None, False, bool(ev.slots))
+            rows.append((f'{d["icon"]} {d["label"]}: {d["text"]}', d['style'] if d['style'] != 'dim' else 'body'))
+        except Exception:                      # noqa: BLE001 - the card must still show
+            pass
+        if ev.slots and ev.item.rarity in ('Rare', 'Magic'):
+            rows.append(('내 빌드와 비교: 앱 아이템 평가 탭 (PoB2)', 'dim'))
     return view, rows
 
 
