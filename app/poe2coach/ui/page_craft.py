@@ -1564,6 +1564,8 @@ class CraftPage(ttk.Frame):
                     o.write(f'  {label:<6}', 'bold')
                     o.write(bar + ' ', style)
                     o.line(val, 'dim')
+                if bars:
+                    o.line('  재료값: ' + coach.craft_vs_buy(plan, self.buy_div())['note'], 'dim')
                 for name, text, style in stop:
                     o.write(f'  {name}: ', 'bold')
                     o.line(text, style)

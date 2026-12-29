@@ -76,3 +76,43 @@ class Cost(unittest.TestCase):
 
 if __name__ == '__main__':
     unittest.main()
+
+
+class LivePrices(unittest.TestCase):
+    """Coordinator 2026-12-29: use the newest prices the 시세 tab fetched, bundled 12/16 only as fallback."""
+
+    def setUp(self):
+        import json
+        import time
+        from poe2coach import paths
+        self.dir = paths.user_dir() / 'market_cache'
+        self.dir.mkdir(parents=True, exist_ok=True)
+        self.at = time.mktime((2026, 12, 28, 12, 0, 0, 0, 0, -1))
+        data = {'core': {'primary': 'divine', 'rates': {'chaos': 40.0, 'exalted': 300.0},
+                         'items': [{'id': 'gex', 'name': 'Greater Exalted Orb'}]},
+                'items': [], 'lines': [{'id': 'gex', 'primaryValue': 0.1}]}
+        self.f = self.dir / 'Test_Currency.json'
+        self.f.write_text(json.dumps({'at': self.at, 'data': data}), encoding='utf-8')
+
+    def tearDown(self):
+        self.f.unlink()
+        coach._LIVE['sig'] = None
+
+    def test_live_price_and_date_used(self):
+        total, rows, note = coach.material_cost(('greater_exalt',))
+        self.assertAlmostEqual(total, 4.0)             # 0.1 divine x 40 chaos
+        self.assertAlmostEqual(coach.divine_chaos(), 40.0)
+        self.assertIn('12/28 시세', note)
+        self.assertNotIn('12/16', note)
+
+    def test_unknown_live_falls_back_to_bundled_and_says_so(self):
+        total, rows, note = coach.material_cost(('greater_exalt', 'perfect_exalt'))
+        self.assertIn('12/28', note)
+        self.assertIn('일부 12/16', note)
+
+    def test_no_live_copy_says_bundled(self):
+        self.f.unlink()
+        self.f.write_text('{}', encoding='utf-8')
+        coach._LIVE['sig'] = None
+        _t, _r, note = coach.material_cost(('greater_exalt',))
+        self.assertIn('12/16 시세 (코치에 들어 있는 값', note)

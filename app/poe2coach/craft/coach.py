@@ -1622,14 +1622,66 @@ def rare_reason(keys) -> str:
     return ', '.join(why)
 
 
+BUNDLED_PRICE_DATE = '12/16'
+_LIVE = {'sig': None, 'table': {}, 'divine': None, 'at': 0}
+
+
+def live_prices() -> dict:
+    """{English name: (chaos, fetched_at)} from the newest poe.ninja copies the 시세 tab saved on disk (no network).
+    Empty when the market was never opened. Re-read only when those files change."""
+    import json
+    import os
+    from .. import paths
+    try:
+        d = paths.user_dir() / 'market_cache'
+        files = sorted(d.glob('*.json')) if d.is_dir() else []
+        sig = tuple((f.name, os.path.getmtime(f)) for f in files)
+    except OSError:
+        return {}
+    if sig == _LIVE['sig']:
+        return _LIVE['table']
+    table, div_at = {}, (None, 0)
+    for f in files:
+        try:
+            got = json.loads(f.read_text(encoding='utf-8'))
+        except (OSError, ValueError):
+            continue
+        at, data = got.get('at') or 0, got.get('data') or {}
+        core = data.get('core') or {}
+        unit, rates = core.get('primary') or 'chaos', dict(core.get('rates') or {})
+        rates.setdefault(unit, 1.0)
+        per = rates.get('chaos')                    # chaos per 1 primary unit
+        if not per or not rates.get('divine'):
+            continue
+        if at > div_at[1]:
+            div_at = (per / rates['divine'], at)
+        names = {i.get('id'): i.get('name') for i in (data.get('items') or []) + (core.get('items') or [])
+                 if isinstance(i, dict)}
+        for line in data.get('lines') or []:
+            name = names.get(line.get('id')) or line.get('name')
+            v = line.get('primaryValue')
+            if isinstance(name, str) and isinstance(v, (int, float)) and v > 0 and at >= table.get(name, (0, 0))[1]:
+                table[name] = (v * per, at)
+    _LIVE.update(sig=sig, table=table, divine=div_at[0], at=div_at[1])
+    return table
+
+
+def _date(at) -> str:
+    import time
+    return time.strftime('%m/%d', time.localtime(at)).lstrip('0').replace('/0', '/')
+
+
 def material_cost(keys) -> tuple:
-    """(chaos total, [(name, chaos)], note) from the price snapshot in data/recipes.json (None = unknown price)."""
+    """(chaos total, [(name, chaos)], note). Prices = the newest poe.ninja copy the 시세 tab fetched (coordinator
+    2026-12-29: the 12/16 snapshot is two weeks old), else the snapshot in data/recipes.json (None = unknown price)."""
     try:
         rec = datastore.load('recipes.json')
     except (OSError, ValueError):
         return None, [], ''
     gl = rec.get('glossary') or {}
+    live = live_prices()
     rows, total = [], 0.0
+    used = set()
     for k in keys or ():
         g = gl.get(k) or gl.get(GLOSSARY_KEY.get(k, 'omen_' + k))
         if not g:
@@ -1638,14 +1690,34 @@ def material_cost(keys) -> tuple:
             rows.append((_ko_key(k), None))
             total = None
             continue
-        price = g.get('price_chaos')
+        price, src = _price(g, live)
+        used.add(src)
         rows.append((g.get('kr') or k, price))
         if price is None:
             total = None
         elif total is not None:
             total += price
-    note = '12/16 시세 기준, 시세 탭에서 다시 확인'
-    return (total if rows else None), rows, note
+    return (total if rows else None), rows, price_note(used)
+
+
+def _price(entry: dict, live: dict) -> tuple:
+    """(chaos, source) for one glossary/essence entry: (price, fetch time) live, else (snapshot, 'bundled')."""
+    hit = live.get(entry.get('en') or '')
+    if hit:
+        return hit[0], hit[1]
+    return entry.get('price_chaos'), ('bundled' if entry.get('price_chaos') is not None else None)
+
+
+def price_note(used) -> str:
+    """Where the prices came from, with their date."""
+    ats = [u for u in used if isinstance(u, (int, float))]
+    parts = []
+    if ats:
+        parts.append(f'{_date(min(ats))} 시세 (시세 탭에서 받은 값)')
+    if 'bundled' in used:
+        parts.append(f'{"일부 " if ats else ""}{BUNDLED_PRICE_DATE} 시세 (코치에 들어 있는 값' +
+                     (')' if ats else ', 시세 탭을 열면 최신 값으로 바뀌어요)'))
+    return ' + '.join(parts) or '가격 정보 없음'
 
 
 def option_cost(o) -> tuple:
@@ -1658,11 +1730,16 @@ def option_cost(o) -> tuple:
     except (OSError, ValueError):
         ess = {}
     hit = next((ess[u] for u in (o.uses or ()) if u in ess), None)
-    total, rows, note = material_cost([k for k in keys if k != 'essence'])
-    price = hit.get('price_chaos') if hit else None
+    rest = [k for k in keys if k != 'essence']
+    total, rows, _note = material_cost(rest)
+    price, src = _price(hit, live_prices()) if hit else (None, None)
+    used = {src}
+    for k in rest:                                  # the note must cover every line's source
+        g = (datastore.load('recipes.json').get('glossary') or {}).get(k) or {}
+        used.add(_price(g, live_prices())[1])
     rows = [((hit or {}).get('kr') or '에센스', price)] + rows
     total = None if price is None or (total is None and len(rows) > 1) else price + (total or 0)
-    return total, rows, note
+    return total, rows, price_note(used)
 
 
 def _ko_key(k: str) -> str:
@@ -1705,12 +1782,12 @@ def stop_check(plan: Plan, buy_div=None) -> list:
         total, mats, note = option_cost(best)
         cost = ''
         if mats:
-            parts = [f'{name} {p:g}c' if p is not None else f'{name} (가격 모름)' for name, p in mats]
+            parts = [f'{name} {p:.3g}c' if p is not None else f'{name} (가격 모름)' for name, p in mats]
             known = sum(p for _n, p in mats if p is not None)
             if total is not None:
-                tail = f' = 1회 약 {total:g}c'
+                tail = f' = 1회 약 {total:.3g}c'
             elif known:
-                tail = f' = 1회 최소 {known:g}c · 일부 가격 미확인'
+                tail = f' = 1회 최소 {known:.3g}c · 일부 가격 미확인'
             else:
                 tail = ' · 가격 미확인'
             cost = ('1회 재료비(재시도·남은 단계 비용 제외): ' + ', '.join(parts) + tail + f' ({note})')
@@ -1732,7 +1809,7 @@ def cost_bars(plan: Plan, buy_div=None, width=20) -> list:
     if buy_div:
         vals.append(('매물', float(buy_div), 'blue'))
     top = max(v for _l, v, _s in vals) or 1
-    return [(lab, '█' * max(1, round(v / top * width)), f'{v:.1f} div' if v >= 0.1 else f'{v * dc:g} 카오스', st)
+    return [(lab, '█' * max(1, round(v / top * width)), f'{v:.2f} div' if v >= 0.1 else f'{v * dc:.3g} 카오스', st)
             for lab, v, st in vals]
 
 
@@ -1741,6 +1818,9 @@ UNLUCKY = 0.9          # "운 나쁘면" = the try count that 9 out of 10 player
 
 def divine_chaos():
     """Chaos per divine from the same price snapshot as the materials (None = unknown)."""
+    live_prices()
+    if _LIVE['divine']:
+        return _LIVE['divine']
     try:
         return (datastore.load('recipes.json').get('glossary') or {}).get('divine', {}).get('price_chaos')
     except (OSError, ValueError):
@@ -1751,13 +1831,14 @@ def craft_vs_buy(plan: Plan, buy_div=None) -> dict:
     """제작 vs 구매 (user list 2026-12-29 #4): cost of the NEXT wanted line by crafting, average and unlucky, next to
     the asking price the player saw. Tries come only from verified odds (real weights); otherwise they stay 미확인
     and no range is made up. Only this one step is costed, never the whole craft."""
-    out = {'per_try': None, 'p': None, 'avg': None, 'bad': None, 'n_avg': None, 'n_bad': None, 'rows': []}
+    out = {'per_try': None, 'p': None, 'avg': None, 'bad': None, 'n_avg': None, 'n_bad': None, 'rows': [],
+           'note': ''}
     st, best = plan.state, plan.best
     dc = divine_chaos()
     rows = out['rows']
 
     def div(c):
-        return f'{c / dc:.1f} div' if dc and c / dc >= 0.1 else f'{c:g} 카오스'
+        return f'{c / dc:.1f} div' if dc and c / dc >= 0.1 else f'{c:.3g} 카오스'
 
     buy = float(buy_div) if buy_div not in (None, '') else None
     if not best or plan.verdict in ('완성', '중단', '베이스 교체', '희귀 재화 필요'):
@@ -1765,8 +1846,8 @@ def craft_vs_buy(plan: Plan, buy_div=None) -> dict:
             rows.append(('완제품 사기', f'매물 호가 {buy:g} div (내가 본 값)' if buy is not None else
                          '"거래소에서 비슷한 매물"로 호가를 보고 매물 값 칸에 적어 두면 여기서 같이 보여요.', 'blue'))
         return out
-    total, _mats, _note = option_cost(best)
-    out['per_try'] = total
+    total, _mats, note = option_cost(best)
+    out['per_try'], out['note'] = total, note
     p = best.p_progress if verified_odds(best) else None
     left = len(st.missing())
     scope = f'남은 목표 {left}개 중 다음 1줄만' if left > 1 else '마지막 목표 1줄'
@@ -1777,14 +1858,14 @@ def craft_vs_buy(plan: Plan, buy_div=None) -> dict:
         out.update(p=p, n_avg=1 / p, n_bad=math.ceil(math.log(1 - UNLUCKY) / math.log(1 - p)))
     if total is not None and out['p'] == 1.0:
         out['avg'] = out['bad'] = total
-        rows.append(('제작 비용', f'{scope}: 확정 1번 = {div(total)} (재료값 12/16 시세)', 'gold'))
+        rows.append(('제작 비용', f'{scope}: 확정 1번 = {div(total)} (재료값 {note})', 'gold'))
     elif total is not None and out['n_avg']:
         out['avg'], out['bad'] = total * out['n_avg'], total * out['n_bad']
         txt = (f'{scope}: 보통 약 {out["n_avg"]:.0f}번 = {div(out["avg"])}, 운 나쁘면(10명 중 9명이 끝나는 선) '
                f'{out["n_bad"]}번 = {div(out["bad"])}')
         if best.p_loss:
             txt += f' · 매번 {best.p_loss * 100:.0f}% 확률로 있던 줄을 잃어요 (되살리는 비용은 빠짐)'
-        rows.append(('제작 비용', txt + ' · 재료값 12/16 시세, 확률은 poe2db 가중치 추정', 'gold'))
+        rows.append(('제작 비용', txt + f' · 재료값 {note}, 확률은 poe2db 가중치 추정', 'gold'))
     elif total is not None:
         rows.append(('제작 비용', f'{scope}: 1번에 {div(total)} · 몇 번 해야 할지는 미확인 (붙는 확률이 공개 안 됨)', 'dim'))
     else:
