@@ -134,6 +134,7 @@ class Settings:
     # zoom (snap.FIXED_SCALE_1440, user 2026-12-21: "무조건 이 배율 고정")
     passive_read: bool = True
     tree_show: str = 'guide'            # passive tree view: guide (build plan only) / both / mine
+    tree_order: bool = True             # passive tree: show the take order (numbers, branch colours, list)
     pob_latest: str = ''                # newest official PoB2 tag seen on GitHub (checked at most once a day)
     pob_latest_day: str = ''
     build_sheet_open: bool = True       # build tab: the detailed stat table (공격·방어·자원·능력치) unfolded
@@ -289,6 +290,7 @@ class AppState:
     def set_build(self, xml, summary, gear=True, from_screen=False, delta=None):
         self.gear_put = 0
         self.gear_slots = []                   # which slots hold MY registered gear (the rest = the build's own items)
+        self.gear_partial = {}                 # {slot: untranslated lines} of the gear in THIS calculation (review 4aacdae)
         self.stage_delta = delta
         self.claim_character(summary)
         self.target_xml = xml                  # the build as loaded, before my gear: the target (목표 vs 내 것)
@@ -301,6 +303,8 @@ class AppState:
                     summary = pob_code.summary(xml)
                     self.gear_put = len(put) if hasattr(put, '__len__') else int(put)
                     self.gear_slots = list(put) if hasattr(put, '__iter__') else []
+                    # only the slots this xml really holds: loose jewels / skipped slots never count
+                    self.gear_partial = gear_store.partial(set(self.gear_slots)) if self.gear_slots else {}
             except Exception:
                 traceback.print_exc()
         self.skill_sets = {}                   # my weapon-set choice per skill of this build (none = the build's own)
@@ -368,6 +372,9 @@ class AppState:
         rest = '빌드 파일 장비(옵션 수치 없음)' if file else ('내 캐릭터 장비' if self.gear_is_mine() else '빌드 장비')
         if self.gear_put:
             gear = f'내 장비 {self.gear_put}칸 + 나머지는 {rest}'
+            n = sum((getattr(self, 'gear_partial', None) or {}).values())
+            if n:
+                gear += f' (미번역 {n}줄 제외)'
         else:
             gear = rest if (file or self.gear_is_mine()) else '참고 빌드 장비'
         return f'계산 입력 · 빌드: {who} · 패시브: {tree} · 장비: {gear}'

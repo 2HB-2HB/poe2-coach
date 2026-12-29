@@ -902,6 +902,13 @@ class BuildPage(ttk.Frame):
             return '참고값 · 장비 옵션 미포함 (게임 빌드 파일)'
         if not self.mine.get():
             return '참고 빌드 계산값 · 내 캐릭터 아님'
+        part = getattr(self.state, 'gear_partial', None) or {}
+        if part:
+            # an untranslated line on applied gear never reaches PoB2: never "내 캐릭터 기준" in green, even when the
+            # F6 window happens to agree (review 4aacdae)
+            from .page_item import slot_ko
+            slots = ', '.join(slot_ko(k) for k in sorted(part))
+            return f'참고값 · 내 장비 기준, 미번역 {sum(part.values())}줄 제외 ({slots})'
         return ''
 
     def _game_key(self):

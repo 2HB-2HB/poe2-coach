@@ -202,6 +202,11 @@ class TreeWindow:
         legend.create_text(26, y, text='무기 세트 I', anchor='w', fill='#e8edf3', font=FONT)
         legend.create_oval(116, y - 6, 128, y + 6, fill=C_WS['2'], outline=C_WS['2'], width=2)
         legend.create_text(136, y, text='무기 세트 II (나머지는 공용)', anchor='w', fill='#e8edf3', font=FONT)
+        # 찍는 순서 on / off (user 2026-12-29 "패시브트리 순서 안나오는 버전도"): number badges, branch colours,
+        # circled branch numbers and the order list all follow it; remembered like the other view choices
+        self.order_on = tk.BooleanVar(value=bool(getattr(getattr(self.state, 'settings', None), 'tree_order', True)))
+        ttk.Checkbutton(side, text='찍는 순서 보이기 (번호 · 갈래길 색 · 순서 목록)', variable=self.order_on,
+                        command=self._order_toggled).pack(anchor='w', pady=(0, 2))
         ttk.Label(side, text='보여줄 트리:', font=FONT_B).pack(anchor='w', pady=(6, 0))
         sv = ttk.Frame(side)
         sv.pack(fill='x')
@@ -246,21 +251,26 @@ class TreeWindow:
         self.mine_lb.pack(fill='x')
         self.mine_lb.bind('<Double-1>', lambda _e: self.goto_mine())
         self.mine_keys = []
-        ttk.Label(side, text='빌드 찍는 순서: 갈래길 (두 번 클릭 = 그 갈래로 이동)', font=FONT_B,
+        self.order_box = ob = ttk.Frame(side)               # hidden while 찍는 순서 is off
+        self.order_anchor = ttk.Frame(side)                 # keeps the box's place in the panel
+        self.order_anchor.pack(fill='x')
+        ttk.Label(ob, text='빌드 찍는 순서: 갈래길 (두 번 클릭 = 그 갈래로 이동)', font=FONT_B,
                   wraplength=px(290)).pack(anchor='w', pady=(8, 0))
         self.show_order = tk.BooleanVar(value=True)
-        ttk.Checkbutton(side, text='확대하면 노드 위에 순서 번호', variable=self.show_order,
+        ttk.Checkbutton(ob, text='확대하면 노드 위에 순서 번호', variable=self.show_order,
                         command=lambda: self._apply_art(force=True)).pack(anchor='w')
         self.show_branches = tk.BooleanVar(value=True)
-        ttk.Checkbutton(side, text='갈래길 색 · 순서 동그라미 보이기', variable=self.show_branches,
+        ttk.Checkbutton(ob, text='갈래길 색 · 순서 동그라미 보이기', variable=self.show_branches,
                         command=self.recolor).pack(anchor='w')
-        self.order_lb = tk.Listbox(side, height=9, bg='#10141b', fg='#e8edf3', selectbackground='#2f3a4c',
+        self.order_lb = tk.Listbox(ob, height=9, bg='#10141b', fg='#e8edf3', selectbackground='#2f3a4c',
                                    highlightthickness=0, font=FONT)   # dark: the branch colours read on it
         self.order_lb.pack(fill='x')
         self.order_lb.bind('<Double-1>', lambda _e: self.goto_order())
         self.order_keys = []
         self.order_var = tk.StringVar()
-        ttk.Label(side, textvariable=self.order_var, wraplength=px(290), foreground='#8e9aab').pack(anchor='w')
+        ttk.Label(ob, textvariable=self.order_var, wraplength=px(290), foreground='#8e9aab').pack(anchor='w')
+        if self.order_on.get():
+            ob.pack(fill='x', in_=self.order_anchor)
         ttk.Label(side, text='추천 (두 번 클릭 = 계획에 넣기)', font=FONT_B).pack(anchor='w', pady=(8, 0))
         self.rank_lb = tk.Listbox(side, height=5)
         self.rank_lb.pack(fill='x')
@@ -1217,9 +1227,38 @@ class TreeWindow:
                 self.step_of[k] = j
         self.branch_cols = self._pick_branch_colours()
 
+    def _order_shown(self) -> bool:
+        v = getattr(self, 'order_on', None)
+        return True if v is None else bool(v.get())
+
+    def _branches_on(self) -> bool:
+        v = getattr(self, 'show_branches', None)
+        return self._order_shown() and v is not None and bool(v.get())
+
+    def _numbers_on(self) -> bool:
+        v = getattr(self, 'show_order', None)
+        return self._order_shown() and v is not None and bool(v.get())
+
+    def _order_toggled(self):
+        """찍는 순서 on / off: save it, show or hide the order list, redraw colours, circles and badges."""
+        on = bool(self.order_on.get())
+        st = getattr(self.state, 'settings', None)
+        if st is not None:
+            st.tree_order = on
+            try:
+                st.save()
+            except Exception:
+                pass
+        if on:
+            self.order_box.pack(fill='x', in_=self.order_anchor)
+        else:
+            self.order_box.pack_forget()
+        self.recolor()
+        self._apply_art(force=True)
+
     def _branch_colour(self, k):
         """Colour of the branch a build node belongs to (None = branches off or not a build node)."""
-        if not getattr(self, 'show_branches', None) or not self.show_branches.get():
+        if not self._branches_on():
             return None
         i = self.branch_of.get(k)
         return None if i is None else self._bcol(i)
@@ -1285,7 +1324,7 @@ class TreeWindow:
         """A circled order number in the branch colour next to each branch's end notable, at every zoom."""
         c = self.c
         c.delete('branchnum')
-        if not self.show_branches.get() or self.show.get() == 'mine' or not self.branches:
+        if not self._branches_on() or self.show.get() == 'mine' or not self.branches:
             return
         if self.order_items:                  # zoomed in: the node badges read 2-3, no second number series
             return
@@ -1308,7 +1347,7 @@ class TreeWindow:
         todo.sort()
         self.order_lb.delete(0, 'end')
         self.order_keys = []
-        if self.branches and self.show_branches.get():
+        if self.branches and self._branches_on():
             # one line per 갈래길: number, where it ends, how many points left, its notables
             for j, (i, b) in enumerate(self._branches_todo()):
                 left = [k for k in b['nodes'] if k not in self.real and k in self.guide]
@@ -1355,7 +1394,7 @@ class TreeWindow:
         """Small numbers on the build's nodes in view (only when zoomed in enough to read them)."""
         c = self.c
         want = set()
-        if self.show_order.get() and self._art_key and self.show.get() != 'mine':
+        if self._numbers_on() and self._art_key and self.show.get() != 'mine':
             want = {k for k in view if k in self.order and (k not in self.real or self.from_build) and k in self.guide}
         for k in [k for k in self.order_items if k not in want]:
             for it in self.order_items.pop(k):
@@ -1381,7 +1420,7 @@ class TreeWindow:
         c.tag_raise('ordernum')
 
     def _by_branch_labels(self):
-        return bool(self.branches) and bool(getattr(self, 'show_branches', None)) and self.show_branches.get()
+        return bool(self.branches) and self._branches_on()
 
     def _badge_text(self, k):
         if self._by_branch_labels() and k in self.branch_of and k in self.step_of:
