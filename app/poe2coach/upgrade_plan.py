@@ -28,6 +28,7 @@ class SlotResult:
     res: dict = field(default_factory=dict)   # 'FireResist' -> change
     verdict: str = ''               # 'upgrade' / 'keep' / 'mixed' / 'no_target' / 'unknown'
     score: float = 0.0              # ranking: bigger = do first
+    partial: bool = False           # only one of DPS / EHP was calculated
 
     @property
     def jewel(self) -> bool:
@@ -70,6 +71,7 @@ def judge(mine_stats: dict, alt_stats: dict, r: SlotResult) -> SlotResult:
     if not gains:
         r.verdict = 'unknown'
         return r
+    r.partial = len(gains) < 2                     # DPS or EHP missing: "as good or better" can't be said
     # a capped resist falling below 75 is a real loss even when DPS goes up
     res_loss = any(mine_stats.get(k, 0) >= 75 > alt_stats.get(k, 0) for k in RES[:3]
                    if isinstance(mine_stats.get(k), (int, float)) and isinstance(alt_stats.get(k), (int, float)))
@@ -80,7 +82,8 @@ def judge(mine_stats: dict, alt_stats: dict, r: SlotResult) -> SlotResult:
     elif up and down:
         r.verdict = 'mixed'
     else:
-        r.verdict = 'keep'
+        # keep needs both numbers: with one missing the other side could be worse (review 1b5730c)
+        r.verdict = 'unknown' if r.partial else 'keep'
     r.score = sum(gains) - (10.0 if res_loss else 0.0)
     return r
 

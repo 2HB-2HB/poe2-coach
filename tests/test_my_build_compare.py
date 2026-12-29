@@ -83,8 +83,35 @@ class Judge(unittest.TestCase):
         self.assertEqual(same.verdict, 'keep')
         mixed = judge(mine, dict(mine, CombinedDPS=1300, FireResist=60), self.r())
         self.assertEqual(mixed.verdict, 'mixed')          # more DPS but the fire cap is lost
+        mine = dict(mine)
         none = judge({}, {}, self.r())
         self.assertEqual(none.verdict, 'unknown')
+
+
+class Summary(unittest.TestCase):
+    """Review 1b5730c: a failed or partial run never reads as "nothing to change"."""
+
+    def test_lines(self):
+        try:
+            from poe2coach.ui.upgrade_view import summary_lines
+        except ImportError:
+            self.skipTest('no tkinter')
+        from poe2coach.upgrade_plan import SlotResult, judge
+        k = SlotResult('Ring 1', 'a', 'b', verdict='keep')
+        u = SlotResult('Gloves', 'a', 'b', verdict='unknown')
+        good = summary_lines(True, [], [k, k], [], [k, k])
+        self.assertIn('같거나 좋아요', good[0][0])
+        mixed = summary_lines(True, [], [k], [u], [k, u])
+        self.assertNotIn('바꿀 장비가 없어요', ' '.join(t for t, _c in mixed))
+        self.assertIn('계산을 못', mixed[0][0])
+        self.assertIn('비교할 칸이 없어요', summary_lines(True, [], [], [], [])[0][0])
+        self.assertEqual(summary_lines(False, [], [], [u], [u]), [])
+        # only DPS calculated (no EHP): "keep" can't be said
+        r = judge({'CombinedDPS': 1000}, {'CombinedDPS': 1000}, SlotResult('Boots', 'a', 'b'))
+        self.assertEqual(r.verdict, 'unknown')
+        r = judge({'CombinedDPS': 1000}, {'CombinedDPS': 1300}, SlotResult('Boots', 'a', 'b'))
+        self.assertEqual(r.verdict, 'upgrade')
+        self.assertTrue(r.partial)
 
 
 class GearOrder(unittest.TestCase):

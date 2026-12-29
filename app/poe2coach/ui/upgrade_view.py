@@ -35,6 +35,24 @@ def gain_text(r) -> str:
     return ' · '.join(parts) or '차이 거의 없음'
 
 
+def summary_lines(calc_ok, ups, keep, unknown, compared):
+    """The verdict lines under the step cards. "Nothing to change" only when every compared slot was really
+    calculated and came out keep (review 1b5730c: a failed run must never read as a good result)."""
+    out = []
+    if not calc_ok:
+        return out
+    if not compared:
+        out.append(('비교할 칸이 없어요: 목표 빌드에도 있는 칸에 내 장비를 등록하면 비교해요.', COLORS['dim']))
+    elif not ups and not unknown:
+        out.append((f'비교한 {len(keep)}칸은 모두 목표 템보다 같거나 좋아요. 바꿀 장비가 없어요.', '#6fd08c'))
+    elif not ups:
+        out.append((f'확실히 좋아지는 칸은 없어요. 다만 {len(unknown)}칸은 계산을 못 해서 아직 몰라요.', '#f0b050'))
+    if unknown:
+        out.append(('계산 못 한 칸 (확인 필요): ' + ', '.join(UpgradeView._slot_ko(r.slot) for r in unknown),
+                    '#f0954a'))
+    return out
+
+
 class _Text:
     def __init__(self, text):
         self.text = text
@@ -61,6 +79,10 @@ class UpgradeView(tk.Toplevel):
         body.pack(fill='both', expand=True, padx=12, pady=6)
         left = tk.Frame(body, bg=COLORS['bg'])
         left.pack(side='left', fill='y')
+        tk.Label(self, text='계산 기준: 목표 빌드의 젬·패시브 + 내가 등록한 장비·쥬얼 (등록 안 한 칸은 목표 템). '
+                            '내 캐릭터를 그대로 잰 값은 아니에요. 젬·트리 차이는 아래 표로만 보여줘요.',
+                 bg=COLORS['bg'], fg='#f0b050', font=(FONT[0], 9), wraplength=px(1140), justify='left').pack(
+            anchor='w', padx=12, before=body)
         tk.Label(left, text='장비 (내 것 기준) · 금색 번호 = 먼저 바꿀 곳 · ✓ = 그대로', bg=COLORS['bg'], fg=COLORS['fg'],
                  font=FONT_B).pack(anchor='w')
         self.doll = Paperdoll(left, width=px(430), height=px(330))
@@ -153,9 +175,11 @@ class UpgradeView(tk.Toplevel):
         keep = [r for r in res['slots'] if r.verdict == 'keep']
         for i, r in enumerate(ups[:6], 1):
             self._step_card(i, r)
-        if res['mine'] and not ups:
-            tk.Label(self.steps, text='등록한 칸은 모두 목표 템보다 같거나 좋아요. 바꿀 장비가 없어요.', bg=COLORS['bg'],
-                     fg='#6fd08c', font=FONT).pack(anchor='w')
+        unknown = [r for r in res['slots'] if r.verdict == 'unknown']
+        compared = [r for r in res['slots'] if r.verdict != 'no_target']
+        for line, col in summary_lines(bool(res['mine']), ups, keep, unknown, compared):
+            tk.Label(self.steps, text=line, bg=COLORS['bg'], fg=col, font=FONT, wraplength=px(680),
+                     justify='left').pack(anchor='w')
         if keep:
             tk.Label(self.steps, text='✓ 그대로 둬도 돼요: ' + ', '.join(self._slot_ko(r.slot) for r in keep),
                      bg=COLORS['bg'], fg='#6fd08c', font=(FONT[0], 9), wraplength=px(680), justify='left').pack(
