@@ -245,6 +245,7 @@ class Plan:
     finish: list = field(default_factory=list)      # finishing order, shown when complete
     recovery: list = field(default_factory=list)    # "if it went wrong" lines that fit now
     recipe_route: dict = field(default_factory=dict)  # real route: {'now', 'check', 'step', 'matched'}
+    level_caps: list = field(default_factory=list)  # wanted mods whose best tier this item level can't roll
 
     @property
     def best(self):
@@ -588,7 +589,53 @@ def _omen(key):
     return rules()['omens'][key]
 
 
+def level_limits(base_name: str, ilvl: int, targets) -> list:
+    """Each wanted (normal) mod checked against the item level before crafting (user list 2026-12-29 #5 베이스
+    레벨 경고): {'label', 'best' (best tier this ilvl rolls, None = none), 'tiers', 'top_level' (level of tier 1),
+    'state' ('ok' / 'capped' / 'none' / 'absent')}. Levels are the game's mod levels from PoB2 data; desecrated and
+    alloy-only targets have no tiers here and are skipped."""
+    out = []
+    b = moddb.base(base_name) if base_name else None
+    alloys = {(m.group, m.side) for _a, m in (moddb.alloys_for(b) if b else [])}
+    for t in targets or []:
+        if t.group.startswith('훼손:') or (t.group, t.side) in alloys:
+            continue
+        lst = moddb.tiers(base_name).get((t.group, t.side), [])
+        row = {'label': t.label or t.group, 'group': t.group, 'side': t.side, 'tiers': len(lst), 'best': None,
+               'top_level': lst[0].level if lst else None, 'want': t.min_tier, 'optional': t.optional}
+        if not lst:
+            row['state'] = 'absent'
+        else:
+            best = next((i for i, m in enumerate(lst, 1) if m.level <= ilvl), None)
+            row['best'] = best
+            row['next_level'] = lst[best - 2].level if best and best > 1 else None   # level for one tier better
+            # a wanted tier ("2등급 이상") this level already reaches is fine even when tier 1 isn't
+            row['state'] = ('none' if best is None else 'ok' if best == 1 or (t.min_tier and best <= t.min_tier)
+                            else 'capped')
+        out.append(row)
+    return out
+
+
+def level_cap_text(row: dict, ilvl: int) -> str:
+    """One short Korean line for a capped / impossible wanted mod."""
+    if row['state'] == 'absent':
+        return f'{row["label"]}: 이 베이스엔 안 붙어요'
+    if row['state'] == 'none':
+        return f'{row["label"]}: 아이템 레벨 {ilvl}로는 안 나와요'
+    if row['state'] == 'capped':
+        more = f', {row["best"] - 1}등급은 {row["next_level"]}' if row['best'] > 2 else ''
+        return f'{row["label"]}: 최고 {row["best"]}등급까지 (1등급은 아이템 레벨 {row["top_level"]}{more})'
+    return ''
+
+
 def plan(state: State) -> Plan:
+    p = _plan_route(state)
+    if state.base and state.targets:
+        p.level_caps = [r for r in level_limits(state.base.name, state.ilvl, state.targets) if r['state'] != 'ok']
+    return p
+
+
+def _plan_route(state: State) -> Plan:
     """What to do now, plus where the item is on the whole A-to-Z route."""
     p = _plan(state)
     complete = p.verdict == '완성'

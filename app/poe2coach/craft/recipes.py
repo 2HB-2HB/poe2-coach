@@ -125,6 +125,18 @@ def blocked_why(recipe: dict, base_name: str = '', ilvl: int = 0) -> str:
     return ''
 
 
+def target_levels(recipe: dict, ilvl: int) -> list:
+    """(Korean target line, mod level it needs, rolls at this item level?) for a recorded-craft recipe's must-have
+    mods (user list 2026-12-29 #5: check every wanted mod against the item level before crafting)."""
+    info = (recipe or {}).get('r101') or {}
+    out = []
+    for t in info.get('targets') or []:
+        need = int(t.get('min_mod_level') or 0)
+        if need:
+            out.append((t.get('ko') or t.get('group') or '?', need, not ilvl or ilvl >= need))
+    return out
+
+
 def for_base(base_type: str, sub_type: str | None = None, base_name: str = '', ilvl: int = 0) -> list:
     """Recipes for this base: slot-specific ones first, then the generic 'Any' ones. With the exact base (and
     item level), recorded-craft recipes that can't work on it are left out."""

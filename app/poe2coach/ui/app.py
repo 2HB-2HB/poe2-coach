@@ -2420,6 +2420,11 @@ def craft_card_rows(plan, a, key='F7'):
         rows.append((a['why'], 'body'))
     if a['left']:
         rows.append(('남은 목표: ' + ', '.join(a['left'][:4]), 'dim'))
+    caps = getattr(plan, 'level_caps', None) or []
+    if caps:                                   # base level: the wanted tier can't roll at this item level
+        from ..craft import coach as _coach
+        for row in caps[:2]:
+            rows.append(('▽ ' + _coach.level_cap_text(row, plan.state.ilvl), 'warn' if row['state'] == 'capped' else 'bad'))
     rows.append((f'오브를 쓴 뒤 아이템에 마우스 올리고 다시 {key}', 'dim'))
     return rows
 

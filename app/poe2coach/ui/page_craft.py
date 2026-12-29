@@ -644,6 +644,10 @@ class CraftPage(ttk.Frame):
         why = R.blocked_why(r, getattr(it, 'base', '') or '', int(getattr(it, 'item_level', 0) or 0)) if it else ''
         if why:
             o.line('  ! 이 아이템엔 안 맞는 제작법이에요: ' + why, 'warn')
+        lv = int(getattr(it, 'item_level', 0) or 0) if it else 0
+        for text, need, ok in (R.target_levels(r, lv) if lv else []):
+            o.line(f'  {"✓" if ok else "✕"} {text}: 옵션 레벨 {need}' + ('' if ok else f' > 아이템 레벨 {lv} (안 나와요)'),
+                   'good' if ok else 'bad')
         now = getattr(self, 'recipe_now', -1)
         why = ROUTE_STATE.get((getattr(getattr(self, 'last_plan', None), 'recipe_route', None) or {}).get('check'))
         if why:
@@ -1190,6 +1194,10 @@ class CraftPage(ttk.Frame):
             tk.Label(self.chips, text=('✔ ' if ok else '✖ ') + self._chip_text(t.label or t.group),
                      bg='#1f3a29' if ok else COLORS['input'], fg=COLORS['good'] if ok else COLORS['dim'],
                      font=FONT, padx=6, pady=1).pack(side='left', padx=2, pady=1)
+        for row in getattr(plan, 'level_caps', None) or []:      # base level warning: before any orb is spent
+            tk.Label(self.chips, text='▽ ' + coach.level_cap_text(row, st.ilvl), bg=COLORS['input'],
+                     fg=COLORS['bad'] if row['state'] != 'capped' else COLORS['warn'], font=FONT, padx=6,
+                     pady=1).pack(side='left', padx=2, pady=1)
         if len(order) > 3:
             more = tk.Label(self.chips, text='접기' if self.chips_all else f'+{len(order) - 3}개 더', bg=COLORS['bg'],
                             fg=COLORS['blue'], font=FONT, cursor='hand2', padx=4)
