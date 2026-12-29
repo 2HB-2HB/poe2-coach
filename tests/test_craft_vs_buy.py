@@ -16,9 +16,9 @@ TARGETS = [coach.Target('LocalPhysicalDamagePercent', 'prefix', label='물리%')
            coach.Target('LocalIncreasedAttackSpeed', 'suffix', label='공속')]
 
 
-def plan(p=0.25, real=True, keys=('greater_exalt',), p_loss=0.0):
+def plan(p=0.25, real=True, keys=('greater_chaos',), p_loss=0.0, key='greater_chaos'):
     st = coach.analyze(reader.read(COPY), TARGETS)
-    o = coach.Option('greater_exalt', '상위 엑잘티드 오브', '', p, p_loss, 0.0, True, '', '', ['상위 엑잘티드 오브'],
+    o = coach.Option(key, '상위 카오스 오브', '', p, p_loss, 0.0, True, '', '', ['상위 엑잘티드 오브'],
                      counts=(2, 20, 25.0, 100.0, 1.0 if real else 0), keys=keys)
     return coach.Plan(st, '진행', '', [o], [])
 
@@ -26,7 +26,7 @@ def plan(p=0.25, real=True, keys=('greater_exalt',), p_loss=0.0):
 class Cost(unittest.TestCase):
     def setUp(self):
         self.dc = coach.divine_chaos()
-        self.per = coach.material_cost(('greater_exalt',))[0]
+        self.per = coach.material_cost(('greater_chaos',))[0]
         if not self.dc or self.per is None:
             self.skipTest('no price snapshot')
 
@@ -39,6 +39,19 @@ class Cost(unittest.TestCase):
         text = ' '.join(r[1] for r in cv['rows'])
         self.assertIn('남은 목표 2개 중 다음 1줄만', text)
         self.assertIn('운 나쁘면', text)
+
+    def test_exalt_is_one_try_only(self):
+        # review b3e5c92: a failed exalt fills a slot, so 1/p tries is not the cost
+        cv = coach.craft_vs_buy(plan(key='greater_exalt', keys=('greater_exalt',)), buy_div=0.01)
+        self.assertIsNone(cv['avg'])
+        text = ' '.join(r[1] for r in cv['rows'])
+        self.assertIn('1번에 25%', text)
+        self.assertIn('몇 번 걸릴지는 미확인', text)
+        self.assertNotIn('사는 게 싸요', text)
+        self.assertEqual(coach.cost_bars(plan(key='greater_exalt', keys=('greater_exalt',)), 1), [])
+
+    def test_chaos_that_can_lose_a_line_is_one_try(self):
+        self.assertIsNone(coach.craft_vs_buy(plan(p_loss=0.2))['avg'])
 
     def test_unverified_odds_give_no_range(self):
         cv = coach.craft_vs_buy(plan(real=False))
@@ -116,3 +129,33 @@ class LivePrices(unittest.TestCase):
         coach._LIVE['sig'] = None
         _t, _r, note = coach.material_cost(('greater_exalt',))
         self.assertIn('12/16 시세 (코치에 들어 있는 값', note)
+
+
+class BuyPriceScope(unittest.TestCase):
+    """Review b3e5c92: an asking price is kept only for the same targets / item level, for a day."""
+
+    def test_saved_with_targets_and_cleared_when_they_change(self):
+        import json
+        import tkinter as tk
+        try:
+            root = tk.Tk()
+        except tk.TclError:
+            self.skipTest('no display')
+        try:
+            from poe2coach.ui import app as appmod
+            from poe2coach.ui import page_craft
+            a = appmod.App(root)
+            p = a.show('제작 코치', COPY)
+            p.receive(COPY)
+            p.chosen = {('LocalPhysicalDamagePercent', 'prefix'): None}
+            p.buy_price.set('2.5')
+            p.save_targets()
+            saved = page_craft._load_saved('real')['Gemini Bow']
+            self.assertEqual(saved['buy_div'], 2.5)
+            self.assertEqual(saved['buy_for'], p._buy_sig())
+            p.chosen[('LocalIncreasedAttackSpeed', 'suffix')] = None
+            p.save_targets()
+            self.assertEqual(p.buy_price.get(), '')
+            self.assertNotIn('buy_div', page_craft._load_saved('real')['Gemini Bow'])
+        finally:
+            root.destroy()

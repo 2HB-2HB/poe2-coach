@@ -43,6 +43,21 @@ class Decide(unittest.TestCase):
         d = decide(uses(sell=('시세 버튼으로 가격 확인', 'gold')), {'style': 'bad', 'short': 'x'}, True, True)
         self.assertEqual(d['label'], '시세 확인')
 
+    def test_guide_only_never_equip_or_drop(self):
+        # review b3e5c92: compared only with the reference build's item (my gear not registered)
+        d = decide(uses(), {'style': 'good', 'short': '참고 빌드 장비보다 좋아요', 'mine': False}, True, True)
+        self.assertEqual((d['pick'], d['label']), ('hold', '참고 빌드 대비 후보'))
+        d = decide(uses(), {'style': 'bad', 'short': '참고 빌드 장비보다 약해요', 'mine': False}, True, True)
+        self.assertEqual(d['pick'], 'hold')
+        d = decide(uses(sell=('쓸 만한 옵션 1개', 'gold')), {'style': 'bad', 'short': 'x', 'mine': False}, True, True)
+        self.assertEqual(d['pick'], 'hold')
+        d = decide(uses(sell=('비싼 옵션 3개', 'good')), {'style': 'bad', 'short': 'x', 'mine': False}, True, True)
+        self.assertEqual(d['pick'], 'sell')                 # a valuable mod is still worth selling
+
+    def test_mine_compare_keeps_clear_answers(self):
+        d = decide(uses(), {'style': 'bad', 'short': '지금 장비가 더 좋아요', 'mine': True}, True, True)
+        self.assertEqual(d['pick'], 'drop')
+
     def test_no_build(self):
         self.assertEqual(decide(uses(), None, False, True)['pick'], 'hold')
 

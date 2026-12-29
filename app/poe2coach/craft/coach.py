@@ -1813,6 +1813,14 @@ def cost_bars(plan: Plan, buy_div=None, width=20) -> list:
             for lab, v, st in vals]
 
 
+def repeatable(o) -> bool:
+    """Can this step be tried again from the same state at the same odds (so 1/p tries is fair)? Only a chaos
+    reroll that can't take a wanted line: a failed exalt fills a slot, an annul changes the item (review
+    b3e5c92). Everything else is costed for one try only."""
+    head = o.key.split('+')[0].replace('greater_', '').replace('perfect_', '')
+    return head == 'chaos' and not o.p_loss and len(o.key.split('+')) == 1
+
+
 UNLUCKY = 0.9          # "운 나쁘면" = the try count that 9 out of 10 players finish within
 
 
@@ -1851,12 +1859,19 @@ def craft_vs_buy(plan: Plan, buy_div=None) -> dict:
     p = best.p_progress if verified_odds(best) else None
     left = len(st.missing())
     scope = f'남은 목표 {left}개 중 다음 1줄만' if left > 1 else '마지막 목표 1줄'
-    if p and p >= 0.995:
+    head = best.key.split('+')[0].replace('greater_', '').replace('perfect_', '')
+    if p and p >= 0.995 and 'ess' in best.key:              # a real guarantee (essence), not a rounded 99.5%
         out.update(p=1.0, n_avg=1, n_bad=1)
-    elif p and p > 0:
+    elif p and p > 0 and repeatable(best):
         import math
         out.update(p=p, n_avg=1 / p, n_bad=math.ceil(math.log(1 - UNLUCKY) / math.log(1 - p)))
-    if total is not None and out['p'] == 1.0:
+    elif p and p > 0:
+        out['p'] = p                                         # one try is known; how many tries is not
+    if total is not None and out['p'] is not None and out['n_avg'] is None:
+        rows.append(('제작 비용', f'{scope}: 1번에 {p * 100:.0f}% · {div(total)}. 실패하면 '
+                     + ('빈 칸이 차서' if head in ('exalt', 'augment', 'regal', 'transmute') else '아이템이 바뀌어서')
+                     + ' 같은 확률로 다시 못 해요: 몇 번 걸릴지는 미확인 (재료값 ' + note + ')', 'dim'))
+    elif total is not None and out['p'] == 1.0:
         out['avg'] = out['bad'] = total
         rows.append(('제작 비용', f'{scope}: 확정 1번 = {div(total)} (재료값 {note})', 'gold'))
     elif total is not None and out['n_avg']:
@@ -1866,7 +1881,7 @@ def craft_vs_buy(plan: Plan, buy_div=None) -> dict:
         if best.p_loss:
             txt += f' · 매번 {best.p_loss * 100:.0f}% 확률로 있던 줄을 잃어요 (되살리는 비용은 빠짐)'
         rows.append(('제작 비용', txt + f' · 재료값 {note}, 확률은 poe2db 가중치 추정', 'gold'))
-    elif total is not None:
+    elif total is not None and out['p'] is None:
         rows.append(('제작 비용', f'{scope}: 1번에 {div(total)} · 몇 번 해야 할지는 미확인 (붙는 확률이 공개 안 됨)', 'dim'))
     else:
         rows.append(('제작 비용', f'{scope}: 미확인 (재료 가격 또는 확률을 몰라요)', 'dim'))
@@ -1875,13 +1890,13 @@ def craft_vs_buy(plan: Plan, buy_div=None) -> dict:
         return out
     buy_c = buy * dc if dc else None
     if out['avg'] is None or buy_c is None:
-        rows.append(('완제품 사기', f'매물 호가 {buy:g} div · 제작 쪽 비용을 몰라서 어느 쪽이 싼지는 단정 안 해요', 'blue'))
+        rows.append(('완제품 사기', f'매물 호가 {buy:g} div (내가 적은 값) · 제작 쪽 횟수를 몰라서 어느 쪽이 싼지는 단정 안 해요', 'blue'))
     elif buy_c <= out['avg']:
-        rows.append(('완제품 사기', f'매물 호가 {buy:g} div ≤ 제작 보통 비용: 사는 게 싸요 (남은 단계까지 생각하면 더)', 'good'))
+        rows.append(('완제품 사기', f'매물 호가 {buy:g} div (내가 적은 값) ≤ 제작 보통 비용: 사는 게 싸요 (같은 옵션 매물인지는 직접 확인)', 'good'))
     elif buy_c <= out['bad']:
-        rows.append(('완제품 사기', f'매물 호가 {buy:g} div: 제작이 보통은 싸지만 운 나쁘면 더 비싸요', 'warn'))
+        rows.append(('완제품 사기', f'매물 호가 {buy:g} div (내가 적은 값): 제작이 보통은 싸지만 운 나쁘면 더 비싸요', 'warn'))
     else:
-        rows.append(('완제품 사기', f'매물 호가 {buy:g} div > 운 나쁜 제작 비용: 이 줄은 제작이 싸요'
+        rows.append(('완제품 사기', f'매물 호가 {buy:g} div (내가 적은 값) > 운 나쁜 제작 비용: 이 줄은 제작이 싸요'
                      + (f' (남은 목표 {left - 1}개는 따로)' if left > 1 else ''), 'gold'))
     return out
 

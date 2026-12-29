@@ -130,6 +130,16 @@ def _num(line: str):
     return float(m.group(1)) if m else None
 
 
+NEEDED = ('FireResist', 'ColdResist', 'LightningResist', 'MissingFireResist', 'MissingColdResist',
+          'MissingLightningResist', 'CritChance', 'TotalEHP')
+
+
+def complete(stats: dict) -> bool:
+    """Only a full set of my build's numbers may stand in for the Ice Shot research's 'fits this build'
+    (review b3e5c92: any non-empty stats opened the green light)."""
+    return bool(stats) and all(isinstance(stats.get(k), (int, float)) for k in NEEDED)
+
+
 def personal(hit: dict, stats: dict) -> tuple:
     """(severity change, "내 빌드" reason) for one danger line from MY build's PoB2 numbers (user list 2026-12-29
     #2 "내 빌드에 치명적인 경로석 옵션"). (0, '') when the build's numbers say nothing about it. Only numbers PoB2
@@ -137,19 +147,35 @@ def personal(hit: dict, stats: dict) -> tuple:
     if not stats:
         return 0, ''
     rid = hit['id']
-    if rid in ('max_res', 'ele_weak'):
+    if rid == 'max_res':
+        # A lower MAXIMUM caps the resist at (max - x) whatever the overcap: 75% with 30% over -> 65% (review
+        # b3e5c92). Overcap only helps against resist REDUCTION (curses, exposure), not against a lower maximum.
+        x = _num(hit.get('line'))
+        rows = []
+        for en, ko in ELE:
+            final, total, miss = (stats.get(f'{en}Resist'), stats.get(f'{en}ResistTotal'),
+                                  stats.get(f'Missing{en}Resist'))
+            over = stats.get(f'{en}ResistOverCap')
+            if final is None or x is None:
+                return 0, ''
+            if miss is not None:
+                mx = final + miss
+            elif over is not None and over > 0:
+                mx = final                                     # capped: the effective value is the maximum
+            else:
+                return 0, ''                                   # maximum unknown: no number, no lower danger
+            unc = total if total is not None else final + (over or 0)
+            rows.append((ko, final, min(unc, mx - x)))
+        drops = [f'{k} {a:.0f}%→{b:.0f}%' for k, a, b in rows if b < a]
+        if not drops:
+            return 0, '내 저항은 이 감소 뒤에도 그대로예요'
+        return 1, '내 저항이 떨어져요: ' + ', '.join(drops)
+    if rid == 'ele_weak':                       # a curse that LOWERS resists: here the overcap does help
         over = {ko: stats.get(f'{en}ResistOverCap') for en, ko in ELE}
-        res = {ko: stats.get(f'{en}Resist') for en, ko in ELE}
         if any(v is None for v in over.values()):
             return 0, ''
-        x = _num(hit.get('line')) if rid == 'max_res' else None
         low = min(over.values())
         weakest = min(over, key=over.get)
-        if x is not None:
-            if low >= x:
-                return -1, f'내 초과 저항 {low:.0f}% ≥ {x:.0f}%: 저항은 그대로 상한이에요'
-            short = [f'{k} {res[k]:.0f}%→{res[k] - (x - over[k]):.0f}%' for k in over if over[k] < x and res[k] is not None]
-            return 2, '내 저항이 떨어져요: ' + ', '.join(short)
         if low < 10:
             return 1, f'내 {weakest} 초과 저항 {low:.0f}%: 저주로 깎이면 바로 상한 아래'
         return 0, f'내 초과 저항 최소 {low:.0f}%'
@@ -164,8 +190,8 @@ def personal(hit: dict, stats: dict) -> tuple:
         return 0, f'내 치명타 확률 {c:.0f}%'
     if rid == 'evasive':
         h = stats.get('HitChance')
-        if h is None:
-            return -1, '주 스킬이 명중 굴림이 없는 스킬(주문 등)이라 상관 적어요'
+        if h is None:                           # missing is not proof of a spell (review b3e5c92)
+            return 0, '명중 수치 없음 (확인 필요)'
         if h < 90:
             return 1, f'내 명중 확률 {h:.0f}%: 더 빗나가요'
         return 0, f'내 명중 확률 {h:.0f}%'
@@ -203,7 +229,7 @@ def check(text: str, first_boss=False, build_fit=None, stats=None) -> dict:
             h['sev'] = max(0, h['sev'] + d)
             h['mine'] = why
             h['worse'] = d > 0
-        if build_fit is not True:
+        if build_fit is not True and complete(stats):
             build_fit = 'mine'
     lg = data().get('logic', {})
     surv = sum(h['sev'] for h in hits if h['cat'] == 'survival')

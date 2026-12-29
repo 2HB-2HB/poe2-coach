@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import json
 import re
+import time
 import tkinter as tk
 from tkinter import ttk, messagebox
 
@@ -561,7 +562,11 @@ class CraftPage(ttk.Frame):
             rows = (saved or {}).get('targets', [])
             self.chosen = {(r[0], r[1]): r[2] for r in rows}
             self.optional = {(r[0], r[1]) for r in rows if len(r) > 3 and r[3] == 'optional'}
-            self.buy_price.set(str((saved or {}).get('buy_div') or ''))
+            sv = saved or {}
+            # review b3e5c92: an asking price belongs to one set of targets, item level and day; anything else
+            # starts empty instead of comparing with an old number
+            fresh = sv.get('buy_for') == self._buy_sig() and time.time() - float(sv.get('buy_at') or 0) < 86400
+            self.buy_price.set(str(sv.get('buy_div') or '') if fresh else '')
         self.fill_targets()
         self._show_item_card(item, b)
         if auto_advise or not self.chosen:
@@ -959,8 +964,16 @@ class CraftPage(ttk.Frame):
         data = _load_saved(kind)
         data[self.item.base] = {'targets': [[g, s, t] + (['optional'] if (g, s) in self.optional else [])
                                             for (g, s), t in self.chosen.items()]}
+        old = (_load_saved(kind).get(self.item.base) or {})
+        if (self.buy_div() is not None and old.get('buy_for') and old.get('buy_for') != self._buy_sig()
+                and old.get('buy_div') == self.buy_div()):
+            self.buy_price.set('')                   # targets changed: the old asking price was for other lines
+            self._buy_seen = None
         if self.buy_div() is not None:
-            data[self.item.base]['buy_div'] = self.buy_div()
+            sig = self._buy_sig()
+            same = old.get('buy_div') == self.buy_div() and old.get('buy_for') == sig
+            data[self.item.base].update(buy_div=self.buy_div(), buy_for=sig,
+                                        buy_at=old.get('buy_at') if same and old.get('buy_at') else time.time())
         try:
             _targets_file(kind).write_text(json.dumps(data, ensure_ascii=False), encoding='utf-8')
         except OSError:
@@ -973,6 +986,11 @@ class CraftPage(ttk.Frame):
         except ValueError:
             return None
         return v if v > 0 else None
+
+    def _buy_sig(self):
+        """What a typed asking price was for: the chosen targets and the item level."""
+        lv = int(getattr(self.item, 'item_level', 0) or 0) if self.item else 0
+        return [lv] + sorted(f'{g}|{s}|{t}' for (g, s), t in self.chosen.items())
 
     def _buy_changed(self):
         if getattr(self, '_buy_seen', None) == self.buy_div():

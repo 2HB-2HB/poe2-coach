@@ -198,7 +198,11 @@ def decide(uses: list, swap: dict | None = None, has_build: bool = False, slot_o
 
     def out(pick, label, text, style):
         return {'pick': pick, 'label': label, 'text': text, 'style': style, 'icon': DECIDE_ICON[pick]}
+    guide_only = bool(swap) and swap.get('mine') is False      # compared with the reference build's item only
     if slot_ok and swap and swap.get('style') == 'good':
+        if guide_only:      # review b3e5c92: better than the guide's item is not "wear it" for MY gear
+            return out('hold', '참고 빌드 대비 후보', (swap.get('short') or wear_t)
+                       + ' · 내 장비를 등록하면 낄지 알려줘요', 'gold')
         return out('equip', '낄 것', swap.get('short') or wear_t, 'good')
     if slot_ok and has_build and swap is None:
         if sell_s == 'good':
@@ -212,11 +216,15 @@ def decide(uses: list, swap: dict | None = None, has_build: bool = False, slot_o
     if sell_s == 'warn' or wear_unsure:
         why = sell_t if sell_s == 'warn' else (swap.get('short') or wear_t)
         return out('hold', '보류', why, 'warn')
+    if sell_s == 'gold' and slot_ok and guide_only:
+        return out('hold', '보류', '쓸 만한 옵션은 있어요 (싸게 팔 만해요). 낄지는 내 장비를 등록하면 알려줘요', 'gold')
     if sell_s == 'gold':
         return out('sell', '팔 것', '쓸 만한 옵션은 있어요. 비싸진 않으니 싸게 팔기 (비교한 장비보다 약해요)'
                    if slot_ok and swap else sell_t, 'gold')
     if craft_s in ('good', 'gold'):
         return out('craft', '제작 재료', craft_t, 'gold')
+    if slot_ok and guide_only:          # weaker than the guide's item says nothing sure about MY gear
+        return out('hold', '보류', '참고 빌드 장비보다 약해요. 내 장비를 등록하면 낄지·버릴지 알려줘요', 'dim')
     if not slot_ok and sell_s == 'dim' and '정보가 없어요' in sell_t:
         return out('hold', '보류', '이 종류는 코치가 값을 판단하지 못해요 (시세 탭에서 확인)', 'dim')
     if slot_ok and not has_build:
@@ -310,8 +318,8 @@ def swap_verdict(res: dict, unread: int = 0) -> dict:
                     drop.append(f'{r["name"]} {float(r["before"]):.0f}% → {float(r["after"]):.0f}%')
             except (TypeError, ValueError):
                 pass
-    out = {'dps': a, 'ehp': b, 'res_drop': drop}
     mine = res.get('mine', True)
+    out = {'dps': a, 'ehp': b, 'res_drop': drop, 'mine': mine}
     other = '빌드에 들어 있는 장비' if res.get('registered') else '참고 빌드 장비'
     if unread:
         out.update(text=f'못 읽은 줄 {unread}개가 있어서 교체 추천은 보류해요. Ctrl+Alt+C로 다시 복사해 보세요.',

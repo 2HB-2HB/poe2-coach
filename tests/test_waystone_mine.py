@@ -9,7 +9,10 @@ from poe2coach import waystone as W   # noqa: E402
 from test_waystone import ws          # noqa: E402
 
 CAPPED = {'FireResist': 75, 'ColdResist': 75, 'LightningResist': 75,
-          'FireResistOverCap': 30, 'ColdResistOverCap': 25, 'LightningResistOverCap': 4}
+          'FireResistOverCap': 30, 'ColdResistOverCap': 25, 'LightningResistOverCap': 4,
+          'FireResistTotal': 105, 'ColdResistTotal': 100, 'LightningResistTotal': 79,
+          'MissingFireResist': 0, 'MissingColdResist': 0, 'MissingLightningResist': 0,
+          'CritChance': 10, 'TotalEHP': 20000}
 
 
 def hit(r, rid):
@@ -17,20 +20,28 @@ def hit(r, rid):
 
 
 class Mine(unittest.TestCase):
-    def test_max_res_below_cap_is_worse_and_says_which(self):
-        r = W.check(ws('플레이어 저항 최대치 -10%'), stats=CAPPED)
-        h = hit(r, 'max_res')
+    def test_max_res_lowers_every_capped_resist_overcap_or_not(self):
+        # review b3e5c92: a lower MAXIMUM is not covered by overcap: 75 -> 65 for all three
+        h = hit(W.check(ws('플레이어 저항 최대치 -10%'), stats=CAPPED), 'max_res')
         self.assertTrue(h['worse'])
-        self.assertEqual(h['sev'], h['base_sev'] + 2)
-        self.assertIn('번개 75%→69%', h['mine'])
-        self.assertNotIn('화염', h['mine'])
+        for k in ('화염 75%→65%', '냉기 75%→65%', '번개 75%→65%'):
+            self.assertIn(k, h['mine'])
 
-    def test_overcap_covers_max_res(self):
-        st = dict(CAPPED, LightningResistOverCap=15)
+    def test_max_res_from_a_higher_maximum(self):
+        st = dict(CAPPED, FireResist=80, FireResistTotal=110, MissingFireResist=0)
         h = hit(W.check(ws('플레이어 저항 최대치 -10%'), stats=st), 'max_res')
-        self.assertFalse(h['worse'])
-        self.assertEqual(h['sev'], h['base_sev'] - 1)
-        self.assertIn('15%', h['mine'])
+        self.assertIn('화염 80%→70%', h['mine'])
+
+    def test_max_res_under_cap_already(self):
+        st = dict(CAPPED, ColdResist=60, ColdResistTotal=60, MissingColdResist=15, ColdResistOverCap=0)
+        h = hit(W.check(ws('플레이어 저항 최대치 -10%'), stats=st), 'max_res')
+        self.assertNotIn('냉기', h['mine'])           # 60 stays under the new 65 maximum
+
+    def test_max_res_unknown_maximum_is_not_lowered(self):
+        st = {k: v for k, v in CAPPED.items() if not k.startswith('Missing')}
+        st.update(LightningResistOverCap=0, LightningResist=70)
+        h = hit(W.check(ws('플레이어 저항 최대치 -10%'), stats=st), 'max_res')
+        self.assertEqual((h['sev'], h['mine']), (h['base_sev'], ''))
 
     def test_crit_matters_only_for_crit_builds(self):
         line = '치명타 명중으로 받는 추가 피해 30% 감소'
@@ -42,14 +53,21 @@ class Mine(unittest.TestCase):
     def test_evasive_needs_hit_chance(self):
         r = W.check(ws('회피하는 몬스터'), stats=dict(CAPPED, HitChance=80))
         self.assertTrue(hit(r, 'evasive')['worse'])
-        r = W.check(ws('회피하는 몬스터'), stats=dict(CAPPED))      # no hit roll (spell)
-        self.assertFalse(hit(r, 'evasive')['worse'])
+        h = hit(W.check(ws('회피하는 몬스터'), stats=dict(CAPPED)), 'evasive')   # missing is not "a spell"
+        self.assertFalse(h['worse'])
+        self.assertEqual(h['sev'], h['base_sev'])
+        self.assertIn('확인 필요', h['mine'])
 
     def test_my_numbers_allow_green_for_any_build(self):
         r = W.check(ws('몬스터 피해 20% 증가'), build_fit=False, stats=CAPPED)
         self.assertEqual(r['build_fit'], 'mine')
         self.assertEqual(r['verdict'], 'go')
         self.assertEqual(W.basis(r), W.BASIS_MINE)
+
+    def test_incomplete_numbers_do_not_open_green(self):
+        r = W.check(ws('몬스터 피해 20% 증가'), build_fit=False, stats={'CritChance': 10})
+        self.assertEqual(r['verdict'], 'check')
+        self.assertNotEqual(r['build_fit'], 'mine')
 
     def test_unknown_still_not_green_with_stats(self):
         r = W.check(ws('몬스터 피해 20% 증가', '처음 보는 이상한 줄 30%'), stats=CAPPED)
@@ -73,6 +91,7 @@ class Card(unittest.TestCase):
         rows = card_rows(W.check(ws('플레이어 저항 최대치 -10%'), stats=CAPPED))
         text = ' '.join(r[0] for r in rows)
         self.assertIn('▲ 최대 저항', text)
+        self.assertIn('65%', text)
         self.assertIn(W.BASIS_MINE, text)
 
 

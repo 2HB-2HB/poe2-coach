@@ -76,6 +76,8 @@ local STAT_KEYS = {
 	"Armour", "Evasion", "Ward", "BlockChance", "SpellBlockChance", "EffectiveMovementSpeedMod",
 	"FireResist", "ColdResist", "LightningResist", "ChaosResist",
 	"FireResistOverCap", "ColdResistOverCap", "LightningResistOverCap", "ChaosResistOverCap",
+	"FireResistTotal", "ColdResistTotal", "LightningResistTotal",
+	"MissingFireResist", "MissingColdResist", "MissingLightningResist",
 	"PhysicalMaximumHitTaken", "FireMaximumHitTaken", "ColdMaximumHitTaken", "LightningMaximumHitTaken",
 	"ChaosMaximumHitTaken", "LifeRegenRecovery", "ManaRegenRecovery", "ManaCost", "ManaPerSecondCost",
 	"Str", "Dex", "Int", "ReqStr", "ReqDex", "ReqInt",
