@@ -31,6 +31,13 @@ SHOW_STATS = [('CombinedDPS', '주력 스킬 DPS'), ('TotalEHP', '실질 생존�
               ('ChaosResist', '카오스 저항')]
 
 
+def engine_ignored(stats) -> dict:
+    """{slot: lines} the PoB2 engine read but could not apply (translated is not applied, review ad6c151)."""
+    ign = (stats or {}).get('ignored') if isinstance(stats, dict) else None
+    if not isinstance(ign, dict):
+        return {}
+    return {str(k): int(v) for k, v in ign.items() if isinstance(v, (int, float)) and v > 0}
+
 class NoteLine(tk.Label):
     """A one-or-two line note under the stats, shown only while it has text (replaces the old text box)."""
 
@@ -912,6 +919,11 @@ class BuildPage(ttk.Frame):
             from .page_item import slot_ko
             slots = ', '.join(slot_ko(k) for k in sorted(part))
             return f'참고값 · 내 장비 기준, 미번역 {sum(part.values())}줄 제외 ({slots})'
+        ign = engine_ignored(getattr(self.state, 'build_stats', None))
+        if ign:
+            from .page_item import slot_ko
+            slots = ', '.join(slot_ko(k) for k in sorted(ign))
+            return f'참고값 · 계산 엔진이 모르는 옵션 {sum(ign.values())}줄 제외 ({slots})'
         return ''
 
     def _game_key(self):

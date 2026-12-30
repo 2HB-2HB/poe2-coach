@@ -107,6 +107,24 @@ local function loadXml(xml, title)
 end
 
 -- ---------------------------------------------------------------- eval
+local evalModTables = { "explicitModLines", "implicitModLines", "enchantModLines", "runeModLines", "buffModLines" }
+
+-- {slot = count} of equipped item lines this PoB2 could not turn into a mod (left out of every number; a
+-- translated line is not the same as an applied one, review ad6c151). Counts only, never the text.
+local function ignoredLines(env)
+	local out, any = {}, false
+	for slot, item in pairs(env.player and env.player.itemList or {}) do
+		local n = 0
+		for _, kind in ipairs(evalModTables) do
+			for _, v in ipairs(item[kind] or {}) do
+				if not v.disabled and v.extra and v.extra ~= "" and item:CheckModLineVariant(v) then n = n + 1 end
+			end
+		end
+		if n > 0 then out[slot] = n; any = true end
+	end
+	return any and out or nil
+end
+
 local function doEval()
 	if #request == 0 then return { error = "BUILD" } end
 	local results = {}
@@ -121,6 +139,7 @@ local function doEval()
 				tree_version = b.spec.treeVersion,
 				level = b.characterLevel,
 				stats = pickStats(b.calcsTab.mainOutput),
+				ignored = ignoredLines(env),
 			}
 		end)
 		results[i] = ok and res or { error = "BUILD", detail = tostring(res):sub(1, 300) }

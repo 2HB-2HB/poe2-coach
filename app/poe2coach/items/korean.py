@@ -144,6 +144,11 @@ def translate_stat(line: str, table=None):
         return None
     key = NUMBER.sub('#', line)
     text = table.get(key)
+    if not text and re.search(r'#\s+초', key):        # "+0.1 초" / NBSP: the game writes "+0.1초" (poe2db 12/30)
+        key = re.sub(r'#\s+초', '#초', key)
+        text = table.get(key)
+    if text and re.search(r'(?<!additional) seconds to ', text) and len(values) == 1 and not values[0].startswith(('+', '-')):
+        return None                                   # "Spells have # seconds to Total Cast Time": PoB2 needs the sign
     fixed = [(src, table[src], mm.groups()) for src, pattern in _literal_templates(tuple(table)).get(key, [])
              if (mm := pattern.fullmatch(line)) and table[src]]
     if fixed:

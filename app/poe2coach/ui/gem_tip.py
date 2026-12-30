@@ -12,16 +12,28 @@ BG, EDGE = '#0d0f13', '#5a4a2c'
 COL = {'name': '#e8d7a8', 'type': '#b5a37a', 'prop': '#c8c8c8', 'req': '#9a9a9a', 'desc': '#d7c49a',
        'head': '#e8d7a8', 'mod': '#8c9cff', 'qhead': '#9a9a9a', 'quality': '#8c9cff', 'extra': '#e3c75a'}
 _tips = None
+_meta = {}
 
 
 def tips() -> dict:
-    global _tips
+    global _tips, _meta
     if _tips is None:
         try:
-            _tips = datastore.load('gem_tooltips.json')['gems']
+            data = datastore.load('gem_tooltips.json')
+            _tips = data['gems']
+            _meta = {k: data.get(k) for k in ('_patch', '_fetched')}
         except (OSError, KeyError, ValueError):
             _tips = {}
     return _tips
+
+
+def source_line() -> str:
+    """Which game patch the tooltip text is from; unknown patch = said so, never assumed current."""
+    tips()
+    patch, day = _meta.get('_patch'), _meta.get('_fetched')
+    if not patch:
+        return '설명 기준 패치 미확인 (poe2db)'
+    return f'설명: poe2db {patch} 기준' + (f' · {day[5:7]}/{day[8:10]} 받음' if day and len(day) >= 10 else '')
 
 
 def find(name: str):
@@ -31,8 +43,8 @@ def find(name: str):
     for n in (name, re.sub(r' Support$', '', name), name + ' Support'):
         if n in t:
             return t[n]
-    low = name.casefold()
-    return next((v for k, v in t.items() if k.casefold() == low), None)
+    low = datastore.fold(name)                 # PoB2 "Morrigan's Insight" = poe2db "Mórrigan's Insight"
+    return next((v for k, v in t.items() if datastore.fold(k) == low), None)
 
 
 class GemTip:
@@ -86,6 +98,8 @@ class GemTip:
                 tk.Frame(box, bg='#2a2f38', height=1).pack(fill='x', pady=4)
             else:
                 line(text, kind, bold=kind == 'head', pad=4 if kind in ('head', 'qhead') else 0)
+        tk.Frame(box, bg='#2a2f38', height=1).pack(fill='x', pady=(6, 2))
+        tk.Label(box, text=source_line(), bg=BG, fg='#6f7682', font=(FONT[0], 8), anchor='e').pack(fill='x')
         self.win = w
         self._place(x, y)
 

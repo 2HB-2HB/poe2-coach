@@ -1,6 +1,9 @@
 """Build app/poe2coach/data/gem_tooltips.json: Korean game tooltips for skill / support gems.
 
-    python tools/gem_tooltips.py [cache dir] [pob2 src dir]
+    python tools/gem_tooltips.py [cache dir] [pob2 src dir] [game patch the pages show, e.g. 1.0.1]
+
+Use an empty cache dir after a patch (cached pages keep the old text). The patch label is shown under every
+tooltip in the app; check one changed gem on poe2db first (1.0.1: Multitrap throws 2 extra traps).
 
 Source: poe2db.tw Korean gem list pages and their tooltip popups (game data text, Path of Exile 2 (c) Grinding
 Gear Games). Level ranges come as "(5—20)". Internal stat ids (hidden on poe2db too) are dropped. Keyed by the
@@ -16,6 +19,7 @@ import json
 import re
 import sys
 import time
+import unicodedata
 import urllib.request
 from pathlib import Path
 
@@ -23,6 +27,11 @@ UA = {'User-Agent': 'poe2-coach data tool'}
 OUT = Path(__file__).resolve().parents[1] / 'app' / 'poe2coach' / 'data' / 'gem_tooltips.json'
 PAGES = ['Skill_Gems', 'Support_Gems', 'Spirit_Gems', 'Lineage_Supports', 'Meta_Skill_Gem']
 HOVER = re.compile(r'<a class="gem\w*" data-hover="([^"]+)" href="/kr/[^"]+">')
+
+
+def fold(name: str) -> str:
+    """Name without accents, case-folded: poe2db writes "Mórrigan's Insight", PoB2 "Morrigan's Insight"."""
+    return ''.join(c for c in unicodedata.normalize('NFKD', name) if not unicodedata.combining(c)).casefold()
 
 
 def get(url: str, cache: Path) -> str:
@@ -71,7 +80,7 @@ def parse(h: str):
                 'lines': lines}
 
 
-def main(cache: Path, src: Path | None = None):
+def main(cache: Path, src: Path | None = None, patch: str = ''):
     cache.mkdir(parents=True, exist_ok=True)
     urls = []
     for p in PAGES:
@@ -87,9 +96,9 @@ def main(cache: Path, src: Path | None = None):
     if src:
         sys.path.insert(0, str(Path(__file__).parent))
         from game_icons import pob_names
-        low = {k.casefold() for k in out}
+        low = {fold(k) for k in out}
         for name in sorted(pob_names(src)[0]):
-            if name.casefold() in low or (name + ' Support').casefold() in low:
+            if fold(name) in low or fold(name + ' Support') in low:
                 continue
             try:
                 page = get('https://poe2db.tw/kr/' + name.replace(' ', '_').replace("'", ''), cache)
@@ -109,6 +118,7 @@ def main(cache: Path, src: Path | None = None):
             else:
                 missing.append(name)
     OUT.write_text(json.dumps({'_source': 'poe2db.tw (Korean game text, Path of Exile 2 (c) Grinding Gear Games)',
+                               '_patch': patch, '_fetched': time.strftime('%Y-%m-%d'),
                                'gems': out, 'missing': missing}, ensure_ascii=False, separators=(',', ':'), sort_keys=True),
                    encoding='utf-8')
     print(len(out), 'tooltips ->', OUT, '; still missing', len(missing))
@@ -116,4 +126,5 @@ def main(cache: Path, src: Path | None = None):
 
 if __name__ == '__main__':
     main(Path(sys.argv[1]) if len(sys.argv) > 1 else Path('/tmp/poe2db_tips'),
-         Path(sys.argv[2]) if len(sys.argv) > 2 else None)
+         Path(sys.argv[2]) if len(sys.argv) > 2 else None,
+         sys.argv[3] if len(sys.argv) > 3 else '')

@@ -153,5 +153,22 @@ def en_to_ko_stats_folded():
     return {k.casefold(): v for k, v in reversed(list(en_to_ko_stats().items()))}
 
 
+def fold(name: str) -> str:
+    """Name without accents, case-folded (PoB2 "Morrigan's Insight" vs the game's "Mórrigan's Insight")."""
+    import unicodedata
+    return ''.join(c for c in unicodedata.normalize('NFKD', name or '') if not unicodedata.combining(c)).casefold()
+
+
+@lru_cache(maxsize=1)
+def _folded_ko_names():
+    out = {}
+    for en, ko in en_to_ko_names().items():
+        out.setdefault(fold(en), ko)
+    return out
+
+
 def ko_name(en: str) -> str:
-    return en_to_ko_names().get(en, en)
+    names = en_to_ko_names()
+    if en in names:
+        return names[en]
+    return _folded_ko_names().get(fold(en), en)
