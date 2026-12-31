@@ -278,10 +278,14 @@ local function doItem()
 		or not itemsTab:IsItemValidForSlot(item, slot) then
 		return { error = "SLOT", detail = slot }
 	end
-	local baselineWarnings = {}
-	for _, equipped in pairs(mainEnv.player.itemList or {}) do
+	local baselineWarnings, slotWarnings = {}, {}
+	for slotName, equipped in pairs(mainEnv.player.itemList or {}) do
 		local notApplied, ignored = unsupported(equipped)
-		if notApplied and ignored then baselineWarnings[#baselineWarnings + 1] = ignored end
+		if notApplied and ignored then
+			baselineWarnings[#baselineWarnings + 1] = ignored
+			-- the item being replaced: its own side of the compare is off (review 9bed4c8)
+			if slotName == slot then slotWarnings[#slotWarnings + 1] = ignored end
+		end
 	end
 
 	local calcFunc, baseline = b.calcsTab:GetMiscCalculator()
@@ -317,6 +321,7 @@ local function doItem()
 		current_item = current and current.raw or nil,
 		requirement = requirement,
 		baseline_warnings = baselineWarnings,
+		slot_warnings = slotWarnings,
 		old_tree = oldTree,
 	}
 end

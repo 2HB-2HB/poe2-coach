@@ -36,6 +36,38 @@ class Helper(unittest.TestCase):
         self.assertEqual(engine_ignored(None), {})
 
 
+class Verdict(unittest.TestCase):
+    """Review 9bed4c8: a line PoB2 skips on the item worn in the compared slot holds the swap verdict."""
+    def res(self, **kw):
+        rows = [{'key': 'CombinedDPS', 'pct': 10.0, 'before': 100, 'after': 110, 'name': 'DPS'},
+                {'key': 'TotalEHP', 'pct': 0.0, 'before': 100, 'after': 100, 'name': 'EHP'}]
+        return dict(rows=rows, mine=True, **kw)
+
+    def test_slot_warning_holds(self):
+        from poe2coach import evaluate
+        v = evaluate.swap_verdict(self.res(slot_warnings=['Spells have +0.1 seconds to Total Cast Time']))
+        self.assertEqual(v['style'], 'warn')
+        self.assertIn('엔진 미지원 1줄', v['short'])
+
+    def test_other_slot_note_only(self):
+        from poe2coach import evaluate
+        v = evaluate.swap_verdict(self.res(baseline_warnings=['x'], slot_warnings=[]))
+        self.assertEqual(v['short'], '교체 추천')
+
+    def test_reference_shows_both(self):
+        from poe2coach.ui import page_build
+
+        class P:
+            game_builds = None
+            mine = type('V', (), {'get': lambda self: True})()
+            state = type('S', (), {'gear_partial': {'Ring 1': 2}, 'build_stats': {'ignored': {'Gloves': 1}}})()
+        text = page_build.BuildPage._reference(P())
+        self.assertIn('미번역 2줄', text)
+        self.assertIn('계산 엔진이 모르는 옵션 1줄', text)
+        P.state = type('S', (), {'gear_partial': {}, 'build_stats': {'ignored': {}}})()
+        self.assertEqual(page_build.BuildPage._reference(P()), '')
+
+
 @unittest.skipUnless(POB and (LUAJIT or os.name == 'nt'), 'PoB2 engine not configured')
 class Engine(unittest.TestCase):
     def test_unparsed_line_counted(self):
@@ -49,6 +81,18 @@ class Engine(unittest.TestCase):
             self.assertFalse(gloved.get('ignored'))           # a newer engine applies it
         else:
             self.assertEqual(gloved.get('ignored'), {'Gloves': 1})
+
+    def test_compare_against_unknown_line(self):
+        from poe2coach.engine import pob
+        e = pob.Engine(Path(POB), Path(LUAJIT) if LUAJIT else None)
+        gloved = pob_code.with_items((FIX / 'ranger62.xml').read_bytes(), {'Gloves': GLOVES})
+        res = e.compare_item(gloved, GLOVES.replace("Doedre's Tenure", "Doedre's Tenure Copy").replace(
+            '\nSpells have +0.1 seconds to Total Cast Time', ''), 'Gloves')
+        parser = (Path(POB) / 'src' / 'Modules' / 'ModParser.lua').read_text(encoding='utf-8', errors='replace')
+        if 'total cast time' in parser.lower():
+            self.assertFalse(res.get('slot_warnings'))
+        else:
+            self.assertEqual(len(res.get('slot_warnings') or []), 1, res)
 
 
 if __name__ == '__main__':

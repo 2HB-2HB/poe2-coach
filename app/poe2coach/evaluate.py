@@ -312,7 +312,8 @@ def holds_registered(res: dict, registered) -> bool:
 def swap_verdict(res: dict, unread: int = 0) -> dict:
     # res['mine'] False = the slot holds the reference build's item, not one the player registered
     """One answer for "should I wear it" (item tab card and in-game card; review 2026-12-19):
-    unread lines or an uncalculated DPS / EHP -> hold; a capped elemental resistance dropping under the cap ->
+    unread lines, a line PoB2 skips on the item worn in that slot (slot_warnings) or an uncalculated DPS / EHP ->
+    hold; a capped elemental resistance dropping under the cap ->
     shown first, never a green "swap"; otherwise the DPS / EHP rule. Returns {text, short, style, dps, ehp, res_drop}."""
     rows = res.get('rows', []) or []
     dps = next((r for r in rows if r['key'] == 'CombinedDPS'), None)
@@ -333,6 +334,12 @@ def swap_verdict(res: dict, unread: int = 0) -> dict:
     if unread:
         out.update(text=f'못 읽은 줄 {unread}개가 있어서 교체 추천은 보류해요. Ctrl+Alt+C로 다시 복사해 보세요.',
                    short=f'판단 보류: 못 읽은 줄 {unread}개', style='warn')
+    elif res.get('slot_warnings'):
+        # the item worn now in this slot has a line PoB2 skips, so its side of the compare is off (review 9bed4c8);
+        # lines on other slots are in both sides and only shown as notes
+        n = len(res['slot_warnings'])
+        out.update(text=f'지금 장비에 계산 엔진이 모르는 옵션 {n}줄이 있어서 교체 판단은 보류해요. 아래 %는 참고값이에요.',
+                   short=f'판단 보류: 엔진 미지원 {n}줄', style='warn')
     elif a is None or b is None:
         out.update(text='DPS나 생존력을 계산하지 못해서 교체 추천은 보류해요.', short='판단 보류: 핵심 수치 미계산',
                    style='warn')

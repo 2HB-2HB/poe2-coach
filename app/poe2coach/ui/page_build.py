@@ -912,18 +912,18 @@ class BuildPage(ttk.Frame):
             return '참고값 · 장비 옵션 미포함 (게임 빌드 파일)'
         if not self.mine.get():
             return '참고 빌드 계산값 · 내 캐릭터 아님'
+        from .page_item import slot_ko
+        # an untranslated line on applied gear never reaches PoB2, a translated line PoB2 does not know is skipped by
+        # it: either one means reference numbers, never "내 캐릭터 기준" in green (reviews 4aacdae, 9bed4c8: both shown)
         part = getattr(self.state, 'gear_partial', None) or {}
-        if part:
-            # an untranslated line on applied gear never reaches PoB2: never "내 캐릭터 기준" in green, even when the
-            # F6 window happens to agree (review 4aacdae)
-            from .page_item import slot_ko
-            slots = ', '.join(slot_ko(k) for k in sorted(part))
-            return f'참고값 · 내 장비 기준, 미번역 {sum(part.values())}줄 제외 ({slots})'
         ign = engine_ignored(getattr(self.state, 'build_stats', None))
+        why = []
+        if part:
+            why.append(f'미번역 {sum(part.values())}줄 ({", ".join(slot_ko(k) for k in sorted(part))})')
         if ign:
-            from .page_item import slot_ko
-            slots = ', '.join(slot_ko(k) for k in sorted(ign))
-            return f'참고값 · 계산 엔진이 모르는 옵션 {sum(ign.values())}줄 제외 ({slots})'
+            why.append(f'계산 엔진이 모르는 옵션 {sum(ign.values())}줄 ({", ".join(slot_ko(k) for k in sorted(ign))})')
+        if why:
+            return '참고값 · 내 장비 기준, ' + ' · '.join(why) + ' 제외'
         return ''
 
     def _game_key(self):
