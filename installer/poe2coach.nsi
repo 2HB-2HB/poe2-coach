@@ -134,31 +134,41 @@ Function WaitForApp
   ${Loop}
 FunctionEnd
 
+; Keep the engine being replaced as pob2.prev (설정 → 정보 → "이전 엔진으로" = the way back). Copied, not moved, and
+; before WaitForApp removes anything: if the copy fails the update stops with the old install untouched, the old
+; pob2.prev kept, and the old coach started again (review 2e87e50).
+Function KeepPrevEngine
+  ${IfNot} ${FileExists} "$INSTDIR\pob2\src\HeadlessWrapper.lua"
+    Return
+  ${EndIf}
+  RMDir /r "$INSTDIR\pob2.prev.new"
+  ClearErrors
+  CreateDirectory "$INSTDIR\pob2.prev.new"
+  CopyFiles /SILENT "$INSTDIR\pob2\*.*" "$INSTDIR\pob2.prev.new"
+  ${If} ${Errors}
+  ${OrIfNot} ${FileExists} "$INSTDIR\pob2.prev.new\src\HeadlessWrapper.lua"
+  ${OrIfNot} ${FileExists} "$INSTDIR\pob2.prev.new\src\Modules\CalcOffence.lua"
+    RMDir /r "$INSTDIR\pob2.prev.new"
+    ${If} $UPDATE = 1
+      ExecShell "" "$INSTDIR\POE2Coach.exe"
+    ${EndIf}
+    MessageBox MB_OK|MB_ICONEXCLAMATION "이전 계산 엔진을 보관하지 못해서 업데이트를 멈췄어요. 디스크 공간을 확인하고 다시 시도해 주세요. 지금 코치는 그대로예요." /SD IDOK
+    Abort
+  ${EndIf}
+  RMDir /r "$INSTDIR\pob2.prev"
+  Rename "$INSTDIR\pob2.prev.new" "$INSTDIR\pob2.prev"
+FunctionEnd
+
 Section "POE2 코치" SecMain
   SetShellVarContext current
   SetOutPath "$INSTDIR"
+  Call KeepPrevEngine                  ; before anything is removed: a failed copy leaves the old install whole
   Call WaitForApp
   ; replace program folders completely so removed files do not linger
   RMDir /r "$INSTDIR\app.new"
   RMDir /r "$INSTDIR\app.old"
   RMDir /r "$INSTDIR\app"
   RMDir /r "$INSTDIR\runtime"
-  ; keep the engine being replaced as pob2.prev (설정 → 정보 → "이전 엔진으로" = the way back); only one kept
-  RMDir /r "$INSTDIR\pob2.prev"
-  ${If} ${FileExists} "$INSTDIR\pob2\src\HeadlessWrapper.lua"
-    ClearErrors
-    Rename "$INSTDIR\pob2" "$INSTDIR\pob2.prev"
-    ${If} ${Errors}                      ; rename refused (a file held open): keep a copy instead (review ae3ea53)
-      ClearErrors
-      CreateDirectory "$INSTDIR\pob2.prev"
-      CopyFiles /SILENT "$INSTDIR\pob2\*.*" "$INSTDIR\pob2.prev"
-      ${If} ${Errors}
-      ${OrIfNot} ${FileExists} "$INSTDIR\pob2.prev\src\HeadlessWrapper.lua"
-        RMDir /r "$INSTDIR\pob2.prev"     ; a half copy is no way back: none rather than a broken one
-        DetailPrint "이전 엔진을 보관하지 못했어요."
-      ${EndIf}
-    ${EndIf}
-  ${EndIf}
   RMDir /r "$INSTDIR\pob2"
   DetailPrint "파일 복사 중..."
   SetDetailsPrint none                  ; no "Size: ... Files: ..." lines, just the bar
@@ -198,6 +208,7 @@ Section "Uninstall"
   RMDir /r "$INSTDIR\runtime"
   RMDir /r "$INSTDIR\pob2"
   RMDir /r "$INSTDIR\pob2.prev"
+  RMDir /r "$INSTDIR\pob2.prev.new"
   RMDir /r "$INSTDIR\LICENSES"
   Delete "$INSTDIR\POE2Coach.exe"
   Delete "$INSTDIR\debug_run.bat"

@@ -99,15 +99,31 @@ class EngineNote(unittest.TestCase):
         broken = fake_pob(self.tmp / 'x', 'v0.29.0', complete=False)
         self.assertIn('쓸 수 없는 상태', self.note(str(broken), self.bundled, self.lj))
 
+    def test_download_missing_files_is_broken_not_older(self):
+        """Review 2e87e50: HeadlessWrapper.lua there but other files missing -> 'cannot be used', not 'older'."""
+        own = fake_pob(self.tmp / 'own', 'v0.26.0')
+        (own / 'src' / 'Launch.lua').unlink()
+        n = self.note(str(own), self.bundled, self.lj, own=own)
+        self.assertIn('쓸 수 없는 상태', n)
+        self.assertNotIn('새것', n)
+
     def test_previous(self):
         prev = fake_pob(self.tmp / 'inst' / 'pob2.prev', 'v0.26.0')
         self.assertIn('이전 엔진 사용 중 (공식 PoB2 v0.26.0)', self.note(str(prev), self.bundled, self.lj))
 
-    def test_installer_keeps_way_back_on_rename_failure(self):
+    def test_installer_keeps_old_engine_until_copy_is_good(self):
+        """Review 2e87e50: the old engine is copied BEFORE anything is removed; a failed copy stops the update
+        with the old install untouched (and restarts the old coach), never deletes pob2 or a good pob2.prev."""
         nsi = (ROOT / 'installer' / 'poe2coach.nsi').read_text(encoding='utf-8')
-        block = nsi[nsi.index('Rename "$INSTDIR\\pob2"'):]
-        self.assertLess(block.index('CopyFiles'), block.index('RMDir /r "$INSTDIR\\pob2"\n'))
-
+        fn = nsi[nsi.index('Function KeepPrevEngine'):nsi.index('FunctionEnd', nsi.index('Function KeepPrevEngine'))]
+        fail = fn[fn.index('${If} ${Errors}'):fn.index('Abort')]
+        self.assertNotIn('RMDir /r "$INSTDIR\\pob2"', fail)
+        self.assertNotIn('RMDir /r "$INSTDIR\\pob2.prev"\n', fail)
+        self.assertIn('pob2.prev.new', fail)
+        self.assertLess(fn.index('Abort'), fn.index('RMDir /r "$INSTDIR\\pob2.prev"\n'))
+        sec = nsi[nsi.index('Section "POE2'):]
+        self.assertLess(sec.index('Call KeepPrevEngine'), sec.index('Call WaitForApp'))
+        self.assertNotIn('Rename "$INSTDIR\\pob2"', sec[:sec.index('SectionEnd')])
 
 class DownloadFilter(unittest.TestCase):
     def test_tree_pictures_and_dll(self):

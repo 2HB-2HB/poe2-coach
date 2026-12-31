@@ -226,17 +226,17 @@ def previous_pob(bundled: Path) -> Path | None:
     return prev if (prev / 'src' / 'HeadlessWrapper.lua').is_file() else None
 
 
-def pick_pob(chosen: str, bundled: Path, luajit=None, own: Path | None = None) -> Path:
-    """Which PoB2 folder to calculate with. A folder picked in settings wins while it works. The app's own download
-    folder (`own`, filled by "새 버전 확인·받기") gives way to a newer bundled engine: without that an engine
-    downloaded before 2.9.5 would keep the old v0.26/0.27 numbers after the 1.0.1 installer update."""
+def pick_pob_why(chosen: str, bundled: Path, luajit=None, own: Path | None = None) -> tuple:
+    """(folder to calculate with, why) where why is '' (as chosen / bundled), 'broken' (the chosen folder fails
+    the engine check), 'older' (the app's own download is older than the bundled engine) or 'no_bundled' (the
+    bundled engine fails the check). One function for the choice and the reason shown (review 2e87e50)."""
     from ..engine.pob import Engine, EngineError, newer
     if not chosen:
-        return bundled
+        return bundled, ''
     mine = Path(chosen)
     try:
         if mine.resolve() == bundled.resolve():
-            return bundled
+            return bundled, ''
         is_own = own is not None and mine.resolve() == Path(own).resolve()
     except OSError:
         is_own = False
@@ -248,17 +248,24 @@ def pick_pob(chosen: str, bundled: Path, luajit=None, own: Path | None = None) -
         except (EngineError, OSError):
             return False
     if not ok(mine):
-        return bundled if ok(bundled) else mine
+        return (bundled, 'broken') if ok(bundled) else (mine, '')
     if is_own and ok(bundled) and newer(Engine(bundled).version(), Engine(mine).version()):
-        return bundled
-    return mine
+        return bundled, 'older'
+    return mine, ''
+
+
+def pick_pob(chosen: str, bundled: Path, luajit=None, own: Path | None = None) -> Path:
+    """Which PoB2 folder to calculate with. A folder picked in settings wins while it works. The app's own download
+    folder (`own`, filled by "새 버전 확인·받기") gives way to a newer bundled engine: without that an engine
+    downloaded before 2.9.5 would keep the old v0.26/0.27 numbers after the 1.0.1 installer update."""
+    return pick_pob_why(chosen, bundled, luajit, own)[0]
 
 
 def engine_note(chosen: str, bundled: Path, luajit=None, own: Path | None = None) -> str:
     """What the settings page says about the engine: the folder and version really used (pick_pob), and why it is
     not the saved folder when they differ (review ae3ea53)."""
     from ..engine.pob import Engine
-    used = pick_pob(chosen, bundled, luajit, own)
+    used, why = pick_pob_why(chosen, bundled, luajit, own)
     ver = Engine(used).version()
     prev = previous_pob(bundled)
 
@@ -267,20 +274,16 @@ def engine_note(chosen: str, bundled: Path, luajit=None, own: Path | None = None
             return Path(a).resolve() == Path(b).resolve()
         except OSError:
             return False
+    if why == 'older':
+        return (f'내장 엔진 사용 중 (공식 PoB2 {ver}) · 받아 둔 엔진({Engine(Path(chosen)).version()})보다 설치된 엔진이 '
+                '새것이라서 설정 폴더 대신 써요')
+    if why == 'broken':
+        return f'내장 엔진 사용 중 (공식 PoB2 {ver}) · 설정 폴더의 엔진이 쓸 수 없는 상태라서 설정 폴더 대신 써요'
     if same(used, bundled):
-        if chosen and not same(chosen, bundled):
-            mine = Path(chosen)
-            usable = (mine / 'src' / 'HeadlessWrapper.lua').is_file()
-            why = (f'받아 둔 엔진({Engine(mine).version()})보다 설치된 엔진이 새것이' if usable and own and same(mine, own)
-                   else '설정 폴더의 엔진이 쓸 수 없는 상태')
-            return f'내장 엔진 사용 중 (공식 PoB2 {ver}) · {why}라서 설정 폴더 대신 써요'
         return f'내장 엔진 사용 중 (공식 PoB2 {ver})'
     if prev is not None and same(used, prev):
         return f'이전 엔진 사용 중 (공식 PoB2 {ver}) · "내장 엔진으로"를 누르면 새 엔진'
-    note = f'사용자 PoB2 폴더 사용 중 (PoB2 {ver}): {used}'
-    if not same(used, chosen or bundled):
-        note += ' · 내장 엔진을 쓸 수 없어서'
-    return note
+    return f'사용자 PoB2 폴더 사용 중 (PoB2 {ver}): {used}'
 
 
 def bundled_tree() -> Path:
