@@ -148,6 +148,16 @@ Section "POE2 코치" SecMain
   ${If} ${FileExists} "$INSTDIR\pob2\src\HeadlessWrapper.lua"
     ClearErrors
     Rename "$INSTDIR\pob2" "$INSTDIR\pob2.prev"
+    ${If} ${Errors}                      ; rename refused (a file held open): keep a copy instead (review ae3ea53)
+      ClearErrors
+      CreateDirectory "$INSTDIR\pob2.prev"
+      CopyFiles /SILENT "$INSTDIR\pob2\*.*" "$INSTDIR\pob2.prev"
+      ${If} ${Errors}
+      ${OrIfNot} ${FileExists} "$INSTDIR\pob2.prev\src\HeadlessWrapper.lua"
+        RMDir /r "$INSTDIR\pob2.prev"     ; a half copy is no way back: none rather than a broken one
+        DetailPrint "이전 엔진을 보관하지 못했어요."
+      ${EndIf}
+    ${EndIf}
   ${EndIf}
   RMDir /r "$INSTDIR\pob2"
   DetailPrint "파일 복사 중..."

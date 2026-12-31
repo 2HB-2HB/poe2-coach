@@ -9,7 +9,8 @@ from pathlib import Path
 
 from .. import VERSION, paths
 from ..win import winapi
-from .common import px, TextBox, button, DEFAULT_HOTKEYS, FONT, FONT_B, COLORS, fit_scroll, scroll_wheel, bundled_pob, previous_pob
+from .common import (px, TextBox, button, DEFAULT_HOTKEYS, FONT, FONT_B, COLORS, fit_scroll, scroll_wheel, bundled_pob,
+                     previous_pob, engine_note)
 
 HOTKEY_KO = {'smart': '★ 화면 읽기 (알아서: 노드·화살표·레벨·보상 목록)', 'item': '★ 아이템 시세·평가',
              'craft': '★ 아이템 제작 코치', 'toggle': '★ 닫기 / 화살표 다시 보기',
@@ -512,15 +513,14 @@ class SettingsPage(ttk.Frame):
             adv.pack_forget()
 
     def _pob_text(self):
-        from ..engine.pob import Engine
-        d = self.pob.get().strip()
-        prev = previous_pob(bundled_pob())
-        if not d:
-            self.pob_note.set(f'내장 엔진 사용 중 (공식 PoB2 {Engine(bundled_pob()).version()})')
-        elif prev is not None and Path(d) == prev:
-            self.pob_note.set(f'이전 엔진 사용 중 (공식 PoB2 {Engine(prev).version()}) · "내장 엔진으로"를 누르면 새 엔진')
-        else:
-            self.pob_note.set(f'사용자 PoB2 폴더: {d}')
+        # the engine really used for this folder choice (saved or not yet), not just the saved path (review ae3ea53)
+        try:
+            lj = self.state.settings.luajit
+            self.pob_note.set(engine_note(self.pob.get().strip(), bundled_pob(), Path(lj) if lj else None,
+                                          own=paths.pob_dir()))
+        except Exception:
+            d = self.pob.get().strip()
+            self.pob_note.set(f'사용자 PoB2 폴더: {d}' if d else '내장 엔진')
 
     def show_help(self):
         win = tk.Toplevel(self)

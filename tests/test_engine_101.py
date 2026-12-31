@@ -75,6 +75,40 @@ class PickEngine(unittest.TestCase):
         self.assertEqual(self.pick(str(mine), broken, self.lj), mine)
 
 
+class EngineNote(unittest.TestCase):
+    """Settings say which engine is really used and why (review ae3ea53)."""
+    def setUp(self):
+        from poe2coach.ui.common import engine_note
+        self.note = engine_note
+        self.tmp = Path(tempfile.mkdtemp())
+        self.bundled = fake_pob(self.tmp / 'inst' / 'pob2', 'v0.28.0')
+        self.lj = self.tmp / 'luajit'
+        self.lj.write_text('', encoding='utf-8')
+
+    def test_bundled(self):
+        self.assertEqual(self.note('', self.bundled, self.lj), '내장 엔진 사용 중 (공식 PoB2 v0.28.0)')
+
+    def test_old_download_replaced(self):
+        own = fake_pob(self.tmp / 'own', 'v0.26.0')
+        n = self.note(str(own), self.bundled, self.lj, own=own)
+        self.assertIn('v0.28.0', n)
+        self.assertIn('v0.26.0', n)
+        self.assertIn('설정 폴더 대신', n)
+
+    def test_broken_folder(self):
+        broken = fake_pob(self.tmp / 'x', 'v0.29.0', complete=False)
+        self.assertIn('쓸 수 없는 상태', self.note(str(broken), self.bundled, self.lj))
+
+    def test_previous(self):
+        prev = fake_pob(self.tmp / 'inst' / 'pob2.prev', 'v0.26.0')
+        self.assertIn('이전 엔진 사용 중 (공식 PoB2 v0.26.0)', self.note(str(prev), self.bundled, self.lj))
+
+    def test_installer_keeps_way_back_on_rename_failure(self):
+        nsi = (ROOT / 'installer' / 'poe2coach.nsi').read_text(encoding='utf-8')
+        block = nsi[nsi.index('Rename "$INSTDIR\\pob2"'):]
+        self.assertLess(block.index('CopyFiles'), block.index('RMDir /r "$INSTDIR\\pob2"\n'))
+
+
 class DownloadFilter(unittest.TestCase):
     def test_tree_pictures_and_dll(self):
         names = ('src/HeadlessWrapper.lua', 'src/TreeData/1_0/tree.lua', 'src/TreeData/1_0/skills-3.webp',

@@ -254,6 +254,35 @@ def pick_pob(chosen: str, bundled: Path, luajit=None, own: Path | None = None) -
     return mine
 
 
+def engine_note(chosen: str, bundled: Path, luajit=None, own: Path | None = None) -> str:
+    """What the settings page says about the engine: the folder and version really used (pick_pob), and why it is
+    not the saved folder when they differ (review ae3ea53)."""
+    from ..engine.pob import Engine
+    used = pick_pob(chosen, bundled, luajit, own)
+    ver = Engine(used).version()
+    prev = previous_pob(bundled)
+
+    def same(a, b):
+        try:
+            return Path(a).resolve() == Path(b).resolve()
+        except OSError:
+            return False
+    if same(used, bundled):
+        if chosen and not same(chosen, bundled):
+            mine = Path(chosen)
+            usable = (mine / 'src' / 'HeadlessWrapper.lua').is_file()
+            why = (f'받아 둔 엔진({Engine(mine).version()})보다 설치된 엔진이 새것이' if usable and own and same(mine, own)
+                   else '설정 폴더의 엔진이 쓸 수 없는 상태')
+            return f'내장 엔진 사용 중 (공식 PoB2 {ver}) · {why}라서 설정 폴더 대신 써요'
+        return f'내장 엔진 사용 중 (공식 PoB2 {ver})'
+    if prev is not None and same(used, prev):
+        return f'이전 엔진 사용 중 (공식 PoB2 {ver}) · "내장 엔진으로"를 누르면 새 엔진'
+    note = f'사용자 PoB2 폴더 사용 중 (PoB2 {ver}): {used}'
+    if not same(used, chosen or bundled):
+        note += ' · 내장 엔진을 쓸 수 없어서'
+    return note
+
+
 def bundled_tree() -> Path:
     cand = paths.DATA / 'tree-1.0.0.json'
     return cand if cand.is_file() else paths.tree_file()
