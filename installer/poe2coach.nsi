@@ -143,6 +143,12 @@ Section "POE2 코치" SecMain
   RMDir /r "$INSTDIR\app.old"
   RMDir /r "$INSTDIR\app"
   RMDir /r "$INSTDIR\runtime"
+  ; keep the engine being replaced as pob2.prev (설정 → 정보 → "이전 엔진으로" = the way back); only one kept
+  RMDir /r "$INSTDIR\pob2.prev"
+  ${If} ${FileExists} "$INSTDIR\pob2\src\HeadlessWrapper.lua"
+    ClearErrors
+    Rename "$INSTDIR\pob2" "$INSTDIR\pob2.prev"
+  ${EndIf}
   RMDir /r "$INSTDIR\pob2"
   DetailPrint "파일 복사 중..."
   SetDetailsPrint none                  ; no "Size: ... Files: ..." lines, just the bar
@@ -181,6 +187,7 @@ Section "Uninstall"
   RMDir /r "$INSTDIR\app.old"
   RMDir /r "$INSTDIR\runtime"
   RMDir /r "$INSTDIR\pob2"
+  RMDir /r "$INSTDIR\pob2.prev"
   RMDir /r "$INSTDIR\LICENSES"
   Delete "$INSTDIR\POE2Coach.exe"
   Delete "$INSTDIR\debug_run.bat"

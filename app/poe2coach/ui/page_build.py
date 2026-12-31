@@ -1349,7 +1349,7 @@ class BuildPage(ttk.Frame):
                 messagebox.showinfo('PoB2', f'이미 최신 PoB2 {have}를 쓰고 있어요. 받을 게 없어요.', parent=self)
                 return
             if not messagebox.askyesno('PoB2 받기', f'PoB2 {tag}를 GitHub 공식 저장소(PathOfBuildingCommunity/'
-                                       f'PathOfBuilding-PoE2)에서 받아 설정 폴더에 넣을까요? (약 30MB)'
+                                       f'PathOfBuilding-PoE2)에서 받아 설정 폴더에 넣을까요? (내려받기 약 500MB, 넣은 뒤 약 90MB)'
                                        + (f'\n지금 쓰는 버전: {have}' if have else ''), parent=self):
                 self._pob_busy = False
                 return

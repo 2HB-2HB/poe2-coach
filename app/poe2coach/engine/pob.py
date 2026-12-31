@@ -29,9 +29,9 @@ from pathlib import Path
 
 MARKER = 'POE2_COACH_RESULT_V2 '
 BRIDGE = Path(__file__).with_name('bridge.lua')
-PINNED_TAG = 'v0.26.0'
+PINNED_TAG = 'v0.28.0'
 REPO = 'PathOfBuildingCommunity/PathOfBuilding-PoE2'
-# Official runtime DLLs of PoB2 v0.25.0 / v0.26.0 (checked against the GitHub repository).
+# Official runtime DLLs of PoB2 v0.25.0 - v0.28.0 (same files; checked against the GitHub repository).
 KNOWN_DLLS = {
     'lua51.dll': {'b11ad41b03d7aabe379fc38c1a490cfc53d7ab7d4d99c5bfadbbb27c09883e29'},
     'lua-utf8.dll': {'5f731810915f3ee060ea9de81d128da59130c5b48f2924dbb311ac66607319a3'},
@@ -121,6 +121,8 @@ class Engine:
         env['LUA_PATH'] = '../runtime/lua/?.lua;../runtime/lua/?/init.lua;' + env.get('LUA_PATH', '') + ';;'
         if os.name == 'nt':
             env['LUA_CPATH'] = '../runtime/?.dll;' + env.get('LUA_CPATH', '') + ';;'
+        else:                                  # Linux test copies (tools/luajit_compat.py): lua-utf8.so beside the dlls
+            env['LUA_CPATH'] = '../runtime/?.so;' + env.get('LUA_CPATH', '') + ';;'
         if self.luajit:
             cmd = [str(self.luajit), str(BRIDGE)]
         else:
@@ -283,10 +285,23 @@ def newer(latest: str, have: str) -> bool:
     return bool(a and b and a > b)
 
 
+def keep_file(rel: Path) -> bool:
+    """Which files of the official PoB2 source the engine needs (path inside the archive's top folder)."""
+    top = rel.parts[0]
+    tree_file = len(rel.parts) > 2 and rel.parts[1] == 'TreeData'
+    # passive trees: only the .lua data (the headless engine never draws; same numbers without the ~100 MB of node
+    # pictures, checked 2026-12-31 on v0.28.0)
+    return (top == 'src' and (not tree_file or rel.suffix == '.lua')) \
+        or (top == 'runtime' and (len(rel.parts) > 1 and rel.parts[1] == 'lua'
+                                  or rel.name.lower() in ('lua51.dll', 'lua-utf8.dll', 'vcruntime140.dll',
+                                                          'vcruntime140_1.dll'))) \
+        or rel.name in ('LICENSE.md', 'manifest.xml', 'CHANGELOG.md')
+
+
 def download(dest: Path, tag: str = PINNED_TAG, progress=None) -> str:
     """Download the official PoB2 source for `tag` from GitHub and keep only what the engine needs.
 
-    Old passive trees (TreeData/0_*) keep only tree.lua; images and the GUI programs are skipped. The Lua DLLs must match
+    Passive trees (TreeData/*) keep only their .lua data; images and the GUI programs are skipped. The Lua DLLs must match
     the known official files, otherwise the update is refused.
     """
     if not re.fullmatch(r'v\d+\.\d+\.\d+', tag):
@@ -317,14 +332,7 @@ def download(dest: Path, tag: str = PINNED_TAG, progress=None) -> str:
                 rel = Path(*parts[1:])
                 if '..' in rel.parts or rel.is_absolute():
                     continue
-                top = rel.parts[0]
-                old_tree = len(rel.parts) > 2 and rel.parts[1] == 'TreeData' and rel.parts[2].startswith('0_')
-                # old trees: only tree.lua (needed to calculate guide builds saved on 0.x trees), no images
-                keep = (top == 'src' and (not old_tree or rel.name == 'tree.lua')) \
-                    or (top == 'runtime' and (len(rel.parts) > 1 and rel.parts[1] == 'lua'
-                                              or rel.name.lower() in ('lua51.dll', 'lua-utf8.dll', 'vcruntime140.dll'))) \
-                    or rel.name in ('LICENSE.md', 'manifest.xml', 'CHANGELOG.md')
-                if not keep:
+                if not keep_file(rel):
                     continue
                 target = stage / rel
                 target.parent.mkdir(parents=True, exist_ok=True)

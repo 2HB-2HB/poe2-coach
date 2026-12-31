@@ -1,4 +1,4 @@
-"""Official POE2 1.0 passive tree (grindinggear/poe2-skilltree-export 1.0.0) and path finding."""
+"""Official POE2 1.0 passive tree (grindinggear/poe2-skilltree-export, 1.0.1 data) and path finding."""
 from __future__ import annotations
 
 import difflib
@@ -12,8 +12,13 @@ from pathlib import Path
 
 from .. import datastore
 
-TREE_URL = 'https://raw.githubusercontent.com/grindinggear/poe2-skilltree-export/1.0.0/data.json'
-TREE_SHA = '765bcfa6f95d7361d8f0dbd820a38b32fe0a02ecf616bfbac75eba4b8e0f5966'
+# 1.0.1 tree (main 1a72b08, 2026-12-31: 38 new nodes, 49 changed stat lines vs the 1.0.0 tag; PoB2 v0.28.0 has the
+# same nodes). The file keeps its old name tree-1.0.0.json so every path stays the same.
+TREE_URL = ('https://raw.githubusercontent.com/grindinggear/poe2-skilltree-export/'
+            '1a72b08b75823aae3110523a81f164a99511e7e7/data.json')
+TREE_SHA = '568b170cc9eccdefd9a83aef051d8e047eafca1badd6016e0e77e22a839e4e9b'
+TREE_SHAS = {TREE_SHA,
+             '765bcfa6f95d7361d8f0dbd820a38b32fe0a02ecf616bfbac75eba4b8e0f5966'}   # 1.0.0 tag (older installs)
 LIMIT = 12_000_000
 CLASS_KO = dict(zip(
     ('Marauder', 'Witch', 'Ranger', 'Duelist', 'Shadow', 'Templar', 'Warrior', 'Sorceress', 'Huntress',
@@ -109,8 +114,8 @@ def load(path: Path) -> 'Tree':
 
 
 def from_bytes(raw: bytes) -> 'Tree':
-    if len(raw) > LIMIT or hashlib.sha256(raw).hexdigest() != TREE_SHA:
-        raise ValueError('공식 1.0.0 패시브 트리 파일과 달라요. 다시 받아 주세요.')
+    if len(raw) > LIMIT or hashlib.sha256(raw).hexdigest() not in TREE_SHAS:
+        raise ValueError('공식 패시브 트리 파일과 달라요. 다시 받아 주세요.')
     return Tree(json.loads(raw))
 
 

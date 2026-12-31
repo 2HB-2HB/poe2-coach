@@ -5,10 +5,11 @@ import tkinter as tk
 from tkinter import ttk, filedialog, messagebox
 
 import sys
+from pathlib import Path
 
 from .. import VERSION, paths
 from ..win import winapi
-from .common import px, TextBox, button, DEFAULT_HOTKEYS, FONT, FONT_B, COLORS, fit_scroll, scroll_wheel
+from .common import px, TextBox, button, DEFAULT_HOTKEYS, FONT, FONT_B, COLORS, fit_scroll, scroll_wheel, bundled_pob, previous_pob
 
 HOTKEY_KO = {'smart': '★ 화면 읽기 (알아서: 노드·화살표·레벨·보상 목록)', 'item': '★ 아이템 시세·평가',
              'craft': '★ 아이템 제작 코치', 'toggle': '★ 닫기 / 화살표 다시 보기',
@@ -409,6 +410,9 @@ class SettingsPage(ttk.Frame):
         r.pack(fill='x')
         b1 = button(r, '내장 엔진으로', lambda: self.pob.set(''))
         b1.pack(side='right')
+        prev = previous_pob(bundled_pob())
+        if prev is not None:                   # the engine before the last installer update: the way back
+            button(r, '이전 엔진으로', lambda: self.pob.set(str(prev))).pack(side='right', padx=(8, 0))
         b2 = button(r, '변경', self.pick_pob)
         b2.pack(side='right', padx=8)
         pn = ttk.Label(r, textvariable=self.pob_note, justify='left')      # long paths wrap, buttons stay
@@ -508,8 +512,15 @@ class SettingsPage(ttk.Frame):
             adv.pack_forget()
 
     def _pob_text(self):
+        from ..engine.pob import Engine
         d = self.pob.get().strip()
-        self.pob_note.set(f'사용자 PoB2 폴더: {d}' if d else '내장 엔진 사용 중 (공식 PoB2 v0.26.0)')
+        prev = previous_pob(bundled_pob())
+        if not d:
+            self.pob_note.set(f'내장 엔진 사용 중 (공식 PoB2 {Engine(bundled_pob()).version()})')
+        elif prev is not None and Path(d) == prev:
+            self.pob_note.set(f'이전 엔진 사용 중 (공식 PoB2 {Engine(prev).version()}) · "내장 엔진으로"를 누르면 새 엔진')
+        else:
+            self.pob_note.set(f'사용자 PoB2 폴더: {d}')
 
     def show_help(self):
         win = tk.Toplevel(self)

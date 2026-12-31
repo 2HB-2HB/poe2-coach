@@ -219,6 +219,41 @@ def bundled_pob() -> Path:
     return paths.pob_dir()
 
 
+def previous_pob(bundled: Path) -> Path | None:
+    """The engine the installer replaced (it renames <install>/pob2 to pob2.prev during an update): the way back
+    if the new engine misbehaves on this PC (설정 → 정보 → "이전 엔진으로")."""
+    prev = bundled.with_name('pob2.prev')
+    return prev if (prev / 'src' / 'HeadlessWrapper.lua').is_file() else None
+
+
+def pick_pob(chosen: str, bundled: Path, luajit=None, own: Path | None = None) -> Path:
+    """Which PoB2 folder to calculate with. A folder picked in settings wins while it works. The app's own download
+    folder (`own`, filled by "새 버전 확인·받기") gives way to a newer bundled engine: without that an engine
+    downloaded before 2.9.5 would keep the old v0.26/0.27 numbers after the 1.0.1 installer update."""
+    from ..engine.pob import Engine, EngineError, newer
+    if not chosen:
+        return bundled
+    mine = Path(chosen)
+    try:
+        if mine.resolve() == bundled.resolve():
+            return bundled
+        is_own = own is not None and mine.resolve() == Path(own).resolve()
+    except OSError:
+        is_own = False
+
+    def ok(root):
+        try:
+            Engine(root, luajit).check()
+            return True
+        except (EngineError, OSError):
+            return False
+    if not ok(mine):
+        return bundled if ok(bundled) else mine
+    if is_own and ok(bundled) and newer(Engine(bundled).version(), Engine(mine).version()):
+        return bundled
+    return mine
+
+
 def bundled_tree() -> Path:
     cand = paths.DATA / 'tree-1.0.0.json'
     return cand if cand.is_file() else paths.tree_file()
@@ -248,8 +283,8 @@ class AppState:
     # ---- engine
     def engine(self):
         from ..engine.pob import Engine
-        root = Path(self.settings.pob_dir) if self.settings.pob_dir else bundled_pob()
-        return Engine(root, Path(self.settings.luajit) if self.settings.luajit else None)
+        luajit = Path(self.settings.luajit) if self.settings.luajit else None
+        return Engine(pick_pob(self.settings.pob_dir, bundled_pob(), luajit, own=paths.pob_dir()), luajit)
 
     # ---- tree
     def get_tree(self):
