@@ -179,6 +179,7 @@ class BuildPage(ttk.Frame):
         # reference vs real (review 12/19): say what these numbers are, right next to them
         self.kind_lab = tk.Label(grid, text='', bg=COLORS['bg'], fg=COLORS['warn'], font=FONT, anchor='e')
         self.kind_lab.grid(row=1, column=2, columnspan=2, sticky='e', pady=(4, 0))
+        self.kind_lab.bind('<Button-1>', lambda _e: self.show_unread())      # which lines are left out
         self.sheet_btn.bind('<Button-1>', lambda _e: self.toggle_sheet())
         # the game's own character window read by F6 (user 2026-12-27): apart from the calculated numbers above
         self.game_lab = tk.Label(grid, text='', bg=COLORS['bg'], fg=COLORS['fg'], font=FONT, anchor='w',
@@ -925,6 +926,27 @@ class BuildPage(ttk.Frame):
         if why:
             return '참고값 · 내 장비 기준, ' + ' · '.join(why) + ' 제외'
         return ''
+
+    def show_unread(self):
+        """Click on "참고값 · ... 미번역 N줄": the untranslated lines of my gear in this calculation, per slot."""
+        part = getattr(self.state, 'gear_partial', None) or {}
+        if not part:
+            return
+        from .. import gear_store
+        from .page_item import slot_ko
+        detail = gear_store.unread_detail(set(part))
+        win = tk.Toplevel(self)
+        win.title('계산에서 빠진 줄 (미번역)')
+        win.configure(bg=COLORS['bg'])
+        t = tk.Text(win, width=70, height=min(30, 4 + sum(len(v) + 2 for v in detail.values())), bg=COLORS['panel'],
+                    fg=COLORS['fg'], font=FONT, wrap='word', relief='flat')
+        t.pack(fill='both', expand=True, padx=8, pady=8)
+        for slot in sorted(detail):
+            t.insert('end', f'{slot_ko(slot)} ({len(detail[slot])}줄)\n')
+            for ln in detail[slot]:
+                t.insert('end', f'  · {ln}\n')
+            t.insert('end', '\n')
+        t.configure(state='disabled')
 
     def _game_key(self):
         """Whose game window to show: the character in use, or the one with the loaded build's class/ascendancy."""

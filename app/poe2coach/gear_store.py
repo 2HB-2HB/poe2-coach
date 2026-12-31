@@ -292,6 +292,26 @@ def unread_lines(text: str) -> int:
         return 0
 
 
+def unread_detail(slots=None) -> dict:
+    """{slot: [untranslated Korean lines]} of my registered gear, for the "which lines?" list (home 2.9.5: the build
+    tab said 미번역 55줄 and nobody could tell which). Shown in the app only, never logged."""
+    from .items import korean
+    out = {}
+    for slot, v in load().items():
+        if slots is not None and slot not in slots:
+            continue
+        text = v.get('text', '')
+        if not korean.is_korean(text or ''):
+            continue
+        try:
+            lines = list(korean.translate(text).unknown_lines)
+        except Exception:
+            continue
+        if lines:
+            out[slot] = lines
+    return out
+
+
 def partial(slots=None) -> dict:
     """{slot: untranslated line count} of my registered gear (only slots with some)."""
     out = {}

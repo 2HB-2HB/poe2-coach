@@ -313,6 +313,21 @@ def doll_sockets(it) -> list:
     m = re.search(r'^Sockets:\s*(.*)$', text, re.M)
     n = len(m.group(1).split()) if m else 0
     names = [x.strip() for x in re.findall(r'^Rune:\s*(.+)$', text, re.M)]
+    if not names and re.search(r'\((?:rune)\)\s*$', text, re.M | re.I):
+        # registered gear goes into the build as the copied text: "... (rune)" effect lines, no "Rune:" names
+        # (home 2.9.5: every socket of my gear drawn empty). Same reading as the item tab: a name only when
+        # exactly one rune fits, '' = filled but not known (never guessed).
+        try:
+            from ..items import reader, sockets
+            got = sockets.socketed(reader.read(text))
+            if got:
+                return got
+        except Exception:
+            pass
+        # unreadable copy: the socket count from the text and the rune lines as filled, unnamed sockets
+        filled = len(re.findall(r'\((?:rune)\)\s*$', text, re.M | re.I))
+        n = n or filled
+        return ([''] * min(filled, n) + [None] * n)[:n]
     n = n or len(names)
     return (names + [None] * n)[:n]
 

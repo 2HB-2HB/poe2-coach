@@ -81,5 +81,32 @@ class Sockets(unittest.TestCase):
         self.assertEqual(doll_sockets(It()), ['Desert Rune', 'Storm Rune', None])
 
 
+
+class DollFromRegisteredGear(unittest.TestCase):
+    """Home 2.9.5 (내 빌드): registered gear reaches the build as its English copy with "(rune)" lines and no
+    "Rune:" names, and every socket was drawn empty."""
+    def item(self, text):
+        return type('It', (), {'text': text})()
+
+    def test_rune_from_effect_line(self):
+        en = reader.english_for_pob(reader.read(GLOVES))
+        got = doll_sockets(self.item(en))
+        self.assertEqual(len(got), 2)
+        self.assertTrue(got[0] and 'Rune' in got[0])
+        self.assertIsNone(got[1])
+
+    def test_unknown_rune_line_is_filled_not_empty(self):
+        en = reader.english_for_pob(reader.read(GLOVES.replace('냉기 저항 +14% (rune)', '마나 최대치 +999 (rune)')))
+        self.assertEqual(doll_sockets(self.item(en)), ['', None])
+
+    def test_unreadable_text_still_filled(self):
+        text = 'Rarity: Rare\nOdd\nNo Such Base\nSockets: S S S\n+1 to Nothing (rune)\n+2 to Nothing (rune)'
+        self.assertEqual(doll_sockets(self.item(text)), ['', '', None])
+
+    def test_pob_rune_names_kept(self):
+        text = 'Rarity: Rare\nX\nY\nSockets: S S\nRune: Glacial Rune\n+14% to Cold Resistance'
+        self.assertEqual(doll_sockets(self.item(text)), ['Glacial Rune', None])
+
+
 if __name__ == '__main__':
     unittest.main()

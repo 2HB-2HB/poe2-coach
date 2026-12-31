@@ -58,6 +58,9 @@ class PartialGear(unittest.TestCase):
             self.load()
             self.assertEqual(self.st.gear_partial, {'Helmet': 1})
             self.assertIn('미번역 1줄 제외', self.st.input_summary())
+        detail = gear_store.unread_detail({'Helmet'})                # the "which lines?" list (home 2.9.5)
+        self.assertEqual(list(detail), ['Helmet'])
+        self.assertEqual(len(detail['Helmet']), 1)
         from poe2coach.ui.page_build import BuildPage
         page = BuildPage.__new__(BuildPage)
         page.state, page.game_builds = self.st, []
