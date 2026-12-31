@@ -162,6 +162,18 @@ local function unsupported(item)
 	return false
 end
 
+-- every line of an item PoB2 parsed but could not use (unsupported() stops at the first; review 0559fc0)
+local function unsupportedLines(item)
+	local out = {}
+	if not item or not item.base then return out end
+	for _, kind in ipairs(modTables) do
+		for _, v in ipairs(item[kind] or {}) do
+			if not v.disabled and v.extra and v.extra ~= "" and item:CheckModLineVariant(v) then out[#out + 1] = v.line end
+		end
+	end
+	return out
+end
+
 local function compact(line)
 	return (line:gsub("%b{}", ""):gsub(" ?%((implicit)%)$", ""):gsub(" ?%((enchant)%)$", "")
 		:gsub(" ?%((rune)%)$", ""):gsub(" ?%((fractured)%)$", ""):gsub(" ?%((crafted)%)$", "")
@@ -280,11 +292,11 @@ local function doItem()
 	end
 	local baselineWarnings, slotWarnings = {}, {}
 	for slotName, equipped in pairs(mainEnv.player.itemList or {}) do
-		local notApplied, ignored = unsupported(equipped)
-		if notApplied and ignored then
-			baselineWarnings[#baselineWarnings + 1] = ignored
-			-- the item being replaced: its own side of the compare is off (review 9bed4c8)
-			if slotName == slot then slotWarnings[#slotWarnings + 1] = ignored end
+		for _, ignored in ipairs(unsupportedLines(equipped)) do
+			-- the item being replaced: its own side of the compare is off (review 9bed4c8); other slots: in both
+			-- sides, but a fixed cast time etc. can still flip the result (review 0559fc0) -> reference verdict
+			if slotName == slot then slotWarnings[#slotWarnings + 1] = ignored
+			else baselineWarnings[#baselineWarnings + 1] = ignored end
 		end
 	end
 

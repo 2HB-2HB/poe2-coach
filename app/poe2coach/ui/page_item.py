@@ -761,8 +761,10 @@ class ItemPage(ttk.Frame):
                       f'(지금 {fmt(req.get("available"))}). 계산은 조건을 채웠다고 보고 했어요.', 'warn')
         if res.get('old_tree'):
             o.line(c, f'※ 빌드가 예전 트리({res["old_tree"].replace("_", ".")})라 1.0 게임과 숫자가 조금 다를 수 있어요.', 'dim')
+        for w in res.get('slot_warnings') or []:
+            o.line(c, '※ 지금 장비의 계산 엔진이 모르는 옵션: ' + str(w), 'warn')
         for w in res.get('baseline_warnings') or []:
-            o.line(c, '※ ' + str(w), 'warn')
+            o.line(c, '※ 다른 칸 장비의 계산 엔진이 모르는 옵션: ' + str(w), 'warn')
         if self.state.app and hasattr(self.state.app, 'card_compare'):
             self.state.app.card_compare(res)
 

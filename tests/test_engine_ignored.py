@@ -49,10 +49,13 @@ class Verdict(unittest.TestCase):
         self.assertEqual(v['style'], 'warn')
         self.assertIn('엔진 미지원 1줄', v['short'])
 
-    def test_other_slot_note_only(self):
+    def test_other_slot_makes_reference_verdict(self):
+        """Review 0559fc0: a fixed cast time on another slot can flip the result, so no green verdict."""
         from poe2coach import evaluate
         v = evaluate.swap_verdict(self.res(baseline_warnings=['x'], slot_warnings=[]))
-        self.assertEqual(v['short'], '교체 추천')
+        self.assertEqual(v['short'], '참고 · 교체 추천')
+        self.assertEqual(v['style'], 'warn')
+        self.assertEqual(evaluate.swap_verdict(self.res())['style'], 'good')
 
     def test_reference_shows_both(self):
         from poe2coach.ui import page_build
@@ -93,6 +96,19 @@ class Engine(unittest.TestCase):
             self.assertFalse(res.get('slot_warnings'))
         else:
             self.assertEqual(len(res.get('slot_warnings') or []), 1, res)
+            self.assertFalse(res.get('baseline_warnings'))         # the slot's own line is not counted twice
+
+    def test_two_unknown_lines_counted(self):
+        """Review 0559fc0: every skipped line of the worn item counts, not only the first."""
+        from poe2coach.engine import pob
+        e = pob.Engine(Path(POB), Path(LUAJIT) if LUAJIT else None)
+        two = GLOVES + '\nThis Line Means Nothing To Path Of Building'
+        gloved = pob_code.with_items((FIX / 'ranger62.xml').read_bytes(), {'Gloves': two})
+        res = e.compare_item(gloved, GLOVES.replace("Doedre's Tenure", "Doedre's Tenure Copy").replace(
+            '\nSpells have +0.1 seconds to Total Cast Time', ''), 'Gloves')
+        parser = (Path(POB) / 'src' / 'Modules' / 'ModParser.lua').read_text(encoding='utf-8', errors='replace')
+        want = 1 if 'total cast time' in parser.lower() else 2
+        self.assertEqual(len(res.get('slot_warnings') or []), want, res)
 
 
 if __name__ == '__main__':

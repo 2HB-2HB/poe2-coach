@@ -336,7 +336,7 @@ def swap_verdict(res: dict, unread: int = 0) -> dict:
                    short=f'판단 보류: 못 읽은 줄 {unread}개', style='warn')
     elif res.get('slot_warnings'):
         # the item worn now in this slot has a line PoB2 skips, so its side of the compare is off (review 9bed4c8);
-        # lines on other slots are in both sides and only shown as notes
+        # lines on other slots only make a green / red verdict a reference one (below)
         n = len(res['slot_warnings'])
         out.update(text=f'지금 장비에 계산 엔진이 모르는 옵션 {n}줄이 있어서 교체 판단은 보류해요. 아래 %는 참고값이에요.',
                    short=f'판단 보류: 엔진 미지원 {n}줄', style='warn')
@@ -364,4 +364,10 @@ def swap_verdict(res: dict, unread: int = 0) -> dict:
             out.update(text=f'{other}보다 약해요. {tip}', short=f'{other}보다 약해요', style='bad')
     else:
         out.update(text='장단점이 있어요. 저항·생존력을 같이 보고 고르세요.', short='장단점 있음', style='warn')
+    other_lines = len(res.get('baseline_warnings') or [])
+    if other_lines and out.get('style') in ('good', 'bad'):
+        # a line PoB2 skips on another slot is in both sides, but can still flip the result (a fixed +0.1 s cast
+        # time against a faster candidate: review 0559fc0): the numbers stay, the verdict is a reference only
+        out.update(text=out['text'] + f' (다른 칸 장비에 계산 엔진이 모르는 옵션 {other_lines}줄이 있어서 참고 판단이에요)',
+                   short=out['short'] if out['short'].startswith('참고') else '참고 · ' + out['short'], style='warn')
     return out
