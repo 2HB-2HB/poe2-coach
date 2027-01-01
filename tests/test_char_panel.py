@@ -558,3 +558,50 @@ class ReviewEa42512(unittest.TestCase):
 
 if __name__ == '__main__':
     unittest.main()
+
+
+class SpiritReserveReviewDdffe7e(unittest.TestCase):
+    """Review ddffe7e: 350 in game vs 360 calculated with 355 reserved is 5 short, not 5 left."""
+
+    def page(self, game, level=None):
+        from unittest import mock
+        from poe2coach.ui.page_build import BuildPage
+        page = SimpleNamespace(_game_key=lambda: 'k', _reference=lambda: '',
+                               state=SimpleNamespace(build=SimpleNamespace(level=level) if level else None))
+        page._game_spirit = BuildPage._game_spirit.__get__(page)
+        return page, mock.patch('poe2coach.chars.stats_of', return_value=game)
+
+    def test_spirit_difference_is_never_tolerated(self):
+        from poe2coach.ui.page_build import BuildPage
+        page, p = self.page({'spirit': 350})
+        with p:
+            self.assertEqual(BuildPage._game_diff(page, {'Spirit': 360}), ['정신력 360→350'])
+            self.assertEqual(BuildPage._game_diff(page, {'Spirit': 350}), [])
+
+    def test_sheet_uses_the_game_total(self):
+        from poe2coach.ui.page_build import BuildPage
+        from poe2coach.ui.common import COLORS
+
+        class Lab:
+            def configure(self, **kw):
+                self.kw = kw
+        page, p = self.page({'spirit': 350})
+        lab = Lab()
+        page.sheet = {'Spirit': lab}
+        with p:
+            BuildPage._fill_sheet(page, {'Spirit': 360, 'SpiritUnreserved': 5})
+        self.assertEqual(lab.kw['text'], '확인 필요 · 게임 350 / 예약 355')
+        self.assertEqual(lab.kw['fg'], COLORS['bad'])
+        with p:
+            BuildPage._fill_sheet(page, {'Spirit': 360, 'SpiritUnreserved': 5}, preview=True)
+        self.assertEqual(lab.kw['text'], '5 / 360')                  # gear taken off: not the game's character
+
+    def test_other_level_or_reference_keeps_the_plan(self):
+        from poe2coach.ui.page_build import BuildPage
+        page, p = self.page({'spirit': 350, 'level': 80}, level=90)
+        with p:
+            self.assertIsNone(BuildPage._game_spirit(page, {'Spirit': 360}))
+        page, p = self.page({'spirit': 350})
+        page._reference = lambda: '참고 빌드'
+        with p:
+            self.assertIsNone(BuildPage._game_spirit(page, {'Spirit': 360}))

@@ -856,7 +856,7 @@ class BuildPage(ttk.Frame):
             stats = stats or (self.state.build_stats or {}).get('stats') or s.stats
         self._fill_tiles(stats or {}, preview=bool(pv))
         self.show_game_stats()
-        self._fill_sheet(stats or {})
+        self._fill_sheet(stats or {}, preview=bool(pv))
         if self.game_builds:
             o.line('※ 게임 빌드 파일(.build)에는 장비 옵션 수치가 없어서 저항·생명력·방어가 실제보다 낮게 나와요. '
                    '참고용으로 보세요 (내 장비를 등록하면 그 수치로 계산해요).', 'warn')
@@ -880,7 +880,8 @@ class BuildPage(ttk.Frame):
         self.state.settings.save()
         self._sheet_shown(on)
 
-    def _fill_sheet(self, stats):
+    def _fill_sheet(self, stats, preview=False):
+        game_sp = None if preview else self._game_spirit(stats)
         for key, lab in self.sheet.items():
             v = stats.get(key)
             col = COLORS['fg']
@@ -892,6 +893,12 @@ class BuildPage(ttk.Frame):
                 txt = (f'{fmt(u)} / {fmt(v)}' if u is not None else fmt(v)) if v is not None else '-'
                 if u is not None and u < 0:
                     col = COLORS['bad']
+                if game_sp is not None and v is not None and u is not None and round(v) != round(game_sp):
+                    # the game window's total decides what fits: 350 in game vs 360 here with 355 reserved is
+                    # 5 short, not 5 left (review ddffe7e). The reserved amount is still the plan's own number.
+                    used = v - u
+                    txt = f'확인 필요 · 게임 {fmt(game_sp)} / 예약 {fmt(used)}'
+                    col = COLORS['bad'] if used > game_sp else COLORS['warn']
             elif key in ('Str', 'Dex', 'Int'):
                 req = stats.get('Req' + key)
                 txt = (f'{v:.0f}' + (f' / 필요 {req:.0f}' if req else '')) if v is not None else '-'
@@ -988,6 +995,23 @@ class BuildPage(ttk.Frame):
             lines.append('   ' + ' · '.join(defence + (['저항 ' + '  '.join(res)] if res else [])))
         self.game_lab.configure(text='\n'.join(lines))
 
+    def _game_spirit(self, stats):
+        """The game window's total spirit when it describes the calculated character (mine, same level), else None."""
+        from .. import chars
+        if not stats or self._reference():
+            return None
+        key = self._game_key()
+        game = chars.stats_of(key) if key else None
+        if not game:
+            return None
+        b = self.state.build
+        calc_lv = getattr(b, 'level', None) if b is not None else None
+        if game.get('level') and calc_lv and int(calc_lv) != int(game['level']):
+            return None
+        g = game.get('spirit')
+        g = g.get('value') if isinstance(g, dict) else g
+        return g
+
     def _game_diff(self, stats):
         """What the PoB2 numbers get wrong against the game's own window (F6): ['생명력 1,397→1,187', ...]."""
         from .. import chars
@@ -1010,7 +1034,9 @@ class BuildPage(ttk.Frame):
             if c is None or g is None:
                 continue
             res = calc.endswith('Resist')
-            if abs(c - g) > (2 if res else max(2, abs(g) * 0.03)):   # resists: points; the rest: 3 %
+            # resists: points; spirit: exact (reservation fits or not by one point); the rest: 3 %
+            tol = 2 if res else (0.5 if calc == 'Spirit' else max(2, abs(g) * 0.03))
+            if abs(c - g) > tol:
                 out.append(f'{name} {c:,.0f}→{g:,}')
         return out
 
