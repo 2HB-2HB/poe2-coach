@@ -137,17 +137,38 @@ FunctionEnd
 ; Keep the engine being replaced as pob2.prev (설정 → 정보 → "이전 엔진으로" = the way back). Copied, not moved, and
 ; before WaitForApp removes anything: if the copy fails the update stops with the old install untouched, the old
 ; pob2.prev kept, and the old coach started again (review 2e87e50).
+;; one completeness check for every engine folder the installer keeps, restores, drops or promotes: the same
+;; files the copy check needs (review 16037d8: a folder with only HeadlessWrapper.lua is not a way back).
+;; Push <folder>, Call IsWholeEngine, Pop $R8 -> "1" whole / "0" not
+Function IsWholeEngine
+  Exch $R7
+  ${If} ${FileExists} "$R7\src\HeadlessWrapper.lua"
+  ${AndIf} ${FileExists} "$R7\src\Modules\CalcOffence.lua"
+    StrCpy $R7 "1"
+  ${Else}
+    StrCpy $R7 "0"
+  ${EndIf}
+  Exch $R7
+FunctionEnd
+
 Function KeepPrevEngine
-  ${IfNot} ${FileExists} "$INSTDIR\pob2\src\HeadlessWrapper.lua"
+  Push "$INSTDIR\pob2"
+  Call IsWholeEngine
+  Pop $R8
+  ${If} $R8 != "1"
     Return
   ${EndIf}
   RMDir /r "$INSTDIR\pob2.prev.new"
   ClearErrors
   CreateDirectory "$INSTDIR\pob2.prev.new"
   CopyFiles /SILENT "$INSTDIR\pob2\*.*" "$INSTDIR\pob2.prev.new"
-  ${If} ${Errors}
-  ${OrIfNot} ${FileExists} "$INSTDIR\pob2.prev.new\src\HeadlessWrapper.lua"
-  ${OrIfNot} ${FileExists} "$INSTDIR\pob2.prev.new\src\Modules\CalcOffence.lua"
+  StrCpy $R6 "0"
+  ${IfNot} ${Errors}
+    Push "$INSTDIR\pob2.prev.new"
+    Call IsWholeEngine
+    Pop $R6
+  ${EndIf}
+  ${If} $R6 != "1"
     RMDir /r "$INSTDIR\pob2.prev.new"
     Goto keep_failed
   ${EndIf}
@@ -156,13 +177,24 @@ Function KeepPrevEngine
   ; stops; the current pob2 is still whole, nothing of the install is removed yet (reviews dbe5903, d7d2aba)
   ; an earlier run stopped half way (restore failed, or the process was killed): a good .old with no good
   ; pob2.prev is the only backup left, so put it back first and never delete it (review 2785fdf)
-  ${If} ${FileExists} "$INSTDIR\pob2.prev.old\src\HeadlessWrapper.lua"
-  ${AndIfNot} ${FileExists} "$INSTDIR\pob2.prev\src\HeadlessWrapper.lua"
+  Push "$INSTDIR\pob2.prev.old"
+  Call IsWholeEngine
+  Pop $R6
+  Push "$INSTDIR\pob2.prev"
+  Call IsWholeEngine
+  Pop $R5
+  ${If} $R6 == "1"
+  ${AndIf} $R5 != "1"
     RMDir /r "$INSTDIR\pob2.prev"
     ClearErrors
     Rename "$INSTDIR\pob2.prev.old" "$INSTDIR\pob2.prev"
-    ${If} ${Errors}
-    ${OrIfNot} ${FileExists} "$INSTDIR\pob2.prev\src\HeadlessWrapper.lua"
+    StrCpy $R5 "0"
+    ${IfNot} ${Errors}
+      Push "$INSTDIR\pob2.prev"
+      Call IsWholeEngine
+      Pop $R5
+    ${EndIf}
+    ${If} $R5 != "1"
       RMDir /r "$INSTDIR\pob2.prev.new"
       Goto keep_failed
     ${EndIf}
@@ -184,8 +216,13 @@ Function KeepPrevEngine
   ${EndIf}
   ClearErrors
   Rename "$INSTDIR\pob2.prev.new" "$INSTDIR\pob2.prev"
-  ${If} ${Errors}
-  ${OrIfNot} ${FileExists} "$INSTDIR\pob2.prev\src\HeadlessWrapper.lua"
+  StrCpy $R5 "0"
+  ${IfNot} ${Errors}
+    Push "$INSTDIR\pob2.prev"
+    Call IsWholeEngine
+    Pop $R5
+  ${EndIf}
+  ${If} $R5 != "1"
     RMDir /r "$INSTDIR\pob2.prev.new"
     ${If} ${FileExists} "$INSTDIR\pob2.prev.old\*.*"
       Rename "$INSTDIR\pob2.prev.old" "$INSTDIR\pob2.prev"

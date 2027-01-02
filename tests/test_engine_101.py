@@ -120,7 +120,7 @@ class EngineNote(unittest.TestCase):
         self.assertIn('Abort', fail)
         self.assertNotIn('RMDir', fail)                        # nothing removed on the way out
         self.assertLess(fn.rindex('Return'), fn.index('keep_failed:'))
-        copy_fail = fn[fn.index('${If} ${Errors}'):fn.index('pob2.prev.old')]
+        copy_fail = fn[fn.index('CopyFiles'):fn.index('pob2.prev.old')]
         self.assertIn('Goto keep_failed', copy_fail)
         self.assertNotIn('RMDir /r "$INSTDIR\\pob2"\n', fn)
 
@@ -150,8 +150,8 @@ class EngineNote(unittest.TestCase):
         recover = fn.index('Rename "$INSTDIR\\pob2.prev.old" "$INSTDIR\\pob2.prev"')
         first_drop = fn.index('RMDir /r "$INSTDIR\\pob2.prev.old"')
         self.assertLess(recover, first_drop)
-        block = fn[fn.index('${If} ${FileExists} "$INSTDIR\\pob2.prev.old\\src\\HeadlessWrapper.lua"'):first_drop]
-        self.assertIn('${AndIfNot} ${FileExists} "$INSTDIR\\pob2.prev\\src\\HeadlessWrapper.lua"', block)
+        block = fn[fn.index('Push "$INSTDIR\\pob2.prev.old"'):first_drop]
+        self.assertIn('${AndIf} $R5 != "1"', block)          # whole .old, pob2.prev not whole (IsWholeEngine)
         self.assertIn('Goto keep_failed', block)
         self.assertNotIn('RMDir /r "$INSTDIR\\pob2.prev.old"', block)
 
