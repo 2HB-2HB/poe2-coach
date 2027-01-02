@@ -77,7 +77,8 @@ class AtlasTreeView:
         self.rec_list = R.presets()
         self.rec_var = tk.StringVar()
         names = [f"{p['title']} ({len(p['order']) - 1}점)" for p in self.rec_list]
-        self.rec_box = ttk.Combobox(rec, values=names, textvariable=self.rec_var, state='readonly', width=30)
+        self.rec_box = ttk.Combobox(rec, values=names, textvariable=self.rec_var, state='readonly', width=30,
+                                    height=min(len(names), 20) or 1)   # all 17 at once, grouped by tree
         self.rec_box.pack(fill='x', padx=4, pady=(4, 2))
         self.rec_box.bind('<<ComboboxSelected>>', lambda _e: self.show_rec())
         self.rec_var.set('추천 트리 선택 ▾')

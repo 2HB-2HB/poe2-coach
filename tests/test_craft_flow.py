@@ -304,8 +304,24 @@ class AtlasRecs(unittest.TestCase):
     def test_no_source_names_ship(self):
         from poe2coach import paths
         s = (paths.DATA / 'atlas_recs.json').read_text(encoding='utf-8').lower()
-        for w in ('conquestcapped', 'fubgun', 'epiccarry', 'outputlag', 'aoeah'):
+        for w in ('conquestcapped', 'fubgun', 'epiccarry', 'outputlag', 'aoeah', 'poe2tools', 'metabot', 'insanebuild'):
             self.assertNotIn(w, s)
+
+    def test_101_set_covers_every_league_tree(self):
+        from poe2coach.passive import atlas_recs as R
+        d = R.load()
+        self.assertEqual(d['meta']['game_version'], '1.0.1')
+        ps = R.presets()
+        self.assertEqual(len(ps), 17)
+        self.assertEqual(len(d['choice_presets']), 7)
+        self.assertEqual({p['tree'] for p in ps},
+                         {'core', 'abyss', 'breach', 'delirium', 'expedition', 'ritual', 'temple'})
+        for old in ('core_starter', 'core_waystone_project', 'core_stable_east', 'core_stable_west',
+                    'expedition_general', 'expedition_grand_chests', 'ritual_omens', 'breach_consensus',
+                    'delirium_consensus', 'abyss_consensus', 'temple_basic'):
+            self.assertIsNotNone(R.preset(old), old)        # saved picks keep working
+        for p in ps:                                        # the list reads by tree: "심연 트리: ..."
+            self.assertRegex(p['title'], r'^\S+ 트리: ')
 
 
 class PobNews(unittest.TestCase):
