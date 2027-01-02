@@ -131,10 +131,13 @@ class ItemPage(ttk.Frame):
         self.paste_btn = button(top, '📋 붙여넣기 (복사한 아이템 바로 넣기)', self.paste)
         self.paste_btn.pack(side='left', padx=(0, 12))
         self.top = top
-        self.gear_btn = button(top, '내 장비 등록 ▸', self.toggle_gear)
-        self.gear_btn.pack(side='left')
-        button(top, '아이템 창 비우기', self.clear_window).pack(side='left', padx=4)
-        button(top, '내 장비를 빌드에 적용', self.apply_gear).pack(side='left', padx=4)   # visible when the row is folded
+        # one way in (user 01-02 "쉽게 하게 해줘"): this button starts registering, a big card says what to do
+        self.reg_btn = tk.Button(top, text='＋ 내 장비 등록', command=self.start_register, bg=COLORS['gold'],
+                                 fg='#141923', activebackground='#f0c869', disabledforeground='#141923', relief='flat',
+                                 font=FONT_B, padx=12, pady=3, cursor='hand2')
+        self.reg_btn.pack(side='left')
+        self.gear_btn = button(top, '내 장비 ▸', self.toggle_gear)
+        self.gear_btn.pack(side='left', padx=6)
         self.inp = TextBox(self, height=4, readonly=False)      # not shown: holds the text being looked at
         self.icons = Icons(self)
         # two columns that grow with the window (user 2026-12-19): equipment window left (cells scale with the
@@ -143,8 +146,9 @@ class ItemPage(ttk.Frame):
         mid.pack(fill='both', expand=True, pady=(6, 0))
         left = ttk.Frame(mid)
         left.pack(side='left', anchor='n')
-        ttk.Label(left, text='내 장비 창 · 등록한 장비만 · 칸 누르면 보기', foreground=COLORS['dim']).pack(anchor='w')
-        self.doll = Paperdoll(left, on_pick=self._picked, on_remove=self._emptied, remove_text='{slot} 칸 비우기',
+        self.doll_lab = ttk.Label(left, text='', foreground=COLORS['dim'])
+        self.doll_lab.pack(anchor='w')
+        self.doll = Paperdoll(left, on_pick=self._picked, on_remove=self._emptied, remove_text='{slot} 내 장비에서 빼기',
                               hover_tip=False, width=380, height=380)
         self.doll.pack(anchor='w', pady=(2, 0))
         self.jewels = JewelStrip(left, on_remove=self._jewel_removed)
@@ -177,6 +181,24 @@ class ItemPage(ttk.Frame):
         self.start_msg = tk.Label(self.start, text='', bg=COLORS['panel'], fg=COLORS['warn'], anchor='w', justify='left',
                                   wraplength=px(420))
         self.start_msg.pack(fill='x', pady=(8, 0))
+        # registering: one big card with the only thing to do, and the way out (applies to the build)
+        self.reg_card = tk.Frame(rc, bg=COLORS['panel'], padx=28, pady=22, highlightthickness=2,
+                                 highlightbackground=COLORS['gold'])
+        tk.Label(self.reg_card, text='내 장비 등록 중', bg=COLORS['panel'], fg=COLORS['gold'],
+                 font=(FONT_B[0], FONT_B[1] + 5, 'bold'), anchor='w').pack(fill='x')
+        tk.Label(self.reg_card, text='게임에서 장비창(I)을 열고\n부위마다 마우스를 올리고 F7', bg=COLORS['panel'],
+                 fg=COLORS['fg'], font=(FONT_B[0], FONT_B[1] + 4, 'bold'), anchor='w', justify='left'
+                 ).pack(fill='x', pady=(8, 4))
+        self.reg_count = tk.Label(self.reg_card, text='', bg=COLORS['panel'], fg=COLORS['dim'], anchor='w',
+                                  justify='left', font=(FONT_B[0], FONT_B[1] + 1))
+        self.reg_count.pack(fill='x', pady=(0, 14))
+        rb = tk.Frame(self.reg_card, bg=COLORS['panel'])
+        rb.pack(anchor='w')
+        tk.Button(rb, text='✓ 다 했어요 · 빌드에 넣기', command=self.finish_register, bg=COLORS['gold'], fg='#141923',
+                  activebackground='#f0c869', relief='flat', font=FONT_B, padx=16, pady=6,
+                  cursor='hand2').pack(side='left')
+        tk.Button(rb, text='그만', command=self.stop_register, bg=COLORS['panel'], fg=COLORS['dim'], relief='flat',
+                  font=FONT_B, padx=12, pady=6, cursor='hand2').pack(side='left', padx=8)
         # what to do with the item: shown once an item has been read (UI review: result first, input tools later)
         row2 = FlowFrame(rc)
         self.after_row = row2
@@ -190,15 +212,13 @@ class ItemPage(ttk.Frame):
         button(row2, '제작 코치로', self.to_craft).pack(side='left')
         button(row2, '비슷한 매물 (거래소)', self.trade).pack(side='left', padx=6)
         button(row2, '시세 탭에서 가격 정리', lambda: state.app.show('시세', self.ev and self.ev.item)).pack(side='left')
-        gr = ttk.LabelFrame(rc, text='내 장비 등록 (게임 장비창에서 부위마다 마우스 올리고 F7)', padding=6)
+        gr = ttk.LabelFrame(rc, text='내 장비', padding=6)
         self.gear_box = gr
         r1, r2 = ttk.Frame(gr), ttk.Frame(gr)           # two short rows: nothing cut off at 1280x800 (home 1.8.9)
         r1.pack(fill='x')
         r2.pack(fill='x', pady=(4, 0))
         self.registering = tk.BooleanVar(value=False)
-        ttk.Checkbutton(r1, text='등록 모드 (F7로 복사하는 아이템을 내 장비로 저장)', variable=self.registering,
-                        command=self._reg_toggled).pack(side='left')
-        button(r2, '내 장비를 빌드에 적용', self.apply_gear).pack(side='left')
+        button(r1, '내 장비를 빌드에 적용', self.apply_gear).pack(side='left')
         button(r2, '내 장비 비우기', self.clear_gear).pack(side='left', padx=6)
         self.use_gear = tk.BooleanVar(value=state.settings.use_my_gear)
         ttk.Checkbutton(r2, text='내 장비 쓰기', variable=self.use_gear, command=self._use_gear_toggled).pack(side='left')
@@ -218,7 +238,7 @@ class ItemPage(ttk.Frame):
             self.gear_box.pack(fill='x', pady=(4, 0), before=self.out)
         elif not show and self.gear_box.winfo_manager():
             self.gear_box.pack_forget()
-        self.gear_btn.configure(text='내 장비 등록 ' + ('▾' if show else '▸'))
+        self.gear_btn.configure(text='내 장비 ' + ('▾' if show else '▸'))
 
     def paste(self):
         """One press: read what was copied and put it in the inventory (no text box step)."""
@@ -248,14 +268,15 @@ class ItemPage(ttk.Frame):
         """Empty: the start card instead of the tooltip, and no paste button on top (it is in the card)."""
         if on:
             self.iview.pack_forget()
-            self.start.pack(fill='x', before=self.row_anchor)
+            if not self.registering.get():
+                self.start.pack(fill='x', before=self.row_anchor)
             self.paste_btn.pack_forget()
         else:
             self.start.pack_forget()
             if not self.iview.winfo_manager():
                 self.iview.pack(fill='x', before=self.row_anchor)
             if not self.paste_btn.winfo_manager():
-                self.paste_btn.pack(side='left', padx=(0, 12), before=self.gear_btn)
+                self.paste_btn.pack(side='left', padx=(0, 12), before=self.reg_btn)
 
     def _resize(self, e):
         if e.widget is not self:
@@ -326,23 +347,36 @@ class ItemPage(ttk.Frame):
         _save_recent(self.recent)
         self._fill_recent()
 
+    def _doll_texts(self, g=None) -> dict:
+        """What the picture shows: this character's registered gear (gear_store), the same gear "빌드에 적용" uses.
+        It used to draw item_window.json, so 14 registered slots showed as empty when that file was empty (user 01-02)."""
+        if g is None:
+            try:
+                g = gear_store.load()
+            except Exception:                               # noqa: BLE001
+                g = {}
+        return {slot: v.get('text') for slot, v in g.items()
+                if slot in _DOLL_SLOTS and isinstance(v, dict) and v.get('text')}
+
     def _fill_doll(self):
+        try:
+            g = gear_store.load()
+        except Exception:                                   # noqa: BLE001
+            g = {}
         items = {}
-        for slot, text in self.window.items():
+        for slot, text in self._doll_texts(g).items():
             try:
                 it = evaluate.read(text).item
             except Exception:                               # noqa: BLE001 (a bad saved copy just stays empty)
                 continue
             items[slot] = _DollItem(it)
-        # "✓ 내 것" on window slots whose item is my registered gear (home 1.8.9: a full window looked registered)
-        try:
-            g = gear_store.load()
-        except Exception:                                   # noqa: BLE001
-            g = {}
-        self.doll.owner = {slot: (True if (g.get(slot) or {}).get('text') == self.window.get(slot) else None)
-                           for slot in items}
+        self.doll.owner = {slot: True for slot in items}
         self.doll.set(items)
+        if hasattr(self, 'doll_lab'):
+            self.doll_lab.configure(text=f'내 장비 {len(items)}칸 · 칸 누르면 보기' if items
+                                    else '등록한 장비가 없어요 · 위 "＋ 내 장비 등록"')
         self._fill_jewels(g)
+        self._reg_count()
 
     def _fill_jewels(self, g=None):
         from ..items import reader
@@ -372,7 +406,7 @@ class ItemPage(ttk.Frame):
 
     def _picked(self, slot):
         """A slot clicked in the item window: show and evaluate what is in it (not stored again)."""
-        text = self.window.get(slot)
+        text = self._doll_texts().get(slot) or self.window.get(slot)
         if not text:
             return
         self._from_window = slot
@@ -380,10 +414,18 @@ class ItemPage(ttk.Frame):
         self.run()
 
     def _emptied(self, slot):
-        if slot and slot in self.window:
+        """Right-click "빼기": the slot leaves my registered gear, after a yes (it is what the build uses)."""
+        if not slot:
+            return
+        if slot in self._doll_texts():
+            if not messagebox.askyesno('내 장비', f'{slot_ko(slot)}을(를) 내 장비에서 뺄까요?', parent=self):
+                return
+            gear_store.remove(slot)
+            self._gear_summary()
+        if slot in self.window:
             del self.window[slot]
             _save_window(self.window)
-            self._fill_doll()
+        self._fill_doll()
 
     def clear_window(self):
         if self.window and messagebox.askyesno('내 아이템 창', '아이템 창의 아이템을 모두 뺄까요?', parent=self):
@@ -410,6 +452,41 @@ class ItemPage(ttk.Frame):
     def _reg_toggled(self):
         self.round = set()
         self._gear_summary()
+        on = bool(self.registering.get())
+        if on:
+            self.start.pack_forget()
+            self.reg_card.pack(fill='x', before=self.row_anchor)
+            self.reg_btn.configure(text='등록 중…', state='disabled')
+        else:
+            self.reg_card.pack_forget()
+            self.reg_btn.configure(text='＋ 내 장비 등록', state='normal')
+            if self.ev is None:
+                self._show_start(True)
+        self._reg_count()
+
+    def _reg_count(self):
+        lab = getattr(self, 'reg_count', None)
+        if lab is None:
+            return
+        n_all = len(self._doll_texts())
+        new = len([s for s in self.round if s in _DOLL_SLOTS])
+        lab.configure(text=(f'이번에 {new}칸 등록 · 내 장비 모두 {n_all}칸' if new else f'지금 내 장비 {n_all}칸')
+                      + '\n반지·플라스크·부적은 하나씩 차례로 들어가요.')
+
+    def start_register(self):
+        self.registering.set(True)
+        self._reg_toggled()
+        self.state.status('등록 중: 게임에서 장비 부위마다 마우스를 올리고 F7')
+
+    def stop_register(self):
+        self.registering.set(False)
+        self._reg_toggled()
+
+    def finish_register(self):
+        """Done: registering off, and the gear goes into the build (the old 4th step, now part of finishing)."""
+        self.stop_register()
+        if gear_store.load():
+            self.apply_gear()
 
     def jewel_sockets(self):
         """(socket node ids the build has taken, in tree order; {node id: name of the build's jewel there})."""
@@ -468,6 +545,7 @@ class ItemPage(ttk.Frame):
             self.out.line(b, '빌드 트리에 빈 쥬얼 소켓이 없어서 소켓 없이 저장했어요 (계산엔 아직 안 들어가요). '
                              '트리에 쥬얼 소켓을 찍은 빌드를 불러오면 다시 등록해 주세요.', 'warn')
         self.last_registered = (slot, len(g))
+        self._reg_count()
         return self.last_registered
 
     def register_window(self):

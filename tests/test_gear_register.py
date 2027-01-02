@@ -102,5 +102,49 @@ class RegisterGear(unittest.TestCase):
         self.assertEqual(moved, 1)
         self.assertEqual(set(gear_store.load()), {'Helmet'})       # registered gear untouched
 
+    def test_picture_shows_registered_gear_even_with_empty_window(self):
+        """user 01-02: "14칸을 빌드에 넣었어요" but every slot in the picture read 비어 있음 (it drew item_window.json)."""
+        from poe2coach import gear_store
+        from poe2coach.ui import page_item
+        for s in ('Helmet', 'Boots'):
+            gear_store.put(s, COPY[s], s)
+        page_item._save_window({})
+        self.page.reload_gear()
+        self.assertEqual(set(self.page.doll.items), {'Helmet', 'Boots'})
+        self.assertTrue(all(self.page.doll.owner.values()))
+        self.assertIn('2칸', self.page.doll_lab.cget('text'))
+        self.page._picked('Boots')                                  # click shows it, saves nothing new
+        self.assertEqual(self.page.ev.item.name, 'Dread Stride')
+        self.assertEqual(set(gear_store.load()), {'Helmet', 'Boots'})
+
+    def test_one_button_register_then_finish_applies(self):
+        from poe2coach import gear_store
+        self.page.start_register()
+        self.assertTrue(self.page.registering.get())
+        self.assertTrue(self.page.reg_card.winfo_manager())
+        self.page.receive(COPY['Helmet'])
+        self.page.receive(COPY['Gloves'])
+        self.assertIn('이번에 2칸', self.page.reg_count.cget('text'))
+        self.assertTrue(self.page.reg_card.winfo_manager())         # still there while the item shows below
+        self.page.finish_register()
+        self.assertFalse(self.page.registering.get())
+        self.assertFalse(self.page.reg_card.winfo_manager())
+        self.assertEqual(sorted(self.st.gear_slots), ['Gloves', 'Helmet'])
+        self.assertEqual(set(gear_store.load()), {'Helmet', 'Gloves'})
+
+    def test_stop_keeps_gear_and_right_click_asks_before_removing(self):
+        from poe2coach import gear_store
+        gear_store.put('Helmet', COPY['Helmet'], 'Storm Crown')
+        self.page.start_register()
+        self.page.stop_register()
+        self.assertEqual(set(gear_store.load()), {'Helmet'})
+        self.mb.askyesno = lambda *a, **k: False
+        self.page._emptied('Helmet')
+        self.assertEqual(set(gear_store.load()), {'Helmet'})          # "no" keeps it
+        self.mb.askyesno = lambda *a, **k: True
+        self.page._emptied('Helmet')
+        self.assertEqual(gear_store.load(), {})
+        self.assertEqual(self.page.doll.items, {})
+
 if __name__ == '__main__':
     unittest.main()
