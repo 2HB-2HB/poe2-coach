@@ -28,6 +28,19 @@ from dataclasses import dataclass
 from pathlib import Path
 
 MARKER = 'POE2_COACH_RESULT_V2 '
+
+# what a usable engine folder holds (Engine.check); the installer's IsWholeEngine and the app's "이전 엔진으로"
+# use the same lists, so a folder is kept, restored or offered only if it would pass this check (review f17a2ac)
+ENGINE_FILES = ('src/HeadlessWrapper.lua', 'src/Launch.lua', 'src/Modules/Main.lua', 'src/Modules/CalcOffence.lua',
+                'runtime/lua/dkjson.lua')
+ENGINE_DIRS = ('src/TreeData/1_0',)
+WINDOWS_FILES = ('runtime/lua51.dll',)          # Windows only: elsewhere a LuaJIT path is given instead
+
+
+def whole_engine(root: Path, windows: bool | None = None) -> bool:
+    root = Path(root)
+    files = ENGINE_FILES + (WINDOWS_FILES if (os.name == 'nt' if windows is None else windows) else ())
+    return all((root / f).is_file() for f in files) and all((root / d).is_dir() for d in ENGINE_DIRS)
 BRIDGE = Path(__file__).with_name('bridge.lua')
 PINNED_TAG = 'v0.28.0'
 REPO = 'PathOfBuildingCommunity/PathOfBuilding-PoE2'
@@ -68,8 +81,7 @@ class Engine:
     # -------------------------------------------------------------- checks
     def check(self) -> str:
         """Return a short status text; raise EngineError when unusable."""
-        need = ['HeadlessWrapper.lua', 'Launch.lua', 'Modules/Main.lua', 'Modules/CalcOffence.lua']
-        if not all((self.src / n).is_file() for n in need):
+        if not all((self.root / n).is_file() for n in ENGINE_FILES if n.startswith('src/')):
             raise EngineError('PoB2 폴더 안에 src/HeadlessWrapper.lua가 없어요. 공식 소스 폴더를 고르세요.')
         if not (self.src / 'TreeData' / '1_0').is_dir():
             raise EngineError('PoB2 1.0 패시브 트리 데이터(TreeData/1_0)가 없어요.')

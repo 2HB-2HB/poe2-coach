@@ -137,13 +137,19 @@ FunctionEnd
 ; Keep the engine being replaced as pob2.prev (설정 → 정보 → "이전 엔진으로" = the way back). Copied, not moved, and
 ; before WaitForApp removes anything: if the copy fails the update stops with the old install untouched, the old
 ; pob2.prev kept, and the old coach started again (review 2e87e50).
-;; one completeness check for every engine folder the installer keeps, restores, drops or promotes: the same
-;; files the copy check needs (review 16037d8: a folder with only HeadlessWrapper.lua is not a way back).
+;; one completeness check for every engine folder the installer keeps, restores, drops or promotes (review 16037d8:
+;; a folder with only HeadlessWrapper.lua is not a way back): the same files and folder Engine.check needs on Windows,
+;; pob.ENGINE_FILES + ENGINE_DIRS + WINDOWS_FILES (review f17a2ac: two marker files are not a usable engine).
 ;; Push <folder>, Call IsWholeEngine, Pop $R8 -> "1" whole / "0" not
 Function IsWholeEngine
   Exch $R7
   ${If} ${FileExists} "$R7\src\HeadlessWrapper.lua"
+  ${AndIf} ${FileExists} "$R7\src\Launch.lua"
+  ${AndIf} ${FileExists} "$R7\src\Modules\Main.lua"
   ${AndIf} ${FileExists} "$R7\src\Modules\CalcOffence.lua"
+  ${AndIf} ${FileExists} "$R7\runtime\lua\dkjson.lua"
+  ${AndIf} ${FileExists} "$R7\src\TreeData\1_0\*.*"
+  ${AndIf} ${FileExists} "$R7\runtime\lua51.dll"
     StrCpy $R7 "1"
   ${Else}
     StrCpy $R7 "0"

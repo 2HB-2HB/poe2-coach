@@ -223,16 +223,9 @@ def previous_pob(bundled: Path) -> Path | None:
     """The engine the installer replaced (it renames <install>/pob2 to pob2.prev during an update): the way back
     if the new engine misbehaves on this PC (설정 → 정보 → "이전 엔진으로")."""
     prev = bundled.with_name('pob2.prev')
+    from ..engine.pob import whole_engine       # same lists as Engine.check and the installer (review f17a2ac)
     return prev if whole_engine(prev) else None
 
-
-# the files the installer's IsWholeEngine checks before it keeps, restores or promotes an engine folder: the app
-# offers a way back only under the same rule (review 16037d8)
-ENGINE_FILES = ('src/HeadlessWrapper.lua', 'src/Modules/CalcOffence.lua')
-
-
-def whole_engine(folder: Path) -> bool:
-    return all((folder / f).is_file() for f in ENGINE_FILES)
 
 
 def pick_pob_why(chosen: str, bundled: Path, luajit=None, own: Path | None = None) -> tuple:

@@ -1,5 +1,9 @@
 # 바뀐 점
 
+## 3.0.6
+- 설치 프로그램과 "이전 엔진으로" 버튼이 코치가 계산할 때 쓰는 엔진 검사와 같은 파일 목록으로 "온전한 엔진"인지 봐요. HeadlessWrapper, Launch, Main, CalcOffence, dkjson, 1.0 트리 폴더, lua51.dll을 확인해요. 3.0.5는 두 파일만 봐서, Main.lua가 빠진 pob2.prev가 있으면 제대로 된 예전 보관본을 지울 수 있었어요.
+- 화면은 바뀐 게 없어요.
+
 ## 3.0.5
 - 설치 프로그램: 이전 계산 엔진(pob2.prev)을 보관·복구·정리·교체하는 모든 단계가 같은 기준으로 "온전한 엔진"인지 봐요(HeadlessWrapper.lua와 CalcOffence.lua 둘 다). 전에는 일부 단계가 HeadlessWrapper.lua 하나만 봐서, 반쯤 남은 pob2.prev가 있을 때 온전한 예전 보관본(pob2.prev.old)을 지울 수 있었어요.
 - 설정 → 정보의 "이전 엔진으로" 버튼도 같은 기준으로 보여요.

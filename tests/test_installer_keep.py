@@ -16,7 +16,8 @@ sys.path.insert(0, str(ROOT / 'app'))
 from nsis_keep_sim import Aborted, Killed, Sim  # noqa: E402
 
 NSI = (ROOT / 'installer' / 'poe2coach.nsi').read_text(encoding='utf-8')
-FILES = ('src/HeadlessWrapper.lua', 'src/Modules/CalcOffence.lua', 'src/Modules/Main.lua', 'runtime/lua/dkjson.lua')
+FILES = ('src/HeadlessWrapper.lua', 'src/Launch.lua', 'src/Modules/Main.lua', 'src/Modules/CalcOffence.lua',
+         'runtime/lua/dkjson.lua', 'runtime/lua51.dll', 'src/TreeData/1_0/tree.lua')
 
 
 def engine(root: Path, tag: str, missing=()):
@@ -37,7 +38,7 @@ def whole(root: Path):
 
 # starting states: (pob2.prev, pob2.prev.old) each None / 'B' whole / 'half' (HeadlessWrapper only, the review's
 # mixed case) / 'wrapper-B' (B files but CalcOffence missing)
-STATES = [None, 'B', 'half', 'nocalc']
+STATES = [None, 'B', 'half', 'nocalc', 'nomain']
 
 
 def make(d: Path, prev, old):
@@ -49,6 +50,8 @@ def make(d: Path, prev, old):
             engine(d / name, 'B', missing=FILES[1:])
         elif st == 'nocalc':
             engine(d / name, 'B', missing=('src/Modules/CalcOffence.lua',))
+        elif st == 'nomain':                  # review f17a2ac: both old markers there, Main.lua missing
+            engine(d / name, 'B', missing=('src/Modules/Main.lua',))
 
 
 class KeepPrevEngineMatrix(unittest.TestCase):
@@ -85,7 +88,7 @@ class KeepPrevEngineMatrix(unittest.TestCase):
 
     def test_review_mixed_state_keeps_the_whole_old_backup(self):
         """pob2.prev has only HeadlessWrapper.lua, pob2.prev.old is a whole B, and promoting fails: B survives."""
-        for prev in ('half', 'nocalc'):
+        for prev in ('half', 'nocalc', 'nomain'):
             for n in range(1, 6):
                 d, out, _ = self.run_case(prev, 'B', fail_rename={n})
                 self.check(d, out, True, (prev, n, out))
@@ -123,18 +126,43 @@ class KeepPrevEngineMatrix(unittest.TestCase):
 
 class PreviousEngineChoice(unittest.TestCase):
     def test_way_back_needs_the_same_files_as_the_installer(self):
-        from poe2coach.ui.common import previous_pob, ENGINE_FILES
+        from poe2coach.engine.pob import ENGINE_DIRS, ENGINE_FILES, WINDOWS_FILES, whole_engine
+        from poe2coach.ui.common import previous_pob
         tmp = tempfile.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
         d = Path(tmp.name)
         engine(d / 'pob2', 'A')
-        engine(d / 'pob2.prev', 'B', missing=('src/Modules/CalcOffence.lua',))
-        self.assertIsNone(previous_pob(d / 'pob2'))
+        for miss in ('src/Modules/CalcOffence.lua', 'src/Modules/Main.lua', 'src/Launch.lua', 'runtime/lua/dkjson.lua'):
+            import shutil
+            shutil.rmtree(d / 'pob2.prev', ignore_errors=True)
+            engine(d / 'pob2.prev', 'B', missing=(miss,))
+            self.assertIsNone(previous_pob(d / 'pob2'), miss)
+        shutil.rmtree(d / 'pob2.prev')
         engine(d / 'pob2.prev', 'B')
         self.assertEqual(previous_pob(d / 'pob2'), d / 'pob2.prev')
+        (d / 'pob2.prev' / 'runtime' / 'lua51.dll').unlink()
+        self.assertFalse(whole_engine(d / 'pob2.prev', windows=True))          # Windows needs the DLL too
         fn = NSI[NSI.index('Function IsWholeEngine'):]
-        for f in ENGINE_FILES:                                                  # one list on both sides
-            self.assertIn(f.replace('/', '\\'), fn[:fn.index('FunctionEnd')])
+        fn = fn[:fn.index('FunctionEnd')]
+        for f in ENGINE_FILES + WINDOWS_FILES:                                  # one list on both sides
+            self.assertIn('"$R7\\' + f.replace('/', '\\') + '"', fn)
+        for p in ENGINE_DIRS:
+            self.assertIn('"$R7\\' + p.replace('/', '\\') + '\\*.*"', fn)
+
+    def test_engine_check_passes_exactly_when_whole(self):
+        from poe2coach.engine.pob import Engine, EngineError, whole_engine
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        d = Path(tmp.name)
+        engine(d / 'ok', 'A')
+        engine(d / 'bad', 'A', missing=('src/Modules/Main.lua',))
+        lj = d / 'luajit'
+        lj.write_text('')
+        self.assertTrue(whole_engine(d / 'ok'))
+        Engine(d / 'ok', luajit=lj).check()
+        self.assertFalse(whole_engine(d / 'bad'))
+        with self.assertRaises(EngineError):
+            Engine(d / 'bad', luajit=lj).check()
 
 
 if __name__ == '__main__':
