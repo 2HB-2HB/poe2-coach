@@ -27,3 +27,21 @@ class ChoiceTipNoConflict(unittest.TestCase):
                     continue
                 says = any('바꿀 수 있어요' in t for t in self.rows(r))
                 self.assertEqual(says, ch.get('changeable') is True, r.get('zone_kr'))
+
+    def test_venom_draught_and_tattoos_can_be_picked_again(self):
+        """Review c83d560: both are Quest Choice Passives in the game data (poe2db Quest, like the Clan Relics),
+        so the notes no longer say they can't be changed."""
+        import json
+        from poe2coach import paths
+        d = json.loads((paths.DATA / 'tips.json').read_text(encoding='utf-8'))
+        rows = {r.get('area'): r for act in d['campaign_rewards']['acts'] for r in act['rewards']}
+        for area in ('G3_4', 'G4_4_2'):
+            r = rows[area]
+            self.assertIs(r['choice']['changeable'], True, area)
+            self.assertNotIn('못 바꿔', r['note_kr'])
+            self.assertNotIn('못 바꾼다', r['note_kr'])
+            self.assertTrue(any('바꿀 수 있어요' in t for t in self.rows(r)))
+        for r in rows.values():                               # no note contradicts its own flag
+            ch = r.get('choice') or {}
+            if ch.get('changeable') is True:
+                self.assertNotRegex(r.get('note_kr') or '', r'못 바꿔|못 바꾼다')
