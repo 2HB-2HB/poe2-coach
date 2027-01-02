@@ -828,7 +828,10 @@ class TipsPage(ttk.Frame):
                 ('보상: ' + r.get('reward_kr', ''), 'good')]
         for o in (r.get('choice') or {}).get('options') or []:
             rows.append(('   ◇ ' + o, 'blue'))
-        if (r.get('choice') or {}).get('options'):     # 1.0: picked rewards can be swapped later (review 21a7c78)
+        ch = r.get('choice') or {}
+        # "can be swapped later" only where the data says so: G3_4 (unclear) and the tattoos (false) said the
+        # opposite in the note right below it (review 22e5baa)
+        if ch.get('options') and ch.get('changeable') is True:
             rows.append(('받은 뒤에도 패시브 반환 화면(캐릭터 그림 둘레 아이콘)에서 바꿀 수 있어요', 'dim'))
         if r.get('note_kr'):
             rows.append(('※ ' + r['note_kr'], 'dim'))
