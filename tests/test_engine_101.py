@@ -120,23 +120,26 @@ class EngineNote(unittest.TestCase):
         self.assertIn('Abort', fail)
         self.assertNotIn('RMDir', fail)                        # nothing removed on the way out
         self.assertLess(fn.rindex('Return'), fn.index('keep_failed:'))
-        copy_fail = fn[fn.index('${If} ${Errors}'):fn.index('RMDir /r "$INSTDIR\\pob2.prev"\n')]
+        copy_fail = fn[fn.index('${If} ${Errors}'):fn.index('pob2.prev.old')]
         self.assertIn('Goto keep_failed', copy_fail)
         self.assertNotIn('RMDir /r "$INSTDIR\\pob2"\n', fn)
 
-    def test_installer_stops_when_old_backup_cannot_be_replaced(self):
-        """Review dbe5903: a locked old pob2.prev or a failed rename must stop before pob2 is removed."""
+    def test_installer_never_deletes_the_old_backup_before_the_new_one_is_in(self):
+        """Reviews dbe5903, d7d2aba: the old pob2.prev is renamed aside (pob2.prev.old), never deleted, until the new
+        copy is in place; a failed rename puts it back and stops before pob2 is removed."""
         nsi = (ROOT / 'installer' / 'poe2coach.nsi').read_text(encoding='utf-8')
         fn = nsi[nsi.index('Function KeepPrevEngine'):nsi.index('FunctionEnd', nsi.index('Function KeepPrevEngine'))]
-        after_rm = fn[fn.index('RMDir /r "$INSTDIR\\pob2.prev"\n'):fn.index('Rename')]
-        self.assertIn('${FileExists} "$INSTDIR\\pob2.prev\\*.*"', after_rm)
-        self.assertIn('Goto keep_failed', after_rm)
-        after_mv = fn[fn.index('Rename'):fn.rindex('Return')]
-        self.assertIn('${If} ${Errors}', after_mv)
-        self.assertIn('Goto keep_failed', after_mv)
-        sec = nsi[nsi.index('Section "POE2'):]
-        self.assertLess(sec.index('Call KeepPrevEngine'), sec.index('Call WaitForApp'))
-        self.assertNotIn('Rename "$INSTDIR\\pob2"', sec[:sec.index('SectionEnd')])
+        self.assertNotIn('RMDir /r "$INSTDIR\\pob2.prev"\n', fn)          # the old backup itself: only renamed
+        aside = fn.index('Rename "$INSTDIR\\pob2.prev" "$INSTDIR\\pob2.prev.old"')
+        promote = fn.index('Rename "$INSTDIR\\pob2.prev.new" "$INSTDIR\\pob2.prev"')
+        back = fn.index('Rename "$INSTDIR\\pob2.prev.old" "$INSTDIR\\pob2.prev"')
+        drop = fn.rindex('RMDir /r "$INSTDIR\\pob2.prev.old"')
+        self.assertLess(aside, promote)
+        self.assertLess(promote, back)
+        self.assertLess(back, drop)                                         # .old dropped only after success
+        self.assertIn('Goto keep_failed', fn[aside:promote])
+        self.assertIn('Goto keep_failed', fn[promote:drop])
+        self.assertIn('pob2.prev.old', nsi[nsi.index('Section "Uninstall"'):])
 
 class DownloadFilter(unittest.TestCase):
     def test_tree_pictures_and_dll(self):

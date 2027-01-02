@@ -151,19 +151,34 @@ Function KeepPrevEngine
     RMDir /r "$INSTDIR\pob2.prev.new"
     Goto keep_failed
   ${EndIf}
-  ; promote the copy; if the old pob2.prev can't be removed (a locked file) or the rename fails, stop here too:
-  ; the current pob2 is still whole, nothing of the install is removed yet (review dbe5903)
-  ClearErrors
-  RMDir /r "$INSTDIR\pob2.prev"
-  ${If} ${FileExists} "$INSTDIR\pob2.prev\*.*"
+  ; promote the copy without ever deleting the old backup first: old pob2.prev -> pob2.prev.old (a rename, so it
+  ; stays whole), pob2.prev.new -> pob2.prev, and only then drop .old. Any failed step puts the old one back and
+  ; stops; the current pob2 is still whole, nothing of the install is removed yet (reviews dbe5903, d7d2aba)
+  RMDir /r "$INSTDIR\pob2.prev.old"
+  ${If} ${FileExists} "$INSTDIR\pob2.prev.old\*.*"
+    RMDir /r "$INSTDIR\pob2.prev.new"
     Goto keep_failed
+  ${EndIf}
+  ${If} ${FileExists} "$INSTDIR\pob2.prev\*.*"
+    ClearErrors
+    Rename "$INSTDIR\pob2.prev" "$INSTDIR\pob2.prev.old"
+    ${If} ${Errors}
+    ${OrIf} ${FileExists} "$INSTDIR\pob2.prev\*.*"
+      RMDir /r "$INSTDIR\pob2.prev.new"
+      Goto keep_failed
+    ${EndIf}
   ${EndIf}
   ClearErrors
   Rename "$INSTDIR\pob2.prev.new" "$INSTDIR\pob2.prev"
   ${If} ${Errors}
   ${OrIfNot} ${FileExists} "$INSTDIR\pob2.prev\src\HeadlessWrapper.lua"
+    RMDir /r "$INSTDIR\pob2.prev.new"
+    ${If} ${FileExists} "$INSTDIR\pob2.prev.old\*.*"
+      Rename "$INSTDIR\pob2.prev.old" "$INSTDIR\pob2.prev"
+    ${EndIf}
     Goto keep_failed
   ${EndIf}
+  RMDir /r "$INSTDIR\pob2.prev.old"
   Return
   keep_failed:
     ${If} $UPDATE = 1
@@ -223,6 +238,7 @@ Section "Uninstall"
   RMDir /r "$INSTDIR\pob2"
   RMDir /r "$INSTDIR\pob2.prev"
   RMDir /r "$INSTDIR\pob2.prev.new"
+  RMDir /r "$INSTDIR\pob2.prev.old"
   RMDir /r "$INSTDIR\LICENSES"
   Delete "$INSTDIR\POE2Coach.exe"
   Delete "$INSTDIR\debug_run.bat"
