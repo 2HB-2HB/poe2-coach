@@ -2230,3 +2230,10 @@ v2.7.8에서 수동 적용 및 목표 비교의 미번역 경고가 추가된 �
 - **이전 단독 .old 복구 경로 개선:** [KeepPrevEngine L154–196](https://github.com/2HB-2HB/poe2-coach/blob/v3.0.3/installer/poe2coach.nsi#L154-L196) 이전 시도 중단 후 .old에 wrapper가 있고 .prev에는 없을 때 재시도 전 복원하고 실패 시 .old 보존. 다만 [새 사본 검증 L140–153](https://github.com/2HB-2HB/poe2-coach/blob/v3.0.3/installer/poe2coach.nsi#L140-L153)은 wrapper 및 CalcOffence 둘 다 확인하지만 복구/정리/승격 검증은 wrapper 하나로 온전함을 판단한다. 혼합 상태 검증: A=현재 정상 엔진, B=.prev.old의 온전한 이전 엔진, .prev는 wrapper만 있고 CalcOffence 누락. 복구가 건너뛰어지고 B를 삭제할 수 있으며 그 다음 승격도 실패하면 유효한 이전 보관본을 잃을 수 있다. 이는 소스에 따른 합성 상태 예이며 실제 장애나 특정 실패의 발생 원인을 입증한 것은 아니다. [previous_pob L222–226](https://github.com/2HB-2HB/poe2-coach/blob/v3.0.3/app/poe2coach/ui/common.py#L222-L226) 역시 wrapper 존재만 확인하여 롤백 선택지의 유효성을 보장하지 않는다.
 - **종합 완료 기준**: 단계 사본/복구 후보/기존 보관본/승격/앱의 이전 엔진 선택에서 일관된 최소 완전성 검사(이미 요구되는 두 파일 이상, 가능하면 검증된 엔진 manifest와 실제 최소 계산)를 사용. 안전한 후보 확인 전 다른 후보를 삭제하지 않는 불변식. 위 혼합 상태 및 전 버전 검토의 잠금·승격 실패·복원 실패·강제 종료 후 다음 실행을 격리된 Windows fixture로 검증하고 A와 B의 해시/접근/이전 엔진 계산을 확인. [신규 테스트 L145–156](https://github.com/2HB-2HB/poe2-coach/blob/v3.0.3/tests/test_engine_101.py#L145-L156)는 문자열 순서 및 wrapper 조건의 존재 확인, 실제 실패 재현 아님. 더 많은 분기 추가만 하기보다 일관성 있는 검증 및 실패 매트릭스 권장.
 - v3.0.2 캠페인 선택 보상 데이터 자체는 아직 수정 대기, 앞선 별도 근거 항목 유지.
+
+
+### 2027-01-02 · v3.0.4 캠페인 보상 데이터 수정 완료 확인
+
+- [v3.0.4](https://github.com/2HB-2HB/poe2-coach/releases/tag/v3.0.4) `0465673`, [배포 자산](https://github.com/2HB-2HB/poe2-coach/releases/expanded_assets/v3.0.4), release CI 성공 확인. [개발 답변](https://github.com/2HB-2HB/poe2-coach/issues/1#issuecomment-8302910696) 950개 테스트 통과 보고. [태그 변경 비교](https://github.com/2HB-2HB/poe2-coach/compare/v3.0.3...v3.0.4)에서 G3_4와 G4_4_2 두 행 모두 `changeable:true` 및 `note_kr` 자체의 재선택 안내 반영, 동선·보상 수치·진행 키 유지. 두 행을 특정한 테스트와 표시 일관성 검사 추가. 이전 캠페인 안내 정합성 항목은 배포 소스 기준 완료.
+- [전후 캡처](https://github.com/2HB-2HB/poe2-coach/blob/v3.0.4/screenshots/README.md#바뀐-점-304-전후) 2장 실제 비교: 같은 1280×800 Linux 예시, 3장 독액 지하실의 잘못된 안내가 사라지고 획득 후 패시브 반환 화면에서 변경 가능하다는 두 안내가 일치하며 툴팁 잘림은 확인되지 않음. 4장 문신은 데이터/테스트 확인 범위이며 별도 실제 화면이나 게임 재선택·비용은 미검증. Blind Beast는 별도 미확인 유지.
+- 설치 코드 변경 없음. 앞선 v3.0.3의 혼합 폴더 완전성 및 Windows 장애 주입 완료 기준은 계속 적용.
