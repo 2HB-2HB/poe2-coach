@@ -129,10 +129,11 @@ class EngineNote(unittest.TestCase):
         copy is in place; a failed rename puts it back and stops before pob2 is removed."""
         nsi = (ROOT / 'installer' / 'poe2coach.nsi').read_text(encoding='utf-8')
         fn = nsi[nsi.index('Function KeepPrevEngine'):nsi.index('FunctionEnd', nsi.index('Function KeepPrevEngine'))]
-        self.assertNotIn('RMDir /r "$INSTDIR\\pob2.prev"\n', fn)          # the old backup itself: only renamed
+        rec_end = fn.index('; from here a .old')                            # only a pob2.prev that is not a whole
+        self.assertNotIn('RMDir /r "$INSTDIR\\pob2.prev"\n', fn[rec_end:])  # engine is ever removed (recovery)
         aside = fn.index('Rename "$INSTDIR\\pob2.prev" "$INSTDIR\\pob2.prev.old"')
         promote = fn.index('Rename "$INSTDIR\\pob2.prev.new" "$INSTDIR\\pob2.prev"')
-        back = fn.index('Rename "$INSTDIR\\pob2.prev.old" "$INSTDIR\\pob2.prev"')
+        back = fn.rindex('Rename "$INSTDIR\\pob2.prev.old" "$INSTDIR\\pob2.prev"')
         drop = fn.rindex('RMDir /r "$INSTDIR\\pob2.prev.old"')
         self.assertLess(aside, promote)
         self.assertLess(promote, back)
@@ -140,6 +141,19 @@ class EngineNote(unittest.TestCase):
         self.assertIn('Goto keep_failed', fn[aside:promote])
         self.assertIn('Goto keep_failed', fn[promote:drop])
         self.assertIn('pob2.prev.old', nsi[nsi.index('Section "Uninstall"'):])
+
+    def test_installer_recovers_a_lone_old_backup_before_dropping_anything(self):
+        """Review 2785fdf: after a failed restore or a killed run, a good .old without a good pob2.prev is the only
+        backup: it goes back to pob2.prev before any .old is deleted, and a failure stops without deleting it."""
+        nsi = (ROOT / 'installer' / 'poe2coach.nsi').read_text(encoding='utf-8')
+        fn = nsi[nsi.index('Function KeepPrevEngine'):nsi.index('FunctionEnd', nsi.index('Function KeepPrevEngine'))]
+        recover = fn.index('Rename "$INSTDIR\\pob2.prev.old" "$INSTDIR\\pob2.prev"')
+        first_drop = fn.index('RMDir /r "$INSTDIR\\pob2.prev.old"')
+        self.assertLess(recover, first_drop)
+        block = fn[fn.index('${If} ${FileExists} "$INSTDIR\\pob2.prev.old\\src\\HeadlessWrapper.lua"'):first_drop]
+        self.assertIn('${AndIfNot} ${FileExists} "$INSTDIR\\pob2.prev\\src\\HeadlessWrapper.lua"', block)
+        self.assertIn('Goto keep_failed', block)
+        self.assertNotIn('RMDir /r "$INSTDIR\\pob2.prev.old"', block)
 
 class DownloadFilter(unittest.TestCase):
     def test_tree_pictures_and_dll(self):

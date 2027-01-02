@@ -154,6 +154,20 @@ Function KeepPrevEngine
   ; promote the copy without ever deleting the old backup first: old pob2.prev -> pob2.prev.old (a rename, so it
   ; stays whole), pob2.prev.new -> pob2.prev, and only then drop .old. Any failed step puts the old one back and
   ; stops; the current pob2 is still whole, nothing of the install is removed yet (reviews dbe5903, d7d2aba)
+  ; an earlier run stopped half way (restore failed, or the process was killed): a good .old with no good
+  ; pob2.prev is the only backup left, so put it back first and never delete it (review 2785fdf)
+  ${If} ${FileExists} "$INSTDIR\pob2.prev.old\src\HeadlessWrapper.lua"
+  ${AndIfNot} ${FileExists} "$INSTDIR\pob2.prev\src\HeadlessWrapper.lua"
+    RMDir /r "$INSTDIR\pob2.prev"
+    ClearErrors
+    Rename "$INSTDIR\pob2.prev.old" "$INSTDIR\pob2.prev"
+    ${If} ${Errors}
+    ${OrIfNot} ${FileExists} "$INSTDIR\pob2.prev\src\HeadlessWrapper.lua"
+      RMDir /r "$INSTDIR\pob2.prev.new"
+      Goto keep_failed
+    ${EndIf}
+  ${EndIf}
+  ; from here a .old is only a leftover next to a good pob2.prev (or not a whole engine): safe to drop
   RMDir /r "$INSTDIR\pob2.prev.old"
   ${If} ${FileExists} "$INSTDIR\pob2.prev.old\*.*"
     RMDir /r "$INSTDIR\pob2.prev.new"
