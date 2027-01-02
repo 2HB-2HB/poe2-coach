@@ -146,5 +146,24 @@ class RegisterGear(unittest.TestCase):
         self.assertEqual(gear_store.load(), {})
         self.assertEqual(self.page.doll.items, {})
 
+    def test_full_rings_get_new_pair_in_order(self):
+        """Review dbe5903: Ring 1/2 already registered (A, B); new C then D must land in Ring 1 then Ring 2."""
+        from poe2coach import gear_store
+        ring = lambda n: (f'Item Class: Rings\nRarity: Rare\n{n}\nRuby Ring\n--------\nItem Level: 80\n--------\n'
+                          '+30% to Fire Resistance\n')
+        self.page.start_register()
+        self.page.receive(ring('Ring A'))
+        self.page.receive(ring('Ring B'))
+        self.page.finish_register()
+        self.page.start_register()                                  # a new round
+        self.page.receive(ring('Ring C'))
+        self.page.receive(ring('Ring D'))
+        g = gear_store.load()
+        self.assertEqual((g['Ring 1']['name'], g['Ring 2']['name']), ('Ring C', 'Ring D'))
+        self.page.receive(ring('Ring D'))                           # the same ring again: stays in its slot
+        g = gear_store.load()
+        self.assertEqual((g['Ring 1']['name'], g['Ring 2']['name']), ('Ring C', 'Ring D'))
+        self.assertEqual(set(self.page.doll.items) & {'Ring 1', 'Ring 2'}, {'Ring 1', 'Ring 2'})
+
 if __name__ == '__main__':
     unittest.main()

@@ -116,11 +116,24 @@ class EngineNote(unittest.TestCase):
         with the old install untouched (and restarts the old coach), never deletes pob2 or a good pob2.prev."""
         nsi = (ROOT / 'installer' / 'poe2coach.nsi').read_text(encoding='utf-8')
         fn = nsi[nsi.index('Function KeepPrevEngine'):nsi.index('FunctionEnd', nsi.index('Function KeepPrevEngine'))]
-        fail = fn[fn.index('${If} ${Errors}'):fn.index('Abort')]
-        self.assertNotIn('RMDir /r "$INSTDIR\\pob2"', fail)
-        self.assertNotIn('RMDir /r "$INSTDIR\\pob2.prev"\n', fail)
-        self.assertIn('pob2.prev.new', fail)
-        self.assertLess(fn.index('Abort'), fn.index('RMDir /r "$INSTDIR\\pob2.prev"\n'))
+        fail = fn[fn.index('keep_failed:'):]                  # the one way out when keeping fails
+        self.assertIn('Abort', fail)
+        self.assertNotIn('RMDir', fail)                        # nothing removed on the way out
+        self.assertLess(fn.rindex('Return'), fn.index('keep_failed:'))
+        copy_fail = fn[fn.index('${If} ${Errors}'):fn.index('RMDir /r "$INSTDIR\\pob2.prev"\n')]
+        self.assertIn('Goto keep_failed', copy_fail)
+        self.assertNotIn('RMDir /r "$INSTDIR\\pob2"\n', fn)
+
+    def test_installer_stops_when_old_backup_cannot_be_replaced(self):
+        """Review dbe5903: a locked old pob2.prev or a failed rename must stop before pob2 is removed."""
+        nsi = (ROOT / 'installer' / 'poe2coach.nsi').read_text(encoding='utf-8')
+        fn = nsi[nsi.index('Function KeepPrevEngine'):nsi.index('FunctionEnd', nsi.index('Function KeepPrevEngine'))]
+        after_rm = fn[fn.index('RMDir /r "$INSTDIR\\pob2.prev"\n'):fn.index('Rename')]
+        self.assertIn('${FileExists} "$INSTDIR\\pob2.prev\\*.*"', after_rm)
+        self.assertIn('Goto keep_failed', after_rm)
+        after_mv = fn[fn.index('Rename'):fn.rindex('Return')]
+        self.assertIn('${If} ${Errors}', after_mv)
+        self.assertIn('Goto keep_failed', after_mv)
         sec = nsi[nsi.index('Section "POE2'):]
         self.assertLess(sec.index('Call KeepPrevEngine'), sec.index('Call WaitForApp'))
         self.assertNotIn('Rename "$INSTDIR\\pob2"', sec[:sec.index('SectionEnd')])

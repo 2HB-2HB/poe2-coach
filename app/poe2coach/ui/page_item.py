@@ -438,11 +438,16 @@ class ItemPage(ttk.Frame):
         slots = [s for s in ev.slots if s in _DOLL_SLOTS]
         if not slots:
             return None
+        mine = self._doll_texts()
         for s in slots:
-            if self.window.get(s) == text:
-                return s
-        free = [s for s in slots if s not in self.window]
-        slot = free[0] if free else slots[0]
+            if mine.get(s) == text or self.window.get(s) == text:
+                return s                                # the same item copied again: its own slot
+        # rings / flasks / charms: a slot not filled in THIS round first, empty ones before taken ones, so with
+        # Ring 1 and 2 already registered, new C then D go to Ring 1 then Ring 2 (review dbe5903: D overwrote C)
+        this_round = getattr(self, 'round', set())
+        fresh = [s for s in slots if s not in this_round]
+        free = [s for s in fresh if s not in mine and s not in self.window]
+        slot = (free or fresh or slots)[0]
         self.window[slot] = text
         _save_window(self.window)
         self._fill_doll()

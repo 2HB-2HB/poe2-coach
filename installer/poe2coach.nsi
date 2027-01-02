@@ -149,14 +149,28 @@ Function KeepPrevEngine
   ${OrIfNot} ${FileExists} "$INSTDIR\pob2.prev.new\src\HeadlessWrapper.lua"
   ${OrIfNot} ${FileExists} "$INSTDIR\pob2.prev.new\src\Modules\CalcOffence.lua"
     RMDir /r "$INSTDIR\pob2.prev.new"
+    Goto keep_failed
+  ${EndIf}
+  ; promote the copy; if the old pob2.prev can't be removed (a locked file) or the rename fails, stop here too:
+  ; the current pob2 is still whole, nothing of the install is removed yet (review dbe5903)
+  ClearErrors
+  RMDir /r "$INSTDIR\pob2.prev"
+  ${If} ${FileExists} "$INSTDIR\pob2.prev\*.*"
+    Goto keep_failed
+  ${EndIf}
+  ClearErrors
+  Rename "$INSTDIR\pob2.prev.new" "$INSTDIR\pob2.prev"
+  ${If} ${Errors}
+  ${OrIfNot} ${FileExists} "$INSTDIR\pob2.prev\src\HeadlessWrapper.lua"
+    Goto keep_failed
+  ${EndIf}
+  Return
+  keep_failed:
     ${If} $UPDATE = 1
       ExecShell "" "$INSTDIR\POE2Coach.exe"
     ${EndIf}
-    MessageBox MB_OK|MB_ICONEXCLAMATION "이전 계산 엔진을 보관하지 못해서 업데이트를 멈췄어요. 디스크 공간을 확인하고 다시 시도해 주세요. 지금 코치는 그대로예요." /SD IDOK
+    MessageBox MB_OK|MB_ICONEXCLAMATION "이전 계산 엔진을 보관하지 못해서 업데이트를 멈췄어요. 디스크 공간이나 잠긴 파일을 확인하고 다시 시도해 주세요. 지금 코치는 그대로예요." /SD IDOK
     Abort
-  ${EndIf}
-  RMDir /r "$INSTDIR\pob2.prev"
-  Rename "$INSTDIR\pob2.prev.new" "$INSTDIR\pob2.prev"
 FunctionEnd
 
 Section "POE2 코치" SecMain
