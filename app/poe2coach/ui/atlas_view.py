@@ -592,7 +592,7 @@ class AtlasTreeView:
         self.out.line(p['title'], 'big', 'gold')
         if p.get('purpose'):
             self.out.line(p['purpose'], 'dim')
-        self.out.line('주요 노드 (번호 = 트리 위 찍는 순서, 여러 커뮤니티 의견 종합, 1.0 기준)', 'bold')
+        self.out.line('주요 노드 (번호 = 트리 위 찍는 순서, 여러 커뮤니티 의견 종합, 1.0.1 기준)', 'bold')
         stage = None
         for i, st in enumerate(p['steps'], 1):
             n = self.t.nodes.get(st['skill'])
